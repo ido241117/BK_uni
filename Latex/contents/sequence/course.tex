@@ -5,28 +5,29 @@
   \seqobj{13}{Database}
   \seqstart
 
-  \Msg{0}{4}{Open course board}
-  \Msg{4}{8.5}{GET /curricula/\{id\}/... (parallel)}
+  \Msg{0}{4}{Open course page}
+  \Msg{4}{8.5}{GET /plans/mybk/progress (parallel)}
   \Msg{4}{8.5}{GET /student-courses/me}
-  \Msg{8.5}{13}{Query curriculum and own rows}
+  \Msg{8.5}{13}{Query imported progress and own rows}
   \Ret{13}{8.5}{Rows}
-  \Ret{8.5}{4}{Courses and statuses}
-  \Ret{4}{0}{Course board}
+  \Ret{8.5}{4}{Progress and statuses}
+  \Ret{4}{0}{Progress by knowledge block}
 
+  \Msg[0.6]{0}{4}{Adjust}
   \Fbegin{loop}
-  \Msg[0.75]{0}{4}{Set status of a course}
-  \Self{4}{Keep change in draft}
+  \Msg[0.75]{0}{4}{Change a status, note, or course}
+  \Self{4}{Confirm; keep change in draft}
   \Fend{loop}{-0.7}{13.7}{loop}{each change}
 
-  \Msg[0.6]{0}{4}{Save}
-  \Msg{4}{8.5}{PUT /student-courses/me}
-  \Self{8.5}{Validate statuses;\\courses exist}
-  \Msg[1.2]{8.5}{13}{Transaction: delete removed, upsert,\\sync physical-education courses}
+  \Msg[0.6]{0}{4}{Save adjustments}
+  \Msg{4}{8.5}{PUT /plans/mybk/adjustments}
+  \Self{8.5}{Check progress imported;\\courses exist}
+  \Msg[1.2]{8.5}{13}{Transaction: delete removed, upsert,\\store notes and group choices}
   \Fbegin{alt}
   \Ret[0.75]{13}{8.5}{Committed}
-  \Ret{8.5}{4}{All course statuses}
-  \Self{4}{Write cache; clear draft}
-  \Ret[0.6]{4}{0}{Saved board}
+  \Ret{8.5}{4}{Updated progress}
+  \Self{4}{Refresh cache;\\leave adjustment mode}
+  \Ret[0.6]{4}{0}{Saved progress}
   \Felse{-0.4}{13.4}{invalid data or database error}
   \Ret[0.75]{8.5}{4}{400 with reason; rolled back}
   \Ret{4}{0}{Error; draft is kept}

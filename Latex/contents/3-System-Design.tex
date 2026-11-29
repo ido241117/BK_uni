@@ -83,7 +83,7 @@ Among the styles listed above, BK Uni adopts a \textbf{modular, layered monolith
     \item \textbf{Stateless workers with a single data owner.} A planner process never accesses the database. It receives everything it needs for one request and exits after replying, so the Backend Server remains the only component that reads and writes persistent data and enforces authentication and data ownership on every request (NFR-1.1). This avoids the data-consistency and infrastructure overhead of a database per service, which matters for a small development team.
 \end{itemize}
 
-Within the Backend Server, the code follows a modular, layered design: each functional area (authentication, users, student data, curricula, courses, course outlines and planning) is a self-contained module with its own controllers, services and data entities. This keeps responsibilities clear while avoiding the cost of splitting every module into its own service. Two kinds of work are deliberately kept out of the server. The \emph{progress analysis} of a Student is computed in the browser from data the Backend serves, because it must react instantly to unsaved edits on the course board. \emph{Data ingestion} follows the pipeline style: curricula and course outlines are fetched from the university's systems and transformed offline before being imported into the system.
+Within the Backend Server, the code follows a modular, layered design: each functional area (authentication, users, student data, curricula, courses, course outlines and planning) is a self-contained module with its own controllers, services and data entities. This keeps responsibilities clear while avoiding the cost of splitting every module into its own service. Two kinds of work are deliberately kept out of the server. The interactive editing of a personal plan runs in the browser: each move on the roadmap board is checked locally against the course relations and kept as an unchecked change, because it must react instantly, and only Solve calls the solver. \emph{Data ingestion} follows the pipeline style: curricula and course outlines are fetched from the university's systems and transformed offline before being imported into the system.
 
 An event-driven design with a message broker was deliberately not adopted at this stage. Planning requests are bounded in size, since a single curriculum contains a few hundred courses: the CP-SAT search is limited to 20 seconds and any planner process is stopped after 60 seconds. A synchronous request--response interaction is therefore simpler, easier to debug and sufficient. Because the Backend talks to the planner through a narrow JSON interface, the workers could later be moved behind a queue or onto separate machines without changing the Backend's business modules, should the load require it.
 
@@ -121,7 +121,7 @@ Figure~\ref{fig:system-architecture} shows the overall architecture of BK Uni.
       % ---------------- Components ----------------
       \node[comp, minimum width=9.2cm, minimum height=1.3cm] (fe) at (7.85,11.0)
            {Frontend\\[-1pt]{\scriptsize (React single-page application for Students and Admins;}\\[-2pt]
-            {\scriptsize progress analysis computed in the browser)}};
+            {\scriptsize roadmap-board edits checked in the browser)}};
 
       \node[comp, minimum width=3.9cm, minimum height=2.2cm] (be) at (5.2,6.75)
            {Backend Server\\[-1pt]{\scriptsize (NestJS)}\\[1pt]
@@ -160,12 +160,12 @@ Figure~\ref{fig:system-architecture} shows the overall architecture of BK Uni.
 \end{figure}
 
 \begin{itemize}
-    \item \textbf{Clients (Frontend):} A single-page application built with React that serves as the only user interface for both Students and Admins. It communicates exclusively with the Backend Server through RESTful APIs over HTTPS; it never contacts the database or the Python workers directly. Authentication relies on a session token stored in an HTTP-only cookie, so the token is never exposed to client-side scripts (NFR-1.3). Besides rendering, the frontend computes the Student's progress analysis (credit progress, course eligibility, outstanding requirements and personal-plan warnings) from the data the Backend serves, and keeps edits on the course board as a draft until the Student saves them. The interface adapts to the user's role, showing the course board, analysis, and roadmap recommendations to Students, and curriculum management screens to Admins.
+    \item \textbf{Clients (Frontend):} A single-page application built with React that serves as the only user interface for both Students and Admins. It communicates exclusively with the Backend Server through RESTful APIs over HTTPS; it never contacts the database or the Python workers directly. Authentication relies on a session token stored in an HTTP-only cookie, so the token is never exposed to client-side scripts (NFR-1.3). Besides rendering, the frontend keeps the Student's what-if scenario and the edits on the roadmap board, checks each move locally against the course relations, and computes the comparison between personal plans; adjustments to course progress are kept as a draft until the Student saves them. The interface adapts to the user's role, showing course progress, the profile with the curriculum details, and roadmap recommendations to Students, and curriculum management screens to Admins.
 
     \item \textbf{Servers:} The processing layer consists of the Backend Server and the Python workers it starts:
     \begin{itemize}
-        \item \textbf{Backend Server:} The central orchestrator, implemented with NestJS. It handles every client request, authenticates the user, checks role and data ownership, and validates input before any business logic runs; a rate limiter is configured for sign-in requests and must be enabled in production. It is organized into modules: \emph{Auth} (registration, sign-in and server-side sessions), \emph{User}, \emph{Student} (profiles, course statuses, personal plans and regulation statuses), \emph{Curriculum} and \emph{Course} (curricula, elective groups, specializations, categories, course relations and offering history), \emph{Outline} (import and lookup of course outlines), \emph{Planner} (myBK progress import, saved planning scenarios and roadmap solving). For a roadmap request, the Planner module loads the Student's record and the curriculum data, builds the solver input, and runs the planner process; for a myBK report, it passes the uploaded bytes to the report reader and stores the parsed progress in a transaction.
-        \item \textbf{Python Workers:} Short-lived processes of the \texttt{planner} package, started by the Backend for each request and fed through standard input and output. \texttt{planner.cli} implements the formulation in Section~\ref{sec:formulation}: it normalizes the input, solves it with the CP-SAT model (or with the \texttt{clingo} ASP encoding when that engine is selected), validates the resulting roadmap against the curriculum rules, compares it with the Student's baseline roadmap, and returns the roadmap together with the reason for each course, the assumptions and the warnings. If no roadmap satisfies the constraints, it reports which of the Student's settings block it and proposes fixes instead of relaxing any rule (FR-5.6). \texttt{planner.mybk} reads a myBK progress report, either a PDF or pasted text, into structured JSON. The workers hold no state and no database credentials, so they can be tested in isolation on fixed inputs; the Backend stops any worker that has not replied within 60 seconds.
+        \item \textbf{Backend Server:} The central orchestrator, implemented with NestJS. It handles every client request, authenticates the user, checks role and data ownership, and validates input before any business logic runs; a rate limiter is configured for sign-in requests and must be enabled in production. It is organized into modules: \emph{Auth} (registration, sign-in and server-side sessions), \emph{User}, \emph{Student} (profiles, course statuses and regulation statuses), \emph{Curriculum} and \emph{Course} (curricula, elective groups, specializations, categories, course relations and offering history), \emph{Outline} (import and lookup of course outlines), \emph{Planner} (myBK progress import and adjustment, planning scenarios and personal plans, and roadmap solving). For a roadmap request, the Planner module loads the Student's record and the curriculum data, builds the solver input, and runs the planner process; for a myBK report, it passes the uploaded bytes to the report reader and stores the parsed progress in a transaction.
+        \item \textbf{Python Workers:} Short-lived processes of the \texttt{planner} package, started by the Backend for each request and fed through standard input and output. \texttt{planner.cli} implements the formulation in Section~\ref{sec:formulation}: it normalizes the input, solves it with the CP-SAT model (or with the \texttt{clingo} ASP encoding when that engine is selected), validates the resulting roadmap against the curriculum rules, compares it with the Student's baseline roadmap, and returns the roadmap together with the reason for each course, the assumptions and the warnings. If no roadmap satisfies the constraints, it reports which of the Student's settings block it and proposes fixes instead of relaxing any rule (FR-4.6). \texttt{planner.mybk} reads a myBK progress report, either a PDF or pasted text, into structured JSON. The workers hold no state and no database credentials, so they can be tested in isolation on fixed inputs; the Backend stops any worker that has not replied within 60 seconds.
     \end{itemize}
 
     \item \textbf{Data and Rule Tier:}
@@ -207,7 +207,7 @@ STUDENT & Subclass of USER & (inherited) & Student number, full name, phone, bir
 \hline
 AUTH\_\allowbreak{}SESSION & Strong & Id & Expiry time of a sign-in session \\
 \hline
-STUDENT\_\allowbreak{}PROGRESS\_\allowbreak{}IMPORT & Strong & Id & Format (PDF or text), official program code, source update date, parsed report and the Student's adjustments (JSON) \\
+STUDENT\_\allowbreak{}PROGRESS\_\allowbreak{}IMPORT & Strong & Id & Format (PDF or text), official program code, source update date, parsed report, the Student's adjustments, and the planning scenario with the saved personal plans (JSON) \\
 \hline
 CURRICULUM & Strong & Id, Code & Name, major, faculty, cohort, duration in years, semester credit limits (min, max), description, total credits for graduation, whether a specialization is required \\
 \hline
@@ -235,7 +235,7 @@ Among these entities, \texttt{CURRICULUM\_COURSE} deserves particular attention.
 \subsubsection{Index}
 \label{subsubsec:db-index}
 
-Indexes support both the integrity rules of the data model and the most frequent queries issued by the application. In addition to the B-tree primary-key index that is created on the \texttt{id} column of every table, a set of secondary indexes is declared to enforce uniqueness constraints and to accelerate common lookups, such as signing in by email, listing the conversations of a student, or finding the course outline that applies in a given semester. Several of the unique indexes are defined on \texttt{lower(...)} expressions, so that codes and names remain unique regardless of letter case. Furthermore, the composite unique indexes on \texttt{(id, curriculum\_id)} act as targets for foreign keys declared in child tables, allowing a child row to reference its parent together with the curriculum and thereby guaranteeing that linked items always belong to the same curriculum. The secondary indexes currently declared in the database are listed in the table below.
+Indexes support both the integrity rules of the data model and the most frequent queries issued by the application. In addition to the B-tree primary-key index that is created on the \texttt{id} column of every table, a set of secondary indexes is declared to enforce uniqueness constraints and to accelerate common lookups, such as signing in by email, loading the imported progress of a student, or finding the course outline that applies in a given semester. Several of the unique indexes are defined on \texttt{lower(...)} expressions, so that codes and names remain unique regardless of letter case. Furthermore, the composite unique indexes on \texttt{(id, curriculum\_id)} act as targets for foreign keys declared in child tables, allowing a child row to reference its parent together with the curriculum and thereby guaranteeing that linked items always belong to the same curriculum. The secondary indexes currently declared in the database are listed in the table below.
 
 \begingroup\small
 \begin{longtable}{|p{0.26\textwidth}|p{0.27\textwidth}|p{0.10\textwidth}|p{0.27\textwidth}|}
@@ -292,8 +292,6 @@ student\_\allowbreak{}profiles & student\_\allowbreak{}number & Yes & Unique stu
 \hline
 student\_\allowbreak{}courses & user\_\allowbreak{}id, course\_\allowbreak{}id & Yes & One status per student and course \\
 \hline
-student\_\allowbreak{}plan\_\allowbreak{}courses & user\_\allowbreak{}id, curriculum\_\allowbreak{}id, course\_\allowbreak{}id & Yes & A course is planned at most once per student and curriculum \\
-\hline
 student\_\allowbreak{}regulation\_\allowbreak{}statuses & user\_\allowbreak{}id, regulation\_\allowbreak{}id & Yes & One status per student and regulation \\
 \hline
 course\_\allowbreak{}outlines & course\_\allowbreak{}code, version & Yes & One outline per course version \\
@@ -308,7 +306,7 @@ course\_\allowbreak{}outline\_\allowbreak{}prerequisites & outline\_\allowbreak{
 \subsubsection{Relationship}
 \label{subsubsec:db-relationship}
 
-This subsection describes the connections between the entities defined above. Each relationship is characterized by its cardinality ratio, such as 1\,:\,N or M\,:\,N, and by the participation of each entity involved. Participation is \emph{total} when every instance of an entity must take part in the relationship, which corresponds to a NOT NULL foreign key in the schema, and \emph{partial} otherwise. Relationships that connect a weak entity to its owner are referred to as identifying relationships. Besides the usual binary relationships, the model contains a ternary relationship, \texttt{PLANS}, which records the semester in which a student intends to take a course of a given curriculum, as well as recursive relationships, such as the one between a course group and its subgroups and the one between related courses of the same curriculum. The full set of relationships, together with their cardinalities and participation constraints, is summarized in the table below.
+This subsection describes the connections between the entities defined above. Each relationship is characterized by its cardinality ratio, such as 1\,:\,N or M\,:\,N, and by the participation of each entity involved. Participation is \emph{total} when every instance of an entity must take part in the relationship, which corresponds to a NOT NULL foreign key in the schema, and \emph{partial} otherwise. Relationships that connect a weak entity to its owner are referred to as identifying relationships. Besides the usual binary relationships, the model contains recursive relationships, such as the one between a course group and its subgroups and the one between related courses of the same curriculum. Personal plans, and thus the planned semester of each course, are not modelled as a relationship: they are stored as part of \texttt{STUDENT\_PROGRESS\_IMPORT}, because the course-recommendation page always reads and writes them as a whole together with the scenario that produced them. The full set of relationships, together with their cardinalities and participation constraints, is summarized in the table below.
 
 \begingroup\small
 \begin{longtable}{|p{0.24\textwidth}|p{0.28\textwidth}|p{0.11\textwidth}|p{0.27\textwidth}|}
@@ -336,8 +334,6 @@ TARGETS & STUDENT -- CURRICULUM\_\allowbreak{}SPECIALIZATION & N\,:\,1 & Both pa
 COMPLETES & STUDENT -- CURRICULUM\_\allowbreak{}REGULATION & M\,:\,N & Both partial; attribute Status \\
 \hline
 TAKES & STUDENT -- COURSE & M\,:\,N & Both partial; attribute Status \\
-\hline
-PLANS (ternary) & STUDENT -- CURRICULUM -- COURSE & M\,:\,N\,:\,P & All partial; attribute Semester code \\
 \hline
 DEFINES & CURRICULUM -- CURRICULUM\_\allowbreak{}REGULATION & 1\,:\,N & Regulation total \\
 \hline
@@ -368,7 +364,7 @@ In addition to the relationships above, several business rules cannot be express
 \begin{itemize}
     \item \textbf{Same curriculum.} A course group and its parent group, a group and its specialization, the members of a group or category, and both ends of a course relation must belong to the same curriculum. This is enforced by composite foreign keys on \texttt{(\ldots, curriculum\_id)}.
     \item \textbf{Subgroups.} A course group has a parent group if and only if it belongs to a specialization (check constraint \texttt{CHK\_course\_group\_specialization\_parent}).
-    \item \textbf{Application checks.} A student's target specialization should belong to the curriculum the student follows, and a planned course should be part of that curriculum. These rules are checked by the application, not by the database.
+    \item \textbf{Application checks.} A student's target specialization should belong to the curriculum the student follows. This rule is checked by the application, not by the database.
     \item \textbf{Course outlines.} A course outline refers to its course by course code (stored in upper case). Its applies-from semester has the form \texttt{YY[1-3]}.
 \end{itemize}
 
@@ -401,7 +397,7 @@ At the same time, the UI must stay faithful to the official sources used at the 
 \subsubsection{Flow Summary}
 \label{subsubsec:ui-flow}
 
-To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-flow}, showing how a student navigates through BK Uni from signing in to finalizing a study plan. A new student first creates an account on the Register Page and then signs in on the Login Page, after which the system opens the Course List Page. If no curriculum has been selected yet, the pages remind the student to complete the Personal Profile first, since every analysis depends on the curriculum. The student then declares the status and planned semester of each course, opens the Course Detail Page whenever more information about a course is needed, and reviews the overall progress on the Learning Analysis Page. Based on what they learn, students return to the Course List Page to adjust their plan, and this loop is repeated until the plan is finalized.
+To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-flow}, showing how a student navigates through BK Uni from signing in to finalizing a study plan. A new student first creates an account on the Register Page and then signs in on the Login Page, after which the system opens the Course List Page. If no progress has been imported yet, the student imports the progress report from myBK, from which the system also recognizes the student's curriculum, and adjusts the imported course statuses if needed. The student checks the curriculum and its details on the Personal Profile Page and opens the Course Detail Page whenever more information about a course is needed. The student then builds the study plan on the Course Recommendation Page: they adjust the scenario, solve, edit the planned semesters on the roadmap board, and save and compare plans, repeating this loop until the plan is finalized.
 
 \begin{figure}[H]
     \centering
@@ -421,13 +417,13 @@ To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-
         \node[box, left=of acc] (reg) {Creates an account on the \textbf{Register Page}};
         \node[box, below=of acc] (signin) {Signs in with email and password};
         \node[box, below=of signin] (list) {Navigates to the \textbf{Course List Page}};
-        \node[dec, below=of list] (cur) {Curriculum selected?};
-        \node[box, left=of cur] (prof) {Fills in personal information and selects the curriculum on the \textbf{Personal Profile Page}};
-        \node[box, below=of cur] (declare) {Declares course statuses and planned semesters on the \textbf{Course List Page}};
-        \node[dec, below=of declare] (det) {Wants to view a course in detail?};
+        \node[dec, below=of list] (imp) {Progress imported?};
+        \node[box, left=of imp] (mybk) {Imports the myBK progress report; the curriculum is recognized};
+        \node[box, below=of imp] (prof) {Checks the curriculum and its details on the \textbf{Personal Profile Page}};
+        \node[dec, below=of prof] (det) {Wants to view a course in detail?};
         \node[box, right=of det] (detail) {Views the outline and opening history on the \textbf{Course Detail Page}};
-        \node[box, below=of det] (ana) {Reviews progress, missing courses and options on the \textbf{Learning Analysis Page}};
-        \node[dec, below=of ana] (fin) {Study plan finalized?};
+        \node[box, below=of det] (rec) {Solves, edits, saves, and compares plans on the \textbf{Course Recommendation Page}};
+        \node[dec, below=of rec] (fin) {Study plan finalized?};
         \node[term, below=of fin] (end) {End};
 
         \draw[arr] (start) -- (acc);
@@ -435,17 +431,17 @@ To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-
         \draw[arr] (acc) -- node[lbl] {No} (reg);
         \draw[arr] (reg) |- (signin);
         \draw[arr] (signin) -- (list);
-        \draw[arr] (list) -- (cur);
-        \draw[arr] (cur) -- node[lbl] {Yes} (declare);
-        \draw[arr] (cur) -- node[lbl] {No} (prof);
-        \draw[arr] (prof) |- (list);
-        \draw[arr] (declare) -- (det);
+        \draw[arr] (list) -- (imp);
+        \draw[arr] (imp) -- node[lbl] {Yes} (prof);
+        \draw[arr] (imp) -- node[lbl] {No} (mybk);
+        \draw[arr] (mybk) |- (list);
+        \draw[arr] (prof) -- (det);
         \draw[arr] (det) -- node[lbl] {Yes} (detail);
-        \draw[arr] (detail.north) |- ([yshift=-2mm]declare.east);
-        \draw[arr] (det) -- node[lbl] {No} (ana);
-        \draw[arr] (ana) -- (fin);
+        \draw[arr] (detail.south) |- ([yshift=-2mm]rec.east);
+        \draw[arr] (det) -- node[lbl] {No} (rec);
+        \draw[arr] (rec) -- (fin);
         \draw[arr] (fin) -- node[lbl] {Yes} (end);
-        \draw[arr] (fin.east) -- node[lbl, pos=0.12] {No} ($(fin.east -| detail.east)+(0.8,0)$) |- ([yshift=2mm]declare.east);
+        \draw[arr] (fin.east) -- node[lbl, pos=0.12] {No} ($(fin.east -| detail.east)+(0.8,0)$) |- ([yshift=2mm]rec.east);
     \end{tikzpicture}%
     }
     \caption{UI flow of a student in BK Uni}
@@ -457,7 +453,7 @@ In the following subsections, the main pages of this flow are described in turn,
 \subsubsection{Course List Page}
 \label{subsubsec:ui-course-list}
 
-After signing in, students land on the \emph{Môn học \& kế hoạch} (Courses \& Plan) page, shown in Figure~\ref{fig:ui-courses}. To give an overview at a glance, the top of the page contains four summary cards: the number of courses the student has declared, the number of completed courses over the number of required ones, the accumulated credits over the credits required for graduation, and the credits already placed in the study plan. Below them, the \emph{Kế hoạch theo học kỳ} (Plan by semester) card groups the planned courses by the semester in which the student intends to take them.
+After signing in, students land on the \emph{Môn học \& kế hoạch} (Courses \& Plan) page, shown in Figure~\ref{fig:ui-courses}. Instead of asking students to declare every course by hand, the page rebuilds their progress from the \emph{Tiến độ hoàn thành CTĐT} (Curriculum completion progress) report of myBK. The \emph{Nhập tiến độ từ myBK} (Import progress from myBK) button in the page header opens a dialog in which the student either uploads the report saved as a PDF file or pastes the text of the report page. Before anything is stored, a review dialog shows the matching curriculum, the courses whose status will change, unknown course codes, and the differences from the curriculum data. Students who have not imported their progress yet see an empty state that explains how to obtain the report.
 
 \begin{figure}[H]
     \centering
@@ -466,12 +462,12 @@ After signing in, students land on the \emph{Môn học \& kế hoạch} (Course
     \label{fig:ui-courses}
 \end{figure}
 
-The main part of the page is the course table. Students can search by course code or name, switch between the courses of their own curriculum and the whole course catalog, and filter by learning status. Each row shows the course code and name, the number of credits, the course groups it belongs to, the recommended year and term according to the curriculum, the current status and the planned semester. Clicking the pencil icon at the end of a row lets the student update the status and planned semester of a single course, while the \emph{Tải file mẫu} (Download template) and \emph{Nhập từ file} (Import from file) buttons allow declaring many courses at once through an Excel/CSV file. The \emph{Phân tích} (Analysis) button leads to the Learning Analysis page described in Section~\ref{subsubsec:ui-analysis}.
+Once the progress is imported, the \emph{Tiến độ hoàn thành CTĐT (theo myBK)} card reproduces the report. Its top part lists the student information, the accumulated credits, and the dates of the report and of the import, followed by the current semester and the courses in progress in that semester. The courses are then grouped into one collapsible section per knowledge block, followed by the graduation conditions and the courses outside the curriculum. Each row shows the course code, which links to the Course Detail page, the course name, its credits, and the completion mark from the report next to the status stored on the web; a \emph{Khác file tiến độ} (Differs from report) tag marks the rows where the two disagree. The \emph{Hiệu chỉnh} (Adjust) button switches the card to adjustment mode, shown on a highlighted background, in which the student can change the status or the counted knowledge block of any course, write a personal note, add an in-progress course by its code, set the current semester, and show only the courses not yet passed. Every change asks for confirmation, nothing is written until the student presses \emph{Lưu hiệu chỉnh} (Save adjustments), and \emph{Hủy} (Cancel) discards the draft.
 
 \subsubsection{Course Detail Page}
 \label{subsubsec:ui-course-detail}
 
-Selecting a course name in the table navigates the student to the Course Detail page. The page is divided into two cards. The upper card summarizes the course within the student's curriculum: its code, name, credits, course groups, the student's own learning status and the time it was last updated. The lower card, \emph{Đề cương môn học} (Course outline), displays the outline imported from myBK. Its header contains a switch between Vietnamese and English and a selector of outline versions, in which the version that applies to the current semester is marked as \emph{Đang áp dụng} (In effect). Under the header, the general information of the outline---faculty, department, level, course type and knowledge block---is listed together with the source document and its update date. The content of the outline is then organized into six tabs so that students can jump directly to the part they need. Figure~\ref{fig:ui-detail-intro} shows the page with the first tab, \emph{Giới thiệu} (Introduction), opened for the course \texttt{CO1005}; this tab presents the course objectives, a short summary, study guidelines and the list of textbooks and references.
+Selecting a course code in the progress table navigates the student to the Course Detail page. The page is divided into two cards. The upper card summarizes the course within the student's curriculum: its code, name, credits, course groups, the student's own learning status and the time it was last updated. The lower card, \emph{Đề cương môn học} (Course outline), displays the outline imported from myBK. Its header contains a switch between Vietnamese and English and a selector of outline versions, in which the version that applies to the current semester is marked as \emph{Đang áp dụng} (In effect). Under the header, the general information of the outline---faculty, department, level, course type and knowledge block---is listed together with the source document and its update date. The content of the outline is then organized into six tabs so that students can jump directly to the part they need. Figure~\ref{fig:ui-detail-intro} shows the page with the first tab, \emph{Giới thiệu} (Introduction), opened for the course \texttt{CO1005}; this tab presents the course objectives, a short summary, study guidelines and the list of textbooks and references.
 
 \begin{figure}[H]
     \centering
@@ -516,60 +512,10 @@ Finally, the \emph{Học kỳ đã mở} (Opened Semesters) tab, shown in Figure
     \label{fig:ui-detail-opened}
 \end{figure}
 
-\subsubsection{Learning Analysis Page}
-\label{subsubsec:ui-analysis}
-
-From the Course List page, students can open the \emph{Phân tích học tập} (Learning Analysis) page, which combines the curriculum, the declared course statuses and the study plan to evaluate the student's progress towards graduation. The subtitle of the page states exactly which curriculum and which semester the analysis is based on, as well as how many courses have an outline available. The content of the page is organized into a series of cards, each answering one question about the student's progress; the main ones are presented below.
-
-At the top of the page, the overview card shown in Figure~\ref{fig:ui-analysis-overview} answers the question of how far the student is from graduation. A ring chart shows the percentage of graduation credits earned, next to the number of earned credits over the required credits and the number of courses counted towards graduation. On the right are the key figures: credits in progress, credits planned, credits still missing, the average number of credits completed per semester so far, the number of credits per semester required to graduate on time, and the projected graduation semester compared with the standard one. A stacked bar at the bottom of the card splits the graduation credits into completed, in-progress, planned and missing parts.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/analysis-overview.png}
-    \caption{The overview card of the Learning Analysis page}
-    \label{fig:ui-analysis-overview}
-\end{figure}
-
-Below the overview, two charts placed side by side break the progress down further, as shown in Figure~\ref{fig:ui-analysis-progress}. On the left, \emph{Tiến độ theo khối kiến thức} (Progress by knowledge block) shows one progress bar for the required courses and for each elective group, together with the number of courses that must be chosen in the group. On the right, \emph{Theo khung chương trình (môn bắt buộc)} (By curriculum framework, required courses) is a column chart in which each column is a semester of the standard framework, mapped to the actual semester according to the admission year. The column of the current semester is highlighted with a background, and grey parts in the earlier columns reveal required courses that the student is behind on.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/analysis-progress.png}
-    \caption{Progress by knowledge block and by curriculum framework}
-    \label{fig:ui-analysis-progress}
-\end{figure}
-
-The \emph{Môn còn thiếu} (Missing courses) card, shown in Figure~\ref{fig:ui-analysis-missing}, lists the courses that the student still has to complete, grouped into four tabs: required courses whose recommended semester has already passed, the remaining required courses, the elective groups that still lack courses, and the courses that the student has failed. The figure shows the \emph{Bắt buộc còn lại} (Remaining required courses) tab, which contains four courses for the demo student. Each row gives the course name together with its exam format and estimated study hours, its credits and recommended semester, whether the student meets its requirements, how often it has been opened in the next term along with the latest semester it was opened, and the student's current status. When the outline states an additional requirement that is not declared in the curriculum, such as the prerequisite \texttt{CO4359} of the capstone project \texttt{CO4337}, it is highlighted in orange next to the eligibility tag so that the student can verify it with the faculty.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/analysis-missing.png}
-    \caption{The Missing courses card}
-    \label{fig:ui-analysis-missing}
-\end{figure}
-
-The \emph{Các lựa chọn} (Options) card, illustrated in Figure~\ref{fig:ui-analysis-options}, supports the student in choosing a specialization and electives. Its first part, \emph{Chuyên ngành (không bắt buộc)} (Specializations, optional), shows one progress bar per specialization, counting the courses of its list that the student has taken or is taking. Under each specialization name, a note tells the student whether the specialization is still achievable or, if not, which elective courses outside the list prevent it. The second part lists, for each elective group that is not yet complete, all candidate courses in a table with their exam format and estimated study hours, the specializations they belong to, their credits, whether the student meets their requirements, how often they are opened in the next term and the student's current status. The figure shows the beginning of the table for elective group C.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/analysis-options.png}
-    \caption{The Options card with specializations and elective courses}
-    \label{fig:ui-analysis-options}
-\end{figure}
-
-Further down, the page also lists the courses that can be registered in the next semester, the ``bottleneck'' courses that unlock the largest number of other courses, and a suggested roadmap to graduation. Finally, the \emph{Điều kiện tốt nghiệp khác} (Other graduation requirements) card, shown in Figure~\ref{fig:ui-analysis-regulations}, reminds the student of the graduation requirements that are not courses, such as the English proficiency requirement and student activities. Each requirement is displayed with an icon indicating whether it has been fulfilled, and the \emph{Cập nhật} (Update) link leads to the graduation regulations page, where the student can update their status.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/analysis-regulations.png}
-    \caption{The Other graduation requirements card}
-    \label{fig:ui-analysis-regulations}
-\end{figure}
-
 \subsubsection{Personal Profile Page}
 \label{subsubsec:ui-profile}
 
-Lastly, the \emph{Hồ sơ cá nhân} (Personal Profile) page, shown in Figure~\ref{fig:ui-profile}, lets students keep their information up to date. The page consists of three cards. The \emph{Tài khoản đăng nhập} (Sign-in account) card shows the email and role of the account. The \emph{Thông tin sinh viên} (Student information) card is a form containing the full name, student number, phone number, date of birth, admission year, credit target, curriculum and contact address; short hints under the fields explain their constraints, such as the uniqueness of the student number. Among these fields, the curriculum, admission year and credit target are especially important, since they determine the courses shown on the Course List page, the semester used in the Learning Analysis and the number of credits placed in each semester of the suggested roadmap. Finally, the \emph{Chương trình đang theo học} (Current curriculum) card summarizes the selected curriculum, including its code, name, major, faculty, cohort and credit limits per semester, with a shortcut to start planning.
+The \emph{Hồ sơ cá nhân} (Personal Profile) page, shown in Figure~\ref{fig:ui-profile}, lets students keep their information up to date and review the curriculum they follow. The page consists of three cards. The \emph{Tài khoản đăng nhập} (Sign-in account) card shows the email and role of the account. The \emph{Thông tin sinh viên} (Student information) card is a form containing the full name, student number, phone number, date of birth, admission year, credit target, curriculum and contact address; short hints under the fields explain their constraints, such as the uniqueness of the student number. The curriculum is chosen in a table that mirrors the university's list of programs: each row is a major of a faculty, each cell is a cohort, a search box filters the rows, and cohorts that have no data in the system yet are greyed out. Finally, the \emph{Chương trình đang theo học} (Current curriculum) card presents the selected curriculum in five tabs: \emph{Giới thiệu} (Introduction), with the program texts in Vietnamese or English; \emph{Kế hoạch giảng dạy} (Teaching plan), listing the courses by recommended year and semester; \emph{Khối kiến thức} (Knowledge blocks), with the completion requirement and member courses of each block; \emph{Chuyên ngành} (Specializations); and \emph{Quy định} (Regulations), the graduation requirements that are not courses.
 
 \begin{figure}[H]
     \centering
@@ -577,3 +523,40 @@ Lastly, the \emph{Hồ sơ cá nhân} (Personal Profile) page, shown in Figure~\
     \caption{The Personal Profile page}
     \label{fig:ui-profile}
 \end{figure}
+
+\subsubsection{Course Recommendation Page}
+\label{subsubsec:ui-recommendation}
+
+The \emph{Gợi ý học phần} (Course Recommendations) page is where students build their study plan. Its subtitle states the curriculum and the current semester on which the roadmap is based. The page has two tabs, \emph{Lộ trình} (Roadmap) and \emph{So sánh} (Compare). In the Roadmap tab, the main area holds the result and the roadmap board, and a collapsible \emph{Kịch bản} (Scenario) panel on the right holds the settings of the current scenario. When the page is opened, the last scenario and roadmap are restored from the account without calling the solver.
+
+% TODO: add a screenshot of the roadmap board (image/ui/recommendation-board.png)
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=\textwidth]{image/ui/recommendation-board.png}
+%     \caption{The roadmap board of the Course Recommendation page}
+%     \label{fig:ui-rec-board}
+% \end{figure}
+
+The roadmap board lays the semesters out vertically on a timeline, from the next semester to a few semesters after the expected graduation, with the courses of each semester placed side by side. Each semester row shows its credits and lets the student skip a main semester, opt in to a summer semester, or enter the number of credits they want to take. Hovering over a course reveals its credits, its type, and whether it is pinned, moved, or assumed to be failed. Selecting a course highlights the semesters it can be moved to and dims the others with a short reason, such as a prerequisite that is placed later; the student can then move the course, which pins it in the new semester, pin or unpin it, mark that it is not offered in that semester, assume that it will be failed, or swap it for another course of the same elective group. Free-elective slots accept any course code. Warnings that concern one course or semester appear directly on its row, together with buttons such as \emph{Kỳ này có mở} (Offered this semester) to confirm that a rarely offered course will be opened. Every edit only changes the scenario: a banner counts the changes that have not been checked yet, the \emph{Hoàn tác} (Undo) button reverts them one by one, and only the \emph{Giải} (Solve) button calls the solver.
+
+Above the board, a summary row shows the expected graduation semester, the heaviest main semester, and the summer credits. When no roadmap exists, an alert explains which settings block it and offers buttons that apply the suggested fixes and solve again. The \emph{Yêu cầu của bạn} (Your requests) card states for each request whether it is met, partially met, not met, or kept although it breaks a rule, and the \emph{Cần lưu ý} (Notes) card lists the remaining general warnings. The assumptions of the roadmap and the reliability of the prerequisite data are available in collapsible sections at the bottom of the tab.
+
+% TODO: add a screenshot of the scenario panel and plan history (image/ui/recommendation-scenario.png)
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=0.45\textwidth]{image/ui/recommendation-scenario.png}
+%     \caption{The Scenario panel with the plan history}
+%     \label{fig:ui-rec-scenario}
+% \end{figure}
+
+The Scenario panel groups the remaining settings: the expected result, pass or fail, of each course in progress; the priority order of the student's goals; the history of saved plans; and other requests, namely a graduation deadline and the courses the student wants to take. Under the board, the student can name the current roadmap and save it as a personal plan. The history keeps up to ten plans, marks those saved before solving as unchecked, and lets the student open, compare, or delete them; the star icon marks a plan as the baseline, which the solver tries to stay close to in later solutions. The whole page state is saved to the account automatically, so the scenario and the plans are restored after signing in again.
+
+% TODO: add a screenshot of the Compare tab (image/ui/recommendation-compare.png)
+% \begin{figure}[H]
+%     \centering
+%     \includegraphics[width=\textwidth]{image/ui/recommendation-compare.png}
+%     \caption{The Compare tab of the Course Recommendation page}
+%     \label{fig:ui-rec-compare}
+% \end{figure}
+
+Finally, the Compare tab places two plans side by side, chosen among the roadmap being viewed, the saved plans, and the faculty's teaching plan, which places every remaining course in its recommended semester. A table compares their expected graduation semester, the number of main semesters outside 15--18 credits, the heaviest main semester, the summer credits, the number of required courses taken later than in the teaching plan, and the number of warnings, highlighting the better value in each row; the differences between the two scenarios are listed below the table.
