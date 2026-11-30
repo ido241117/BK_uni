@@ -7,7 +7,7 @@
       "grading_policy": "policy_2020",
       "cohort": 2024,
       "enrollment_term": "2024-1",
-      "note": "Baseline case: pass/fail credit and two retakes capped at B."
+      "note": "Baseline case: pass/fail credit and two retakes; the best passed attempt counts (no grade cap)."
     },
     {
       "student_id": "S002",
@@ -23,7 +23,7 @@
       "grading_policy": "policy_2020",
       "cohort": 2024,
       "enrollment_term": "2024-1",
-      "note": "Latest-attempt case: CO1027 has four attempts; the latest A is capped at B and counts."
+      "note": "Many-attempts case: CO1027 has four attempts (F, C, C, A); the best passed attempt, A, counts."
     },
     {
       "student_id": "S004",
@@ -31,7 +31,7 @@
       "grading_policy": "policy_2020",
       "cohort": 2024,
       "enrollment_term": "2024-1",
-      "note": "Improvement-retake case: CO1005 was passed with B+ and then retaken for A; the latest retake is capped at B."
+      "note": "Improvement-retake case: CO1005 was passed with B+ and then retaken for A; the best passed attempt, A, counts."
     },
     {
       "student_id": "S005",
@@ -344,13 +344,10 @@
         "S001-05",
         "S001-06"
       ],
-      "effective_grades": {
-        "S001-05": "B",
-        "S001-06": "B"
-      },
+      "effective_grades": {},
       "gpa_credits": 11,
-      "grade_points": "36.00",
-      "cgpa": "3.27",
+      "grade_points": "42.00",
+      "cgpa": "3.82",
       "credits_earned": 12,
       "external_totals": {
         "social_work_days": 7
@@ -379,12 +376,10 @@
       "counted_attempts": [
         "S003-04"
       ],
-      "effective_grades": {
-        "S003-04": "B"
-      },
+      "effective_grades": {},
       "gpa_credits": 3,
-      "grade_points": "9.00",
-      "cgpa": "3.00",
+      "grade_points": "12.00",
+      "cgpa": "4.00",
       "credits_earned": 3,
       "external_totals": {
         "social_work_days": 6
@@ -397,12 +392,10 @@
         "S004-02",
         "S004-03"
       ],
-      "effective_grades": {
-        "S004-02": "B"
-      },
+      "effective_grades": {},
       "gpa_credits": 6,
-      "grade_points": "18.00",
-      "cgpa": "3.00",
+      "grade_points": "21.00",
+      "cgpa": "3.50",
       "credits_earned": 6,
       "external_totals": {
         "social_work_days": 3

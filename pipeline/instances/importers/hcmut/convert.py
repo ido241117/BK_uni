@@ -23,16 +23,17 @@ from planner.model.input import (
     term_sequence,
 )
 
-# HCMUT rule (QD 285 art. 15.4) used when the fixture sets ``rules.course_level``.
-HCMUT_LEVEL_RULE = {"1": 1, "2": 2, "3": 3}
 _LEVEL = re.compile(r"^[A-Za-z]+(\d)")
 
 
 def from_planner_fixture(fx: dict[str, Any], student_id: str,
                          grading_policy: str | None = None) -> dict[str, Any]:
-    """Planner fixture -> {"curriculum", "students", "requests"} in the canonical format."""
+    """Planner fixture -> {"curriculum", "students", "requests"} in the canonical format.
+
+    Only database data goes into the curriculum. The fixture's ``rules`` and load bounds are
+    planning rules: they live in ``policy/regulation.json`` (hand-written) and are dropped here.
+    """
     cur = fx["curriculum"]
-    rules = fx.get("rules") or {}
     curriculum_id = cur["code"]
 
     semesters = fx["semesters"]
@@ -46,7 +47,6 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
     if set(typical) != {c["code"] for c in fx["courses"]}:
         raise ConversionError(f"{curriculum_id}: courses and curriculum_courses differ")
     conditions = set(fx.get("conditions", []))
-    always_summer = set(rules.get("summer_courses", []))
     history = fx.get("summer_history")
     history = None if history is None else set(history)
     excluded = set(fx.get("summer_excluded", []))
@@ -109,31 +109,11 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
             group["max_courses"] = g["max_count"]
         groups.append(group)
 
-    milestones = []
-    thresholds = rules.get("graduation_thresholds") or {}
-    for kind, codes in (fx.get("graduation_courses") or {}).items():
-        for code in [codes] if isinstance(codes, str) else codes:
-            ms: dict[str, Any] = {"course": code, "kind": kind}
-            if kind in thresholds:
-                pct = round(thresholds[kind] * 100, 6)
-                ms["min_credit_percent"] = int(pct) if pct == int(pct) else pct
-            milestones.append(ms)
-
-    planning: dict[str, Any] = {
-        "first_term": first_term,
-        "horizon": len(semesters),
-        "summer_terms": summer_terms,
-        "duration_years": cur["duration_years"],
-        "min_load": rules.get("credits_min", cur["min_semester_credits"]),
-        "max_load": rules.get("credits_max", cur["max_semester_credits"]),
-        "summer_max_load": rules.get("summer_credits_max"),
-        "preferred_load": rules.get("preferred_load"),
-        "summer_preferred_load": rules.get("summer_preferred_load"),
-        "summer_always_allowed": sorted(always_summer),
-        "level_min_year": HCMUT_LEVEL_RULE if rules.get("course_level") else None,
-    }
-    if rules.get("year_by_credits"):
-        planning["year_credit_thresholds"] = list(rules["year_by_credits"])
+    # Which course is the internship, project, thesis (database course categories); the credit
+    # percentage each needs is in policy/regulation.json.
+    milestones = [{"course": code, "kind": kind}
+                  for kind, codes in (fx.get("graduation_courses") or {}).items()
+                  for code in ([codes] if isinstance(codes, str) else codes)]
 
     offerings = fx.get("offerings") or {}
     curriculum = {
@@ -142,7 +122,7 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
         "name": cur["name"],
         **({"program": cur["program"]} if cur.get("program") else {}),
         "cohort": cur["cohort"],
-        "planning": planning,
+        "duration_years": cur["duration_years"],
         "courses": courses,
         "relations": relations,
         "groups": groups,

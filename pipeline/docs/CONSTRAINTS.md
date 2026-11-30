@@ -68,7 +68,7 @@ sequence, graduation moves later and the result says so.
 
 | Situation | Bound | Decided by |
 |---|---|---|
-| Default regular term | **11–25** (`planning.min_load`, `max_load`) | Reviewer, 18/11. QĐ 285 Đ15.3 says 14–21; 11 and 25 are conditional exceptions there |
+| Default regular term | **11–25** (`policy/regulation.json`: `min_main_load`, `max_main_load`) | Reviewer, 18/11. QĐ 285 Đ15.3 says 14–21; 11 and 25 are conditional exceptions there |
 | Regular term below 11, not the last | **Allowed**, never padded with extra courses; soft goal S11 tries to reach 11, below S2 (no surplus); a warning advises talking to the training office | Reviewer, 19/11 |
 | Last term below 11 | **Allowed without a warning**: the university lets a student take few credits in the last term | Team, 28/11 |
 | Summer term | ≤ **12** (`summer_max_load`), no minimum | Reviewer, 19/11 (QĐ 285 sets no summer limit) |
@@ -86,7 +86,7 @@ allowed under the conditions of article 15.3."
 - In an opted-in summer, only courses that ran in a summer before (`offered_in_summer`
   history), unless the history is soft (`rules.offering_soft`, Q9, 22/11) or the student
   reports the course as offered that summer (`offered`, W2, CP-SAT only).
-- The external internship (`summer_always_allowed`, CO3335) may always go in summer.
+- The external internship (CO3335; `policy/regulation.json` `summer_always_allowed_kinds`) may always go in summer.
 - Projects never go in summer (`allowed_terms` without 3; courses with "đồ án" in the name:
   CO3101–CO3111, CO3119, CO3127, CO4029, CO4337; reviewer, 19/11).
 - At most 12 regular terms from enrollment (QĐ 285 Đ5.2): the planning horizon. A skip that
@@ -172,9 +172,9 @@ has 18 recommended relations.
 | Report | Content | Solver |
 |---|---|---|
 | External requirements | Requirements of `policy/external.json` (language standards, physical and military education, social work, MOS, basic IT, student activities) against the student's progress: missed past deadlines, pending ones, blocking at graduation | ASP |
-| GPA | Credit-weighted GPA of the selected attempts (retake grade cap B), best reachable GPA, average needed for 2.50 | ASP |
+| GPA | Credit-weighted GPA of the record over the counted attempt of each course (best passed, else latest pending, else best failed; no grade cap), best reachable GPA, average needed for 2.50 (`grading.gpa.graduation_min`) | ASP |
 | Tuition | Fee per planned term from `policy/tuition.json` | ASP |
-| Majors | Majors the plan qualifies for (≥ 5 courses of a major list) | ASP |
+| Majors | Majors the plan earns: at least the major's required credits (15) of its list credited | ASP |
 | Warnings | `warning_items`, each with a rule reference (FEATURES.md F-08) | Both |
 | Request report | Each student request met / warning / partial / unmet, with the reason | Both |
 | Infeasibility | Which student choice or school rule blocks a plan, with one-click fixes | Both (explained with CP-SAT) |

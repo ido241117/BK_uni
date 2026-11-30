@@ -21,11 +21,9 @@ def _summary(values: list[float]) -> dict[str, float] | None:
     return {"min": min(values), "median": statistics.median(values), "max": max(values)}
 
 
-def required_credits(cur: dict[str, Any], graduation: dict[str, Any] | None = None) -> int | None:
-    """Degree credits: graduation ``min_total_credits``, else ``total_credits``, else the groups' sum."""
-    for req in (graduation or {}).get("requirements", []):
-        if req.get("type") == "min_total_credits":
-            return int(req["value"])
+def required_credits(cur: dict[str, Any]) -> int | None:
+    """Degree credits: ``total_credits``, else the groups' sum (compulsory groups in full,
+    elective groups by their minimum credits)."""
     if cur.get("total_credits"):
         return int(cur["total_credits"])
     credits = {c["id"]: c["credits"] for c in cur["courses"]}
@@ -104,12 +102,13 @@ def regular_index(course: dict[str, Any]) -> float | None:
     return (y - 1) * 2 + (p if p in (1, 2) else 2.5)
 
 
-def profile_curriculum(cur: dict[str, Any], graduation: dict[str, Any] | None = None) -> dict[str, Any]:
+def profile_curriculum(cur: dict[str, Any]) -> dict[str, Any]:
+    """``cur`` is an ``instances.loader.curriculum_view`` (planning rules included)."""
     courses = {c["id"]: c for c in cur["courses"]}
     regular = [c for c in cur["courses"] if c.get("kind", "regular") == "regular"]
     credits = {c["id"]: c["credits"] for c in cur["courses"]}
     plan = cur["planning"]
-    degree = required_credits(cur, graduation)
+    degree = required_credits(cur)
 
     # --- groups and choice ---------------------------------------------------------
     listed = [g for g in cur["groups"] if g.get("scope", "listed") == "listed"]

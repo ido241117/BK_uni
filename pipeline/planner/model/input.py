@@ -120,7 +120,9 @@ def to_planner_fixture(curriculum: dict[str, Any], students: dict[str, Any], stu
                        policy: dict[str, Any] | None = None) -> dict[str, Any]:
     """Canonical -> planner fixture (the input CP-SAT, the ASP adapter and the validator read).
 
-    ``policy`` (optional): ``{"grading", "tuition", "external", "graduation"}`` documents of the
+    ``curriculum`` is a ``instances.loader.curriculum_view`` (the curriculum file plus the
+    planning rules of ``policy/regulation.json``).
+    ``policy`` (optional): ``{"grading", "tuition", "external"}`` documents of the
     university (instances/SCHEMA.md). It is copied into ``fixture["policy"]`` so that every
     solver, and the evaluation cache key, sees the same policy.
     """
@@ -273,12 +275,13 @@ def load_fixture(path: str | Path) -> dict[str, Any]:
     curriculum_id, student_id = students.pop()
     doc, _ = uni.student_record(student_id)
     entry = uni.curricula[curriculum_id]
-    return to_planner_fixture(entry["curriculum"], doc, student_id, requests, university_policy(uni, curriculum_id))
+    return to_planner_fixture(entry["curriculum"], doc, student_id, requests, university_policy(uni))
 
 
-def university_policy(uni: Any, curriculum_id: str) -> dict[str, Any]:
-    """The policy documents ``to_planner_fixture`` copies into the input (``instances.loader.University``)."""
-    out = {k: uni.policy[k] for k in ("grading", "tuition", "external") if k in uni.policy}
-    if "graduation" in uni.curricula[curriculum_id]:
-        out["graduation"] = uni.curricula[curriculum_id]["graduation"]
-    return out
+def university_policy(uni: Any) -> dict[str, Any]:
+    """The policy documents ``to_planner_fixture`` copies into the input (``instances.loader.University``).
+
+    The planning rules of ``policy/regulation.json`` are not copied: they are already in the
+    curriculum view (``instances.loader.curriculum_view``) and from there in the input's fields.
+    """
+    return {k: uni.policy[k] for k in ("grading", "tuition", "external") if k in uni.policy}

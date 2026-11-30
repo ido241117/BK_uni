@@ -36,11 +36,12 @@ class InstanceError(ValueError):
 @dataclass
 class University:
     root: Path
-    policy: dict[str, Any] = field(default_factory=dict)          # "grading", "tuition", "standing", "external"
-    curricula: dict[str, dict[str, Any]] = field(default_factory=dict)  # id -> {"curriculum", "graduation"?, "popularity"?}
+    policy: dict[str, Any] = field(default_factory=dict)          # "grading", "tuition", "regulation", "external"
+    # id -> {"curriculum" (curriculum_view: the file plus the regulation's planning rules),
+    #        "popularity"?, "official_plan"? (required courses filled in from the curriculum)}
+    curricula: dict[str, dict[str, Any]] = field(default_factory=dict)
     students: dict[str, dict[str, Any]] = field(default_factory=dict)   # file stem -> student tables
     requests: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
-    catalog: list[dict[str, Any]] | None = None                    # catalog.json, optional
 
     def student_record(self, student_id: str) -> tuple[dict[str, Any], dict[str, Any]]:
         """(student tables file, student row) holding ``student_id``."""
@@ -67,11 +68,18 @@ def validate_curriculum(cur: dict[str, Any], ctx: str) -> list[str]:
     err = errors.append
     if cur.get("schema_version") != SCHEMA_VERSION:
         err(f"{ctx}: schema_version must be {SCHEMA_VERSION}")
-    for key in ("id", "name", "planning", "courses", "relations", "groups", "majors", "milestones"):
+    for key in ("id", "name", "cohort", "duration_years", "courses", "relations", "groups", "majors", "milestones"):
         if key not in cur:
             err(f"{ctx}: missing {key!r}")
+    for key in ("planning",):
+        if key in cur:
+            err(f"{ctx}: {key!r} is not a curriculum field; planning rules are in policy/regulation.json")
     if errors:
         return errors
+    if not (isinstance(cur["cohort"], int) and 1000 <= cur["cohort"] <= 9999):
+        err(f"{ctx}: cohort must be a year (the first term is <cohort>-1)")
+    if not (isinstance(cur["duration_years"], int) and cur["duration_years"] > 0):
+        err(f"{ctx}: duration_years must be a positive integer")
 
     courses: dict[str, dict[str, Any]] = {}
     for c in cur["courses"]:
@@ -132,33 +140,71 @@ def validate_curriculum(cur: dict[str, Any], ctx: str) -> list[str]:
     for m in cur["milestones"]:
         if m.get("course") not in courses:
             err(f"{ctx}: milestone course {m.get('course')!r} unknown")
-        pct = m.get("min_credit_percent")
-        if pct is not None and not 0 <= pct <= 100:
-            err(f"{ctx}: milestone {m.get('course')}: min_credit_percent must be in 0..100")
-
-    p = cur["planning"]
-    for key in ("horizon", "min_load", "max_load"):
-        if not isinstance(p.get(key), int):
-            err(f"{ctx}: planning.{key} must be an integer")
-    if isinstance(p.get("min_load"), int) and isinstance(p.get("max_load"), int) and p["min_load"] > p["max_load"]:
-        err(f"{ctx}: planning.min_load > planning.max_load")
-    if p.get("first_term") is not None and not _is_term(p["first_term"]):
-        err(f"{ctx}: planning.first_term must look like YYYY-P")
-    for c in p.get("summer_always_allowed") or []:
-        if c not in courses:
-            err(f"{ctx}: planning.summer_always_allowed: unknown course {c!r}")
-    thresholds = p.get("year_credit_thresholds")
-    if thresholds is not None and not (isinstance(thresholds, list) and thresholds
-                                       and all(isinstance(x, int) and x >= 0 for x in thresholds)
-                                       and thresholds == sorted(thresholds)):
-        err(f"{ctx}: planning.year_credit_thresholds must be a non-empty ascending list of credits")
-    if thresholds and not p.get("level_min_year"):
-        err(f"{ctx}: planning.year_credit_thresholds needs level_min_year (the level rule it applies to)")
+        if "min_credit_percent" in m:
+            err(f"{ctx}: milestone {m.get('course')}: the percentage is in policy/regulation.json "
+                "(graduation_course_min_credit_percent), not in the curriculum")
 
     for r in (cur.get("offerings") or {}).get("records", []):
         if r.get("course") not in courses or not _is_term(r.get("term")):
             err(f"{ctx}: offerings record {r} has an unknown course or a bad term")
     return errors
+
+
+def validate_regulation(reg: dict[str, Any], ctx: str) -> list[str]:
+    """``policy/regulation.json``: the hand-written study rules (SCHEMA.md)."""
+    errors: list[str] = []
+    err = errors.append
+    for key in ("max_main_terms", "min_main_load", "max_main_load"):
+        if not isinstance(reg.get(key), int):
+            err(f"{ctx}: {key} must be an integer")
+    if isinstance(reg.get("min_main_load"), int) and isinstance(reg.get("max_main_load"), int) \
+            and reg["min_main_load"] > reg["max_main_load"]:
+        err(f"{ctx}: min_main_load > max_main_load")
+    if not isinstance(reg.get("summer_terms"), bool):
+        err(f"{ctx}: summer_terms must be true or false")
+    for kind, pct in (reg.get("graduation_course_min_credit_percent") or {}).items():
+        if not (isinstance(pct, (int, float)) and 0 <= pct <= 100):
+            err(f"{ctx}: graduation_course_min_credit_percent.{kind} must be in 0..100")
+    thresholds = reg.get("year_credit_thresholds")
+    if thresholds is not None and not (isinstance(thresholds, list) and thresholds
+                                       and all(isinstance(x, int) and x >= 0 for x in thresholds)
+                                       and thresholds == sorted(thresholds)):
+        err(f"{ctx}: year_credit_thresholds must be a non-empty ascending list of credits")
+    if thresholds and not reg.get("level_min_year"):
+        err(f"{ctx}: year_credit_thresholds needs level_min_year (the level rule it applies to)")
+    return errors
+
+
+def curriculum_view(cur: dict[str, Any], regulation: dict[str, Any]) -> dict[str, Any]:
+    """The curriculum as the planner reads it: ``curriculum.json`` (database data only) plus the
+    planning rules of ``policy/regulation.json`` (hand-written), each value stored once.
+
+    Adds ``planning`` (first term from the cohort; horizon = the main terms, plus one summer per
+    year when summers exist; loads, level rule, the courses always allowed in summer by their
+    milestone kind) and the ``min_credit_percent`` of each milestone, by its kind.
+    """
+    main = regulation["max_main_terms"]
+    summers = regulation["summer_terms"]
+    kinds_in_summer = set(regulation.get("summer_always_allowed_kinds") or [])
+    percent = regulation.get("graduation_course_min_credit_percent") or {}
+    planning: dict[str, Any] = {
+        "first_term": f"{cur['cohort']}-1",
+        "horizon": main + (main // 2 if summers else 0),
+        "summer_terms": summers,
+        "duration_years": cur["duration_years"],
+        "min_load": regulation["min_main_load"],
+        "max_load": regulation["max_main_load"],
+        "summer_max_load": regulation.get("summer_max_load"),
+        "preferred_load": regulation.get("preferred_load"),
+        "summer_preferred_load": regulation.get("summer_preferred_load"),
+        "summer_always_allowed": sorted(m["course"] for m in cur["milestones"] if m.get("kind") in kinds_in_summer),
+        "level_min_year": regulation.get("level_min_year"),
+    }
+    if regulation.get("year_credit_thresholds"):
+        planning["year_credit_thresholds"] = list(regulation["year_credit_thresholds"])
+    milestones = [{**m, "min_credit_percent": percent[m["kind"]]} if m.get("kind") in percent else dict(m)
+                  for m in cur["milestones"]]
+    return {**cur, "planning": planning, "milestones": milestones}
 
 
 def validate_students(doc: dict[str, Any], ctx: str, uni: University) -> list[str]:
@@ -261,62 +307,66 @@ def validate_requests(reqs: list[dict[str, Any]], ctx: str, uni: University) -> 
     return errors
 
 
-def validate_catalog(catalog: list[dict[str, Any]], ctx: str) -> list[str]:
-    errors: list[str] = []
-    ids = [e.get("id") for e in catalog]
-    if len(ids) != len(set(ids)):
-        errors.append(f"{ctx}: duplicate program id")
-    for e in catalog:
-        members = set(e.get("course_ids", []))
-        for r in e.get("relations", []):
-            if r.get("type") not in RELATION_TYPES:
-                errors.append(f"{ctx}: {e.get('id')}: unknown relation type {r.get('type')!r}")
-            if r.get("course") not in members or not r.get("any_of") or not set(r["any_of"]) <= members:
-                errors.append(f"{ctx}: {e.get('id')}: relation {r} uses a course outside the program")
-    return errors
-
-
 def validate_official_plan(plan: dict[str, Any], cur: dict[str, Any], ctx: str) -> list[str]:
+    """``official_plan.json`` holds the elective slots only; the required courses are the
+    curriculum's recommended terms (``with_required_courses``)."""
     errors: list[str] = []
-    courses, groups = {c["id"] for c in cur.get("courses", [])}, {g["id"] for g in cur.get("groups", [])}
+    groups = {g["id"] for g in cur.get("groups", [])}
     for t in plan.get("semesters", []):
-        unknown = sorted(set(t.get("required", [])) - courses)
-        if unknown:
-            errors.append(f"{ctx}: semester {t.get('semester')}: unknown courses {unknown}")
+        if "required" in t:
+            errors.append(f"{ctx}: semester {t.get('semester')}: 'required' is not stored here; it is the "
+                          "curriculum's typical_year/typical_part")
         bad = sorted(set(t.get("slots", {})) - groups)
         if bad:
             errors.append(f"{ctx}: semester {t.get('semester')}: slots name unknown groups {bad}")
     return errors
 
 
+def with_required_courses(plan: dict[str, Any], cur: dict[str, Any]) -> dict[str, Any]:
+    """The official plan with each main semester's required courses: the courses whose
+    recommended term (``typical_year``, ``typical_part``) is that semester (semester k is
+    part 1 of year (k+1)//2 when k is odd, part 2 when k is even)."""
+    def required(k: int) -> list[str]:
+        year, part = (k + 1) // 2, 2 - k % 2
+        return [c["id"] for c in cur["courses"]
+                if c.get("typical_year") == year and c.get("typical_part") == part]
+    return {**plan, "semesters": [{**t, "required": required(t["semester"])} for t in plan["semesters"]]}
+
+
 def load_university(root: str | Path) -> University:
     root = Path(root)
     uni = University(root=root)
     errors: list[str] = []
-    for name in ("grading", "tuition", "standing", "external"):
+    for name in ("grading", "tuition", "regulation", "external"):
         path = root / "policy" / f"{name}.json"
         if path.is_file():
             uni.policy[name] = _read(path)
     if "external" in uni.policy:
         errors += validate_external(uni.policy["external"], str(root / "policy" / "external.json"))
+    regulation = uni.policy.get("regulation")
+    if regulation is None:
+        errors.append(f"{root / 'policy' / 'regulation.json'}: missing (planning rules of every curriculum)")
+    else:
+        errors += validate_regulation(regulation, str(root / "policy" / "regulation.json"))
     for cur_dir in sorted((root / "curricula").iterdir()) if (root / "curricula").is_dir() else []:
-        entry: dict[str, Any] = {"curriculum": _read(cur_dir / "curriculum.json")}
-        for name in ("graduation", "popularity", "official_plan"):
-            if (cur_dir / f"{name}.json").is_file():
-                entry[name] = _read(cur_dir / f"{name}.json")
-        cid = entry["curriculum"].get("id")
+        curriculum = _read(cur_dir / "curriculum.json")
+        cid = curriculum.get("id")
         if cid != cur_dir.name:
             errors.append(f"{cur_dir}: folder name differs from curriculum id {cid!r}")
-        errors += validate_curriculum(entry["curriculum"], str(cur_dir / "curriculum.json"))
-        if "graduation" in entry and entry["graduation"].get("curriculum_id") != cid:
-            errors.append(f"{cur_dir}/graduation.json: curriculum_id differs from {cid!r}")
-        if "official_plan" in entry:
-            errors += validate_official_plan(entry["official_plan"], entry["curriculum"],
-                                             str(cur_dir / "official_plan.json"))
+        cur_errors = validate_curriculum(curriculum, str(cur_dir / "curriculum.json"))
+        errors += cur_errors
+        if cur_errors or regulation is None or errors:
+            continue
+        entry: dict[str, Any] = {"curriculum": curriculum_view(curriculum, regulation)}
+        if (cur_dir / "popularity.json").is_file():
+            entry["popularity"] = _read(cur_dir / "popularity.json")
+        if (cur_dir / "official_plan.json").is_file():
+            plan = _read(cur_dir / "official_plan.json")
+            errors += validate_official_plan(plan, curriculum, str(cur_dir / "official_plan.json"))
+            entry["official_plan"] = with_required_courses(plan, curriculum)
         uni.curricula[cid] = entry
-    if (root / "catalog.json").is_file():
-        uni.catalog = _read(root / "catalog.json")
-        errors += validate_catalog(uni.catalog, str(root / "catalog.json"))
+    if errors:
+        raise InstanceError(errors)
     for path in sorted((root / "students").glob("*.json")):
         uni.students[path.stem] = _read(path)
         errors += validate_students(uni.students[path.stem], str(path), uni)
@@ -346,8 +396,6 @@ def main(argv: list[str]) -> int:
         print(f"students/{stem}: {len(doc['students'])} students, {len(doc['attempts'])} attempts")
     for stem, reqs in uni.requests.items():
         print(f"requests/{stem}: {len(reqs)} requests")
-    if uni.catalog is not None:
-        print(f"catalog: {len(uni.catalog)} programs")
     return 0
 
 

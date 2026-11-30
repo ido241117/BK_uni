@@ -63,7 +63,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `summer_excluded` | Courses never in summer (projects) |
 | `offering_history` | `{course: ["1", "2", "3"]}` term parts where it has run (goal OH) |
 | `graduation_courses` | `{kind: code or [codes]}` for the H12 thresholds |
-| `policy` | Optional: `grading`, `tuition`, `external`, `graduation` documents (instances/SCHEMA.md). Read by the ASP engine (GPA, tuition, external requirements); part of the evaluation cache key |
+| `policy` | Optional: `grading`, `tuition`, `external` documents (instances/SCHEMA.md; the minimum graduation GPA is `grading.gpa.graduation_min`). Read by the ASP engine (GPA, tuition, external requirements); part of the evaluation cache key |
 
 ### 2.2 Student
 

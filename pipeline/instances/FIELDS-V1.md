@@ -1,6 +1,8 @@
 > Former `pipeline/data/` format (schema 1/2). Still the field reference for `policy/grading.json`,
-> `policy/tuition.json`, `graduation.json`, `popularity.json` and `students/*.json`; the
-> `curriculum.json` section is superseded by [SCHEMA.md](SCHEMA.md).
+> `policy/tuition.json`, `popularity.json` and `students/*.json`. The `curriculum.json` and
+> `graduation_requirements.json` sections are superseded by [SCHEMA.md](SCHEMA.md): planning
+> rules are in `policy/regulation.json`, the minimum graduation GPA is `grading.gpa.graduation_min`,
+> external requirements are in `policy/external.json`, and `graduation.json` no longer exists.
 
 # Academic Advising Dataset
 
@@ -51,6 +53,11 @@ every engine should reproduce.
 ---
 
 ## `curriculum.json`
+
+> Superseded by [SCHEMA.md](SCHEMA.md) (schema 3): no `planning` block (rules are in
+> `policy/regulation.json`), milestones carry only course and kind, and graduation-course
+> credits are counted through the course's own term. Kept below as the record of the former
+> format; do not use it for current files.
 
 Top-level fields:
 
@@ -251,22 +258,20 @@ and `gpa.rounding.decimals`, and derives `score_10` when score bands exist.
 | `included_course_kinds` | Attempt `course_kind` values that count (e.g. `["regular"]`) |
 | `scale_max` | Top of the default GPA scale |
 | `rounding` | `mode` (`half_up`), `decimals`, `applied_to` (`final_only`) |
+| `graduation_min` | Minimum cumulative GPA to graduate (string, e.g. `"2.50"`); the ASP engine reports it, no solver enforces it |
 
 ### `retake`
 
 | Field | Description |
 |---|---|
-| `gpa_attempt_selection` | Which attempt counts for GPA: `latest` (default) or `best` (highest effective grade; `highest`/`highest_grade` are accepted aliases) |
-| `grade_cap` | Optional cap on retake effective grades: `{ "applies_to": "retakes", "max_grade": "B" }` |
-| `keep_old_attempts_on_transcript` | Old attempts stay visible but follow the selection rule |
-| `equivalence` | `use_course_equivalents`: replaced course codes count as the same course |
+| `counted_attempt` | Which attempt counts for a course (its grade, status, credits and GPA). `best_passed_else_latest_pending`: the passed attempt with the best grade (the later one on ties); if none is passed, the latest pending attempt; if none is pending, the failed attempt with the best grade |
+| `keep_old_attempts_on_transcript` | Old attempts stay visible; no rule reads it |
+| `equivalence` | `use_course_equivalents`: replaced course codes count as the same course; no rule reads it |
 
-The ASP implementation supports `gpa_attempt_selection: "latest"` and
-`"best"` and `equivalence: "use_course_equivalents"`. It refuses other values
-instead of silently using different semantics. There is no retake eligibility
-threshold or attempt limit, but a retake can be capped at `max_grade` before
-the GPA attempt is selected. A cap only lowers a better retake grade; first
-attempts are never capped.
+The ASP engine (`planner/solvers/asp/policy.py`) supports only
+`best_passed_else_latest_pending` and refuses other values instead of silently using
+different semantics. HCMUT has no retake grade cap and no attempt limit (the former
+`gpa_attempt_selection` and `grade_cap` fields were removed on 2026-11-30).
 
 ### `pipeline_order`
 
@@ -281,6 +286,10 @@ one.
 ---
 
 ## `graduation_requirements.json`
+
+> Superseded (2026-11-30): the file no longer exists. Total credits and groups are the
+> curriculum's groups; the minimum GPA is `grading.gpa.graduation_min`; external requirements
+> are `policy/external.json` (SCHEMA.md). Kept below as the record of the former format.
 
 | Field | Description |
 |---|---|
@@ -368,12 +377,12 @@ Tiers are contiguous, start at 0 credits, and the final tier is open-ended
 {
   "condition": { "min_credits": 0, "max_credits": 6 },
   "fee_type": "flat",
-  "percentage": 0.15,
+  "discount": 0.15,
   "flat_fee": 13.75
 }
 ```
 
-- `flat` + `percentage` is a discount off `flat_fee`: here the student pays
+- `flat` + `discount` is a discount off `flat_fee` (the former name `percentage` is rejected): here the student pays
   85% of 13.75, i.e. 11.6875 million.
 - A per-credit tier can charge every credit:
 
@@ -488,10 +497,11 @@ of a course uses the course
 atom itself; later attempts are numbered retakes (`rt(course, 1)`,
 `rt(course, 2)`, ...).
 
-- `last_attempt` is the latest attempt; it drives status and retake
-  generation.
-- `gpa_last` is the latest attempt with a final letter grade; an in-progress
-  retake does not hide an earlier grade.
+- The engine numbers the attempts itself and picks one counted attempt per course
+  (`grading.retake.counted_attempt`: best passed, else latest pending, else best failed);
+  the record GPA uses the recorded attempts only, so a planned retake does not hide an
+  earlier grade. A future retake is generated only when no recorded attempt is passed or
+  pending.
 - An in-progress attempt (a row with no `grade` and no `result`) is treated
   optimistically by the ASP planner and reported as `assumed_pass`.
 - Every attempt is kept. There is no eligibility or attempt-limit filter. The
@@ -517,7 +527,7 @@ One result row per student.
 | `student_id` | Student being checked |
 | `as_of_term` | Term at which the audit is run |
 | `counted_attempts` | Attempts that should count after selection (helps locate which engine step disagrees) |
-| `effective_grades` | Effective (capped) grades of selected retake attempts, keyed by attempt id |
+| `effective_grades` | Grades of counted attempts that differ from the recorded grade, keyed by attempt id (empty under the current policy, which has no cap) |
 | `gpa_credits` | Credits included in GPA |
 | `grade_points` | Sum of points x credits |
 | `cgpa` | Final cumulative GPA (rounded) |
@@ -529,14 +539,15 @@ Older `schema_version: 1` files with `attempts`, `external_progress` and
 
 ### Notes on the example
 
-The current file uses real `cs_2023` course ids and covers:
+The oracle file `instances/hcmut/students/khmt2023-oracle.json` uses CS-2023-KHMT course
+ids and covers:
 
-- a pass/fail result, two retakes capped at `B`, and external progress;
+- a pass/fail result, two retakes (the best passed attempt counts), and external progress;
 - GPA exactly on a rounding boundary;
-- a course with four attempts, where the latest attempt is capped at `B` and counts;
+- a course with four attempts (F, C, C, A), where the passed A counts;
+- an improvement retake (B+ then A), where the A counts;
 - a missed external milestone;
 - a student matching a major rule and one falling back to the default major.
 
-When changing the dataset, update `expected` in the same commit and run both the
-Python auditor (`pipeline/data_tools`) and the ASP planner tests
-(`pipeline/engine/asp/tests`).
+When changing the dataset or the grading policy, recompute `expected` by hand in the same
+commit and run `pytest planner/tests/test_parity.py::test_engine_gpa_matches_the_oracle`.

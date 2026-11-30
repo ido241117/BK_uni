@@ -16,11 +16,11 @@ plan (common random numbers, DESIGN.md B4).
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 
 import numpy as np
 
+from instances.loader import load_university
 from synthetic.curriculum import _COMPLETENESS, FREE_PREFIX, PIPELINE, Curriculum
 
 _STREAM_ELECTIVE = 4
@@ -36,7 +36,10 @@ class PlanSpec:
 
 
 def load_official(cfg) -> dict:
-    return json.loads((PIPELINE / cfg["run"]["official_plan"]).read_text(encoding="utf-8"))
+    """The official plan through the instance loader: the file's elective slots plus the required
+    courses of each semester, which are the curriculum's recommended terms."""
+    path = PIPELINE / cfg["run"]["official_plan"]          # instances/<uni>/curricula/<id>/official_plan.json
+    return load_university(path.parents[2]).curricula[path.parent.name]["official_plan"]
 
 
 def elective_order(cur: Curriculum, student, seed: int) -> dict[str, list[str]]:

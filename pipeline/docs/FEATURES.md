@@ -198,10 +198,12 @@ having both courses). Inferred relations are **not used** when solving (reviewer
 <a id="f-12"></a>
 ### F-12. GPA, tuition, external requirements, majors (ASP)
 
-From the policy and the full record in the input: GPA per scale with the retake grade cap and
-latest-attempt selection (checked against the 7 hand-computed oracle students), best reachable
-GPA and the average needed for 2.50; tuition per planned term; external requirements of
-`policy/external.json` (missed, pending, blocking at graduation); majors the plan qualifies for.
+From the policy and the full record in the input: GPA per scale of the record, over the counted
+attempt of each course (best passed attempt, else latest pending, else best failed; no grade cap;
+checked against the 7 hand-computed oracle students), best reachable GPA and the average needed
+for `grading.gpa.graduation_min` (2.50); tuition per planned term; external requirements of
+`policy/external.json` (missed, pending, blocking at graduation); majors earned by credits
+(15 credits of a major's list).
 In `engine_report`. CP-SAT does not compute these (recommendation in PLANNER-PARITY.md 4).
 
 <a id="f-13"></a>

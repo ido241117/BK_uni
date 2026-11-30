@@ -85,15 +85,18 @@ validates a folder and prints a summary. Both instances validate.
 
 | Instance | Content (loader summary) |
 | --- | --- |
-| `hcmut` / `CS-2023-KHMT` | 96 courses (5 condition courses: ENG_GC, SA4001, PE1003, PE1005, MI1003), 32 relations, 6 groups, 5 majors; `graduation.json`, `official_plan.json`. The only HCMUT curriculum: `cs_2023` was merged into it and deleted on 2026-11-28 |
+| `hcmut` / `CS-2023-KHMT` | 96 courses (5 condition courses: ENG_GC, SA4001, PE1003, PE1005, MI1003), 32 relations, 6 groups, 5 majors; `official_plan.json` (elective slots of the PDF plan). The only HCMUT curriculum: `cs_2023` was merged into it and deleted on 2026-11-28 |
 | `hcmut` students | `khmt2023-oracle`: 7 students, 25 attempts, hand-computed CGPAs (`expected`); `khmt2023-demo`: 1 student, 32 attempts |
-| `hcmut` requests, catalog | `khmt2023-demo`: 1 request; `catalog.json`: 96 programs |
+| `hcmut` requests, raw | `khmt2023-demo`: 1 request; `raw/relations-snapshot.json`: 96 programs (database snapshot) |
 | `toy` / `TOY-2025` | 14 courses, 14 relations, 2 groups, 0 majors; 1 student (6 attempts); 5 requests |
 
 Shared policy lives in `instances/hcmut/policy/`: `grading.json` (grade scale, GPA,
 retakes), `tuition.json` (fees by program and term type), `external.json` (requirements
 outside the course plan: language, physical and military education, social work...),
-`standing.json` (academic-standing thresholds, used by `synthetic`). `instances/policy.py`
+`regulation.json` (planning rules: loads, horizon, summers, course levels, graduation-course
+thresholds; academic standing). `curriculum.json` holds database data only; the loader adds
+the regulation's planning rules (`instances.loader.curriculum_view`), so every value is stored
+once (instances/SCHEMA.md). `instances/policy.py`
 reads grading and tuition into plain numbers. The policy reaches the solvers inside the
 planner input (`fixture["policy"]`); there is no hand-edited solver copy any more.
 
@@ -111,7 +114,7 @@ rejects one that is not marked so, and the planner treats any 0-credit course as
 - `mybk.py`: parses a student's myBK progress file (PDF or Excel) from stdin to JSON on
   stdout; nothing is written to disk.
 - `relations.py`: snapshots course relations across all programs, reports consistency,
-  builds `catalog.json`, and infers missing prerequisites from other programs (labelled
+  builds catalog entries in memory (`to_catalog`, for profiling), and infers missing prerequisites from other programs (labelled
   `source: inferred`).
 
 Raw inputs are kept in `instances/hcmut/raw/`: the curriculum PDF `2023_MT_KHMT.pdf` and
@@ -176,7 +179,7 @@ Design: [synthetic/DESIGN.md](synthetic/DESIGN.md); agent:
 
 Supporting modules: `curriculum.py` (curriculum, policy files, legality via the validator),
 `grades.py` (score model), `plans.py` (official and baseline plans, internship placement),
-`regulations.py` (attrition rules from `policy/standing.json`).
+`regulations.py` (attrition rules from `policy/regulation.json`).
 
 **Score model** (`grades.py`):
 
@@ -238,7 +241,7 @@ the solver plan graduates in 6.00 terms vs 8.00 for the official plan, with inte
 
 ## profiling/
 
-Reads a whole instance (every curriculum, `catalog.json`, every student file) and writes
+Reads a whole instance (every curriculum, the database snapshot `raw/relations-snapshot.json`, every student file) and writes
 `profiling/reports/<uni>/profile.json` and `report.md` with automatic remarks; plain Python,
 about 540 lines. `python -m profiling instances/hcmut`. The former `data_tools/` package
 (per-student GPA audit and exports) was deleted on 2026-11-28; its oracle check (the
@@ -331,5 +334,5 @@ planner tests not running (`ortools` installed).
 | `year_credit_thresholds` not set for KHMT | With `[28, 56, 84]` CP-SAT needs more than 60 s on a plan from enrollment (2.9 s without) | docs/PLANNER-PARITY.md, P4 |
 | Elective surplus and `max_courses` differ between solvers | docs/PLANNER-PARITY.md, P2 and P3 | Decide the rule, then align |
 | `military_education` in `external.json` not yet reviewed | Added 2026-11-28 with MI1003 (0 credits), `review: true`; the other entries are reviewed | Review |
-| Merged curriculum fields lost on re-fetch | `fetch_curriculum` does not produce `program`, `offered_terms`, `max_courses`, the PE and MI1003 conditions | Add them to the importer, or keep a hand-maintained overlay |
-| Stale docs | `planner/README.md` (`fixtures/toy.json`, `solve_asp.py`), `planner/solvers/asp/README.md` and `ADAPTER.md` (`policy.lp`, deleted command), `instances/FIELDS-V1.md` (deleted standalone ASP command, `cs_2023`), generated `report.md` header | Update when docs are next in scope |
+| Hand-merged fields inside the database curriculum | `curriculum.json` should hold database data only (instances/SCHEMA.md), but `program`, `offered_terms`, `max_courses` and the PE and MI1003 conditions were merged by hand from the deleted `cs_2023` file (28/11) and `fetch_curriculum` does not produce them: a re-fetch loses them | Extract them from the database in the importer, or move them to a hand-written overlay file with sources |
+| Stale docs | Updated 2026-11-30 (ASP README and ADAPTER, planner README §1, FIELDS-V1, synthetic and evaluation pointers). Still historical: `planner/README.md` sections 2–6 (numbers of the old encoding), dated logs in `synthetic/README.md` | Rewrite `planner/README.md` 2–6 when it is next in scope |

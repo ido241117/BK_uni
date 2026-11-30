@@ -29,10 +29,10 @@ Steps 1–2 cost about as much as the current baseline arm (200 students in abou
 
 | Input | Source | To choose |
 |---|---|---|
-| Curriculum | `planner/fixtures/khmt2023.json` | – |
+| Curriculum | `instances/hcmut/curricula/CS-2023-KHMT/curriculum.json` with the planning rules of `instances/hcmut/policy/regulation.json` (through `instances.loader`) | – |
 | Official plan | `synthetic/2023_MT_KHMT.pdf` (12/06/2025), transcribed to a JSON file and checked against the fixture by a script | How to place courses the PDF leaves open: free electives, group C split, internship |
 | Attrition rules | QĐ 285, QĐ 1260 (`regulations.py`, README section 3) | – (already extracted) |
-| Fees, grade scale | `engine/asp/policy.lp` | – |
+| Fees, grade scale | `instances/hcmut/policy/tuition.json`, `grading.json` | – |
 
 ### Step 1. Population
 
@@ -128,7 +128,7 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
 - **Groups A, B, D:** semesters 5, 6, 7.
 - **Internship CO3335:** may go in any semester once its prerequisites and the accumulated-credit threshold are met. Semester 6 is the usual place (soft, not a rule); the official plan puts it there, with the internship carried out in the summer after.
   - **Credit threshold (65%, decided 23/11/2026):** counted as credits before the internship's term plus the other courses of that term, the internship excluded, since it is carried out after that term. The official plan as written has 82 credits before semester 6 (< 84) and 95 counting semester 6. The same counting applies to the specialized project and thesis thresholds. Implemented in the ASP engine (`milestone`) and `planner.validate`; CP-SAT is unchanged (stricter).
-  - **ASP:** the adapter marks it `fills_next` (22/11/2026). Its credits and fee count in the term where it is placed, and the following term is kept empty. No placement restriction. Side effect: proving optimality got much slower on the fixture scenario (`planner/ASP-ADAPTER.md` §8).
+  - **ASP:** the adapter marks it `fills_next` (22/11/2026). Its credits and fee count in the term where it is placed, and the following term is kept empty. No placement restriction. Side effect: proving optimality got much slower on the fixture scenario (measured then; the rule was removed on 2026-11-28, see docs/PLANNER-PARITY.md section 6).
   - **This pipeline:** the same rule for every plan and record, so they are comparable with ASP's plans. Credits and fee count in the term where it is registered, and the next term takes no other courses. A main semester kept empty this way is not "no registration" (QĐ 1260 withdrawal rule); the student is on the internship.
 
 ### B2. Solver (step 3): ASP only, for now
@@ -139,7 +139,7 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
   - summer opt-in (`extra_sem`);
   - interests;
   - the state (passed, failed, current semester) for cuts.
-- **What ASP does not see:** a preferred load band. ASP has no such objective, and its loads come from `policy.lp` (14–21 credits per main semester). Possible mapping: preferred maximum → `scenario.max_credits`. Not decided.
+- **What ASP does not see:** resolved on 2026-11-28. ASP has the preferred load band (goal S8, as CP-SAT) and the input's load bounds (11–25 credits per main semester, `policy/regulation.json`); before, its loads came from a hand-kept `policy.lp` (14–21).
 - **Stopping rule (open):** measured 22/11/2026 with 4 threads on a fresh KHMT student with summer opt-in: not proven optimal within 30 s with the adapter before `fills_next`, nor within 120 s with an earlier internship rule (since removed). Not yet measured with the current adapter; the pilot will do that. A wall-clock limit with several threads gives run-to-run differences. Candidate: 1 thread with a conflict limit (clasp `--solve-limit`), which is reproducible, and parallelism across cases instead of inside a solve. To be measured in a pilot before choosing.
 
 ### B3. Cut points (step 3b)

@@ -3,19 +3,7 @@
   "id": "TOY-2025",
   "name": "Chuong trinh do choi",
   "cohort": 2025,
-  "planning": {
-    "first_term": "2025-1",
-    "horizon": 6,
-    "summer_terms": false,
-    "duration_years": 3,
-    "min_load": 3,
-    "max_load": 12,
-    "summer_max_load": null,
-    "preferred_load": null,
-    "summer_preferred_load": null,
-    "summer_always_allowed": [],
-    "level_min_year": null
-  },
+  "duration_years": 3,
   "courses": [
     {
       "id": "MA101",

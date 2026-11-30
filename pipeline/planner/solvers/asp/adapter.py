@@ -13,8 +13,9 @@ Same signature and result shape as ``solve_cpsat`` (``result.make_result``), plu
 
 Clingo program, in load order:
     core/encoding.lp  core/extension.lp  <policy facts>  <adapter facts>
-    core/translate.lp  core/optimize.lp
+    core/translate.lp  core/exogenous.lp  core/student.lp  core/optimize.lp
 The policy facts are compiled from ``fixture["policy"]`` by ``planner/solvers/asp/policy.py``.
+The vocabulary the adapter emits is listed in docs/ASP_CHANGES.md.
 """
 
 from __future__ import annotations
@@ -50,7 +51,6 @@ from planner.model.facts import (
     preference_order,
     required_year,
     semester_year,
-    summer_allowed,
     validate_input,
     year_thresholds,
 )
@@ -61,12 +61,14 @@ from planner.solvers.asp.policy import applies, compile_policy, grade_atom
 ASP_DIR = Path(__file__).resolve().parent
 PIPELINE = ASP_DIR.parents[2]
 SOURCES_BEFORE = (ASP_DIR / "core" / "encoding.lp", ASP_DIR / "core" / "extension.lp")
-SOURCES_AFTER = (ASP_DIR / "core" / "translate.lp", ASP_DIR / "core" / "optimize.lp")
+SOURCES_AFTER = (ASP_DIR / "core" / "translate.lp", ASP_DIR / "core" / "exogenous.lp",
+                 ASP_DIR / "core" / "student.lp", ASP_DIR / "core" / "optimize.lp")
 TAGS_FILE = PIPELINE / "instances" / "hcmut" / "course-tags.json"
 ALIASES_FILE = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-code-aliases.json"
 # Clingo threads (configuration portfolio). Measured 20/11/2026 on real data (KHMT, 21 terms):
 # 1 thread hit 30 s without proving optimality and found worse plans; 4 threads found the best
-# plan within 30 s in all 3 runs and proved optimality in 1 of 3. planner/solvers/asp/ADAPTER.md §8.
+# plan within 30 s in all 3 runs and proved optimality in 1 of 3 (encoding of 20/11; current
+# measurements: docs/PLANNER-PARITY.md section 5). Timing notes: ADAPTER.md §5.
 THREADS = 4
 
 # What this solver implements (docs/PLANNER-PARITY.md). Not implemented: offered,
@@ -168,35 +170,42 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     out.extend(f"empty(s({i}))." for i in future if i not in plannable)
 
     # -- Curriculum: groups, credits, relations ------------------------------------
+    # Groups as the data defines them (normalize: free electives become slots). l and u are
+    # partial: a compulsory group has l = u = its credits; an elective group only the bounds the
+    # data states (min credits, min/max courses), no upper credit bound.
     members: set[str] = set()
     lower_total = 0
     for k, group in enumerate(fixture["course_groups"], start=1):
         gid = f"g{k}"
         codes = sorted(group["members"])
         members.update(codes)
+        out.append(f"group({gid}).  % {group['name']}")
         out.extend(f"in({_q(c)}, {gid})." for c in codes)
-        member_credits = sum(credits[c] for c in codes)
         if group["kind"] == "required":
-            lo, hi = member_credits, member_credits
-        else:
-            out.append(f"elective_group({gid}).")
-            lo, hi = group["required_credits"] or 0, member_credits
-            if group["required_count"] is not None:
-                out.append(f"map(min_courses, {gid}, {group['required_count']}).")
-        out.append(f"map(l, {gid}, {lo}). map(u, {gid}, {hi}).  % {group['name']}")
-        lower_total += lo
+            total = sum(credits[c] for c in codes)
+            out.append(f"map(l, {gid}, {total}). map(u, {gid}, {total}).")
+            lower_total += total
+            continue
+        out.append(f"elective_group({gid}).")
+        if group["required_credits"] is not None:
+            out.append(f"map(l, {gid}, {group['required_credits']}).")
+            lower_total += group["required_credits"]
+        if group["required_count"] is not None:
+            out.append(f"map(min_courses, {gid}, {group['required_count']}).")
+        if group.get("max_count") is not None:
+            out.append(f"map(max_courses, {gid}, {group['max_count']}).")
     out.extend(f"map(c, {_q(c)}, {credits[c]})." for c in sorted(members))
-    out.append(f"map(l, total_degree, {lower_total}). "
-               f"map(u, total_degree, {sum(credits[c] for c in members)}).")
+    out.append(f"map(l, total_degree, {lower_total}).")
 
-    for rel in fixture["course_relations"]:
+    # One clause per relation; the planner input has one option per relation (no OR groups).
+    for k, rel in enumerate(fixture["course_relations"], start=1):
         course, related = rel["course_code"], rel["related_course_code"]
         if course not in members:
             continue
         if rel["type"] == "prerequisite":
-            out.append(f"prereq({_q(course)}, {_q(related)}).")
+            out.append(f"prereq_option({_q(course)}, r{k}, {_q(related)}).")
         elif rel["type"] == "corequisite":
-            out.append(f"coreq({_q(course)}, {_q(related)}).")
+            out.append(f"coreq_option({_q(course)}, r{k}, {_q(related)}).")
         elif rel["type"] == "recommended":  # soft prerequisite, goal S6 (D1)
             out.append(f"recommended({_q(course)}, {_q(related)}).")
         # "prior" never arrives here: normalize() turns it into "prerequisite" (28/11).
@@ -206,10 +215,11 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         if level is not None:
             out.append(f"course_level({_q(code)}, {level}).")
 
-    # Course level (QD 285 art. 15.4): level L only from year required_year(L). The year is the
-    # cohort year, or with rules.year_by_credits the year reached by accumulated credits (Q6),
-    # as in CP-SAT. Credits outside the program (counted as free electives) are not in the
-    # engine, so they are subtracted from the threshold.
+    # Course level (data: planning.level_min_year): level L only from year required_year(L). The
+    # year is the cohort year (not_before/2: the first term of that year), or with
+    # rules.year_by_credits the year reached by accumulated credits (milestone_before/2), as in
+    # CP-SAT. Credits outside the program (counted as free electives) are not in the engine, so
+    # they are subtracted from the threshold.
     outside = fixture.get("_free_outside_credits", 0)
     if level_enabled(fixture):
         thresholds = year_thresholds(fixture)
@@ -222,11 +232,11 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
             if thresholds:
                 if need >= 2:
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    out.append(f"level_need({_q(code)}, {max(0, floor - outside)}).")
+                    out.append(f"milestone_before({_q(code)}, {max(0, floor - outside)}).")
                 continue
-            for i in future:
-                if semester_year(cal.code(i), cohort) < need:
-                    out.append(f"ban({_q(code)}, {i}).")
+            first = next((i for i in future if semester_year(cal.code(i), cohort) >= need), n + 1)
+            if first > t + 1:
+                out.append(f"not_before({_q(code)}, {first}).")
 
     # Graduation courses (QD 285 art. 15.5): credits through the course's own term, the course
     # excluded (D4, as CP-SAT and the validator).
@@ -246,16 +256,19 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
                 if sem[-1] not in parts and pins.get(code) != sem and (code, sem) not in reported:
                     out.append(f"oh_pair({_q(code)}, {i}).")
 
-    # Specializations -> major (count of courses, required_count of the child group).
+    # Specializations -> major groups, earned by credits (required_credits of the child group).
     target = fixture["student"].get("target_specialization")
     for spec in fixture.get("_specializations", []):
         major = _q(spec["code"])
-        out.append(f"major({major}).")
-        out.extend(f"major_course({major}, {_q(c)})." for c in sorted(spec["members"]) if c in members)
-        if spec["required_count"] is not None:
-            out.append(f"major_min({major}, {spec['required_count']}).")
+        out.append(f"major_group({major}).")
+        out.extend(f"in({_q(c)}, {major})." for c in sorted(spec["members"]) if c in members)
+        if spec["required_credits"] is not None:
+            out.append(f"map(l, {major}, {spec['required_credits']}).")
             if spec["code"] == target:
                 out.append(f"student_major({major}).")
+        else:
+            warnings.append(f"Specialization {spec['code']} has no required credits: the ASP engine does not "
+                            "report whether it is earned.")
 
     # Tags (instances/hcmut/course-tags.json, written by pipeline/tag_classifier): the list of the
     # student's program family (all cohorts of the program), else the merged list of every family.
@@ -274,17 +287,16 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     # -- Loads (D2, D3): the same numbers as CP-SAT, from the input -------------------
     base_min, base_max = base_credit_limits(fixture)
     limits = credit_limits(fixture, scenario)
-    summer_max = max((hi for sem, (lo, hi) in limits.items() if is_summer(sem)), default=0)
-    out.append(f"load_bound(regular, 0, {base_max}). load_bound(summer, 0, {max(summer_max, 0)}).")
+    summer_max = max(max((hi for sem, (lo, hi) in limits.items() if is_summer(sem)), default=0), 0)
+    # Allowed load (hard, no minimum) and the regulation's load (soft minimum, goal S11).
+    out.append(f"load_bound(regular, 0, {base_max}). load_bound(summer, 0, {summer_max}).")
+    out.append(f"formal_load(regular, {base_min}, {base_max}). formal_load(summer, 0, {summer_max}).")
     for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
         lo, hi = limits[sem]
         out.append(f"sem_max({i}, {hi}).")
         if lo > 0:
             out.append(f"sem_min({i}, {lo}).")
-        if is_summer(sem):
-            out.append(f"summer_plan({i}).")
-        else:
-            out.append(f"soft_min({i}, {base_min}). regular_plan({i}).")
+        out.append(f"summer_plan({i})." if is_summer(sem) else f"regular_plan({i}).")
 
     # -- Goal inputs (same definitions as CP-SAT, planner/solvers/cpsat.py) -----------
     band = preferred_load(fixture, scenario)
@@ -302,11 +314,21 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     out.extend(f"prev({_q(c)}, {plan_index[sem]})." for c, sem in sorted((previous_plan or {}).items())
                if sem in plan_index)  # S3
 
-    # -- Summer (H14, D5): who may study in which summer, per term and course --------
-    for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
-        if is_summer(sem):
-            out.extend(f"closed({_q(c)}, {i})." for c in sorted(members)
-                       if not summer_allowed(fixture, scenario, c, sem))
+    # -- Offering and summers (H14, D5; same rule as facts.summer_allowed) -------------
+    # Regulation Offer from the data: a course without summer classes (allowed_terms without 3,
+    # or never run in summer while the history is a hard rule) is offered in parts 1 and 2 only.
+    # Courses that may always use a summer (rules.summer_courses, the internship) keep it.
+    always = summer_courses(fixture)
+    excluded = set(fixture.get("summer_excluded", []))
+    history = fixture.get("summer_history")
+    no_summer = {c for c in members if c not in always
+                 and (c in excluded or (not offering_soft(fixture) and history is not None and c not in history))}
+    for c in sorted(no_summer):
+        out.append(f"offered_slot({_q(c)}, 1). offered_slot({_q(c)}, 2).")
+    # Student input: the summers the student opts into; other summers only take summer_course/1.
+    out.extend(f"summer_course({_q(c)})." for c in sorted(always & members))
+    out.extend(f"opt_in({i})." for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1])
+               if is_summer(sem) and sem in (scenario.get("summer_opt_in") or []))
 
     # -- Student ---------------------------------------------------------------------
     results = scenario.get("in_progress_results", {})
@@ -326,11 +348,13 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
 
     for item in scenario.get("locked", []):
         out.append(f"pin({_q(item['course_code'])}, {future_index(item['semester_code'], 'scenario.locked')}).")
+    # Offering exceptions (exogenous.lp, treated as student input): offering records and the
+    # student's "not offered" reports withdraw single (course, term) pairs.
     blocked = [r for r in fixture["offerings"]["records"] if r["status"] == "not-offered"]
     blocked += scenario.get("not_offered", [])
     for rec in blocked:
-        if rec["semester_code"] in plan_index:
-            out.append(f"closed({_q(rec['course_code'])}, {plan_index[rec['semester_code']]}).")
+        if rec["semester_code"] in plan_index and rec["course_code"] in members:
+            out.append(f"offer_x({_q(rec['course_code'])}, {plan_index[rec['semester_code']]}, false).")
     for sem in scenario.get("skip_semesters") or []:
         out.append(f"skip({future_index(sem, 'scenario.skip_semesters')}).")
 
@@ -359,8 +383,9 @@ def _attempt_facts(fixture: dict[str, Any], members: set[str], cal: Calendar, t:
     """History from the full record (``student.attempts``, D8): one engine attempt per recorded attempt.
 
     The first attempt of course E is ``E``, the k-th retake ``rt(E, k)``. A grade becomes
-    ``map(g, X, Grade)`` (the policy decides pass, credit and GPA); without a grade the
-    recorded result is used. An attempt without a term is put in the current term.
+    ``map(g, X, Grade)`` (the policy decides pass and GPA); without a grade the recorded
+    result is used. An attempt without a term is put in the current term. The engine numbers
+    the attempts and picks the counted one itself (``translate.lp``, ``extension.lp`` 3).
     """
     graded = bool((fixture.get("policy") or {}).get("grading"))
     by_course: dict[str, list[tuple[int, dict[str, Any]]]] = {}
@@ -378,15 +403,10 @@ def _attempt_facts(fixture: dict[str, Any], members: set[str], cal: Calendar, t:
     for code, rows in sorted(by_course.items()):
         rows.sort(key=lambda r: r[0])
         objects = [_q(code)] + [f"rt({_q(code)}, {k})" for k in range(1, len(rows))]
-        last_graded = None
         for obj, (i, a) in zip(objects, rows):
             out.append(f"taken({obj}, {i}).")
-            kind = a.get("course_kind") or "regular"
-            if kind != "regular":
-                out.append(f"course_kind({obj}, {kind}). kind_known({obj}).")
             if a.get("grade") is not None and graded:
                 out.append(f"map(g, {obj}, {grade_atom(a['grade'])}).")
-                last_graded = obj
             elif a.get("result") in ("passed", "failed"):
                 out.append(f"result({obj}, {a['result']}).")
             elif a.get("result") == "in_progress":
@@ -394,9 +414,6 @@ def _attempt_facts(fixture: dict[str, Any], members: set[str], cal: Calendar, t:
                     out.append(f"result({obj}, failed).")
             else:
                 raise FixtureError(f"attempt {a.get('attempt_id')} of {code}: no grading policy and no result")
-        out.append(f"attempt_count({_q(code)}, {len(rows)}). last_attempt({_q(code)}, {objects[-1]}).")
-        if last_graded is not None:
-            out.append(f"gpa_last({_q(code)}, {last_graded}).")
     if skipped_outside:
         warnings.append("Attempts of courses outside the program are not in the ASP engine (GPA leaves them out): "
                         + ", ".join(sorted(skipped_outside)))
@@ -420,11 +437,11 @@ def _status_facts(fixture: dict[str, Any], members: set[str], t: int, results: d
         if status == "not-started" and not (score is not None and score < 400):
             continue  # not taken (a failing score from a myBK file still counts as a failed attempt)
         a = _q(code)
-        out.append(f"taken({a}, {t}). attempt_count({a}, 1). last_attempt({a}, {a}).")
+        out.append(f"taken({a}, {t}).")
         if status == "in-progress":
             if results.get(code) == "fail":
                 out.append(f"result({a}, failed).")
-            continue  # in progress, assumed passed: the engine keeps it open (status unknown)
+            continue  # in progress, assumed passed: the engine keeps it open (status pending)
         if letter in letters:
             out.append(f"map(g, {a}, {grade_atom(letter)}).")
         elif letter:
@@ -530,7 +547,7 @@ def solve_asp(
     if solve_limit is not None:
         args.append(f"--solve-limit={solve_limit}")
     if ctx["allow_summer"]:
-        args.append("-c extra_sem=1")  # which course may use which summer: closed/2 facts (D5)
+        args.append("-c extra_sem=1")  # which course may use which summer: opt_in/1, summer_course/1, offered_slot/2
     ctl = clingo.Control(args)
     # Not ctl.load(): Clingo on Windows cannot open paths with accented characters.
     for path in SOURCES_BEFORE:
@@ -602,7 +619,7 @@ def _decode(symbols: list[clingo.Symbol], cost: list[tuple[int, int]], ctx: dict
         "degree_complete": False, "ready_to_graduate": False,
     }
     warnings: list[str] = []
-    major_count: dict[str, int] = {}
+    major_credits: dict[str, int] = {}
     majors_earned: set[str] = set()
     for s in symbols:
         args = s.arguments
@@ -616,8 +633,8 @@ def _decode(symbols: list[clingo.Symbol], cost: list[tuple[int, int]], ctx: dict
         elif s.name in ("gpa_already_satisfied", "gpa_requirement_impossible", "degree_complete",
                         "ready_to_graduate"):
             report[s.name] = True
-        elif s.name == "major_count":
-            major_count[_term(args[0])] = args[1].number
+        elif s.name == "major_credits":
+            major_credits[_term(args[0])] = args[1].number
         elif s.name == "major_earned":
             majors_earned.add(_term(args[0]))
         elif s.name == "semester_fee":
@@ -635,7 +652,8 @@ def _decode(symbols: list[clingo.Symbol], cost: list[tuple[int, int]], ctx: dict
         elif s.name == "ext_pending":
             report["external_pending"].append({"requirement": _term(args[0]), "year": args[1].number,
                                                "missing": args[2].number})
-    report["majors"] = [{"code": m, "count": c, "earned": m in majors_earned} for m, c in sorted(major_count.items())]
+    report["majors"] = [{"code": m, "credits": c, "earned": m in majors_earned}
+                        for m, c in sorted(major_credits.items())]
     report["course_tags"] = {c: tags for c, tags in ctx["course_tags"].items() if any(c == x for x, _ in takes)}
     # Planned courses carrying each interest the student picked ([] when none of them was planned).
     report["interests"] = {tag: sorted(c for c, tags in report["course_tags"].items() if tag in tags)

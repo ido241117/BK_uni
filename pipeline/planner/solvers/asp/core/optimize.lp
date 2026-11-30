@@ -1,9 +1,9 @@
 % =====================================================================
 % optimize.lp : preferences (objectives) and output
 %
-% Hard rules live in extension.lp; this file only ranks the valid plans and
-% chooses what is displayed.  Which goals are active, and in which order, is
-% decided by the request, as for every solver (docs/SOLVER-PARITY.md D7):
+% Hard rules live in extension.lp and student.lp; this file only ranks the
+% valid plans and chooses what is displayed.  Which goals are active, and in which order, is
+% decided by the request, as for every solver (docs/PLANNER-PARITY.md):
 % the adapter emits goal(Id, P) for each active goal this engine implements,
 % P = priority (higher first).  A goal without a goal/2 fact is off.
 %   s1  earliest graduation          s6  keep recommended order (KN)
@@ -26,7 +26,7 @@
 % S6 recommended order: a recommended relation is a soft prerequisite.
 #minimize{ 1@P,B,A : kn_broken(B, A), goal(s6, P) }.
 
-% S11 soft minimum load of regular terms (extension.lp section 9).
+% S11 soft minimum load of regular terms (extension.lp section 10).
 #minimize{ D@P,I : deficit(I, D), goal(s11, P) }.
 
 % The goals below have the definitions of planner/solvers/cpsat.py.
@@ -98,16 +98,18 @@ heavy(V) :- goal(s5, _), semester_credits(I, C), I > t, V = 1..C.
 #show semester_type/2.
 #show semester_credits/2.
 #show semester_earned/2.
-#show semester_fee/2.
+#show semester_fee(I, F) : fee(I, F).
 #show total_planned/1.
 #show total_attempted/1.
 #show total_credit/1.
 #show degree_complete/0.
 #show ready_to_graduate/0.
-#show pass/1.
-#show passed_course/1.
-#show credited/1.
-#show assumed_pass/1.
+#show cnt/2.
+#show cnt_status/2.
+#show rec_cnt/2.
+#show credited(E) : in(E, ok).
+#show passed_course(E) : cnt_status(E, passed).
+#show assumed_pass(E) : cnt_status(E, pending), hist(_, E).
 #show must/1.
 #show gpa/2.
 #show gpa/1.
@@ -116,7 +118,7 @@ heavy(V) :- goal(s5, _), semester_credits(I, C), I > t, V = 1..C.
 #show gpa_already_satisfied/0.
 #show gpa_requirement_impossible/0.
 #show major_earned/1.
-#show major_count/2.
+#show major_credits/2.
 #show ext_missed/2.
 #show ext_pending/3.
 #show graduation_blocked/1.

@@ -12,8 +12,9 @@ built**, so you know whether you are using a feature or writing one.
 | Rule | Why |
 | --- | --- |
 | Commit directly to `research-pipeline`; no feature branches | Two-person project, so branches and reviews cost more than they catch |
-| Changing input data: add or update tests that check the data's format and content | With no review, a test is the only check on the data before the other person pulls it |
-| Adding or deleting fields: add or update tests that cover the field being added or removed, and document the field | Code that reads the data breaks without warning when a field appears or disappears |
+| Add a test only when a change creates a new way to fail: a new field, or a removed or renamed field that old data or code might still use and have read silently (e.g. a missing key read as 0). Otherwise make no test edits: the existing tests must still pass | With no review, a test is the only check before the other person pulls; tests that pin internals (fact names, file paths, copied data values) make every refactor an edit to tests without catching anything |
+| A change that alters results on purpose (a rule, a policy value): update the known-answer tests it changes, with the new answer worked out by hand, not copied from the output | The expected value is the check; copying the output makes it pass by definition |
+| Adding, renaming or deleting a field: document it (instances/SCHEMA.md or the doc of its file) | Code that reads the data breaks without warning when a field appears or disappears |
 | Changing, adding or deleting a solver (planner): document it, and check that it still accepts the same input and returns the same output format | Everything downstream (validator, evaluation) depends on that contract |
 | After every change, add an entry to `docs/CHANGELOG.md`: date and time, plus what changed in detail | Few people read `git log` or commit messages; the changelog is where the other person looks |
 | Run the tests of every package you touched, plus `instances` (section 4) before you push | Nothing runs them for you |
@@ -31,16 +32,17 @@ and `synthetic/requirements.txt` (it includes the planner's). `tag_classifier` h
 ### 1.1 Where each kind of data lives
 
 All input is in `instances/<university>/`, described in [../instances/SCHEMA.md](../instances/SCHEMA.md).
+Every value is stored once: database data as extracted, rules the database does not hold by hand in `policy/`
+(SCHEMA.md, "One copy of every value"). Do not copy a value into a second file.
 
 | To change | Edit | Read by |
 | --- | --- | --- |
-| Courses, relations, groups, majors, load bounds, horizon | `curricula/<id>/curriculum.json` | `planner.model.input` (both solvers and the validator), `synthetic`, `profiling` |
-| Graduation requirements (minimum GPA, total credits) | `curricula/<id>/graduation.json` | planner input (`fixture["policy"]["graduation"]`, the ASP GPA report), `profiling`. Graduation-course thresholds come from `milestones` in `curriculum.json` |
+| Courses, relations, groups, majors, recommended terms, which course is the internship/project/thesis (database data only) | `curricula/<id>/curriculum.json` (re-extract with `instances.importers.hcmut.fetch_curriculum`) | `planner.model.input` (both solvers and the validator), `synthetic`, `profiling` |
+| Planning rules: load bounds, horizon (`max_main_terms`), summers, preferred loads, course levels, graduation-course thresholds; academic standing | `policy/regulation.json` | the loader's curriculum view (`instances.loader.curriculum_view`), hence every solver; `synthetic` (standing) |
 | Requirements outside the course plan | `policy/external.json` | planner input (`fixture["policy"]["external"]`), the ASP report |
-| Published term-by-term plan | `curricula/<id>/official_plan.json` | `synthetic` (official plan), loader check |
-| Grade scale, GPA, retakes | `policy/grading.json` | planner input (compiled for ASP by `planner/solvers/asp/policy.py`), `synthetic`, `instances.policy` |
+| Elective slots of the published term-by-term plan (required courses come from the curriculum's recommended terms) | `curricula/<id>/official_plan.json` | `synthetic` (official plan), loader check |
+| Grade scale, GPA, retakes, minimum graduation GPA | `policy/grading.json` | planner input (compiled for ASP by `planner/solvers/asp/policy.py`), `synthetic`, `instances.policy` |
 | Fees | `policy/tuition.json` | same as grading; the curriculum's `program` selects the rule |
-| Academic standing (attrition) | `policy/standing.json` | `synthetic` only |
 | A student's history | `students/<set>.json` | planner input (statuses, and every attempt with term and grade), `profiling` |
 | A planning request or what-if scenario | `requests/<set>.json` | `planner.model.input.load_fixture`, `evaluation.run_scenarios` |
 | Course tags | `instances/hcmut/course-tags.json` (written by `tag_classifier export`) | ASP adapter (interest objective), `synthetic` |

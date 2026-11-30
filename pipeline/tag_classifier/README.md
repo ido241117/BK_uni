@@ -296,7 +296,7 @@ named by Rename, else the Tag column; the course list is the first word of each 
 column. Any Keep value other than Keep, Drop or empty stops the export with the rows listed. A kept row
 with no courses is skipped with a warning, and kept renames that classify has not re-scored are listed
 under `renamed_not_rescored`. `--dry-run` validates and prints without writing. Output: `"by_family"` {family: {tag: [courses]}}
-and `"families"` {curriculum code: family}; the planner (`solve_asp.py`, and the interest picker via
+and `"families"` {curriculum code: family}; the planner (`planner/solvers/asp/adapter.py`, and the interest picker via
 `GET /api/plans/interest-tags`) reads the list of the student's family and keeps the courses of the
 student's curriculum. `"tags"` merges every family, as a fallback for a curriculum without a family
 list. Students see the exported tags as interests on the Clingo tab of the planner page.

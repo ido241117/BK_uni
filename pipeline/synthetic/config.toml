@@ -4,7 +4,7 @@
 
 [run]
 curriculum = "instances/hcmut/curricula/CS-2023-KHMT/curriculum.json"   # relative to pipeline/
-policy = "instances/hcmut/policy"            # grading.json, tuition.json, standing.json
+policy = "instances/hcmut/policy"            # grading.json, tuition.json, regulation.json
 tuition_program = "Computer Science"         # program name in tuition.json rules
 official_plan = "instances/hcmut/curricula/CS-2023-KHMT/official_plan.json"
 semester_before_start = "223"                # "current semester" for a new student
@@ -30,7 +30,7 @@ fail_rate = [0.05, 0.20]
 clip_mass_max = 0.03
 
 [rules]
-# A main semester below min_main_load (policy/standing.json) -> suspension. Modelled exemptions:
+# A main semester below min_main_load (policy/regulation.json) -> suspension. Modelled exemptions:
 # the semester completes the degree (always), or (when true) the student registered
 # every still-needed course that could legally be registered (the shortfall is forced
 # by prerequisites, not chosen). Assumption, not a rule text.

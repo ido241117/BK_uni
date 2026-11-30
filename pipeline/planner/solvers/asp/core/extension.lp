@@ -3,43 +3,41 @@
 %
 % Curriculum-, university- and student-independent.  It turns the facts of
 %   policy facts   (grades, calendar shape, tuition, graduation; asp/policy.py)
-%   adapter facts  (groups, credits, prerequisites, offering, majors, loads, ...)
-%   translate.lp   (the student's history in engine vocabulary)
-% into planning semantics, expressed as far as possible with the set
-% declarations of encoding.lp (empty/subseteq/card/sum/sum_dom).
-% Objectives and output live in optimize.lp.
+%   adapter facts  (groups, credits, requisites, offering, majors, loads, ...)
+%   translate.lp   (the student's record in engine vocabulary)
+% into the semantics of an extended study regulation, expressed as far as
+% possible with the set declarations of encoding.lp.
+% Exogenous input is in exogenous.lp, student constraints and preferences in
+% student.lp; objectives and output in optimize.lp.
 %
 % Load order (any order works in ASP; this is the dependency order):
 %   encoding.lp extension.lp <policy facts> <adapter facts> translate.lp
-%   optimize.lp
+%   exogenous.lp student.lp optimize.lp
 % =====================================================================
 
 #const t = 0.          % number of studied (fixed) terms
-#const n = 12.         % planning horizon; the engine passes -c n=<...>
-#const extra_sem = 0.  % 1 = allow extra terms (summer) in the plan, 0 = not
+#const n = 18.         % planning horizon; the engine passes -c n=<...>
 
 % Optional inputs: silence "undefined" warnings when a file omits them.
-#defined prereq/2.           #defined coreq/2.
-#defined prereq_group/2.     #defined prereq_option/3.
-#defined coreq_group/2.      #defined coreq_option/3.
-#defined offered_slot/2.     #defined offer/2.        #defined closed/2.
-#defined major/1.            #defined major_min/2.    #defined major_course/2.
-#defined milestone/2.        #defined elective_group/1.
-#defined student_major/1.    #defined request/1.      #defined budget/1.
-#defined retake_grade_cap/1. #defined gpa_attempt_selection/1.
-#defined extra_semester_type/1.  #defined soft_order/1.  #defined course_level/2.
+#defined group/1.            #defined elective_group/1.   #defined major_group/1.
+#defined prereq_option/3.    #defined coreq_option/3.
+#defined recommended/2.      #defined milestone_before/2. #defined milestone/2.
+#defined deadline/2.         #defined offered_slot/2.
+#defined load_bound/3.       #defined formal_load/3.
+#defined cnt_rule/1.         #defined min_gpa/2.          #defined fee_rule/6.
+#defined soft_order/1.       #defined course_level/2.     #defined tag/2.
+#defined elective_class/3.   #defined oh_pair/2.
+#defined raw_score/2.        #defined scale_role/2.       #defined not_before/2.
 #defined external_requirement/4.  #defined external_milestone/3.
 #defined external_milestone/4.
-#defined pin/2.              #defined ban/1.          #defined ban/2.
-#defined interest/2.         #defined tag/2.
-#defined elective_class/3.
-#defined sem_min/2.          #defined sem_max/2.      #defined skip/1.
-#defined fee_rule/6.         #defined oh_pair/2.      #defined recommended/2.
-#defined soft_min/2.         #defined level_need/2.
-#defined raw_score/2.            #defined scale_role/2.
+% defined in exogenous.lp and student.lp
+#defined offer_x/3.
+#defined closed_term/1.      #defined request/1.          #defined named/1.
+#defined pin/2.              #defined ban/1.              #defined ban/2.
+#defined interest/2.
 
 % =====================================================================
-% 1. Calendar
+% 1. Calendar: semester type tau(i)
 % =====================================================================
 % Term 1 is the enrollment term, whose part is enroll_part/1 (translate.lp).
 % Parts cycle 1..K with K = term_parts(K); term_part_type/2 (policy facts)
@@ -47,73 +45,115 @@
 part(I, P) :- I = 1..n, enroll_part(Q), term_parts(K),
               P = ((I + Q - 2) \ K) + 1.
 semester_type(I, T) :- part(I, P), term_part_type(P, T).
-
-% Extra terms (policy: extra_semester_type/1, e.g. summer) are optional.
-% With extra_sem = 0 they stay empty in the plan; history is unaffected.
-extra_term(I)  :- semester_type(I, T), extra_semester_type(T).
-core_term(I)   :- I = 1..n, not extra_term(I).
-extra_allowed  :- extra_sem != 0.
-closed_term(I) :- I = t+1..n, extra_term(I), not extra_allowed.
-empty(s(I))    :- closed_term(I).
-
-% An attempt object lives in at most one term.
-empty(int(s(I), s(J))) :- I = 1..n, J = 1..n, I < J.
+extra_term(I) :- semester_type(I, T), extra_semester_type(T).
 
 % =====================================================================
-% 2. Curriculum groups and attempt objects
+% 2. Groups, attempts and the two attempt constraints (A1), (A2)
 % =====================================================================
-group(G) :- map(l, G, _), map(u, G, _), G != total_degree.
-in(E, m) :- group(G), in(E, G).
-
-% Compulsory = member of a non-elective group; all must end up credited.
+% group(G): a curriculum group whose credits are counted.  A group that is
+% not an elective group is compulsory: all its courses must be credited.
+% Major groups (major_group/1) are groups too, but their bound l(H) only
+% decides whether the major is earned (section 5).
+in(E, m)    :- group(G), in(E, G).
 in(E, comp) :- group(G), in(E, G), not elective_group(G).
 subseteq(comp, ok).
 
+% Attempt objects: E is attempt 1 of course E, rt(E,K) is attempt K+1.
 base(E, E) :- in(E, m).
+att(E, E, 1)            :- in(E, s(_)), in(E, m).
+att(E, rt(E, K), K + 1) :- in(rt(E, K), s(_)), base(rt(E, K), E).
+map(c, X, C) :- base(X, E), X != E, map(c, E, C).
 
-% Retakes.  No eligibility rule or attempt limit; only retakes that have a
-% reason (failed latest attempt, or an explicit request) are generated, and
-% only one future retake per course is modelled.
-{ in(rt(E, N), s(I)) } :- failed_last(E), retake_no(E, N), I = t+1..n.
-{ in(rt(E, N), s(I)) } :-
-    request(E), not failed_last(E), retake_no(E, N), I = t+1..n.
+% (A1) every attempt object lives in at most one term.
+empty(int(s(I), s(J))) :- I = 1..n, J = 1..n, I < J.
 
-map(c, rt(E, N), C)  :- in(rt(E, N), s(_)), map(c, E, C), retake_no(E, N).
-base(rt(E, N), E)    :- in(rt(E, N), s(_)), in(E, m), retake_no(E, N).
+% Retakes.  The next attempt rt(E,N) of a recorded course (retake_no/2,
+% translate.lp) is generated only when it has a reason: no recorded attempt
+% is passed or pending, or the student requests it (student.lp).  This is a
+% search restriction: one future retake per course is modelled.  (A2) holds
+% by construction, since rt(E,N) follows the N recorded attempts.
+hist_failed(E) :- hist(_, E), not in(E, ok_hist).
+{ in(rt(E, N), s(I)) } :- hist_failed(E), retake_no(E, N), I = t+1..n.
+{ in(rt(E, N), s(I)) } :- request(E), not hist_failed(E), retake_no(E, N), I = t+1..n.
+base(rt(E, N), E) :- in(rt(E, N), s(_)), in(E, m), retake_no(E, N).
 
-% A failed compulsory course without earned credit, or a requested course,
-% must be retaken.
-must(E) :- failed_last(E), in(E, comp), not earned(E).
-must(E) :- request(E), retake_no(E, _).
-in(rt(E, N), retake_due) :- must(E), retake_no(E, N).
-subseteq(retake_due, s).
+% A failed compulsory course must be retaken; this is already forced by
+% comp <= ok.  must/1 only reports it (and ranks it in optimize.lp).
+must(E) :- in(E, comp), hist_failed(E).
+
+% placed(E,I): a future attempt of course E is scheduled in term I.
+placed(E, I) :- in(X, s(I)), I > t, base(X, E).
 
 % =====================================================================
-% 3. Credited sets (credit counts once per course)
+% 3. Status, counted attempt and credited sets
 % =====================================================================
-% History part is in translate.lp; a planned attempt is assumed passed.
+% Recorded attempts get their status in translate.lp; planned ones are pending.
+status(X, pending) :- in(X, s(I)), I > t.
+
+% Value used to compare grades (the order on graded marks): the score if
+% known, else the score value of the band, else 0 for an ungraded attempt.
+gval(X, V) :- att(_, X, _), raw_score(X, V).
+gval(X, P) :- att(_, X, _), not raw_score(X, _), grade_of(X, G),
+              scale_role(S, score), grade_points(S, G, P).
+gval(X, 0) :- att(_, X, _), not raw_score(X, _), not grade_of(X, _).
+
+% The counted-attempt function is applied to two attempt sets (scopes):
+%   plan  every attempt of the plan (record and planned attempts): cnt/2
+%   rec   the recorded attempts only, i.e. the record ((A_i) for i <= t, g_t):
+%         rec_cnt/2, used for the GPA of the record (section 12)
+scope_att(plan, E, X, N) :- att(E, X, N).
+scope_att(rec, E, X, N)  :- att(E, X, N), hist(X, E).
+has_status(K, E, S) :- scope_att(K, E, X, _), status(X, S).
+
+% cnt_rule(best_pass) (policy facts): the counted attempt of course E is
+%   the passed attempt with the highest grade (later attempt on ties);
+%   else the latest pending attempt; else the failed attempt with the
+%   highest grade (later attempt on ties).
+pass_top(K, E, V) :- cnt_rule(best_pass), has_status(K, E, passed),
+    V = #max{ W, X : scope_att(K, E, X, _), status(X, passed), gval(X, W) }.
+pass_no(K, E, N)  :- pass_top(K, E, V),
+    N = #max{ M : scope_att(K, E, X, M), status(X, passed), gval(X, V) }.
+pend_no(K, E, N)  :- cnt_rule(best_pass), not has_status(K, E, passed), has_status(K, E, pending),
+    N = #max{ M : scope_att(K, E, X, M), status(X, pending) }.
+fail_top(K, E, V) :- cnt_rule(best_pass), not has_status(K, E, passed),
+    not has_status(K, E, pending), has_status(K, E, failed),
+    V = #max{ W, X : scope_att(K, E, X, _), status(X, failed), gval(X, W) }.
+fail_no(K, E, N)  :- fail_top(K, E, V),
+    N = #max{ M : scope_att(K, E, X, M), status(X, failed), gval(X, V) }.
+
+cnt_in(K, E, X) :- pass_no(K, E, N), scope_att(K, E, X, N).
+cnt_in(K, E, X) :- pend_no(K, E, N), scope_att(K, E, X, N).
+cnt_in(K, E, X) :- fail_no(K, E, N), scope_att(K, E, X, N).
+cnt(E, X)     :- cnt_in(plan, E, X).
+rec_cnt(E, X) :- cnt_in(rec, E, X).
+cnt_status(E, S) :- cnt(E, X), status(X, S).
+
+% Credited sets.  ok(I) = courses with a passed or pending attempt in term I
+% (history part in translate.lp; a planned attempt is pending).  Hence
+% ok = Pass u Pend of the formulation, i.e. the courses whose counted
+% attempt is not failed.
 in(E, ok(I))        :- in(X, s(I)), base(X, E), I > t.
 in(E, ok)           :- in(E, ok(I)).
 in(E, ok_hist)      :- in(E, ok(I)), I <= t.
-in(E, ok_before(J)) :- in(E, ok(I)), I < J, J = 1..n.
-
-credited(E)  :- in(E, ok).
-precred(A, J) :- in(A, ok_before(J)).
+in(E, ok_before(J)) :- in(E, ok(I)), I < J, J = 1..n.     % S_{<J}
+in(E, ok_by(J))     :- in(E, ok(I)), I <= J, J = 1..n.    % S_{<=J}
 
 % =====================================================================
 % 4. Group and degree credit accounting
 % =====================================================================
-% Mandatory groups count every credited member; an elective counts in at
-% most one elective bucket (extra electives are left uncounted).
+% Compulsory groups count every credited member; an elective counts in at
+% most one elective group (extra electives are left uncounted).
 in(E, credit(G)) :- group(G), in(E, G), in(E, ok), not elective_group(G).
 candidate(E, B)  :- elective_group(B), in(E, B).
 { counted(E, B) : candidate(E, B) } <= 1 :- candidate(E, _), in(E, ok).
 in(E, credit(B)) :- elective_group(B), counted(E, B), in(E, ok).
 in(E, credit(total_degree)) :- group(G), in(E, credit(G)).
 
-sum(credit(G), c, bw, (L, U)) :- group(G), map(l, G, L), map(u, G, U).
-sum(credit(total_degree), c, bw, (L, U)) :-
-    map(l, total_degree, L), map(u, total_degree, U).
+% l and u are partial: each side is a constraint only when it is defined.
+sum(credit(G), c, geq, L) :- group(G), map(l, G, L).
+sum(credit(G), c, leq, U) :- group(G), map(u, G, U).
+sum(credit(total_degree), c, geq, L) :- map(l, total_degree, L).
+sum(credit(total_degree), c, leq, U) :- map(u, total_degree, U).
 card(credit(G), geq, M) :- map(min_courses, G, M).
 card(credit(G), leq, M) :- map(max_courses, G, M).
 
@@ -122,85 +162,91 @@ in(E, planned_base) :- in(E, s(I)), I > t, in(E, m).
 subseteq(planned_base, credit(total_degree)).
 
 % =====================================================================
-% 5. Majors
+% 5. Majors (major groups; a derived property, not a constraint)
 % =====================================================================
-in(E, major_ok(M)) :- major_course(M, E), in(E, ok).
-major_count(M, N)  :- major(M), N = #count{ E : in(E, major_ok(M)) }.
-major_earned(M)    :- major_min(M, K), major_count(M, N), N >= K.
-card(major_ok(M), geq, K) :- student_major(M), major_min(M, K).
-
-% =====================================================================
-% 6. Prerequisites and co-requisites
-% =====================================================================
-% prereq(B,A): A credited in an earlier term than B.
-:- prereq(B, A), in(X, s(J)), base(X, B), J > t, not precred(A, J).
-% OR-groups: one option suffices.
-:- in(X, s(J)), base(X, C), J > t, prereq_group(C, G),
-   #count{ A : prereq_option(C, G, A), precred(A, J) } < 1.
-
-% coreq(C,A): A credited in the same or an earlier term.
-coreq_met(C, G, J) :- coreq_option(C, G, A), in(A, ok(J)).
-coreq_met(C, G, J) :- coreq_option(C, G, A), precred(A, J).
-:- coreq_group(C, G), in(X, s(J)), base(X, C), J > t, not coreq_met(C, G, J).
-:- coreq(C, A), in(X, s(J)), base(X, C), J > t,
-   not in(A, ok(J)), not precred(A, J).
-
-% recommended(B,A) (goal S6): A should be credited in an earlier term than B.
-% A plan that places B without it is kept but has kn_broken(B,A), ranked in
-% optimize.lp (a soft prerequisite, docs/SOLVER-PARITY.md D1).
-kn_broken(B, A) :- recommended(B, A), placed(B, J), not precred(A, J).
-
-% Course level by accumulated credits (rules.year_by_credits): level_need(E,
-% Min) (adapter) asks for Min credits credited before E's term.
-:- level_need(E, Min), placed(E, J),
-   not Min <= #sum{ C, A : in(A, ok_before(J)), map(c, A, C) }.
+% Major H is earned when the credited courses of H reach l(H).  A declared
+% major turns this into a constraint (student.lp).
+major_credits(H, C) :- major_group(H),
+    C = #sum{ Cr, E : in(E, H), in(E, ok), map(c, E, Cr) }.
+major_earned(H) :- major_credits(H, C), map(l, H, L), C >= L.
 
 % =====================================================================
-% 7. Offering
+% 6. Requisites.  Each relation is one clause with a set of options
+%    (any_of); a course placed in term J needs, for every clause, one option
+% =====================================================================
+%   prereq_option(C,G,A): credited (passed or pending) in an earlier term
+%   coreq_option(C,G,A):  credited in an earlier term or in term J
+pre_met(C, G, J) :- prereq_option(C, G, A), in(A, ok_before(J)).
+co_met(C, G, J)  :- coreq_option(C, G, A),  in(A, ok_by(J)).
+:- prereq_option(C, G, _), placed(C, J), not pre_met(C, G, J).
+:- coreq_option(C, G, _),  placed(C, J), not co_met(C, G, J).
+
+% recommended(B,A): A should be credited in an earlier term than B.  A plan
+% that places B without it is kept but has kn_broken(B,A), ranked in
+% optimize.lp (a soft prerequisite, not a regulation constraint).
+kn_broken(B, A) :- recommended(B, A), placed(B, J), not in(A, ok_before(J)).
+
+% =====================================================================
+% 7. Offering function Offer(i, m)
 % =====================================================================
 % offered_slot(E,P): E runs in part P of every year.  Undeclared = always.
-offered(E, I) :- offered_slot(E, P), part(I, P).
-offered(E, I) :- offer(E, I).
-declared(E)   :- offered_slot(E, _).
-declared(E)   :- offer(E, _).
-offered(E, I) :- in(E, m), not declared(E), I = 1..n.
-avail(E, I)   :- offered(E, I), not closed(E, I).
+% offer_x(E,I,V) (exogenous.lp) overrides the regulation's value for term I.
+offered_reg(E, I) :- offered_slot(E, P), part(I, P).
+declared(E)       :- offered_slot(E, _).
+offered_reg(E, I) :- in(E, m), not declared(E), I = 1..n.
+offered(E, I) :- offered_reg(E, I), not offer_x(E, I, false).
+offered(E, I) :- offer_x(E, I, true).
 
-in(X, noff(I)) :- base(X, E), I = t+1..n, not avail(E, I).
+in(X, noff(I)) :- base(X, E), I = t+1..n, not offered(E, I).
 empty(int(noff(I), s(I))) :- I = t+1..n.
 
 % =====================================================================
-% 8. Milestones (credits accumulated through the course's own term)
+% 8. Credit milestones
 % =====================================================================
-% milestone(C, Min): when C is in term J, the credits passed before J plus
-% the other courses of term J itself (C excluded) reach Min.
+% not_before(E, J) (adapter): course E may be taken from term J on.  This is
+% the course-level rule of the data (planning.level_min_year): a course of
+% level L from study year y(L), the study year counted from the cohort.
+:- not_before(E, J), placed(E, I), I < J.
+
+% milestone_before(E, Min): Min credits credited strictly before E's term
+% (S_{<J}).  The course-level rule when the data gives credit thresholds
+% (planning.year_credit_thresholds).
+:- milestone_before(E, Min), placed(E, J),
+   not Min <= #sum{ C, A : in(A, ok_before(J)), map(c, A, C) }.
+
+% milestone(C, Min): when C is in term J, the credits credited up to and
+% including term J, C itself excluded, reach Min (S_{<=J} minus C).
 in(E, ok_through(C, J)) :-
-    milestone(C, _), in(E, ok(I)), I <= J, J = 1..n, E != C.
+    milestone(C, _), in(E, ok_by(J)), E != C.
 sum(ok_through(C, J), c, geq, Min) :-
-    milestone(C, Min), in(X, s(J)), base(X, C), J > t.
+    milestone(C, Min), placed(C, J).
 
 % =====================================================================
-% 9. Term loads and calendar shape
+% 9. Deadlines
 % =====================================================================
-% load_bound(Type, Min, Max) comes from the adapter (the planner input).
+% deadline(G, J): every course of set G is credited (passed or pending) by
+% term J, i.e. G <= S_{<=J}.
+subseteq(G, ok_by(J)) :- deadline(G, J).
+
+% =====================================================================
+% 10. Term loads
+% =====================================================================
+% load_bound(Type, Min, Max): the allowed load of a term (enforced).
+% formal_load(Type, Min, Max): the load the regulation asks for; a term
+% before the last used one that falls short of its minimum has a deficit,
+% ranked in optimize.lp (goal S11).  A term with 0 credits is skipped.
 used(I)     :- in(_, s(I)), I > t.
 max_used(M) :- used(_), M = #max{ I : used(I) }.
 
-% Per-term bounds.  sem_max(I,M) / sem_min(I,M) (student input, optional)
-% narrow the policy bound of term I: a student may lower the maximum or raise
-% the minimum, never the other way.  If a student's maximum falls below the
-% minimum, the minimum follows it down (the term is meant to be light).
-term_max(I, M) :- I = t+1..n, semester_type(I, T), load_bound(T, _, D),
-                  M = #min{ D ; X : sem_max(I, X) }.
-term_lo(I, M)  :- I = t+1..n, semester_type(I, T), load_bound(T, D, _),
-                  M = #max{ D ; X : sem_min(I, X) }.
-term_min(I, L) :- term_lo(I, L), term_max(I, M), L <= M.
-term_min(I, M) :- term_lo(I, L), term_max(I, M), L > M.
+term_max(I, Max) :- I = t+1..n, semester_type(I, T), load_bound(T, _, Max).
+sum(s(I), c, leq, Max)    :- term_max(I, Max).
+sum(s(I), c, geq, Min)    :- I = t+1..n, semester_type(I, T), load_bound(T, Min, _),
+                             Min > 0, max_used(M), I < M.
+sum_dom(s(I),  c, 0, Max) :- term_max(I, Max).
+sum_dom(ok(I), c, 0, Max) :- term_max(I, Max).
 
-% Upper bound on every future term; the value is enumerated on 0..Max only.
-sum(s(I), c, bw, (0, Max)) :- term_max(I, Max).
-sum_dom(s(I),  c, 0, Max)  :- term_max(I, Max).
-sum_dom(ok(I), c, 0, Max)  :- term_max(I, Max).
+deficit(I, Min - C) :- I = t+1..n, semester_type(I, T), formal_load(T, Min, _),
+                       max_used(M), I < M, sum_val(s(I), c, C), C < Min.
 
 semester_credits(I, C) :- used(I), sum_val(s(I), c, C).
 semester_credits(I, C) :- I = 1..t, in(_, s(I)),
@@ -209,20 +255,6 @@ semester_earned(I, C)  :- used(I), sum_val(ok(I), c, C).
 semester_earned(I, C)  :- I = 1..t, in(_, s(I)),
     C = #sum{ Cr, E : in(E, ok(I)), map(c, E, Cr) }.
 
-% Hard minimum load on every future term before the last used one, as in
-% CP-SAT: only a minimum the student set (sem_min/2), since the adapter emits
-% load_bound(T, 0, Max) (docs/SOLVER-PARITY.md D2, D3).
-sum(s(I), c, geq, Min) :- term_min(I, Min), Min > 0, max_used(M), I < M.
-
-% Soft minimum (goal S11): soft_min(I, Min) (adapter, regular terms) is the
-% school's minimum; a term before the last used one that falls short of it
-% has deficit(I, Min - C), ranked in optimize.lp.  An empty term counts too.
-deficit(I, Min - C) :- soft_min(I, Min), max_used(M), I < M, I > t,
-                       sum_val(s(I), c, C), C < Min.
-
-% skip(J) (student input) means "I take term J off": it is kept empty.
-empty(s(J)) :- skip(J), J > t.
-
 % Attempted credits of the whole plan.
 in(X, planned) :- in(X, s(I)), I > t.
 plan_cap(H) :- H = #sum{ Mx, I : term_max(I, Mx), not closed_term(I) }.
@@ -230,49 +262,41 @@ sum_dom(planned, c, 0, H) :- plan_cap(H).
 total_planned(T)   :- sum_val(planned, c, T).
 total_attempted(T) :- total_planned(T).
 
-% Implied credit bound (search speed only; changes no answer).  The credits
-% still to attempt are known from the history alone: the degree minimum,
-% minus the most that history can contribute, plus required retakes of
-% courses already credited.  Stated over the per-term load values, it lets
-% the solver do the arithmetic ("36 credits in 2 terms of at most 21")
-% instead of rediscovering it course by course.
+% Implied credit bound (search speed only; changes no answer): the future
+% terms must carry at least the degree minimum minus the credited history.
 hist_credit(H) :- H = #sum{ C, E : in(E, ok_hist), in(E, m), map(c, E, C) }.
-redo_credit(R) :- R = #sum{ C, E : must(E), earned(E), map(c, E, C) }.
-plan_lb(L - H + R) :- map(l, total_degree, L), hist_credit(H), redo_credit(R).
-
+plan_lb(L - H) :- map(l, total_degree, L), hist_credit(H).
 in(I, future_term) :- I = t+1..n.
 map(load, I, V)    :- sum_val(s(I), c, V), I > t.
 sum(future_term, load, geq, B) :- plan_lb(B), B > 0.
 
 % =====================================================================
-% 10. Degree completion
+% 11. Degree completion
 % =====================================================================
 group_met(G) :- group(G), map(l, G, L),
     L <= #sum{ C, E : in(E, credit(G)), map(c, E, C) }.
-any_group_unmet :- group(G), not group_met(G).
+any_group_unmet :- group(G), map(l, G, _), not group_met(G).   % l is partial
 
-sum_dom(credit(total_degree), c, L, U) :-
-    map(l, total_degree, L), map(u, total_degree, U).
-total_credit(S) :- sum_val(credit(total_degree), c, S).
+% u(total_degree) is partial, so the total is a plain sum (no sum_dom).
+total_credit(S) :- S = #sum{ C, E : in(E, credit(total_degree)), map(c, E, C) }.
 total_met :- map(l, total_degree, L), total_credit(S), S >= L.
 
 degree_complete :- total_met, not any_group_unmet.
 
 % =====================================================================
-% 11. GPA (credit-weighted, selected attempt; gpa_sel/2 from translate.lp)
+% 12. GPA (credit-weighted, over the counted attempts)
 % =====================================================================
+% Definition 4 counts the modules whose counted attempt has a graded mark.
+% gpa/1,2 is the GPA of the record: the counted attempt among the recorded
+% attempts (rec_cnt/2), so it does not depend on the plan (a planned retake
+% is ungraded and would otherwise hide a recorded grade).
 gpa_attempt(E, X, Scale) :-
-    gpa_sel(E, X), effective_grade(X, G),
-    grade_in_gpa(Scale, G), grade_points(Scale, G, _),
-    course_kind(X, K), included_course_kind(K).
-% On the score scale (scale_role(S, score), e.g. score_10) a raw_score(X,V)
-% from the transcript is used as is; the grade's band midpoint is the
-% fallback when no raw score is known or when the retake cap lowered the
-% grade (capped/1, translate.lp), so the cap applies on this scale too.
-raw_points(Scale, X) :- gpa_attempt(_, X, Scale), scale_role(Scale, score), raw_score(X, _),
-    not capped(X).
+    rec_cnt(E, X), grade_of(X, G), grade_in_gpa(Scale, G), grade_points(Scale, G, _).
+% On the score scale a raw score is used as is; the band's score value is
+% the fallback when only the band is known.
+raw_points(Scale, X) :- gpa_attempt(_, X, Scale), scale_role(Scale, score), raw_score(X, _).
 effective_points(Scale, X, P) :-
-    gpa_attempt(E, X, Scale), effective_grade(X, G), grade_points(Scale, G, P),
+    gpa_attempt(_, X, Scale), grade_of(X, G), grade_points(Scale, G, P),
     not raw_points(Scale, X).
 effective_points(Scale, X, V) :- raw_points(Scale, X), raw_score(X, V).
 
@@ -286,31 +310,22 @@ gpa(Scale, G) :- gpa_den(Scale, D), D > 0, gpa_num(Scale, N),
                  G = (2*N + D) / (2*D).
 gpa(G) :- default_scale(Scale), gpa(Scale, G).
 
-% Planning target: the average the remaining GPA credits must reach for the
-% rounded cumulative GPA to meet min_gpa/2.  A report, not a constraint.
-% A course with history can only come back as a retake (its base node is
-% already in a past term), so its base node is excluded here.  This is
-% implied by the one-term rule but tells the grounder, which otherwise
-% enumerates GPA sums over every history course.
+% Graduation GPA: a report, not a constraint.  Every future attempt is
+% ungraded, so a bound on the GPA has the same value on every completion of
+% the record: as a constraint it would reject all plans or none.
+% gpa_requirement_impossible: even the best case (every open course at the
+% top grade) misses min_gpa/2.  gpa_required_avg/1 reports the average the
+% open credits must reach.
+open_course(E)    :- hist(X, E), status(X, pending).
+planned_retake(E) :- in(rt(E, _), s(I)), I > t.
 planned_course(E) :- in(E, s(I)), I > t, in(E, m), not hist(E, E).
 planned_course(E) :- planned_retake(E).
-planned_retake(E) :- in(rt(E, _), s(I)), I > t.
+optimistic(E) :- planned_course(E).
+optimistic(E) :- open_course(E).
 
-optimistic(E)  :- planned_course(E).
-optimistic(E)  :- open_course(E).
-retake_flag(E) :- planned_retake(E).
-retake_flag(E) :- open_retake(E).
-
-max_points(S, M)  :- default_scale(S),
+max_points(S, M) :- default_scale(S),
     M = #max{ P : grade_in_gpa(S, G), grade_points(S, G, P) }.
-retake_best(S, P) :- default_scale(S), retake_grade_cap(Cap),
-                     grade_points(S, Cap, P).
-retake_best(S, P) :- default_scale(S), not retake_grade_cap(_), max_points(S, P).
-
-future_best(E, P) :- optimistic(E), not retake_flag(E),
-                     default_scale(S), max_points(S, P).
-future_best(E, P) :- optimistic(E), retake_flag(E),
-                     default_scale(S), retake_best(S, P).
+future_best(E, P) :- optimistic(E), default_scale(S), max_points(S, P).
 
 kept_num(N) :- default_scale(S),
     N = #sum{ C*P, E : gpa_attempt(E, X, S), map(c, E, C),
@@ -324,26 +339,26 @@ best_num(N) :- kept_num(K), fut_num(F), N = K + F.
 best_den(D) :- kept_den(K), fut_den(F), D = K + F.
 gpa_best_case(G) :- best_den(D), D > 0, best_num(N), G = (2*N + D) / (2*D).
 
+gpa_requirement_impossible :- min_gpa(S, Min), default_scale(S),
+    gpa_best_case(G), G < Min.
+
 gpa_target_raw(R) :-
     min_gpa(S, Min), default_scale(S), kept_num(K), kept_den(KD),
     fut_den(F), F > 0,
     Need = (2*Min*(KD + F) - (KD + F) + 1) / 2,
     R = (Need - K + F - 1) / F.
-
 gpa_required_avg(R) :- gpa_target_raw(R), R >= 0.
 gpa_required_avg(0) :- gpa_target_raw(R), R < 0.
 gpa_required_avg(0) :- gpa_already_satisfied, fut_den(0).
-
 gpa_already_satisfied :- gpa_target_raw(R), R <= 0.
 gpa_already_satisfied :- min_gpa(S, Min), default_scale(S), fut_den(0),
     gpa_best_case(G), G >= Min.
 
-gpa_requirement_impossible :- min_gpa(S, Min), default_scale(S),
-    gpa_best_case(G), G < Min.
-
 % =====================================================================
-% 12. External requirements (reported, not scheduled) and readiness
+% 13. External requirements (reported, not scheduled) and readiness
 % =====================================================================
+% Outside the formulation: they never change a plan.  external_requirement/4,
+% external_milestone/3,4 (policy facts), ext_have/3 (translate.lp).
 % "end_of_year Y" falls on the last part of the Y-th academic year.
 ext_deadline(R, Y, K*Y - (Q - 1), Min) :-
     external_milestone(R, end_of_year, Y, Min), enroll_part(Q), term_parts(K).
@@ -359,138 +374,84 @@ ready_to_graduate :- degree_complete, not graduation_blocked(_),
     not ext_missed(_, _), not gpa_requirement_impossible.
 
 % =====================================================================
-% 13. Tuition and budget
+% 14. Tuition
 % =====================================================================
 % fee_rule(Type, Min, Max, Base, Rate, Over) (policy facts): for
 % Min <= credits <= Max the fee is Base + Rate * max(0, credits - Over).
+% A term with 0 credits (skipped) costs nothing.
 fee(I, F) :- semester_credits(I, C), I > t, C > 0, semester_type(I, Type),
     fee_rule(Type, Min, Max, Base, _, Over), C >= Min, C <= Max, C <= Over,
     F = Base.
 fee(I, F) :- semester_credits(I, C), I > t, C > 0, semester_type(I, Type),
     fee_rule(Type, Min, Max, Base, Rate, Over), C >= Min, C <= Max, C > Over,
     F = Base + Rate * (C - Over).
-semester_fee(I, F) :- fee(I, F).
 :- fee(I, F1), fee(I, F2), F1 < F2.
-% Tuition is optional: without any fee_rule/6 there is no fee, no cost
-% objective and no fee output.  When fee rules exist, a billed term without a
-% matching rule would silently cost 0, so it is rejected.
+% Tuition is optional: without any fee_rule/6 there is no fee.  When fee
+% rules exist, a billed term without a matching rule is rejected.
 tuition_known :- fee_rule(_, _, _, _, _, _).
 :- tuition_known, semester_credits(I, C), I > t, C > 0, not fee(I, _).
-
-% Budget, in money_scale units, as an encoding.lp sum constraint.
 in(I, billed)  :- fee(I, _).
 map(fee, I, F) :- fee(I, F).
-sum(billed, fee, leq, B) :- budget(B).
 
 % =====================================================================
-% 14. Earliest possible term (static; ignores loads and milestones)
+% 15. Earliest possible term (static; ignores loads and milestones)
 % =====================================================================
 % can_at(E,J): course E could be placed in open future term J if every
-% prerequisite (and one option of each OR-group) could be credited in an
-% earlier term and every co-requisite in the same or an earlier term.
-% ready_by(E,J): E could have been taken in some term <= J.
-open_term(J)   :- J = t+1..n, not closed_term(J).
+% requisite clause has an option that could be credited in an earlier term
+% (prerequisite) or by term J (corequisite).
+open_term(J)       :- J = t+1..n, not closed_term(J).
 could_before(A, J) :- in(A, ok_hist), open_term(J).
 could_before(A, J) :- can_at(A, I), open_term(J), I < J.
 could_by(A, J)     :- could_before(A, J).
 could_by(A, J)     :- can_at(A, J).
 
-need(E, pre(A))   :- prereq(E, A).
-need(E, grp(G))   :- prereq_group(E, G).
-need(E, co(A))    :- coreq(E, A).
-need(E, cogrp(G)) :- coreq_group(E, G).
-need_count(E, N)  :- in(E, m), N = #count{ R : need(E, R) }.
+need(E, pre(G))  :- prereq_option(E, G, _).
+need(E, co(G))   :- coreq_option(E, G, _).
+need_count(E, N) :- in(E, m), N = #count{ R : need(E, R) }.
 
-met(E, pre(A), J)   :- prereq(E, A), could_before(A, J).
-met(E, grp(G), J)   :- prereq_option(E, G, A), could_before(A, J).
-met(E, co(A), J)    :- coreq(E, A), could_by(A, J).
-met(E, cogrp(G), J) :- coreq_option(E, G, A), could_by(A, J).
+met(E, pre(G), J) :- prereq_option(E, G, A), could_before(A, J).
+met(E, co(G), J)  :- coreq_option(E, G, A),  could_by(A, J).
 
-can_at(E, J) :- in(E, m), open_term(J), avail(E, J), need_count(E, N),
+can_at(E, J) :- in(E, m), open_term(J), offered(E, J), need_count(E, N),
                 N <= #count{ R : met(E, R, J) }.
 ready_by(E, J) :- can_at(E, I), open_term(J), I <= J.
 
 % =====================================================================
-% 15. Soft ordering (reported here, ranked in optimize.lp)
+% 16. Soft ordering (reported here, ranked in optimize.lp)
 % =====================================================================
 % soft_order(F) (policy facts): a planned course should not be taken while a
 % course with a smaller value of attribute map(F,E,V) -- one that could
-% already have been taken by then -- is postponed to a later term.  This is
-% a "soft prerequisite" between value classes; a lower course that a
-% prerequisite chain forces late does not count.  F is any numeric
-% attribute; course levels are exposed as map(level,E,L).
-%
-%   order_key(E,F,V)       course E has value V for ordering attribute F
-%   key_postponed(F,V,J)   a course with value V, takeable by term J, is
-%                          planned after J
-%   order_violation(X,F,V) attempt X is in term J while key_postponed(F,V,J)
-%                          for a smaller value V
-% Only future placements are compared; history is fixed.
+% already have been taken by then -- is postponed to a later term.
 map(level, E, L) :- course_level(E, L).
-
 order_key(E, F, V)     :- soft_order(F), map(F, E, V), in(E, m).
-key_postponed(F, V, J) :- order_key(E, F, V), in(X, s(I)), base(X, E),
-                          I > t, J = t+1..I-1, ready_by(E, J).
+key_postponed(F, V, J) :- order_key(E, F, V), placed(E, I),
+                          J = t+1..I-1, ready_by(E, J).
 order_violation(X, F, V) :- in(X, s(J)), J > t, base(X, E), order_key(E, F, W),
                             key_postponed(F, V, J), V < W.
 
 % =====================================================================
-% 16. Pins and bans (student-stated, hard)
+% 17. Tags, offering history, elective slots and symmetry breaking
 % =====================================================================
-% placed(E,I): a future attempt of course E (first attempt or retake) is
-% scheduled in term I.
-placed(E, I) :- in(X, s(I)), I > t, base(X, E).
-
-% pin(E,I): course E must be scheduled in future term I.  A pin also makes
-% E available in I (like offer/2); closed(E,I) still wins, so pinning a
-% closed term is unsatisfiable.
-offered(E, I) :- pin(E, I).
-:- pin(E, I), not placed(E, I).
-
-% ban(E): course E must not be scheduled in any future term.
-% ban(E,I): course E must not be scheduled in future term I.
-:- ban(E), placed(E, _).
-:- ban(E, I), placed(E, I).
-
-% =====================================================================
-% 19. Interests, tags and offering history (reported here, ranked in
-%     optimize.lp)
-% =====================================================================
-% tag(E,K) (curriculum) plus two automatic tags: every major list is a tag
-% (major id) and every elective is tagged with its own id.  interest(K,W)
-% (student) scores each elective with the sum of the weights of its tags.
+% Every major group is a tag of its courses, and every elective is tagged
+% with its own id (scored against interest/2 in student.lp).
 in(E, el)  :- elective_group(G), in(E, G).
-tag(E, M)  :- major_course(M, E).
+tag(E, H)  :- major_group(H), in(E, H).
 tag(E, E)  :- in(E, el).
-score(E, S) :- in(E, el), S = #sum{ W,K : tag(E, K), interest(K, W) }, S != 0.
 
-% Offering history (goal OH): oh_pair(E,I) (adapter) marks a future term I
-% in a part of the year where course E has not run in the recorded history;
-% placing E there is oh(E,I), ranked in optimize.lp.
+% oh_pair(E,I) (adapter): term I is in a part of the year where E has not run
+% in the recorded history; placing E there is oh(E,I), ranked in optimize.lp.
 oh(E, I) :- oh_pair(E, I), placed(E, I).
 
-% =====================================================================
-% 20. Elective slots and symmetry breaking
-% =====================================================================
-% An elective is "named" when the student mentioned it by id (pin or a
-% course-id interest).  Any other planned elective is reported
-% as a slot of the group it counts toward.
-named(E) :- pin(E, _).
-named(E) :- interest(E, _), in(E, m).
-
 % elective_class(E,K,R) (curriculum): electives of class K are
-% interchangeable -- same credits, groups, majors, tags, requisites (both
-% directions), offering, level, note and offering history (oh_pair).  For a student who has not singled any of them out, swapping
-% two members changes no constraint and no objective, so only the plan that
-% uses the lowest-ranked members, in non-decreasing term order, is kept.
-% This removes permutations and keeps at least one optimal plan.
+% interchangeable.  For a student who has not singled any of them out, only
+% the plan using the lowest-ranked members, in non-decreasing term order, is
+% kept.  This removes permutations and keeps at least one optimal plan.
 student_specific(E) :- named(E).
 student_specific(E) :- hist(_, E).
 student_specific(E) :- ban(E).
 student_specific(E) :- ban(E, _).
 student_specific(E) :- request(E).
-student_specific(E) :- offer(E, _).
-student_specific(E) :- closed(E, _).
+student_specific(E) :- offer_x(E, _, _).
 sym_free(E)     :- elective_class(E, _, _), not student_specific(E).
 placed_by(E, J) :- sym_free(E), placed(E, I), J = I..n.
 :- elective_class(A, K, RA), elective_class(B, K, RB), RA < RB,

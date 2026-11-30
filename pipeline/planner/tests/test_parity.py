@@ -30,13 +30,15 @@ def hcmut(name: str) -> dict:
 
 
 # --- Policy compiler (D2, D11) ----------------------------------------------------------------
-# Known answer: the facts of the former hand-maintained policy.lp (git history, 2026-11-28), which
-# the compiler reproduced exactly apart from the load bounds (now from the input) and the external
-# requirements (now policy/external.json).
+# Known answer: the facts of the former hand-maintained policy.lp (git history, 2026-11-28), apart
+# from the load bounds (now from the input), the external requirements (now policy/external.json)
+# and the retake rule: since 2026-11-30 the counted attempt is the best passed one, with no grade
+# cap (grading.retake.counted_attempt, docs/ASP_CHANGES.md), so cnt_rule(best_pass) replaces
+# retake_grade_cap(b), gpa_attempt_selection(latest) and grade_rank/2.
 
 def test_policy_compiler_reproduces_the_former_policy_lp():
-    policy = {"grading": hcmut("policy/grading.json"), "tuition": hcmut("policy/tuition.json"),
-              "graduation": hcmut("curricula/CS-2023-KHMT/graduation.json")}
+    # The minimum graduation GPA is grading.gpa.graduation_min (graduation.json removed, 2026-11-30).
+    policy = {"grading": hcmut("policy/grading.json"), "tuition": hcmut("policy/tuition.json")}
     text, warnings = compile_policy(policy, "Computer Science", 2023)
     facts = set(text.split("\n"))
     assert warnings == []
@@ -45,8 +47,8 @@ def test_policy_compiler_reproduces_the_former_policy_lp():
         "grade_min_score(score_10, a_plus, 950).", "grade_min_score(score_10, d, 400).",
         "grade_min_score(score_10, f, 0).", "grade_points(gpa_4, b_plus, 350).",
         "grade_points(score_10, a, 900).",          # (8.5 + 9.49) / 2 = 8.995 -> 9.00 half-up
-        "grade_points(score_10, a_plus, 975).", "grade_passing(d).", "grade_rank(f, 8).",
-        "retake_grade_cap(b).", "gpa_attempt_selection(latest).", "min_gpa(gpa_4, 250).",
+        "grade_points(score_10, a_plus, 975).", "grade_passing(d).",
+        "cnt_rule(best_pass).", "min_gpa(gpa_4, 250).",
         "fee_rule(regular, 0, 6, 7563, 0, 0).",       # 13.75 * (1 - 0.45) = 7.5625 -> 7.563
         "fee_rule(regular, 19, 999, 13750, 805, 18).", "fee_rule(summer, 0, 999, 0, 1230, 0).",
         "term_part_type(3, summer).", "extra_semester_type(summer).",
@@ -54,6 +56,7 @@ def test_policy_compiler_reproduces_the_former_policy_lp():
     assert expected <= facts
     assert not [f for f in facts if f.startswith(("#const", "load_bound", "external_"))]
     assert "grade_passing(f)." not in facts
+    assert not [f for f in facts if f.startswith(("retake_grade_cap", "gpa_attempt_selection", "grade_rank"))]
 
 
 def test_external_requirements_follow_the_cohort():
@@ -154,6 +157,8 @@ def test_validator_checks_level_by_credits():
 # --- GPA from the full record (D8): the oracle answers ----------------------------------------
 # instances/hcmut/students/khmt2023-oracle.json holds hand-computed CGPAs (``expected``), formerly
 # checked by data_tools. The engine computes the GPA from the record in the planner input.
+# Re-derived 2026-11-30 for the best-passed-attempt rule without a retake cap: S001 3.82
+# (A*3 + A*4 + B+*4 = 42 / 11), S003 4.00 (A), S004 3.50 (A*3 + B*3 = 21 / 6); others unchanged.
 
 def test_engine_gpa_matches_the_oracle():
     uni = load_university(INSTANCES / "hcmut")
@@ -162,7 +167,7 @@ def test_engine_gpa_matches_the_oracle():
         d = copy.deepcopy(doc)
         next(s for s in d["students"] if s["student_id"] == e["student_id"])["current_term"] = e["as_of_term"]
         fx = to_planner_fixture(uni.curricula["CS-2023-KHMT"]["curriculum"], d, e["student_id"],
-                                [{"id": "gpa", "in_progress_results": {}}], university_policy(uni, "CS-2023-KHMT"))
+                                [{"id": "gpa", "in_progress_results": {}}], university_policy(uni))
         # GPA depends on the history only: keep just the attempted courses as one mandatory group,
         # so the plan (failed courses retaken) is found at once instead of planning the whole program.
         taken = sorted({a["course_code"] for a in fx["student"]["attempts"]})

@@ -4,31 +4,7 @@
   "name": "Khoa học Máy tính (Computer Science) - khóa 2023",
   "program": "Computer Science",
   "cohort": 2023,
-  "planning": {
-    "first_term": "2023-1",
-    "horizon": 18,
-    "summer_terms": true,
-    "duration_years": 4,
-    "min_load": 11,
-    "max_load": 25,
-    "summer_max_load": 12,
-    "preferred_load": [
-      15,
-      18
-    ],
-    "summer_preferred_load": [
-      6,
-      9
-    ],
-    "summer_always_allowed": [
-      "CO3335"
-    ],
-    "level_min_year": {
-      "1": 1,
-      "2": 2,
-      "3": 3
-    }
-  },
+  "duration_years": 4,
   "courses": [
     {
       "id": "CH1003",
@@ -1935,18 +1911,15 @@
   "milestones": [
     {
       "course": "CO3335",
-      "kind": "internship",
-      "min_credit_percent": 65
+      "kind": "internship"
     },
     {
       "course": "CO4337",
-      "kind": "thesis",
-      "min_credit_percent": 85
+      "kind": "thesis"
     },
     {
       "course": "CO4029",
-      "kind": "specialized_project",
-      "min_credit_percent": 70
+      "kind": "specialized_project"
     }
   ],
   "offerings": {

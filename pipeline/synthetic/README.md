@@ -1,15 +1,15 @@
 # Synthetic students (CS K2023): open-loop pipeline
 
-Generates synthetic students for one curriculum (`planner/fixtures/khmt2023.json`,
-CS-2023-KHMT), runs each through the program once with a student agent (no solver),
+Generates synthetic students for one curriculum (`instances/hcmut/curricula/CS-2023-KHMT/curriculum.json`,
+through `instances.loader`), runs each through the program once with a student agent (no solver),
 solves once per case with a planner solver, and evaluates the solver's plans against
 the official plan, a curriculum baseline and the students' own records.
 
-**Solver-agnostic** (`solvers.py`): the solver is `[solver] name` or `--solver`: `asp`
-(default, `planner.solve_asp`), `cpsat` (`planner.solve_cpsat`), or any
+**Solver-agnostic** (`planner/solvers/registry.py`): the solver is `[solver] name` or `--solver`: `asp`
+(default, `planner.solvers.asp.adapter`), `cpsat` (`planner.solvers.cpsat`), or any
 `package.module:factory` returning an adapter. Each solver's results live in their own
 folder and cache, so a modified solver can be compared with the old one on the same
-students. Metric definitions: [EVALUATION.md](EVALUATION.md).
+students. Metric definitions: [EVALUATION.md](../evaluation/cohort/EVALUATION.md).
 
 **Status (23/11/2026):** implemented per [DESIGN.md](DESIGN.md) (steps 0–6). The
 closed-loop prototype (planner called every semester) was removed. Agent model:
@@ -29,7 +29,7 @@ Step 0  official_plan.json (from 2023_MT_KHMT.pdf), checked by official_plan.py
 Step 1  population.py   traits, interests, optional per-student parameters
 Step 2  agent.py + simulate.py   one record per student, no solver -> transcripts
 Step 3  solve.py        3a: solver plan per student from enrollment
-        solvers.py      3b: solver plan per cut record (truncated after k semesters)
+                        3b: solver plan per cut record (truncated after k semesters)
                         cached in data/cache/<solver>/ by solver input + fingerprint
 Step 4  evaluate.py     4.1 solver vs record vs official vs baseline (per student)
                         4.2 solver on cuts vs official/baseline from the same state
@@ -44,12 +44,12 @@ viz     visualize.py    figures + report.md from stored data
 | `config.toml` | Every parameter, with base/low/high (the sensitivity range) |
 | `official_plan.json`, `official_plan.py` | Official plan transcribed from the PDF; check against the fixture |
 | `regulations.py` | Attrition rules with their sources (section 3) |
-| `curriculum.py` | Fixture, grade scale and fees (`engine/asp/policy.lp`), tags; legality and graduation via `planner.validate` |
+| `curriculum.py` | Planner input through `instances.loader` (curriculum view, policy), grade scale and fees (`instances/hcmut/policy/grading.json`, `tuition.json`), academic standing (`policy/regulation.json`), tags; legality and graduation via `evaluation.validate` |
 | `population.py` | Traits, interests, Latin-hypercube parameter draws |
 | `grades.py` | Score model, pass marks, keyed noise |
 | `plans.py` | Official and baseline plan specs, plan following, internship placement, plan legality |
 | `agent.py`, `simulate.py` | Agent options and utility; semester loop with grading and attrition |
-| `solvers.py` | Solver adapters (`asp`, `cpsat`, plug-ins), common result and status |
+| `planner/solvers/registry.py` | Solver adapters (`asp`, `cpsat`, plug-ins), common result and status |
 | `solve.py` | Solves through the adapter, disk cache, cut selection |
 | `evaluate.py` | Plan metrics, first-attempt grades, replay after a fail, cut metrics, summaries |
 | `sensitivity.py` | Standardized regression coefficients or SALib delta |
@@ -117,7 +117,7 @@ Sources are the two PDFs in the repo root:
 | **Maximum duration** of a regular program: 12 main semesters | QD1260 Điều 1.1, p.2 |
 | **Internship threshold** (65% of program credits): counted as credits before its term plus the other courses of that term, the internship excluded (decided 23/11/2026, same for the specialized project and thesis thresholds; also in the ASP engine and `planner.validate`) | QD285 Điều 15.5, p.12 |
 
-Other rules the simulator needs but that were not re-extracted: pass marks (D = 4.0; C = 5.5 for graduation courses, from `docs/CONSTRAINTS.md` section 5.2, the grade scale and fees (`policy.lp`), and everything `planner.validate` checks.
+Other rules the simulator needs but that were not re-extracted: pass marks (D = 4.0; C = 5.5 for graduation courses, from `docs/CONSTRAINTS.md` section 5.2, the grade scale and fees (`policy/grading.json`, `policy/tuition.json`), and everything `evaluation.validate` checks.
 
 **Simplifications (assumptions, not rules):**
 - Year level ignores the foreign-language and GDQP/GDTC conditions of Điều 24.
@@ -133,7 +133,7 @@ Other rules the simulator needs but that were not re-extracted: pass marks (D = 
 - θ ~ N(0,1); b_c = difficulty_sd · z_c with z_c ~ N(0,1) shared by all students; ε ~ N(0, noise_sd).
 - The noise for (student, course, attempt) comes from a generator keyed on those ids, so the same attempt gets the same draw in a record and in every evaluated plan (common random numbers).
 
-**Students** (step 1). θ; one of the 5 group-C specializations (uniform); preferred load `[max−3, max]` with max ~ N(18, 1.5) clipped to [14, 22]; early-finish preference U(0,1); cost sensitivity U(0,1); summer opt-in if early preference > 0.5; 1–3 interest tags drawn with weight = number of the specialization's group-C courses carrying the tag (`planner/data/course-tags.json`, CS-KHMT family). With `--per-student-params`, every ranged parameter of `[grades]`, `[population]` and `[agent]` is drawn per student by Latin hypercube; the random draws behind the traits stay the same.
+**Students** (step 1). θ; one of the 5 group-C specializations (uniform); preferred load `[max−3, max]` with max ~ N(18, 1.5) clipped to [14, 22]; early-finish preference U(0,1); cost sensitivity U(0,1); summer opt-in if early preference > 0.5; 1–3 interest tags drawn with weight = number of the specialization's group-C courses carrying the tag (`instances/hcmut/course-tags.json`, CS-KHMT family). With `--per-student-params`, every ranged parameter of `[grades]`, `[population]` and `[agent]` is drawn per student by Latin hypercube; the random draws behind the traits stay the same.
 
 **Official plan** (step 0). The PDF's required courses by semester, plus slots: free electives in semesters 4, 6, 7; group A in 5, B in 6, C 2 in 7 and 3 in 8, D in 7. A student's electives fill the slots in their preference order (interest matches first). The check script confirms the required set, every course's semester against the fixture, the semester totals (16, 17, 16, 17, 16, 15, 16, 15 = 128) and full legality for all five specializations.
 
@@ -143,7 +143,7 @@ Other rules the simulator needs but that were not re-extracted: pass marks (D = 
 
 **Internship placement** (agent, baseline, replay; assumption): within semesters 1–8 only in a term followed by a summer; past semester 8, as the last course, or when nothing else can be registered, in any term.
 
-**Solver** (step 3). Any adapter in `solvers.py` receives the planner JSON: specialization, summer opt-in (every summer from the cut on), interests and the state; for a cut followed by a suspension in the record, that semester as `skip_semesters`. ASP (default) stopping rule (`[solver.asp]`, open): 1 thread with 20 000 conflicts (reproducible); `mode = "time"` uses threads and a wall-clock limit. CP-SAT: `[solver.cpsat] time_limit`, 1 worker.
+**Solver** (step 3). Any adapter in `planner/solvers/registry.py` receives the planner JSON: specialization, summer opt-in (every summer from the cut on), interests and the state; for a cut followed by a suspension in the record, that semester as `skip_semesters`. ASP (default) stopping rule (`[solver.asp]`, open): 1 thread with 20 000 conflicts (reproducible); `mode = "time"` uses threads and a wall-clock limit. CP-SAT: `[solver.cpsat] time_limit`, 1 worker.
 
 **Evaluation** (step 4).
 - 4.1, per student and plan: legality (`planner.validate` + fills_next), completeness, graduation main semester, credits, cost, summers, load deviation from the preferred middle and share of main semesters in the band, share of planned electives matching an interest; first-attempt grades (expected and drawn failed credits, GPA, semesters that would be warned, credits passed by semester 4 and 8). Paired solver-minus-other differences with bootstrap 95% CIs.
@@ -196,16 +196,17 @@ Listed here, not in the pipeline README (synthetic is a separate pipeline, to be
 Found 2026-11-28:
 
 - **`synthetic.checks pool` crashes on all 3 pools.** Each `pool.json` stores
-  `policy = planner/solvers/asp/policy.lp`; the config now says `instances/hcmut/policy`, and
-  `Curriculum` looks for `policy.lp/grading.json`. Options: regenerate the pools, fix
-  `pool.json`, or override the path at load time (weakens the reproducibility check).
+  `policy = planner/solvers/asp/policy.lp`; the config now says `instances/hcmut/policy`.
+  Since 2026-11-30 `Curriculum` loads the instance folder above the policy path
+  (`instances.loader.load_university`), which fails for the stored path. Options: regenerate
+  the pools, fix `pool.json`, or override the path at load time (weakens the reproducibility
+  check).
 - **Prior predictive check fails one target.** `checks predictive --n 500`:
   `course_means_in_range` is false; the other 3 targets pass. Recalibrate `[grades]` or revisit
   `[targets]`.
 - **The agent still applies the internship `fills_next` rule** (`curriculum.fills_next_errors`,
   `plans.plan_errors`, `simulate.py`, `regulations.py`): the term after the internship holds no
   course. The solvers dropped this rule on 2026-11-28 (docs/PLANNER-PARITY.md).
-- **Stale paths in this README**: `planner/fixtures/khmt2023.json`, `solvers.py`.
 - **The items below predate the solver-parity work of 2026-11-28** (one input and rule set
   for both solvers, no `policy.lp`, ASP summer rules and S2/S8 as in CP-SAT, PE and MI1003
   as conditions). The first three may be resolved; recheck them on the next pool run.

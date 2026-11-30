@@ -48,7 +48,7 @@ def small() -> dict:
 def hcmut_policy(*names: str) -> dict:
     """Policy documents of instances/hcmut, as ``to_planner_fixture`` puts them in ``fixture["policy"]``."""
     files = {"grading": "policy/grading.json", "tuition": "policy/tuition.json",
-             "external": "policy/external.json", "graduation": "curricula/CS-2023-KHMT/graduation.json"}
+             "external": "policy/external.json"}
     return {n: json.loads((INSTANCES / "hcmut" / files[n]).read_text(encoding="utf-8")) for n in names}
 
 
@@ -93,14 +93,17 @@ def test_facts_are_deterministic_prior_is_a_prerequisite_recommended_soft():
     norm = normalize(fx)
     facts, _ = build_program(norm, scenario())
     assert facts == build_program(norm, scenario())[0]
-    assert 'prereq("RQ2003", "RQ1001").' in facts
-    assert 'prereq("RQ2004", "RQ1002").' in facts  # "prior" is a prerequisite (28/11)
-    assert 'prereq("EL3001"' not in facts
+    # One clause per relation (clause id = position of the relation, from 1).
+    assert 'prereq_option("RQ2003", r1, "RQ1001").' in facts
+    assert 'prereq_option("RQ2004", r2, "RQ1002").' in facts  # "prior" is a prerequisite (28/11)
+    assert 'prereq_option("EL3001"' not in facts and "prior_option" not in facts
+    assert "group(g1)." in facts and "group(g2)." in facts and "elective_group(g2)." in facts
     assert 'recommended("EL3001", "RQ1001").' in facts  # soft prerequisite, goal S6 (D1)
     # total_degree tu cac khoi: 28 bat buoc + 7 tu chon.
     assert "map(l, total_degree, 35)." in facts
-    # Loads from the input (D2): no hard school minimum, the soft one per regular term (D3).
-    assert "load_bound(regular, 0, 21)." in facts and "soft_min(4, 14)." in facts
+    # Loads from the input (D2): no hard school minimum, the soft one per term type (D3).
+    assert "load_bound(regular, 0, 21)." in facts and "formal_load(regular, 14, 21)." in facts
+    assert "soft_min" not in facts and "attempt_count" not in facts
     assert "fills_next" not in facts and "gap" not in facts  # removed (D6)
 
 
@@ -189,7 +192,7 @@ def test_max_credits_for_every_term():
 
 def scored() -> dict:
     fx = small()
-    fx["policy"] = hcmut_policy("grading", "graduation")
+    fx["policy"] = hcmut_policy("grading")  # min GPA: grading.gpa.graduation_min
     fx["student"]["student_courses"] = [
         {"course_code": "RQ1001", "status": "completed"},
         {"course_code": "RQ1002", "status": "failed"},
@@ -254,11 +257,11 @@ def test_pass_boundary_follows_letter_bands(score, retake):
     assert ("RQ1002" in plan_map(r)) is retake
 
 
-# Tran diem hoc lai retake_grade_cap(b) ap dung ca he 10. Adapter chi tao mot lan hoc moi mon,
-# nen test them truc tiep: RQ1001 rot lan 1 (3.0) o ky 1, hoc lai ky 2 duoc 9.0 (A, bi ha xuong B).
-# GPA he 10 = (7.5 [diem giua B] + 3.0 + 2.5) * 7 / 21 = 4.33 (khong co tran: 4.83);
-# GPA he 4 = (3.0 + 0 + 0) / 3 = 1.00.
-def test_retake_cap_applies_to_score_scale(monkeypatch):
+# Best passed attempt counts, no retake cap (grading.retake.counted_attempt, 2026-11-30). The web
+# input has one attempt per course, so the retake is added to the facts directly: RQ1001 failed
+# (3.0) in term 1, retaken in term 2 with 9.0 (A). The A counts on both scales:
+# score scale = (9.0 + 3.0 + 2.5) * 7 / 21 = 4.833 -> 4.83; GPA 4 = (4.0 + 0 + 0) / 3 = 1.333 -> 1.33.
+def test_best_passed_attempt_counts_on_both_scales(monkeypatch):
     import planner.solvers.asp.adapter as sa
     original = sa.build_program
 
@@ -267,27 +270,26 @@ def test_retake_cap_applies_to_score_scale(monkeypatch):
         student = ('taken("RQ1001"', 'map(g, "RQ1001"', 'raw_score("RQ1001"')
         kept = [line for line in facts.splitlines() if not line.startswith(student)]
         kept.append('taken("RQ1001", 1). raw_score("RQ1001", 300). '
-                    'taken(rt("RQ1001", 1), 2). raw_score(rt("RQ1001", 1), 900). '
-                    'attempt_count("RQ1001", 2). last_attempt("RQ1001", rt("RQ1001", 1)).')
+                    'taken(rt("RQ1001", 1), 2). raw_score(rt("RQ1001", 1), 900).')
         return "\n".join(kept), ctx
 
     monkeypatch.setattr(sa, "build_program", with_retake)
     r = solve(scored())
     assert "RQ1001" not in plan_map(r)
     gpa = r["engine_report"]["gpa"]
-    assert gpa["score_10"] == pytest.approx(4.33)
-    assert gpa["gpa_4"] == pytest.approx(1.00)
+    assert gpa["score_10"] == pytest.approx(4.83)
+    assert gpa["gpa_4"] == pytest.approx(1.33)
 
 
 # Full student record (D8): grades per attempt, retakes, GPA.
-# RQ1001: F in 251, retaken in 252 with A, capped to B (retake_grade_cap). RQ1002: B+ in 252.
-# Latest attempts: B (3.0) and B+ (3.5), 7 TC each -> GPA 4 = 3.25. Score scale (band
-# midpoints, half-up to 2 decimals): B = 7.50, B+ = 8.25 -> (750*7 + 825*7) / 14 = 787.5 ->
-# rounded half-up 788 -> 7.88. Both courses passed, so neither is planned.
+# RQ1001: F in 251, retaken in 252 with A (best passed attempt, no cap). RQ1002: B+ in 252.
+# Counted: A (4.0) and B+ (3.5), 7 TC each -> GPA 4 = 3.75. Score scale (band midpoints,
+# half-up to 2 decimals): A = 9.00, B+ = 8.25 -> (900*7 + 825*7) / 14 = 862.5 -> rounded
+# half-up 863 -> 8.63. Both courses passed, so neither is planned.
 
 def test_attempts_give_retakes_and_gpa():
     fx = small()
-    fx["policy"] = hcmut_policy("grading", "graduation")
+    fx["policy"] = hcmut_policy("grading")  # min GPA: grading.gpa.graduation_min
     fx["student"]["student_courses"] = [{"course_code": "RQ1001", "status": "completed"},
                                         {"course_code": "RQ1002", "status": "completed"}]
     fx["student"]["attempts"] = [
@@ -296,11 +298,11 @@ def test_attempts_give_retakes_and_gpa():
         {"attempt_id": "a3", "course_code": "RQ1002", "semester_code": "252", "grade": "B+", "course_kind": "regular"},
     ]
     facts, _ = build_program(normalize(fx), scenario())
-    assert 'taken(rt("RQ1001", 1), 2).' in facts and 'attempt_count("RQ1001", 2).' in facts
+    assert 'taken(rt("RQ1001", 1), 2).' in facts and "attempt_count" not in facts  # numbered by the engine
     r = solve(fx)
     assert not {"RQ1001", "RQ1002"} & set(plan_map(r))
-    assert r["engine_report"]["gpa"]["gpa_4"] == pytest.approx(3.25)
-    assert r["engine_report"]["gpa"]["score_10"] == pytest.approx(7.88)
+    assert r["engine_report"]["gpa"]["gpa_4"] == pytest.approx(3.75)
+    assert r["engine_report"]["gpa"]["score_10"] == pytest.approx(8.63)
 
 
 # --- Offering history (goal OH, D10) --------------------------------------------------------
@@ -335,7 +337,7 @@ def with_specialization(target: str | None) -> dict:
 def test_major_is_reported_and_enforced():
     r = solve(with_specialization("X"))
     assert set(plan_map(r)) & set(ELECTIVES) <= {"EL3002", "EL3003"}
-    assert r["engine_report"]["majors"] == [{"code": "X", "count": 1, "earned": True}]
+    assert r["engine_report"]["majors"] == [{"code": "X", "credits": 7, "earned": True}]  # 7 >= required 7
 
 
 # --- Dieu kien tot nghiep (nhom E) -------------------------------------------------------

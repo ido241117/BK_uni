@@ -90,11 +90,6 @@ def test_remarks_cite_the_numbers(cur):
     assert "Sparse ordering" not in text                          # 0.556 per course is not sparse
 
 
-def test_graduation_credits_win_over_total(cur):
-    grad = {"requirements": [{"id": "credits", "type": "min_total_credits", "value": 30}]}
-    assert profile_curriculum(cur, grad)["size"]["degree_credits"] == 30
-
-
 def test_catalog_agreement():
     progs = [
         {"id": "P1", "course_ids": ["A", "B", "C"], "relations": [rel("B", "A")]},

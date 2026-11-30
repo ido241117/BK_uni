@@ -18,7 +18,8 @@ Quy tac doi tu database sang fixture (cung la quy tac backend se dung o T15):
 - Nhom "D. Hoc phan tot nghiep" -> ``graduation_courses`` theo ten mon.
 - ``summer_history``: mon tung mo o mot ky he (ma ky ket thuc bang 3) trong lich su.
 - ``summer_excluded``: mon co chu "do an" trong ten, khong xep vao ky he (nguoi duyet 19/11).
-- ``rules``: 11-25 TC/ky, he toi da 12 TC, khoang dep 15-18 TC (nguoi duyet 18-19/11).
+- Quy tac lap ke hoach (11-25 TC/ky, he 12 TC, 15-18 TC, nguong 65/70/85 %, ...) khong lay tu
+  database: chung nam trong ``policy/regulation.json`` (viet tay, 30/11).
 """
 
 from __future__ import annotations
@@ -149,10 +150,6 @@ def build(code: str) -> dict[str, Any]:
                        "duration_years": cur["duration_years"],
                        "min_semester_credits": cur["min_semester_credits"],
                        "max_semester_credits": cur["max_semester_credits"]},
-        "rules": {"credits_min": 11, "credits_max": 25, "course_level": True,
-                  "summer_credits_max": 12, "preferred_load": [15, 18], "summer_preferred_load": [6, 9],
-                  "summer_courses": [graduation["internship"]] if "internship" in graduation else [],
-                  "graduation_thresholds": {"internship": 0.65, "specialized_project": 0.70, "thesis": 0.85}},
         "semesters": sems,
         "courses": sorted(({"code": v["code"], "name": v["name"], "credits": v["credits"]}
                            for v in course_of.values()), key=lambda c: c["code"]),

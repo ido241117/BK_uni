@@ -16,9 +16,6 @@
 % s = s(1) U ... U s(n)
 in(E,s) :- in(E,s(I)).
 
-% m(w) and m(s)
-in(E,m(X)) :- X = (s;w), in(E,m), map(s,E,X).
-
 % ---------- set declarations -------------------------------------------
 %   empty(A)              A has no element
 %   subseteq(A,B)         A is a subset of B
@@ -42,10 +39,8 @@ set(A) :-   card(A,R,L).    set(A) :- sum(A,E,R,L).
 set(A) :- sum_dom(A,F,L,U).
 %
 set(A) :- set( int(A,B)).   set(B) :- set(int(A,B)).
-set(A) :- set(before(A)).
 %
 in( E, int(A,B)) :- set( int(A,B)), in(E,A), in(E,B).
-in(E1,before(A)) :- set(before(A)), in(E1,s(I)), in(E2,A), in(E2,s(J)), I < J.
 
 % ---------- derived values ----------------------------------------------
 sum_val(A,F,V) :- sum_dom(A,F,L,U), V = L..U,

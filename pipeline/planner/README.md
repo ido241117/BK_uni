@@ -2,36 +2,46 @@
 
 Bản mẫu chạy được từ đầu đến cuối: đọc JSON, giải bằng một trong hai bộ giải, trả lộ trình theo kỳ, rồi kiểm tra lại bằng một validator độc lập.
 
-> **Từ 20/11/2026:** lựa chọn `clingo` là **engine ASP** (`pipeline/engine/asp/core`, từ nhánh `research-pipeline`) qua adapter `solve_asp.py`. Encoding Clingo cũ (`encoding.lp`, `solve.py`) đã bỏ. Đầu vào, đầu ra và khác biệt của engine ASP: [ASP-ADAPTER.md](ASP-ADAPTER.md). Các mục 2.6 và 3 dưới đây đã rút gọn tương ứng; mục 4.4 và 6 giữ số liệu của CP-SAT và encoding cũ.
+> **Cấu trúc hiện tại (30/11/2026):** lựa chọn `clingo` là **engine ASP**
+> (`planner/solvers/asp/`, mô tả đầy đủ ở [solvers/asp/README.md](solvers/asp/README.md), cách
+> gọi ở [solvers/asp/ADAPTER.md](solvers/asp/ADAPTER.md)). Hai bộ giải đọc cùng đầu vào và giữ
+> cùng luật: [../docs/PLANNER-PARITY.md](../docs/PLANNER-PARITY.md). Các mục 2 đến 6 dưới đây
+> giữ phần mô tả và số liệu cũ; mục 4.4 và 6 là số liệu của CP-SAT và encoding cũ.
 
-**Trạng thái:** bản mẫu trên dữ liệu bịa (14 môn). Chưa nhúng vào web, chưa đọc Supabase, luật chưa được đối chiếu với quy chế trường. Không dùng để tư vấn cho sinh viên thật.
+**Trạng thái:** CP-SAT là bộ giải sinh viên dùng trên web; engine ASP dùng cho nghiên cứu và so
+sánh. Dữ liệu và quy định: `instances/` (instances/SCHEMA.md).
 
 ## 1. Tổng quan pipeline
 
 ```
-                                   ┌─► solve_cpsat.py (CP-SAT) ──────────────┐
-fixtures/toy.json ──► normalize ──►┤                                         ├─► result.py ──► JSON lộ trình
-   (dữ liệu + kịch bản)  + facts.py└─► solve_asp.py ─► engine ASP (Clingo) ──┘                    │
-                       (kiểm tra)        (JSON → facts)  pipeline/engine/asp                        ▼
-fixtures/toy.json ───────────────────────────────────────────────────────────────────────────► validate.py
-   (đọc lại JSON gốc, không dùng code của bộ giải)                                         (danh sách vi phạm)
+                                                    ┌─► solvers/cpsat.py (CP-SAT) ─────────────┐
+instances/<trường> ──► model/input.py ──► normalize ┤                                          ├─► model/result.py ──► JSON lộ trình
+ (hoặc JSON của web)    (đầu vào chung)  + facts.py └─► solvers/asp/adapter.py ─► engine ASP ──┘          │
+                                                         (JSON → facts)   solvers/asp/core/*.lp           ▼
+đầu vào gốc ───────────────────────────────────────────────────────────────────────────────► evaluation/validate.py
+   (đọc lại đầu vào, không dùng code của bộ giải)                                          (danh sách vi phạm)
 ```
 
 | File | Vai trò |
 |---|---|
-| `fixtures/toy.json` | Chương trình đào tạo, hồ sơ sinh viên và các kịch bản what-if |
-| `facts.py` | Kiểm tra đầu vào; các luật dùng chung cho CP-SAT, validator, báo cáo (tín chỉ từng kỳ, kỳ hè, cấp độ, ngưỡng tốt nghiệp) |
-| `solve_asp.py` | Adapter engine ASP: dịch JSON thành facts, gọi Clingo, đọc kết quả ([ASP-ADAPTER.md](ASP-ADAPTER.md)) |
-| `../engine/asp/` | Engine ASP: luật (`core/*.lp`) và quy định của trường (`policy.lp`) |
-| `result.py` | Dựng kết quả chung cho mọi bộ giải, tính khác biệt giữa hai lộ trình |
-| `validate.py` | Kiểm tra lộ trình bằng Python thuần, cố ý không dùng chung code với solver |
-| `run_scenarios.py` | Chạy mọi kịch bản (mặc định engine ASP, `--solver cpsat`) và in kết quả |
-| `solve_cpsat.py` | Bộ giải bằng OR-Tools CP-SAT (mục 6) |
-| `compare.py` | So sánh hai bộ giải và đo thời gian |
-| `tests/test_planner.py` | Test với đáp án xếp tay (chạy bằng CP-SAT) |
-| `tests/test_solve_asp.py` | Test của engine ASP và adapter |
+| `cli.py` | Điểm vào cho backend: `python -m planner.cli --solver cpsat|clingo` (JSON stdin → JSON stdout) |
+| `model/input.py` | Đầu vào chung từ `instances/` (`load_fixture`, `to_planner_fixture`, `university_policy`) |
+| `model/normalize.py` | Chuẩn hóa đầu vào (môn điều kiện, danh sách chuyên ngành, ô tự chọn tự do, tổng tín chỉ) |
+| `model/facts.py` | Kiểm tra đầu vào; các luật dùng chung cho mọi bộ giải, validator, báo cáo (tín chỉ từng kỳ, kỳ hè, cấp độ, ngưỡng tốt nghiệp, thứ tự mục tiêu, `CAPABILITIES`) |
+| `model/result.py` | Dựng kết quả chung cho mọi bộ giải, tính khác biệt giữa hai lộ trình |
+| `model/report.py` | Tính lại giá trị các mục tiêu mềm và cảnh báo từ một lộ trình đã có |
+| `model/student_requests.py` | Bảng `requests`: mỗi yêu cầu của sinh viên được đáp ứng tới đâu |
+| `solvers/cpsat.py` | Bộ giải OR-Tools CP-SAT (mục 6) |
+| `solvers/asp/` | Engine ASP: `core/*.lp`, `adapter.py`, `policy.py` (dịch quy định trong đầu vào ra facts) |
+| `solvers/registry.py` | Danh sách bộ giải cho pipeline đánh giá, dấu vân tay cache |
+| `../evaluation/validate.py` | Kiểm tra lộ trình bằng Python thuần, cố ý không dùng chung code với bộ giải |
+| `../evaluation/run_scenarios.py` | Chạy mọi kịch bản (mặc định engine ASP, `--solver cpsat`) và in kết quả |
+| `../evaluation/compare.py` | So sánh hai bộ giải và đo thời gian |
+| `tests/` | Test với đáp án xếp tay; `test_parity.py` so hai bộ giải |
 
-Nguyên tắc tách lớp: **dữ liệu** nằm trong JSON, **luật** nằm trong engine (`pipeline/engine/asp`) hoặc `solve_cpsat.py`. Đổi sinh viên hay đổi kịch bản thì chỉ đổi dữ liệu, không sửa luật.
+Nguyên tắc tách lớp: **dữ liệu** nằm trong `instances/` (hoặc JSON của web), **luật** nằm trong
+`model/facts.py` (dùng chung) và trong từng bộ giải. Đổi sinh viên hay đổi kịch bản thì chỉ đổi
+dữ liệu, không sửa luật.
 
 ## 2. Đầu vào
 
@@ -97,7 +107,7 @@ Mỗi kịch bản là một bộ giả định đặt lên cùng một hồ sơ
 
 ### 2.6 Facts sinh ra
 
-Chỉ engine ASP dùng facts. Xem bằng `python -m planner.run_scenarios --facts base`; bảng đối chiếu từng trường JSON với fact: [ASP-ADAPTER.md](ASP-ADAPTER.md), mục 4.
+Chỉ engine ASP dùng facts. Xem bằng `python -m evaluation.run_scenarios --facts base`; bảng đối chiếu từng trường đầu vào với fact: [solvers/asp/README.md](solvers/asp/README.md), mục 2.
 
 ## 3. Solver và thuật toán
 
@@ -112,7 +122,7 @@ Clingo là bộ giải Answer Set Programming. Ta không viết thuật toán x�
 
 ### 3.2 Luật và mục tiêu của engine ASP
 
-Luật nằm trong `pipeline/engine/asp/core/*.lp`, quy định của trường trong `pipeline/engine/asp/policy.lp`; thứ tự mục tiêu `@8..@0` ở `core/optimize.lp`. Mô tả và các thay đổi so với nhánh `research-pipeline`: `pipeline/engine/asp/README.md`; khác biệt với CP-SAT: [ASP-ADAPTER.md](ASP-ADAPTER.md), mục 7.
+Luật nằm trong `planner/solvers/asp/core/*.lp`; quy định của trường đến trong đầu vào (`fixture["policy"]`) và được `solvers/asp/policy.py` dịch ra facts. Mục tiêu bật và xếp thứ tự theo yêu cầu (`model/facts.preference_order`, cùng thứ tự với CP-SAT). Mô tả: [solvers/asp/README.md](solvers/asp/README.md); khác biệt với CP-SAT: [../docs/PLANNER-PARITY.md](../docs/PLANNER-PARITY.md).
 
 ### 3.3 Cách chạy what-if
 
@@ -157,7 +167,7 @@ Ghi ra file bằng `--json output/planner.json`. Một phần tử cho mỗi k�
 
 ### 4.3 Validator
 
-`validate.py` nhận JSON gốc, kịch bản và lộ trình, rồi tự kiểm tra lại mọi ràng buộc cứng bằng Python. Nó không import `facts.py`, `solve_asp.py`, `solve_cpsat.py` hay Clingo, nên lỗi trong adapter hoặc encoding sẽ lộ ra dưới dạng vi phạm. `violations` rỗng nghĩa là lộ trình hợp lệ.
+`validate.py` nhận JSON gốc, kịch bản và lộ trình, rồi tự kiểm tra lại mọi ràng buộc cứng bằng Python. Nó không import `model/facts.py`, `solvers/asp/adapter.py`, `solvers/cpsat.py` hay Clingo, nên lỗi trong adapter hoặc encoding sẽ lộ ra dưới dạng vi phạm. `violations` rỗng nghĩa là lộ trình hợp lệ.
 
 Giới hạn: validator chỉ kiểm tra tính hợp lệ, không kiểm tra tối ưu. Nó và solver cùng dựa trên một cách hiểu quy chế, nên nếu cách hiểu đó sai thì cả hai sai giống nhau.
 
@@ -183,23 +193,23 @@ python -m venv .venv
 ```
 
 ```bash
-.venv/Scripts/python -m planner.run_scenarios                          # chạy mọi kịch bản
-.venv/Scripts/python -m planner.run_scenarios --facts base             # xem facts engine ASP của một kịch bản
-.venv/Scripts/python -m planner.run_scenarios --json output/planner.json
+.venv/Scripts/python -m evaluation.run_scenarios                       # chạy mọi kịch bản
+.venv/Scripts/python -m evaluation.run_scenarios --facts base          # xem facts engine ASP của một kịch bản
+.venv/Scripts/python -m evaluation.run_scenarios --json output/planner.json
 .venv/Scripts/python -m pytest planner -q
 ```
 
-Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt trong đường dẫn, nên `solve_asp.py` đọc các file `.lp` bằng Python rồi mới đưa nội dung vào Clingo.
+Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt trong đường dẫn, nên `solvers/asp/adapter.py` đọc các file `.lp` bằng Python rồi mới đưa nội dung vào Clingo.
 
 ## 6. Bộ giải thứ hai: OR-Tools CP-SAT
 
-`solve_cpsat.py` giải cùng bài toán bằng OR-Tools CP-SAT. Nó nhận cùng JSON và kịch bản, trả cùng dạng JSON, nhưng viết độc lập: đọc thẳng JSON, không đi qua facts hay engine ASP.
+`solvers/cpsat.py` giải cùng bài toán bằng OR-Tools CP-SAT. Nó nhận cùng JSON và kịch bản, trả cùng dạng JSON, nhưng viết độc lập: đọc thẳng JSON, không đi qua facts hay engine ASP.
 
-> Bảng và nhận xét so sánh dưới đây đo với **encoding Clingo cũ** (đã bỏ 20/11/2026), giữ lại làm tư liệu. Engine ASP mới: KHMT 2023 (96 môn) `OPTIMAL` trong khoảng 1–2,5 giây ([ASP-ADAPTER.md](ASP-ADAPTER.md), mục 8).
+> Bảng và nhận xét so sánh dưới đây đo với **encoding Clingo cũ** (đã bỏ 20/11/2026), giữ lại làm tư liệu. Engine ASP hiện tại: trên KHMT 2023 thường không chứng minh được tối ưu trong 60–180 giây (số đo ở [../docs/PLANNER-PARITY.md](../docs/PLANNER-PARITY.md) P1 và mục 5).
 
 **Mô hình.** Biến `x[c, i] = 1` nếu môn `c` xếp vào kỳ thứ `i`. Mọi ràng buộc ở mục 3.2 được viết lại thành bất đẳng thức tuyến tính, ví dụ tiên quyết: `x[c, i] <= tổng x[r, j] với j < i`. Ba mức ưu tiên của mục tiêu được gộp thành một tổng có trọng số đủ lớn để mức cao luôn thắng mức thấp.
 
-**So sánh** (`python -m planner.compare`, thêm `--benchmark` cho dữ liệu sinh ngẫu nhiên). Hai bộ giải có thể trả hai lộ trình khác nhau mà vẫn đúng, nên chỉ so bộ ba mục tiêu (kỳ cuối, tổng tín chỉ, số thay đổi), tính lại từ JSON kết quả.
+**So sánh** (`python -m evaluation.compare`, thêm `--benchmark` cho dữ liệu sinh ngẫu nhiên). Hai bộ giải có thể trả hai lộ trình khác nhau mà vẫn đúng, nên chỉ so bộ ba mục tiêu (kỳ cuối, tổng tín chỉ, số thay đổi), tính lại từ JSON kết quả.
 
 | Dữ liệu | Clingo | CP-SAT (1 luồng) | Mục tiêu |
 |---|---|---|---|

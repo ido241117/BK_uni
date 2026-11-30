@@ -17,7 +17,8 @@ from typing import Any
 
 from instances.policy import fee_tiers, grade_cutoffs, term_fee
 from synthetic.regulations import load_rules
-from planner.model.input import to_planner_fixture
+from instances.loader import load_university
+from planner.model.input import to_planner_fixture, university_policy
 from planner.model.normalize import normalize
 from evaluation.validate import validate_plan
 
@@ -68,18 +69,15 @@ class Scale:
 class Curriculum:
     def __init__(self, cfg: dict[str, Any]):
         run = cfg["run"]
-        canonical = json.loads((PIPELINE / run["curriculum"]).read_text(encoding="utf-8"))
+        # Through the instance loader, as every solver input: the curriculum view carries the
+        # planning rules of policy/regulation.json.
+        uni = load_university((PIPELINE / run["policy"]).parent)
+        canonical = uni.curricula[Path(run["curriculum"]).parent.name]["curriculum"]
         # The planner input for this curriculum; _fixture() replaces the student each time.
         nobody = {"students": [{"student_id": "synthetic", "current_term": canonical["planning"]["first_term"]}],
                   "attempts": []}
-        policy_dir = PIPELINE / run["policy"]
         # The policy goes into the planner input, as for every solver input (planner.model.input).
-        policy_docs = {name: json.loads((policy_dir / f"{name}.json").read_text(encoding="utf-8"))
-                       for name in ("grading", "tuition", "external") if (policy_dir / f"{name}.json").is_file()}
-        graduation = (PIPELINE / run["curriculum"]).parent / "graduation.json"
-        if graduation.is_file():
-            policy_docs["graduation"] = json.loads(graduation.read_text(encoding="utf-8"))
-        self.raw = to_planner_fixture(canonical, nobody, "synthetic", policy=policy_docs)
+        self.raw = to_planner_fixture(canonical, nobody, "synthetic", policy=university_policy(uni))
         # Elective groups are keyed by their curriculum id; the planner keeps only names.
         self._group_ids = {g["name"]: g["id"] for g in canonical["groups"]}
         self.free_group = next(g["id"] for g in canonical["groups"] if g.get("scope") == "any")
@@ -91,7 +89,7 @@ class Curriculum:
         self.scale = Scale(grade_cutoffs(json.loads((policy / "grading.json").read_text(encoding="utf-8"))))
         self.fee_tiers = fee_tiers(json.loads((policy / "tuition.json").read_text(encoding="utf-8")),
                                    run["tuition_program"])
-        self.standing = load_rules(policy / "standing.json")
+        self.standing = load_rules(policy / "regulation.json")
         self.start = run["semester_before_start"]
         self.semesters = [self.start] + list(self.raw["semesters"])
         self.specializations = list(cfg["population"]["specializations"])

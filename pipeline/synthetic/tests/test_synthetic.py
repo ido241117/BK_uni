@@ -23,7 +23,7 @@ from synthetic.recovery import fit
 from synthetic.run import make_students, param_ranges, run_records
 from synthetic.simulate import Context, State
 
-RULES = R.load_rules(Path(__file__).resolve().parents[2] / "instances" / "hcmut" / "policy" / "standing.json")
+RULES = R.load_rules(Path(__file__).resolve().parents[2] / "instances" / "hcmut" / "policy" / "regulation.json")
 
 
 @pytest.fixture(scope="module")

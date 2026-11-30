@@ -2,7 +2,7 @@
 
 What step 4 (`evaluate.py`), step 5 (`sensitivity.py`) and step 6 (`checks.py`) compute, how,
 and how to read each number. Figures and tables of a run: `data/<pool>/solver-<label>/report.md`
-(`visualize.py`). Design background: [DESIGN.md](DESIGN.md) Part A, B3, B4.
+(`visualize.py`). Design background: [DESIGN.md](../../synthetic/DESIGN.md) Part A, B3, B4.
 
 Everything here works for any solver (`solvers.py`): the solver's plan is read in the common
 format (`{term: [courses]}` plus a common status), and every metric is computed by the
@@ -104,7 +104,7 @@ small n. Read coefficients only from large pools and with their R².
 | `grad_term` | Last term holding a course | |
 | `grad_k` | Main semesters from enrollment up to `grad_term`; a summer counts as the main semester before it | Record: the last first-attempt term, not the graduation semester (that is `record_main_semesters`) |
 | `credits` | Total credits in the plan | > 128 means surplus courses |
-| `cost` | Tuition: `policy.lp` fee per term (regular: flat for 13–18 credits, per credit outside; summer: per credit), summed, million VND | Computed by the pipeline for every plan |
+| `cost` | Tuition: `policy/tuition.json` fee per term (regular: flat for 13–18 credits, per credit outside; summer: per credit), summed, million VND | Computed by the pipeline for every plan |
 | `summers` | Summer terms holding a course | |
 | `load_dev` | Mean over main semesters with courses of \|credits − middle of the preferred band\| | Lower = closer to the load the student wants |
 | `in_band` | Share of those main semesters with credits inside the preferred band | |
@@ -117,7 +117,7 @@ small n. Read coefficients only from large pools and with their R².
 |---|---|
 | `exp_failed_credits` | Σ credits × P(score < pass mark) at the planned year, attempt 1 (analytic, no noise). Pass mark 4.0, 5.5 for graduation courses |
 | `failed_credits` | Credits whose drawn first-attempt score is below the pass mark (CRN draws) |
-| `gpa_first` | Credit-weighted grade points (4-point scale, `policy.lp`) over all first attempts |
+| `gpa_first` | Credit-weighted grade points (4-point scale, `policy/grading.json`) over all first attempts |
 | `warned_semesters` | Main semesters in which those results would trigger an academic warning (QD285 Điều 37.1: failed share, outstanding failed credits, semester GPA, CPA by year level), with no retakes |
 | `passed_by_k4`, `passed_by_k8` | Credits passed at the first attempt by the end of main semester 4 and 8 |
 
@@ -203,8 +203,8 @@ Columns: `src` and `r2` (method src) or `delta`, `delta_conf`, `S1` (method delt
 
 - All numbers describe synthetic students under stated assumptions (README §3–4); none is
   evidence about real HCMUT students.
-- A solver plan can be shorter partly because it is allowed heavier loads (`policy.lp`: up to
-  21 credits) and summers; read `grad_k` together with `load_dev`, `summers` and `credits`.
+- A solver plan can be shorter partly because it is allowed heavier loads (up to 25 credits,
+  `policy/regulation.json`; 21 in runs made before 2026-11-28) and summers; read `grad_k` together with `load_dev`, `summers` and `credits`.
 - Illegal solver plans (`legal = False`) are still evaluated on every other metric; filter on
   `legal` when the comparison should count only plans a student could register.
 - The agent record's `grad_k` and grade totals cover fewer courses for students who withdrew

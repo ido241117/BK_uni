@@ -41,7 +41,9 @@ def fee_tiers(tuition: dict[str, Any], program: str) -> dict[str, list[tuple[int
             lo, hi = int(cond.get("min_credits", 0)), int(cond.get("max_credits", OPEN_MAX))
             kind = t.get("fee_type", model.get("type"))
             if kind == "flat":
-                discount = Decimal(str(t.get("discount", t.get("percentage", 0))))
+                if "percentage" in t:  # renamed to "discount" (2026-11-30); never read silently as 0
+                    raise ValueError(f"tuition tier {cond}: 'percentage' was renamed 'discount'")
+                discount = Decimal(str(t.get("discount", 0)))
                 tiers.append((lo, hi, _money(Decimal(str(t["flat_fee"])) * (1 - discount), precision), 0.0, 0))
             elif kind == "per_credit":
                 over = int(t.get("excess_over", 0)) if t.get("applies_to") == "excess_over" else 0

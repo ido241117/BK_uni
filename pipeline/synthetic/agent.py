@@ -13,7 +13,7 @@ Options are built from the student's official plan (``plans.official_spec``):
 | ``all_left`` | Every still-needed course that can be registered | Only when no option above reaches 11 credits |
 
 Empty options are never offered in a main semester (the agent never skips by choice).
-Options below the minimum main-term load (policy/standing.json) are dropped when another option
+Options below the minimum main-term load (policy/regulation.json) are dropped when another option
 reaches it; when none does, ``all_left`` replaces them (a forced under-load, which
 ``[rules] forced_underload_exempt`` exempts from suspension).
 Identical bundles are offered once. Utility: AGENT-MODEL section 3 without ``trust``
@@ -76,7 +76,7 @@ def _options(ctx, ps, state, student, semester, k, diff, force_internship):
         if b and key not in seen:
             seen.add(key)
             out.append((name, b))
-    # Minimum load (policy/standing.json): options below it are dropped when any
+    # Minimum load (policy/regulation.json): options below it are dropped when any
     # option reaches it; when none does, the only option is everything still registrable.
     big = [o for o in out if sum(slot_credits(cur, spec, o[1]).values()) >= cur.standing.min_main_load]
     if big or not out:

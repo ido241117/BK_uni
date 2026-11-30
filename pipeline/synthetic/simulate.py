@@ -108,7 +108,7 @@ def run_student(ctx: Context, student, policy, registrable=None):
             state.current = semester
             continue
         if not summer and not bundle:
-            status, reason = "withdrawn", "no_registration"   # standing.json _sources.no_registration
+            status, reason = "withdrawn", "no_registration"   # regulation.json _sources.no_registration
             break
 
         credits.update({c: cur.free_credits for c in bundle if c.startswith("FREE_")})

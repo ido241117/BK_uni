@@ -4,9 +4,10 @@
     python -m profiling instances/hcmut                     # -> profiling/reports/hcmut/
     python -m profiling instances/toy --out some/folder
 
-Reads only the canonical files (instances/SCHEMA.md): every curriculum (with its
-graduation.json), the optional catalog.json (courses and relations of all programs) and
-every student file.
+Reads only the canonical files (instances/SCHEMA.md): every curriculum (with the planning
+rules of policy/regulation.json), the optional database snapshot raw/relations-snapshot.json
+(courses and relations of all programs, turned into catalog entries in memory) and every
+student file.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from instances.importers.hcmut.relations import to_catalog
 from instances.loader import load_university
 from profiling.catalog import profile_catalog
 from profiling.curriculum import profile_curriculum
@@ -30,11 +32,12 @@ def profile_university(root: Path) -> dict[str, Any]:
     uni = load_university(root)
     out: dict[str, Any] = {"university": root.name, "curricula": {}, "students": {}, "catalog": None}
     for cid, entry in uni.curricula.items():
-        p = profile_curriculum(entry["curriculum"], entry.get("graduation"))
+        p = profile_curriculum(entry["curriculum"])
         p["remarks"] = curriculum_remarks(p)
         out["curricula"][cid] = p
-    if (root / "catalog.json").is_file():
-        c = profile_catalog(json.loads((root / "catalog.json").read_text(encoding="utf-8")))
+    snapshot = root / "raw" / "relations-snapshot.json"
+    if snapshot.is_file():
+        c = profile_catalog(to_catalog(json.loads(snapshot.read_text(encoding="utf-8"))))
         c["remarks"] = catalog_remarks(c)
         out["catalog"] = c
     for stem, doc in uni.students.items():
@@ -85,7 +88,7 @@ def to_markdown(prof: dict[str, Any]) -> str:
         md += ["### Remarks", ""] + [f"- {r}" for r in p["remarks"] or ["None."]] + [""]
     if prof["catalog"]:
         c = prof["catalog"]
-        md += ["## All programs (catalog.json)", "",
+        md += ["## All programs (database snapshot)", "",
                f"{c['programs']} programs; courses per program {c['courses_per_program']}; "
                f"relation types {c['relation_types']}; hard relations per course {c['hard_per_course']}.", "",
                "### Remarks", ""] + [f"- {r}" for r in c["remarks"] or ["None."]] + [""]

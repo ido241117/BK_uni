@@ -1,4 +1,4 @@
-"""Relation statistics across many programs of one university (``catalog.json``).
+"""Relation statistics across many programs of one university (catalog entries built from the database snapshot, ``raw/relations-snapshot.json``).
 
 A catalog entry is ``{"id", "cohort", "course_ids", "relations"}`` with relations in the
 canonical form (instances/SCHEMA.md). Pure functions, no I/O.

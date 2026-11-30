@@ -5,24 +5,36 @@ evaluation) reads this format; university-specific code lives only in importers.
 
 ```
 instances/<university>/
-  policy/grading.json             grade scale, GPA, retakes      (shared by curricula)
-  policy/tuition.json             fees by program and term type  (shared by curricula)
-  policy/standing.json            academic-standing thresholds   (optional; synthetic students)
-  policy/external.json            requirements outside the course plan (optional)
-  curricula/<id>/curriculum.json  courses, relations, groups, majors, planning bounds
-  curricula/<id>/graduation.json  graduation requirements: groups, credits, GPA (optional)
-  curricula/<id>/popularity.json  past enrollment per elective (optional)
-  curricula/<id>/official_plan.json  the published term-by-term plan (optional)
+  policy/grading.json             grade scale, GPA, retakes, graduation GPA   (hand-written)
+  policy/tuition.json             fees by program and term type               (hand-written)
+  policy/regulation.json          planning rules and academic standing        (hand-written)
+  policy/external.json            requirements outside the course plan        (hand-written, optional)
+  curricula/<id>/curriculum.json  courses, relations, groups, majors          (from the database)
+  curricula/<id>/popularity.json  past enrollment per elective                (optional)
+  curricula/<id>/official_plan.json  elective slots of the published plan     (from the PDF, optional)
+  raw/relations-snapshot.json     courses and relations of every program      (from the database, optional)
   students/<set>.json             student histories as flat tables
   requests/<set>.json             planning requests / what-if scenarios
-  catalog.json                    courses and relations of every program (optional)
 ```
 
 Validate with `python -m instances.loader instances/<university>`.
 
-`policy/*.json`, `graduation.json`, `popularity.json` and the student tables keep the
+**One copy of every value.** Data that the database holds is stored once, as extracted
+from it (`curriculum.json`, `raw/relations-snapshot.json`). Rules the database does not
+hold (regulations, policies, team decisions) are written by hand in `policy/`, once, with
+their source. Nothing derivable from either is stored: the loader derives it.
+
+| Derived in memory | From | By |
+|---|---|---|
+| `curriculum["planning"]`, `milestones[].min_credit_percent` | `curriculum.json` + `policy/regulation.json` | `instances.loader.curriculum_view` |
+| The required courses of each semester of the official plan | the curriculum's `typical_year`, `typical_part` | `instances.loader.with_required_courses` |
+| Catalog of every program (profiling) | `raw/relations-snapshot.json` | `instances.importers.hcmut.relations.to_catalog` |
+| Degree credits | the groups' bounds | the solvers, `profiling.curriculum.required_credits` |
+
+`policy/grading.json`, `policy/tuition.json`, `popularity.json` and the student tables keep the
 field definitions of the former `data/` format ([FIELDS-V1.md](FIELDS-V1.md)); the changes
-are listed in their sections below. Its `curriculum.json` section is replaced by this file.
+are listed in their sections below. Its `curriculum.json` and `graduation.json` sections are
+replaced by this file.
 
 ## Conventions
 
@@ -40,9 +52,9 @@ are listed in their sections below. Its `curriculum.json` section is replaced by
 | `schema_version` | `3` | |
 | `id`, `name` | string | |
 | `program` | string, optional | Program name used to match tuition rules |
-| `cohort` | int, optional | Intake year |
-| `total_credits` | int, optional | Degree credit total, when not in `graduation.json` |
-| `planning` | object | Calendar and load bounds, below |
+| `cohort` | int | Intake year; the first planned term is `<cohort>-1` |
+| `duration_years` | int | Nominal program length |
+| `total_credits` | int, optional | Degree credit total, when it differs from the groups' sum |
 | `courses` | list | Below |
 | `relations` | list | Below |
 | `groups` | list | Below |
@@ -52,20 +64,18 @@ are listed in their sections below. Its `curriculum.json` section is replaced by
 | `offerings` | object, optional | Known offering exceptions for future terms, below |
 | `equivalents` | object, optional | Course equivalences (as in `data/`) |
 
-### planning
+`curriculum.json` has no `planning` block and no milestone percentages (the loader rejects
+them): those are rules, in `policy/regulation.json`. The loader's view of the curriculum
+(`curriculum_view`) adds `planning`, built as follows:
 
-| Field | Meaning |
+| `planning` field | Value |
 |---|---|
-| `horizon` | Number of terms that can be planned |
-| `first_term` | First term of the horizon (`YYYY-P`), or omitted when the horizon is relative to the student's enrollment |
-| `summer_terms` | Whether the calendar has summer terms |
-| `duration_years` | Nominal program length |
-| `min_load`, `max_load` | Credits per regular term (hard) |
-| `summer_min_load`, `summer_max_load` | Credits per summer term (hard), null = no bound |
-| `preferred_load`, `summer_preferred_load` | `[low, high]` soft target, null = none |
-| `summer_always_allowed` | Courses that may be taken in summer without the student opting in (e.g. an internship) |
-| `level_min_year` | `{"<level>": <earliest study year>}`; null = no level rule. Uses `courses[].level` |
-| `year_credit_thresholds` | Optional, with `level_min_year`: accumulated credits that start study years 2, 3, 4, ... (e.g. `[28, 56, 84]`, QD 285 art. 24). Then the study year of a term is reached by credits earned before it, not by cohort year. Read by both solvers and the validator (`rules.year_by_credits`) |
+| `first_term` | `<cohort>-1` |
+| `horizon` | `max_main_terms`, plus `max_main_terms // 2` summers when `summer_terms` |
+| `summer_terms`, `summer_max_load`, `preferred_load`, `summer_preferred_load`, `level_min_year`, `year_credit_thresholds` | Same-named fields of the regulation |
+| `min_load`, `max_load` | `min_main_load`, `max_main_load` of the regulation |
+| `duration_years` | The curriculum's |
+| `summer_always_allowed` | The milestone courses whose `kind` is in the regulation's `summer_always_allowed_kinds` |
 
 ### courses[]
 
@@ -114,8 +124,10 @@ student takes the group's courses from the major's list).
 
 ### milestones[]
 
-`{"course", "min_credit_percent", "kind"?}`: the course may be taken only after this share
-of the degree credits is earned. `kind` is a label such as `internship` or `thesis`.
+`{"course", "kind"}`: which course is the `internship`, `specialized_project`, `thesis`, ...
+(database course categories). The credit share each kind needs before the course is the
+regulation's `graduation_course_min_credit_percent`; the curriculum view adds it as
+`min_credit_percent`.
 
 ### offerings
 
@@ -173,24 +185,34 @@ Progress = passed `satisfied_by_courses` + the student's `external_progress` amo
 
 ## How the solvers receive the policy
 
-`planner.model.input.to_planner_fixture(..., policy=...)` copies `grading`, `tuition`,
-`external` and the curriculum's `graduation` into the planner input (`fixture["policy"]`),
-together with every attempt (term, grade) and the external progress of the student. The
-solvers read nothing else, so the evaluation cache key (a hash of the input) covers the
-policy. The ASP engine compiles it with `planner/solvers/asp/policy.py`; per-term load
-bounds always come from `planning`, for every solver.
+`planner.model.input.to_planner_fixture(..., policy=...)` copies `grading`, `tuition` and
+`external` into the planner input (`fixture["policy"]`), together with every attempt (term,
+grade) and the external progress of the student. The solvers read nothing else, so the
+evaluation cache key (a hash of the input) covers the policy. The ASP engine compiles it with
+`planner/solvers/asp/policy.py`; the minimum graduation GPA is `grading.gpa.graduation_min`.
+Per-term load bounds always come from the curriculum view's `planning` (that is, from
+`policy/regulation.json`), for every solver.
 
-## policy/standing.json
+## policy/regulation.json
 
-Optional; read by the synthetic student model (`synthetic/regulations.py`), not by the
-solvers. A warning is given at the end of a main term when a threshold is crossed; more
-than N consecutive warnings or suspensions, or reaching `max_main_terms`, means withdrawal.
+Required. The study rules the database does not hold, each with its source in `_sources`
+(free text). Read by the loader (the curriculum view, for every solver) and by the synthetic
+student model (`synthetic/regulations.py`, academic standing). For standing, a warning is
+given at the end of a main term when a threshold is crossed; more than N consecutive warnings
+or suspensions, or reaching `max_main_terms`, means withdrawal.
 
 | Field | Meaning |
 |---|---|
-| `credits_per_year`, `max_year` | Year level = accumulated credits // `credits_per_year` + 1, capped |
-| `max_main_terms` | Maximum number of main terms (suspended ones count) |
-| `min_main_load` | A main term below this load leads to a suspension next term |
+| `max_main_terms` | Maximum number of main terms (suspended ones count); sets the planning horizon |
+| `min_main_load`, `max_main_load` | Credits per main term. The minimum is soft for the solvers (goal S11) and leads to a suspension in the synthetic model; the maximum is hard |
+| `summer_terms` | Whether the calendar has summer terms (bool) |
+| `summer_max_load` | Credits per summer term (hard), optional |
+| `preferred_load`, `summer_preferred_load` | `[low, high]` soft targets (goals S8, S7), optional |
+| `level_min_year` | `{"<level>": <earliest study year>}`, optional. Uses `courses[].level` |
+| `year_credit_thresholds` | Optional, with `level_min_year`: accumulated credits that start study years 2, 3, 4, ... (e.g. `[28, 56, 84]`). Then the study year of a term is reached by credits earned before it, not by cohort year. Read by both solvers and the validator (`rules.year_by_credits`) |
+| `graduation_course_min_credit_percent` | `{kind: percent}`: share of the degree credits needed before the milestone course of that kind, counted through its own term |
+| `summer_always_allowed_kinds` | Milestone kinds that may use a summer without the student opting in (e.g. `internship`) |
+| `credits_per_year`, `max_year` | Year level = accumulated credits // `credits_per_year` + 1, capped (synthetic model) |
 | `warning.failed_share_above` | Failed credits above this share of registered credits |
 | `warning.outstanding_failed_credits_above` | Failed, never-passed credits above this |
 | `warning.term_gpa_below` | `{"first", "later"}`: term GPA thresholds |
@@ -201,13 +223,17 @@ than N consecutive warnings or suspensions, or reaching `max_main_terms`, means 
 ## curricula/<id>/official_plan.json
 
 Optional; the plan the university publishes, used as the "follow the official plan"
-baseline (synthetic, evaluation). `semesters[]`: `{"semester": k, "credits",
-"required": [course ids], "slots": {group id: number of courses}}`, with `k` the main-term
-index from 1. `total_credits` is the sum. Courses and group ids must exist in
-`curriculum.json`.
+baseline (synthetic, evaluation). `semesters[]`: `{"semester": k, "credits", "slots":
+{group id: number of courses}}`, with `k` the main-term index from 1 and `credits` the
+total printed in the document. `total_credits` is the sum. Group ids must exist in
+`curriculum.json`. The required courses are not stored (the loader rejects `required`):
+they are the courses whose `typical_year`/`typical_part` is that semester (semester k is
+part 1 of year (k+1)//2 when k is odd, part 2 when even); the loader adds them as
+`required`.
 
-## catalog.json
+## raw/relations-snapshot.json
 
-Optional; for analysis across programs (profiling), not read by the solvers. A list of
-`{"id", "cohort", "course_ids", "relations"}`, one per program, with `relations` rows as
-in `curriculum.json`. Every course in a relation must be in `course_ids`.
+Optional; the database's courses and relations of every program, as fetched
+(`python -m instances.importers.hcmut.relations snapshot ...`). Read by the planner CLI
+(relations inferred from other programs) and by profiling, which turns it into catalog
+entries `{"id", "cohort", "course_ids", "relations"}` in memory (`to_catalog`).

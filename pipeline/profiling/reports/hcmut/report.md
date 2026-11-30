@@ -37,7 +37,7 @@ Courses most others depend on: CO1027 (3), LA1003 (3), LA1005 (2), CO1005 (1), C
 - Sparse ordering: 12 prerequisite/corequisite relations for 96 courses (0.132 per course); only 18% of courses take part in one. Plans will differ mainly through load limits, groups, offering and the objective, not through course order.
 - Calendar has room: 8 nominal regular terms; lower bounds 6 (degree credits / max load) and 4 (longest prerequisite chain); slack 2 term(s). On-time graduation needs 16.0 credits per regular term on average (allowed 11-25).
 
-## All programs (catalog.json)
+## All programs (database snapshot)
 
 96 programs; courses per program {'min': 44, 'p25': 48, 'median': 50.0, 'p75': 65, 'max': 98}; relation types {'prior': 50, 'prerequisite': 503, 'recommended': 1284, 'corequisite': 175}; hard relations per course {'min': 0.0, 'p25': 0.0, 'median': 0.12132043734230447, 'p75': 0.16, 'max': 0.8297872340425532}.
 

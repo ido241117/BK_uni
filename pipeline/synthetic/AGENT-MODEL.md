@@ -66,7 +66,7 @@ The candidate with the highest U is registered. With Gumbel noise this is a mult
 | `panic_gain` | Extra risk aversion after a bad semester | 1.0 (0–3) |
 | `w_progress` | Reward per 3 credits, scaled by early-finish preference | 0.5 (0–1) |
 
-- **Fee:** from `policy.lp`. A main semester of 13–18 credits costs 13.75 M VND, plus 0.805 M per credit above 18. Summer costs 1.23 M per credit.
+- **Fee:** from `instances/hcmut/policy/tuition.json`. A main semester of 13–18 credits costs 13.75 M VND, plus 0.805 M per credit above 18. Summer costs 1.23 M per credit.
 - **Expected failed credits:** Σ credits × P(fail), with P(fail) from the score model, using the student's true θ, the course's true difficulty, the year and the attempt number. The pass mark is 5.5 for graduation courses and 4.0 for the others.
 - **Shock:** 1 if the last main semester had a failed course or an academic warning, else 0.
 

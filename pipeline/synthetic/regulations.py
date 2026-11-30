@@ -1,6 +1,6 @@
 """Academic-standing (attrition) rules used by the simulator.
 
-The numbers come from ``policy/standing.json`` of the instance (instances/SCHEMA.md;
+The numbers come from ``policy/regulation.json`` of the instance (instances/SCHEMA.md;
 for HCMUT the sources are cited in that file). The rule shapes below are the model:
 
 * warning at the end of a main term when any threshold is crossed (failed share,

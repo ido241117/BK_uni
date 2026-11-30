@@ -98,14 +98,11 @@
       "mode": "half_up",
       "decimals": 2,
       "applied_to": "final_only"
-    }
+    },
+    "graduation_min": "2.50"
   },
   "retake": {
-    "gpa_attempt_selection": "latest",
-    "grade_cap": {
-      "applies_to": "retakes",
-      "max_grade": "B"
-    },
+    "counted_attempt": "best_passed_else_latest_pending",
     "keep_old_attempts_on_transcript": true,
     "equivalence": "use_course_equivalents"
   },

@@ -1,5 +1,21 @@
 # ASP cleanup: what changed and what the adapter must emit
 
+> **Status (2026-11-30): implemented** in `planner/solvers/asp/` (description:
+> [planner/solvers/asp/README.md](../planner/solvers/asp/README.md)). This file is the
+> suggestion it was derived from, kept as a record; `docs/asp/` holds the suggested code.
+> Where the implementation differs from the suggestion below (team decisions of 29–30/11):
+>
+> | Suggestion below | Implemented |
+> |---|---|
+> | `:- gpa_requirement_impossible.` (graduation GPA as a constraint) | A report only; minimum GPA in `grading.gpa.graduation_min` |
+> | `deadline(a1,6)` | No deadline fact (no math deadline); the generic `deadline/2` rule stays |
+> | Section 12 (external requirements) removed | Kept as reports (`ext_missed`, `ext_pending`, `graduation_blocked`) |
+> | `milestone_before/2` for the credit milestone | Also `not_before/2`: course level by cohort year, the rule of the data |
+> | Groups and majors as in `curriculum.lp` | Groups follow the database curriculum (`curricula/CS-2023-KHMT/curriculum.json`); `max_courses` enforced, ASP only |
+> | Offering exceptions as exogenous input | Also the student's "not offered" reports and the offering records (`offer_x/3`); student and exogenous input are both treated as student input |
+> | `instances.policy.fee_tiers` reads `discount` | Done (2026-11-30): every tier uses `discount`; the reader rejects the former `percentage` |
+> | `grading.json` keeps `keep_old_attempts_on_transcript`, ... | Kept; `counted_attempt` replaces `gpa_attempt_selection` and `grade_cap`. `graduation.json` was removed later (instances/SCHEMA.md) |
+
 Files: `encoding.lp`, `extension.lp`, `translate.lp`, `exogenous.lp` (new), `student.lp` (new), `optimize.lp`, `curriculum.lp`,
 `policy.py`, `grading.json`, `tuition.json`.
 Load order: `encoding.lp extension.lp <policy facts> <adapter facts> translate.lp exogenous.lp student.lp optimize.lp`.

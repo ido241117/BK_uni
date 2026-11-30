@@ -11,7 +11,7 @@
   "calculation_basis": "per_semester",
   "tuition_rules": [
     {
-      "description": "Regular semesters of the Computer Science program and all its majors (piecewise load model; 'percentage' is the discount off the full-load flat fee)",
+      "description": "Regular semesters of the Computer Science program and all its majors (piecewise load model; 'discount' is the share taken off the full-load flat fee)",
       "programs": [
         "Computer Science",
         "DSE",
@@ -59,7 +59,7 @@
               "max_credits": 18
             },
             "fee_type": "flat",
-            "percentage": 0.0,
+            "discount": 0.0,
             "flat_fee": 13.75
           },
           {

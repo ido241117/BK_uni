@@ -55,6 +55,7 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 |---|---|---|
 | Frozen terms, assumed failure, absolute pins (CONSTRAINTS.md HF, HA, HP) | CP-SAT | Kept CP-SAT only (decided) |
 | GPA, tuition, external requirements, majors (reports) | ASP | See 4 (recommendation for CP-SAT) |
+| Most courses counted in a group (`max_count`; knowledge_representation.pdf 2.5: \|C_H\| = 1 for groups A, B, D of CS-2023-KHMT) | ASP | Kept ASP only (decided 30/11). CP-SAT and the validator do not enforce it. ASP rejects a plan that needs a second course of such a group, e.g. two group-A courses pinned (CO3101, CO3103): ASP UNSAT, CP-SAT OPTIMAL. See P2, P3 |
 
 ---
 
@@ -63,8 +64,8 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 | # | Issue | Evidence | Recommendation |
 |---|---|---|---|
 | P1 | **ASP does not prove optimality on real-size cases** | KHMT demo student: not proven after 180 s with 1 thread (about 30 s before 28/11, when ASP planned under the hard 14–21 credits of the former `policy.lp`). Its best plan had the optimal CP-SAT values of every shared goal in every case measured (toy, KHMT, two synthetic students) | Compare at a fixed budget (the evaluation's conflict limit) and report "not proven" honestly; or profile the encoding first, then tune (grounding of the credit sums, symmetry) |
-| P2 | **Elective surplus** | CP-SAT may plan electives beyond a group's need (penalised by S2; the surplus counts toward the free elective, myBK rule). ASP only plans courses that count toward some group (`extension.lp` §4) | Decide which rule is right (myBK counting suggests CP-SAT's), then change the other solver and add a hand-checked case |
-| P3 | **`max_courses` not enforced** | G2, G3, G5 of CS-2023-KHMT carry `max_courses = 1` (planner input `max_count`); neither solver enforces it; it contradicts the surplus rule of P2 | Decide together with P2 |
+| P2 | **Elective surplus** | CP-SAT may plan electives beyond a group's need (penalised by S2; the surplus counts toward the free elective, myBK rule). ASP only plans courses that count toward some group (`extension.lp` §4). Measured 30/11, KHMT program from enrollment with summers 243 and 253 opted in: CP-SAT's optimum (128 credits) plans three group-D courses and one free-elective slot. ASP cannot keep it at 128 credits: with every course of it pinned and `max_count` removed, ASP adds the two other slots (134 credits). Shared goals: CP-SAT `(8,0,0,0,0,128,0,20,0,18)`, ASP at 120 s `(8,0,0,0,0,128,0,21,0,17)` (HEAD before 30/11: `(9,…,19,0,15)`), not proven | Decide which rule is right (myBK counting suggests CP-SAT's), then change the other solver and add a hand-checked case |
+| P3 | **`max_courses`** | G2, G3, G5 of CS-2023-KHMT carry `max_courses = 1` (planner input `max_count`). Since 30/11 ASP enforces it (`card(credit(G), leq, M)`) and CP-SAT does not (decided, section 2.3); it contradicts the surplus rule of P2 | Decide together with P2 |
 | P4 | **`year_credit_thresholds` slows CP-SAT** | Supported by both solvers and the validator but not set in CS-2023-KHMT: with `[28, 56, 84]` CP-SAT is not proven within 60 s on a plan from enrollment (graduation 271, unproven) against 2.9 s without (252). Late-stage students (the web) are fast | Before setting it in the research data, reformulate the CP-SAT constraint (one accumulated-credit variable per term with `only_enforce_if`, instead of a sum per course and term); measure on a synthetic pool |
 | P5 | **Raw objective values differ** | S1 is a term index in ASP, a plan position in CP-SAT (constant offset) | Always compare through `planner.model.report.objective` (recomputed from the plan), as the tests do |
 
@@ -105,6 +106,16 @@ CP-SAT should add them as reports, and tuition as goal FEE. *Reasoning, not buil
 Measured on 2026-11-28: toy (5 requests) identical shared-goal values, all plans valid; KHMT
 demo both graduate in 262 with the same shared-goal values; two synthetic students from
 enrollment both graduate in 252 with the same shared-goal values.
+
+Measured on 2026-11-30, after the ASP encoding was aligned with knowledge_representation.pdf
+(ASP 1 thread; CP-SAT proven optimal in every case; every plan valid):
+
+| Case | Graduation (CP-SAT / ASP) | Shared goals | ASP status |
+|---|---|---|---|
+| KHMT demo, `base` | 262 / 262 | identical | not proven at 60 s |
+| KHMT program from enrollment (history cleared) | 262 / 262 | identical | not proven at 120 s |
+| Same, summers 243 and 253 opted in | 261 / 261 | differ (P2) | not proven at 120 s |
+| Same, two group-A courses pinned | 262 / UNSAT | — | `max_count`, section 2.3 |
 
 ---
 
