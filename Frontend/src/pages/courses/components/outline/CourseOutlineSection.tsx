@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Alert, Card, Descriptions, Empty, Segmented, Select, Space, Spin, Tabs, Tag, Tooltip, Typography, type TabsProps } from 'antd';
+import {
+    Alert, Card, Descriptions, Empty, Segmented, Select, Space, Spin, Table, Tabs, Tag, Tooltip, Typography,
+    type TableColumnsType, type TabsProps,
+} from 'antd';
 import { getCourseOutline } from '@/apis/outline';
 import { useApiQuery } from '@/hooks';
 import {
@@ -10,6 +13,7 @@ import {
     type OutlineComponents,
     type OutlineContent,
     type OutlineExam,
+    type OutlineOutcome,
 } from '@/types';
 import { currentSemester } from '@/utils/semester';
 import { CategoryStackBar, DonutChart } from '../charts';
@@ -23,7 +27,9 @@ import {
     pickText,
     type OutlineLang,
 } from './outline-labels';
+import { OutlineText } from './OutlineText';
 import { RichText } from './RichText';
+import { stripLeadingBullet } from './outline-blocks';
 
 const { Text, Title } = Typography;
 
@@ -57,7 +63,7 @@ interface CourseOutlineSectionProps {
 const TextBlock = ({ title, text }: { title: string; text: string | null }) => (text ? (
     <div className="outline-block">
         <Title level={5} className="outline-block-title">{title}</Title>
-        <div className="outline-text"><RichText text={text} /></div>
+        <OutlineText text={text} />
     </div>
 ) : null);
 
@@ -138,7 +144,7 @@ const SessionsTab = ({ content, lang }: { content: OutlineContent; lang: Outline
                     <div key={`${session.order}-${session.label}`} className="outline-session">
                         <div className="outline-session-label"><Tag color="blue">{session.label ? `Buổi ${session.label}` : `#${session.order}`}</Tag></div>
                         <div className="outline-session-body">
-                            <div className="outline-text"><RichText text={pickRichText(session.content, lang) ?? '—'} /></div>
+                            <OutlineText text={pickRichText(session.content, lang) ?? '—'} firstLineTitle />
                             {studentWork.length > 0 && (
                                 <div className="outline-session-meta">
                                     <Text type="secondary">Sinh viên: </Text>{studentWork.join(' · ')}
@@ -179,6 +185,43 @@ const OutcomesTab = ({ content, lang }: { content: OutlineContent; lang: Outline
     );
     if (!content.learning_outcomes.length) return <Empty description="Đề cương không có chuẩn đầu ra." />;
     const active = frameworks.includes(framework) ? framework : frameworks[0];
+    const rows = content.learning_outcomes.filter(item => item.framework === active);
+    // Cấp cao nhất trong khung đang xem (L.O.1) in đậm; mục con (L.O.1.1...) thụt mã theo cấp.
+    const top = Math.min(...rows.map(item => item.level));
+    const columns: TableColumnsType<OutlineOutcome> = [
+        {
+            title: 'Mã',
+            dataIndex: 'code',
+            width: 110,
+            render: (code: string, outcome) => (
+                <span className="outline-outcome-code" style={{ paddingLeft: (outcome.level - top) * 14 }}>{code}</span>
+            ),
+        },
+        {
+            title: 'Chuẩn đầu ra',
+            key: 'name',
+            render: (_, outcome) => (
+                <>
+                    <RichText text={stripLeadingBullet(pickRichText(outcome.name, lang) ?? '')} />
+                    {outcome.note && <div className="hint">{outcome.note}</div>}
+                </>
+            ),
+        },
+        {
+            title: 'Đánh giá bằng',
+            key: 'activities',
+            width: 180,
+            render: (_, outcome) => (
+                <Space wrap size={[4, 4]}>
+                    {(assessedBy.get(outcome.key) ?? []).map(code => (
+                        <Tooltip key={code} title={pickText(activities.get(code)?.name, lang)}>
+                            <Tag color="gold">{code}</Tag>
+                        </Tooltip>
+                    ))}
+                </Space>
+            ),
+        },
+    ];
 
     return (
         <div className="stack">
@@ -189,26 +232,17 @@ const OutcomesTab = ({ content, lang }: { content: OutlineContent; lang: Outline
                     options={frameworks.map(item => ({ value: item, label: FRAMEWORK_LABEL[item] ?? item }))}
                 />
             )}
-            <div className="outline-outcomes">
-                {content.learning_outcomes.filter(item => item.framework === active).map(outcome => (
-                    <div key={outcome.key} className={`outline-outcome level-${Math.min(outcome.level, 3)}`}>
-                        <Text strong className="outline-outcome-code">{outcome.code}</Text>
-                        <div>
-                            <div><RichText text={pickRichText(outcome.name, lang) ?? ''} /></div>
-                            {(assessedBy.get(outcome.key)?.length ?? 0) > 0 && (
-                                <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
-                                    {assessedBy.get(outcome.key)!.map(code => (
-                                        <Tooltip key={code} title={pickText(activities.get(code)?.name, lang)}>
-                                            <Tag color="gold">{code}</Tag>
-                                        </Tooltip>
-                                    ))}
-                                </Space>
-                            )}
-                            {outcome.note && <div className="hint">{outcome.note}</div>}
-                        </div>
-                    </div>
-                ))}
-            </div>
+            <Table<OutlineOutcome>
+                className="outline-outcome-table"
+                size="small"
+                bordered
+                pagination={false}
+                rowKey="key"
+                dataSource={rows}
+                columns={columns}
+                rowClassName={outcome => (outcome.level <= top ? 'is-head' : 'is-child')}
+                scroll={{ x: 560 }}
+            />
             {content.assessment_activities.length > 0 && (
                 <Card size="small" title="Hoạt động đánh giá">
                     <div className="outline-outcomes">
@@ -357,32 +391,47 @@ export const CourseOutlineSection = ({
                 otherQuery.isError ? <Alert type="error" showIcon title="Không tải được phiên bản đề cương này." /> : <Spin />
             ) : (
                 <>
-                    <Descriptions column={{ xs: 1, sm: 2, lg: 3 }} size="small" style={{ marginBottom: 8 }}>
-                        <Descriptions.Item label="Tên (EN)">{content.name?.en ?? '—'}</Descriptions.Item>
-                        <Descriptions.Item label="Khoa">{pickText(content.faculty?.name, lang) ?? '—'}</Descriptions.Item>
-                        <Descriptions.Item label="Bộ môn">{pickText(content.department?.name, lang) ?? '—'}</Descriptions.Item>
-                        <Descriptions.Item label="Loại môn">{pickText(content.course_type?.name, lang) ?? content.course_type?.code ?? '—'}</Descriptions.Item>
-                        <Descriptions.Item label="Bậc">{pickText(content.level?.name, lang) ?? '—'}</Descriptions.Item>
-                        <Descriptions.Item label="Khối kiến thức">
-                            {content.knowledge_blocks.length
-                                ? content.knowledge_blocks.map(block => KNOWLEDGE_BLOCK_LABEL[block] ?? block).join(', ')
-                                : '—'}
-                        </Descriptions.Item>
-                        {content.programs.length > 0 && (
-                            <Descriptions.Item label="Ngành áp dụng" span={3}>
-                                <Space wrap size={[4, 4]}>
-                                    {content.programs.slice(0, 8).map(program => (
-                                        <Tag key={program.code ?? pickText(program.name, lang)}>{pickText(program.name, lang)}</Tag>
-                                    ))}
-                                    {content.programs.length > 8 && <Text type="secondary">+{content.programs.length - 8} ngành</Text>}
-                                </Space>
-                            </Descriptions.Item>
-                        )}
-                    </Descriptions>
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                        Nguồn: Đề cương môn học myBK{outline?.source_code ? ` (${outline.source_code})` : ''}
-                        {outline?.source_updated_at ? ` · cập nhật ${new Date(outline.source_updated_at).toLocaleDateString('vi-VN')}` : ''}.
-                    </Text>
+                    <div className="outline-facts">
+                        {content.name?.en && <div className="outline-facts-en">{content.name.en}</div>}
+                        <div className="outline-facts-tags">
+                            {[
+                                { label: 'Bậc', value: pickText(content.level?.name, lang), color: 'blue' },
+                                { label: 'Loại môn', value: pickText(content.course_type?.name, lang) ?? content.course_type?.code ?? null, color: 'geekblue' },
+                                ...content.knowledge_blocks.map(block => ({ label: 'Khối', value: KNOWLEDGE_BLOCK_LABEL[block] ?? block, color: 'purple' })),
+                            ].filter(item => item.value).map(item => (
+                                <Tag key={`${item.label}-${item.value}`} color={item.color} className="outline-facts-tag">
+                                    <span className="outline-facts-tag-label">{item.label}</span>{item.value}
+                                </Tag>
+                            ))}
+                        </div>
+                        <dl className="outline-facts-grid">
+                            <div>
+                                <dt>Khoa</dt>
+                                <dd>{pickText(content.faculty?.name, lang) ?? '—'}</dd>
+                            </div>
+                            <div>
+                                <dt>Bộ môn</dt>
+                                <dd>{pickText(content.department?.name, lang) ?? '—'}</dd>
+                            </div>
+                            {content.programs.length > 0 && (
+                                <div className="is-wide">
+                                    <dt>Ngành áp dụng</dt>
+                                    <dd>
+                                        <Space wrap size={[4, 4]}>
+                                            {content.programs.slice(0, 8).map(program => (
+                                                <Tag key={program.code ?? pickText(program.name, lang)}>{pickText(program.name, lang)}</Tag>
+                                            ))}
+                                            {content.programs.length > 8 && <Text type="secondary">+{content.programs.length - 8} ngành</Text>}
+                                        </Space>
+                                    </dd>
+                                </div>
+                            )}
+                        </dl>
+                        <div className="outline-facts-source">
+                            Nguồn: Đề cương môn học myBK{outline?.source_code ? ` (${outline.source_code})` : ''}
+                            {outline?.source_updated_at ? ` · cập nhật ${new Date(outline.source_updated_at).toLocaleDateString('vi-VN')}` : ''}
+                        </div>
+                    </div>
 
                     <Tabs
                         style={{ marginTop: 12 }}

@@ -1,4 +1,4 @@
-import { Alert, Card, Descriptions, Space, Spin, Tabs, Tag, Typography } from 'antd';
+import { Alert, Card, Space, Spin, Tabs, Tag, Typography } from 'antd';
 import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { PageHeader } from '@/components';
@@ -128,6 +128,9 @@ const CourseDetailPage = () => {
     const displayCode = course?.code ?? outline!.course_code;
     const displayName = course?.name ?? outline?.selected?.name_vi ?? outline?.versions.at(-1)?.name_vi ?? '';
     const credits = course?.credits ?? outline?.selected?.credits ?? outline?.versions.at(-1)?.credits;
+    // Tên trong danh mục thường là "Tên Việt / English name": tách để tên tiếng Anh làm phụ đề.
+    const [nameVi, ...nameRest] = displayName.split(' / ');
+    const nameEn = nameRest.join(' / ') || outline?.selected?.name_en || null;
     const noOutline = (
         <Paragraph type="secondary" style={{ margin: 0 }}>
             {outlineQuery.isError ? 'Không tải được đề cương.' : 'Môn học này chưa có đề cương trong hệ thống.'}
@@ -154,44 +157,56 @@ const CourseDetailPage = () => {
                     <Alert type="info" showIcon title="Môn chưa có trong danh mục môn học của hệ thống" description="Chỉ có đề cương nhập từ myBK; chưa xếp được vào chương trình hay khai trạng thái." />
                 )}
                 <Card>
-                    <Descriptions column={{ xs: 1, sm: 2 }} size="middle">
-                        <Descriptions.Item label="Mã môn"><Text strong>{displayCode}</Text></Descriptions.Item>
-                        <Descriptions.Item label="Số tín chỉ">{credits !== undefined && credits !== null ? <Tag>{credits} TC</Tag> : '—'}</Descriptions.Item>
-                        <Descriptions.Item label="Tên môn" span={2}>{displayName}</Descriptions.Item>
-                        {isStudent && course && (
-                            <Descriptions.Item label="Nhóm học phần" span={2}>
-                                {categoryNames.length
-                                    ? (
-                                        <Space wrap size={[4, 4]}>
-                                            {categoryNames.map(name => <Tag key={name}>{name}</Tag>)}
-                                        </Space>
-                                    )
-                                    : <Text type="secondary">Chưa xếp nhóm</Text>}
-                            </Descriptions.Item>
+                    <div className="course-hero">
+                        <div className="course-hero-main">
+                            <span className="course-hero-code">{displayCode}</span>
+                            <div className="course-hero-name">{nameVi}</div>
+                            {nameEn && <div className="course-hero-name-en">{nameEn}</div>}
+                        </div>
+                        {credits !== undefined && credits !== null && (
+                            <div className="course-hero-credits">
+                                <span className="course-hero-credits-value">{credits}</span>
+                                <span className="course-hero-credits-label">tín chỉ</span>
+                            </div>
                         )}
-                        {course?.description && (
-                            <Descriptions.Item label="Mô tả">{course.description}</Descriptions.Item>
-                        )}
-                        {isStudent && course && (
-                            <Descriptions.Item label="Trạng thái học tập của tôi" span={2}>
-                                {currentStatus
-                                    ? (
-                                        <Space size={8} wrap>
-                                            <Tag color={STATUS_COLOR[currentStatus.status]}>
-                                                {STUDENT_COURSE_STATUS_LABEL[currentStatus.status]}
-                                            </Tag>
-                                            <Text type="secondary">Chỉnh sửa nhanh ở danh sách môn học.</Text>
-                                        </Space>
-                                    )
-                                    : <Text type="secondary">Chưa khai báo — chọn trạng thái ở danh sách môn học.</Text>}
-                            </Descriptions.Item>
-                        )}
-                        {course && (
-                            <Descriptions.Item label="Cập nhật lần cuối" span={2}>
-                                {new Date(course.updated_at).toLocaleString('vi-VN')}
-                            </Descriptions.Item>
-                        )}
-                    </Descriptions>
+                    </div>
+                    {course?.description && <Paragraph className="course-hero-description">{course.description}</Paragraph>}
+                    {isStudent && course && (
+                        <dl className="outline-facts-grid course-hero-facts">
+                            <div>
+                                <dt>Trạng thái học tập của tôi</dt>
+                                <dd>
+                                    {currentStatus
+                                        ? (
+                                            <Space size={8} wrap>
+                                                <Tag color={STATUS_COLOR[currentStatus.status]} className="course-hero-status">
+                                                    {STUDENT_COURSE_STATUS_LABEL[currentStatus.status]}
+                                                </Tag>
+                                                <Text type="secondary" className="course-hero-hint">Chỉnh sửa nhanh ở danh sách môn học.</Text>
+                                            </Space>
+                                        )
+                                        : <Text type="secondary" className="course-hero-hint">Chưa khai báo — chọn trạng thái ở danh sách môn học.</Text>}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Nhóm học phần</dt>
+                                <dd>
+                                    {categoryNames.length
+                                        ? (
+                                            <Space wrap size={[4, 4]}>
+                                                {categoryNames.map(name => <Tag key={name} color="cyan">{name}</Tag>)}
+                                            </Space>
+                                        )
+                                        : <Text type="secondary" className="course-hero-hint">Chưa xếp nhóm</Text>}
+                                </dd>
+                            </div>
+                        </dl>
+                    )}
+                    {course && (
+                        <div className="outline-facts-source course-hero-updated">
+                            Cập nhật lần cuối {new Date(course.updated_at).toLocaleString('vi-VN')}
+                        </div>
+                    )}
                 </Card>
 
                 {outline && (

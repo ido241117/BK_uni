@@ -31,6 +31,8 @@ const useChartTheme = () => {
             categorical: CATEGORICAL[mode],
             seriesColor: (key: keyof typeof SERIES_COLOR) => SERIES_COLOR[key][mode],
             surface: isDark ? '#141414' : '#ffffff',
+            // Chữ vẽ tay trên canvas (annotation) không theo theme của chart: khớp `--text-primary`.
+            text: isDark ? '#f5f5f7' : '#1d1d1f',
         };
     }, [isDark]);
 };
@@ -86,7 +88,10 @@ export const DonutChart = ({ rows, unit = '%', centerCaption }: { rows: PieRow[]
             tooltip={{ title: 'label', items: [(row: PieRow) => ({ name: 'Tỷ lệ', value: `${row.value}${unit}` })] }}
             annotations={[{
                 type: 'text',
-                style: { text: `${total}${unit}\n${centerCaption}`, x: '50%', y: '50%', textAlign: 'center', fontSize: 16, fontWeight: 600, lineHeight: 20 },
+                style: {
+                    text: `${total}${unit}\n${centerCaption}`, x: '50%', y: '50%', textAlign: 'center',
+                    fontSize: 16, fontWeight: 600, lineHeight: 20, fill: chart.text,
+                },
                 tooltip: false,
             }]}
         />

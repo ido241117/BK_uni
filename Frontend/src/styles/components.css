@@ -159,9 +159,89 @@
 
 /* ------------------------------ Đề cương môn học ------------------------------ */
 @layer components {
-    .outline-block { display: grid; gap: 6px; }
+    .outline-block {
+        display: grid;
+        gap: 10px;
+        padding: 16px 18px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface);
+    }
     .outline-block-title.ant-typography { margin: 0; font-size: 15px; }
-    .outline-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+
+    /* Thẻ đầu trang chi tiết môn (pages/courses/detail.tsx): mã, tên Việt/Anh, số tín chỉ, trạng thái, nhóm. */
+    .course-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .course-hero-main { display: grid; gap: 4px; min-width: 0; }
+    .course-hero-code {
+        justify-self: start;
+        padding: 2px 10px;
+        border-radius: var(--radius-pill);
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+    }
+    .course-hero-name { font-size: 22px; font-weight: 600; line-height: 1.3; }
+    .course-hero-name-en { font-size: 15px; font-style: italic; color: var(--text-secondary); }
+    .course-hero-credits {
+        display: grid;
+        justify-items: center;
+        min-width: 76px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-md);
+        background: var(--bg-subtle);
+    }
+    .course-hero-credits-value { font-size: 26px; font-weight: 700; line-height: 1.1; color: var(--brand); }
+    .course-hero-credits-label { font-size: 12px; color: var(--text-muted); }
+    .course-hero-description { margin: 14px 0 0; color: var(--text-secondary); }
+    .course-hero-facts { margin-top: 18px; }
+    .course-hero-status { margin: 0; padding: 2px 10px; font-size: 13px; border-radius: var(--radius-pill); }
+    .course-hero-hint { font-size: 13px; font-weight: 400; }
+    .course-hero-updated { margin-top: 16px; }
+
+    /* Thông tin chung đầu đề cương: tên tiếng Anh, thẻ Bậc/Loại/Khối, lưới Khoa/Bộ môn/Ngành, dòng nguồn. */
+    .outline-facts { display: grid; gap: 14px; }
+    .outline-facts-en { font-size: 16px; font-style: italic; color: var(--text-secondary); }
+    .outline-facts-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .outline-facts-tags .outline-facts-tag { margin: 0; padding: 2px 10px; font-size: 13px; border-radius: var(--radius-pill); }
+    .outline-facts-tag-label { margin-right: 6px; opacity: 0.7; font-size: 12px; }
+    .outline-facts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 12px 24px;
+        margin: 0;
+    }
+    .outline-facts-grid .is-wide { grid-column: 1 / -1; }
+    .outline-facts-grid dt {
+        margin-bottom: 2px;
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+    .outline-facts-grid dd { margin: 0; font-size: 15px; font-weight: 500; }
+    .outline-facts-source {
+        padding-top: 10px;
+        border-top: 1px solid var(--border-soft);
+        font-size: 12px;
+        color: var(--text-muted);
+    }
+
+    /* Văn bản đề cương theo khối (OutlineText): đoạn, tiêu đề nhỏ, danh sách thụt lề treo. */
+    .ot { display: grid; gap: 6px; line-height: 1.65; overflow-wrap: anywhere; }
+    .ot-para { margin: 0; }
+    .ot-title { font-weight: 600; font-size: 15px; }
+    .ot-heading { font-weight: 600; margin-top: 6px; }
+    .ot-heading:first-child { margin-top: 0; }
+    .ot-item { display: grid; grid-template-columns: 1.1em 1fr; column-gap: 0.5em; }
+    .ot-item.is-numbered { grid-template-columns: minmax(1.1em, max-content) 1fr; }
+    .ot-item.level-1 { padding-left: 1.6em; }
+    .ot-item.level-2 { padding-left: 3.2em; }
+    .ot-marker { color: var(--brand); font-variant-numeric: tabular-nums; }
+    .ot-item.is-numbered .ot-marker { color: var(--text-secondary); font-weight: 500; }
 
     .outline-sessions { display: grid; gap: 12px; }
     .outline-session {
@@ -178,6 +258,12 @@
     .outline-outcome.level-2 { padding-left: 20px; }
     .outline-outcome.level-3 { padding-left: 40px; }
     .outline-outcome-code { font-variant-numeric: tabular-nums; }
+
+    /* Bảng chuẩn đầu ra: hàng L.O cấp cao nhất nền nhạt, chữ đậm; hàng con mã màu nhạt, thụt theo cấp. */
+    .outline-outcome-table .ant-table-cell { vertical-align: top; line-height: 1.6; }
+    .outline-outcome-table tr.is-head > td { background: var(--bg-subtle); font-weight: 600; }
+    .outline-outcome-table tr.is-head .outline-outcome-code { color: var(--brand); }
+    .outline-outcome-table tr.is-child .outline-outcome-code { color: var(--text-secondary); }
 
     /* Sơ đồ chuỗi điều kiện (tab Điều kiện môn, 30/11): card đặt tuyệt đối theo cột, SVG vẽ đường nối phía sau. */
     .chain-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); }
