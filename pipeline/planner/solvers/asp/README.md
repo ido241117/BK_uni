@@ -241,5 +241,5 @@ Hand-computed answers: `planner/tests/test_solve_asp.py` (engine and adapter),
 - Optimality is not proven on real-size cases within the usual budgets (PLANNER-PARITY P1).
 - Electives beyond a group's need are never planned; CP-SAT may plan them and count them toward
   the free elective (P2). Measured differences: PLANNER-PARITY section 5.
-- `docs/asp/` holds the suggested encoding the current one was derived from (with
-  `docs/ASP_CHANGES.md`); it is a reference, not loaded by the engine.
+- The suggested encoding the current one was derived from (`docs/asp/`, deleted) is in commit
+  `3b91ec6`; `docs/ASP_CHANGES.md` describes it and how the implementation differs.

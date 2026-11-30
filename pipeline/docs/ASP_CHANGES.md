@@ -2,7 +2,8 @@
 
 > **Status (2026-11-30): implemented** in `planner/solvers/asp/` (description:
 > [planner/solvers/asp/README.md](../planner/solvers/asp/README.md)). This file is the
-> suggestion it was derived from, kept as a record; `docs/asp/` holds the suggested code.
+> suggestion it was derived from, kept as a record; the suggested code (`docs/asp/`) is in commit
+> `3b91ec6` (`git show 3b91ec6:pipeline/docs/asp/extension.lp`).
 > Where the implementation differs from the suggestion below (team decisions of 29–30/11):
 >
 > | Suggestion below | Implemented |
