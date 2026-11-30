@@ -2,6 +2,7 @@ import {
     LuBookOpen,
     LuGraduationCap,
     LuLayoutGrid,
+    LuScrollText,
     LuSparkles,
     LuUserRound,
 } from 'react-icons/lu';
@@ -21,6 +22,16 @@ export const sidebarMenu: NavItem[] = [
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
         permission: toPageViewPermission(PAGE_RESOURCES.COURSES),
+    },
+    {
+        // Chỉ đọc (giới thiệu, kế hoạch giảng dạy, khối, chuyên ngành, quy định); chọn chương trình ở Hồ sơ.
+        key: 'student.curriculum',
+        label: 'Chương trình đào tạo',
+        path: '/curriculum',
+        icon: <LuScrollText />,
+        group: 'HỌC TẬP',
+        roles: [ROLE.STUDENT],
+        permission: toPageViewPermission(PAGE_RESOURCES.CURRICULUM),
     },
     // Người duyệt 22/11: tạm ẩn mục "Quy định tốt nghiệp" (điều kiện tốt nghiệp đã sửa được ở Hiệu chỉnh trang Môn học).
     // Trang /regulations vẫn còn; bật lại thì bỏ comment và thêm lại import LuFileCheck.

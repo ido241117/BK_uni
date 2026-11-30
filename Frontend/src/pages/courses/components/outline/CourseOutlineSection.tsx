@@ -1,7 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Alert, Card, Descriptions, Empty, Segmented, Select, Space, Spin, Tabs, Tag, Tooltip, Typography, type TabsProps } from 'antd';
-import { LuCircleAlert, LuCircleCheck } from 'react-icons/lu';
-import { Link } from 'react-router';
 import { getCourseOutline } from '@/apis/outline';
 import { useApiQuery } from '@/hooks';
 import {
@@ -15,14 +13,17 @@ import {
 } from '@/types';
 import { currentSemester } from '@/utils/semester';
 import { CategoryStackBar, DonutChart } from '../charts';
+import { ChainGraph, type ChainEdge } from './ChainGraph';
 import {
     COMPONENT_LABEL,
     COMPONENT_ORDER,
     FRAMEWORK_LABEL,
     KNOWLEDGE_BLOCK_LABEL,
+    pickRichText,
     pickText,
     type OutlineLang,
 } from './outline-labels';
+import { RichText } from './RichText';
 
 const { Text, Title } = Typography;
 
@@ -32,10 +33,19 @@ export interface CurriculumRelationView {
     type: CourseRelationType;
 }
 
+/** Mọi quan hệ môn của chương trình (mã viết hoa): `course` cần `requires`. Dùng để vẽ chuỗi nhiều bậc. */
+export interface RelationGraph {
+    edges: { course: string; requires: string; type: CourseRelationType }[];
+    /** Mã môn → tên, để ghi cạnh mã trong cây. */
+    names: Record<string, string>;
+}
+
 interface CourseOutlineSectionProps {
     data: CourseOutlineByCode;
     /** `undefined`: không xét chương trình (không phải sinh viên hoặc chưa chọn chương trình). */
     curriculumRelations?: CurriculumRelationView[];
+    /** Đồ thị quan hệ của cả chương trình; `undefined` thì tab Điều kiện môn chỉ hiện một bậc theo đề cương. */
+    relationGraph?: RelationGraph;
     curriculumCode?: string;
     /** Nội dung tab "Học kỳ đã mở" (lấy từ dữ liệu mở lớp của hệ thống); bỏ trống thì không có tab. */
     openedSemesters?: ReactNode;
@@ -43,12 +53,11 @@ interface CourseOutlineSectionProps {
     extraTabs?: NonNullable<TabsProps['items']>;
 }
 
-const courseLink = (code: string) => <Link to={`/courses/${encodeURIComponent(code)}`}><Text strong>{code}</Text></Link>;
 
 const TextBlock = ({ title, text }: { title: string; text: string | null }) => (text ? (
     <div className="outline-block">
         <Title level={5} className="outline-block-title">{title}</Title>
-        <div className="outline-text">{text}</div>
+        <div className="outline-text"><RichText text={text} /></div>
     </div>
 ) : null);
 
@@ -129,7 +138,7 @@ const SessionsTab = ({ content, lang }: { content: OutlineContent; lang: Outline
                     <div key={`${session.order}-${session.label}`} className="outline-session">
                         <div className="outline-session-label"><Tag color="blue">{session.label ? `Buổi ${session.label}` : `#${session.order}`}</Tag></div>
                         <div className="outline-session-body">
-                            <div className="outline-text">{pickText(session.content, lang) ?? '—'}</div>
+                            <div className="outline-text"><RichText text={pickRichText(session.content, lang) ?? '—'} /></div>
                             {studentWork.length > 0 && (
                                 <div className="outline-session-meta">
                                     <Text type="secondary">Sinh viên: </Text>{studentWork.join(' · ')}
@@ -185,7 +194,7 @@ const OutcomesTab = ({ content, lang }: { content: OutlineContent; lang: Outline
                     <div key={outcome.key} className={`outline-outcome level-${Math.min(outcome.level, 3)}`}>
                         <Text strong className="outline-outcome-code">{outcome.code}</Text>
                         <div>
-                            <div>{pickText(outcome.name, lang)}</div>
+                            <div><RichText text={pickRichText(outcome.name, lang) ?? ''} /></div>
                             {(assessedBy.get(outcome.key)?.length ?? 0) > 0 && (
                                 <Space wrap size={[4, 4]} style={{ marginTop: 4 }}>
                                     {assessedBy.get(outcome.key)!.map(code => (
@@ -208,11 +217,11 @@ const OutcomesTab = ({ content, lang }: { content: OutlineContent; lang: Outline
                                 <Text strong className="outline-outcome-code">{activity.code}</Text>
                                 <div>
                                     <div>
-                                        {pickText(activity.name, lang)}
+                                        <RichText text={pickRichText(activity.name, lang) ?? ''} />
                                         {activity.category && <Tag style={{ marginLeft: 8 }}>{pickText(activity.category.name, lang)}</Tag>}
                                     </div>
                                     {pickText(activity.description, lang) && pickText(activity.description, lang) !== pickText(activity.name, lang) && (
-                                        <div className="hint">{pickText(activity.description, lang)}</div>
+                                        <div className="hint"><RichText text={pickRichText(activity.description, lang) ?? ''} /></div>
                                     )}
                                 </div>
                             </div>
@@ -226,60 +235,70 @@ const OutcomesTab = ({ content, lang }: { content: OutlineContent; lang: Outline
 
 /* ------------------------------------ Tab: điều kiện môn ------------------------------------ */
 
-const typeTag = (type: CourseRelationType | null, raw?: string | null) => (type
-    ? <Tag color={type === 'recommended' ? 'default' : type === 'prerequisite' ? 'red' : 'orange'}>{COURSE_RELATION_TYPE_LABEL[type]}</Tag>
-    : <Tag>{raw ?? '?'}</Tag>);
-
-const PrerequisitesTab = ({ outline, curriculumRelations, curriculumCode }: {
+/**
+ * Tab Điều kiện môn (30/11, người duyệt): sơ đồ card nối trái → phải, cả chuỗi nhiều bậc.
+ * - Có chương trình (sinh viên): đồ thị `course_relations` của cả chương trình. Điều kiện bậc kề khác đề cương
+ *   có dấu cảnh báo; điều kiện chỉ có trong đề cương vẫn vẽ (đường đứt).
+ * - Không có chương trình: chỉ đề cương của chính môn này → một bậc.
+ */
+const PrerequisitesTab = ({ outline, curriculumRelations, relationGraph, curriculumCode }: {
     outline: CourseOutlineDetail;
     curriculumRelations?: CurriculumRelationView[];
+    relationGraph?: RelationGraph;
     curriculumCode?: string;
 }) => {
-    const rows = useMemo(() => {
-        const codes = new Set([
-            ...outline.prerequisites.map(item => item.related_course_code),
-            ...(curriculumRelations ?? []).map(item => item.related_course_code),
-        ]);
-        return [...codes].sort().map(code => {
-            const fromOutline = outline.prerequisites.find(item => item.related_course_code === code);
-            const fromCurriculum = curriculumRelations?.find(item => item.related_course_code === code);
-            return { code, fromOutline, fromCurriculum, same: (fromOutline?.type ?? null) === (fromCurriculum?.type ?? null) };
-        });
-    }, [outline, curriculumRelations]);
-    const compare = curriculumRelations !== undefined;
-    const different = rows.filter(row => !row.same).length;
+    const root = outline.course_code.toUpperCase();
 
-    if (!rows.length) return <Empty description="Đề cương và chương trình đều không ghi điều kiện cho môn này." />;
+    const { edges, notes, different } = useMemo(() => {
+        const fromOutline = new Map(outline.prerequisites.map(item => [item.related_course_code.toUpperCase(), item]));
+        const outlineLabel = (item: { type: CourseRelationType | null; type_raw?: string | null }) => (
+            item.type ? COURSE_RELATION_TYPE_LABEL[item.type] : item.type_raw ?? '?');
+
+        if (!relationGraph) {
+            const edges: ChainEdge[] = [...fromOutline.entries()]
+                .filter(([, item]) => item.type)
+                .map(([code, item]) => ({ course: root, requires: code, type: item.type! }));
+            return { edges, notes: {} as Record<string, string>, different: 0 };
+        }
+
+        const edges: ChainEdge[] = [...relationGraph.edges];
+        const notes: Record<string, string> = {};
+        let different = 0;
+        const direct = new Map((curriculumRelations ?? []).map(item => [item.related_course_code, item.type]));
+        // Bậc kề theo chương trình mà đề cương ghi khác / không ghi.
+        direct.forEach((type, code) => {
+            const item = fromOutline.get(code);
+            if ((item?.type ?? null) === type) return;
+            different += 1;
+            notes[code] = item ? `Đề cương ghi: ${outlineLabel(item)}` : 'Đề cương không ghi điều kiện này';
+        });
+        // Điều kiện chỉ có trong đề cương: vẫn vẽ, đường đứt.
+        fromOutline.forEach((item, code) => {
+            if (direct.has(code)) return;
+            different += 1;
+            notes[code] = `Chỉ có trong đề cương (${outlineLabel(item)}), chương trình ${curriculumCode ?? ''} không ghi`;
+            if (item.type) edges.push({ course: root, requires: code, type: item.type, outlineOnly: true });
+        });
+        return { edges, notes, different };
+    }, [outline, relationGraph, curriculumRelations, curriculumCode, root]);
+
+    const touchesRoot = edges.some(edge => edge.course === root || edge.requires === root);
+    if (!touchesRoot) {
+        return <Empty description="Đề cương và chương trình đều không ghi điều kiện cho môn này." />;
+    }
 
     return (
         <div className="stack">
-            {compare && (different
-                ? <Alert type="warning" showIcon title={`${different} điều kiện khác nhau giữa đề cương và chương trình ${curriculumCode ?? ''}`} description="Hai nguồn được giữ nguyên để đối chiếu. Khi xét đăng ký, trang Phân tích học tập dùng điều kiện theo chương trình đào tạo." />
-                : <Alert type="success" showIcon title="Điều kiện trong đề cương khớp với chương trình đào tạo của bạn." />)}
-            <div className="outline-prereq">
-                <div className="outline-prereq-head">
-                    <span>Môn liên quan</span>
-                    <span>Theo đề cương</span>
-                    {compare && <span>Theo chương trình {curriculumCode}</span>}
-                </div>
-                {rows.map(row => (
-                    <div key={row.code} className={`outline-prereq-row${compare && !row.same ? ' is-different' : ''}`}>
-                        <span>{courseLink(row.code)}</span>
-                        <span>{row.fromOutline ? typeTag(row.fromOutline.type, row.fromOutline.type_raw) : <Text type="secondary">—</Text>}</span>
-                        {compare && (
-                            <span>
-                                {row.fromCurriculum ? typeTag(row.fromCurriculum.type) : <Text type="secondary">—</Text>}
-                                {row.same
-                                    ? <LuCircleCheck className="outline-prereq-icon is-same" aria-label="Khớp" />
-                                    : <LuCircleAlert className="outline-prereq-icon is-diff" aria-label="Khác nhau" />}
-                            </span>
-                        )}
-                    </div>
-                ))}
-            </div>
+            {relationGraph
+                ? (different > 0
+                    ? <Alert type="warning" showIcon title={`${different} điều kiện bậc kề khác nhau giữa đề cương và chương trình ${curriculumCode ?? ''}`} description="Sơ đồ vẽ theo chương trình đào tạo; card có dấu cảnh báo cho biết đề cương ghi khác (rê chuột để xem)." />
+                    : <Alert type="success" showIcon title="Điều kiện trong đề cương khớp với chương trình đào tạo của bạn." />)
+                : <Alert type="info" showIcon title="Chỉ hiện một bậc theo đề cương" description="Chọn chương trình đào tạo ở Hồ sơ để xem cả chuỗi điều kiện và các môn mà môn này mở khóa." />}
+            <ChainGraph root={root} edges={edges} names={relationGraph?.names ?? {}} notes={notes} />
         </div>
     );
 };
+
 
 /* ------------------------------------ Khung chính ------------------------------------ */
 
@@ -289,7 +308,7 @@ const sortVersions = (data: CourseOutlineByCode) => [...data.versions].sort((a, 
 ));
 
 export const CourseOutlineSection = ({
-    data, curriculumRelations, curriculumCode, openedSemesters, extraTabs = [],
+    data, curriculumRelations, relationGraph, curriculumCode, openedSemesters, extraTabs = [],
 }: CourseOutlineSectionProps) => {
     const versions = useMemo(() => sortVersions(data), [data]);
     const defaultId = data.selected?.id ?? versions[0]?.id;
@@ -303,7 +322,8 @@ export const CourseOutlineSection = ({
         { enabled: Boolean(versionId) && versionId !== data.selected?.id },
     );
     const outline = versionId === data.selected?.id ? data.selected : otherQuery.data ?? null;
-    const content = outline?.content;
+    // Bản có định dạng nếu có; database chưa có cột / đề cương không định dạng thì dùng chữ thuần.
+    const content = outline?.content_rich ?? outline?.content;
 
     const versionLabel = (version: typeof versions[number]): ReactNode => (
         <span>
@@ -373,11 +393,11 @@ export const CourseOutlineSection = ({
                                 label: 'Giới thiệu',
                                 children: (
                                     <div className="stack">
-                                        <TextBlock title="Mục tiêu môn học" text={pickText(content.objectives, lang)} />
-                                        <TextBlock title="Nội dung tóm tắt" text={pickText(content.summary, lang)} />
-                                        <TextBlock title="Hướng dẫn cách học" text={pickText(content.study_guide, lang)} />
-                                        <TextBlock title="Tài liệu học tập" text={pickText(content.references, lang)} />
-                                        <TextBlock title="Ghi chú" text={pickText(content.notes, lang)} />
+                                        <TextBlock title="Mục tiêu môn học" text={pickRichText(content.objectives, lang)} />
+                                        <TextBlock title="Nội dung tóm tắt" text={pickRichText(content.summary, lang)} />
+                                        <TextBlock title="Hướng dẫn cách học" text={pickRichText(content.study_guide, lang)} />
+                                        <TextBlock title="Tài liệu học tập" text={pickRichText(content.references, lang)} />
+                                        <TextBlock title="Ghi chú" text={pickRichText(content.notes, lang)} />
                                     </div>
                                 ),
                             },
@@ -391,8 +411,19 @@ export const CourseOutlineSection = ({
                             },
                             {
                                 key: 'prerequisites',
-                                label: `Điều kiện môn (${outline!.prerequisites.length})`,
-                                children: <PrerequisitesTab outline={outline!} curriculumRelations={curriculumRelations} curriculumCode={curriculumCode} />,
+                                // Số điều kiện bậc kề (gộp đề cương + chương trình), không tính cả chuỗi.
+                                label: `Điều kiện môn (${new Set([
+                                    ...outline!.prerequisites.map(item => item.related_course_code.toUpperCase()),
+                                    ...(curriculumRelations ?? []).map(item => item.related_course_code),
+                                ]).size})`,
+                                children: (
+                                    <PrerequisitesTab
+                                        outline={outline!}
+                                        curriculumRelations={curriculumRelations}
+                                        relationGraph={relationGraph}
+                                        curriculumCode={curriculumCode}
+                                    />
+                                ),
                             },
                             ...(openedSemesters ? [{ key: 'opened', label: 'Học kỳ đã mở', children: openedSemesters }] : []),
                         ]}

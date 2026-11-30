@@ -5,6 +5,7 @@ import { CourseOutlineImport, type OutlineImportIssue } from './entities/course-
 import { CourseOutlinePrerequisite } from './entities/course-outline-prerequisite.entity';
 import { CourseOutline } from './entities/course-outline.entity';
 import { validateDocumentHeader, validateOutline, type OutlineDocument, type ValidOutline } from './outline-format';
+import { OutlineRichContent } from './outline-rich-content';
 
 export interface OutlineImportResult {
   import_id: string;
@@ -13,6 +14,8 @@ export interface OutlineImportResult {
   updated: number;
   unchanged: number;
   skipped: number;
+  /** Số đề cương được ghi bản có định dạng (`content_rich`); 0 khi database chưa có cột này. */
+  rich_updated: number;
   issues: OutlineImportIssue[];
 }
 
@@ -34,10 +37,15 @@ const hashOf = (outline: ValidOutline) => createHash('sha256').update(JSON.strin
  * - Chỉ thêm/cập nhật, KHÔNG xóa đề cương nào vắng mặt trong file, và KHÔNG đụng tới `courses` /
  *   `course_relations`: dữ liệu đề cương và dữ liệu hệ thống luôn còn đủ cả hai để đối chiếu.
  * - Đề cương không hợp lệ bị bỏ qua và ghi vào `issues`; cả file chạy trong một transaction.
+ * - Bản có định dạng (`content_rich`) ghi riêng qua `OutlineRichContent` cho mọi đề cương trong file, kể cả bản
+ *   "giữ nguyên" (không tính vào `content_hash`); database chưa có cột thì bỏ qua.
  */
 @Injectable()
 export class OutlineImportService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly richContent: OutlineRichContent,
+  ) {}
 
   async importDocument(
     document: OutlineDocument,
@@ -118,12 +126,18 @@ export class OutlineImportService {
       });
 
       const prerequisites: { outline_id: string; type: string | null; type_raw: string | null; related_course_code: string }[] = [];
+      const rich: { id: string; rich: object | null }[] = [];
       for (const part of chunks(toCreate, INSERT_CHUNK)) {
         const result = await manager.insert(CourseOutline, part.map(row));
         part.forEach((entry, index) => {
           const id = result.identifiers[index].id as string;
           entry.outline.prerequisites.forEach(item => prerequisites.push({ ...item, outline_id: id }));
+          rich.push({ id, rich: entry.outline.content_rich });
         });
+      }
+      for (const entry of entries) {
+        const current = existing.get(`${entry.outline.course_code}@${entry.outline.version}`);
+        if (current) rich.push({ id: current.id, rich: entry.outline.content_rich });
       }
       for (const { entry, current } of toUpdate) {
         await manager.update(CourseOutline, { id: current.id }, row(entry));
@@ -137,6 +151,7 @@ export class OutlineImportService {
       for (const part of chunks(prerequisites, 500)) {
         await manager.insert(CourseOutlinePrerequisite, part);
       }
+      const richUpdated = await this.richContent.write(manager, rich);
 
       log.created = toCreate.length;
       log.updated = toUpdate.length;
@@ -150,6 +165,7 @@ export class OutlineImportService {
         updated: log.updated,
         unchanged: log.unchanged,
         skipped: log.skipped,
+        rich_updated: richUpdated,
         issues,
       };
     });

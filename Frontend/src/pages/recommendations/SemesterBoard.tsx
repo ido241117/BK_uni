@@ -1,8 +1,8 @@
-import { type DragEvent, type ReactNode, useState } from 'react';
-import { Button, Checkbox, Input, InputNumber, Modal, Popover, Select, Space, Tag, Tooltip, Typography } from 'antd';
-import { LuCalendarX, LuCircleX, LuEllipsis, LuGripVertical, LuPin, LuPinOff, LuUndo2, LuX } from 'react-icons/lu';
-import type { CourseAtSemester, PlanCourse, PlanResult, PlanWarningItem } from '@/types';
-import { isBlockSlot, moveHint, type MoveHint } from './localHints';
+import { type CSSProperties, type ReactNode, useState } from 'react';
+import { Button, Checkbox, Input, InputNumber, Modal, Popover, Segmented, Select, Space, Tag, Tooltip, Typography } from 'antd';
+import { LuCalendarX, LuCircleAlert, LuCircleX, LuEllipsis, LuPin, LuPinOff, LuUndo2, LuX } from 'react-icons/lu';
+import type { CourseAtSemester, CourseSummary, PlanCourse, PlanResult, PlanWarningItem } from '@/types';
+import { isBlockSlot, moveHint } from './localHints';
 import type { Scenario } from './scenario';
 
 const { Text } = Typography;
@@ -10,7 +10,9 @@ const { Text } = Typography;
 /**
  * Bảng lộ trình (bố cục mới theo docs/wireframe-trang-goi-y.html): mỗi kỳ một hàng, môn là thẻ có viền (mã + tên).
  * Mọi thao tác chỉ sửa kịch bản; **bấm Giải mới gọi bộ giải** (W6, W10).
- * - M6: chuyển môn chỉ bằng kéo thả; trong lúc kéo, hàng nhận được sáng lên, hàng không được mờ đi kèm lý do.
+ * - Hàng đầu là kỳ hiện tại: các môn đang học, mỗi môn chọn Đậu / Rớt (30/11, thay thẻ ở ngăn bên).
+ * - M6: chuyển môn bằng dropdown "Chuyển sang kỳ" khi bấm thẻ (30/11, thay kéo thả); kỳ không được bị khóa kèm lý do.
+ * - Màu thẻ (viền + nền) theo trạng thái: chưa học · đang học · ghim · rớt; thẻ đang chọn thêm vòng sáng.
  * - M7, M8: bấm thẻ môn → ghim / bỏ ghim, "kỳ này không mở", giả định rớt, đổi môn cùng khối, gõ mã ở ô tự chọn tự do.
  * - M9: rê chuột vào thẻ xem TC, loại môn, ghim, đã chuyển, giả định rớt, không mở.
  * - M5: cài đặt từng kỳ (nghỉ / học hè, muốn … TC) gom vào menu "⋯"; kỳ tắt thu thành một dòng.
@@ -35,7 +37,76 @@ interface Props {
     /** Cảnh báo có cấu trúc của bộ giải (`warning_items`); rỗng khi đang có sửa chưa giải. */
     warnings: PlanWarningItem[];
     onConfirm: (item: PlanWarningItem) => void;
+    /** Kỳ hiện tại và các môn đang học ở kỳ đó (hàng đầu bảng). */
+    current: string;
+    inProgress: CourseSummary[];
+    /** Mã môn ngoài chương trình (gắn nhãn "Ngoài CTĐT"). */
+    outside: Set<string>;
 }
+
+/** Trạng thái thẻ, ưu tiên màu: rớt > ghim > đang học > chưa học. */
+export type CardStatus = 'todo' | 'doing' | 'pinned' | 'failed';
+const TONE: Record<CardStatus, { border: string; background: string }> = {
+    todo: { border: 'var(--border-strong)', background: 'var(--bg-surface)' },
+    doing: { border: 'var(--status-doing-border)', background: 'var(--status-doing-bg)' },
+    pinned: { border: 'var(--status-pinned-border)', background: 'var(--status-pinned-bg)' },
+    failed: { border: 'var(--status-failed-border)', background: 'var(--status-failed-bg)' },
+};
+const cardStyle = (status: CardStatus, opts: { dashed?: boolean; selected?: boolean } = {}): CSSProperties => ({
+    width: CARD_WIDTH, padding: '6px 8px', borderRadius: 'var(--radius-md)', cursor: 'pointer',
+    border: `1px ${opts.dashed ? 'dashed' : 'solid'} ${TONE[status].border}`,
+    background: TONE[status].background,
+    boxShadow: opts.selected ? 'var(--focus-ring)' : undefined,
+});
+
+/**
+ * Hàng kỳ hiện tại: môn đang học, chọn Đậu / Rớt (ghi vào `scenario.results`). Dùng cả khi chưa có lộ trình.
+ */
+export const CurrentSemesterRow = ({ current, inProgress, outside, scenario, onChange }: {
+    current: string; inProgress: CourseSummary[]; outside: Set<string>; scenario: Scenario;
+    onChange: (next: Scenario, message: string) => void;
+}) => {
+    const load = inProgress.reduce((sum, c) => sum + c.credits, 0);
+    return (
+        <div style={{ display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr)', gap: 12, alignItems: 'start', padding: '12px 8px' }}>
+            <div>
+                <Space size={4} align="center">
+                    <Text strong style={{ fontSize: 18, lineHeight: 1.2 }}>{current}</Text>
+                    {isSummer(current) && <Tag color="orange" style={{ marginInlineEnd: 0 }}>Hè</Tag>}
+                </Space>
+                <div><Text type="secondary" style={{ fontSize: 12 }}>{load} TC · đang học</Text></div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'stretch' }}>
+                {inProgress.length === 0 && (
+                    <Text type="secondary" style={{ fontSize: 12, alignSelf: 'center' }}>
+                        Chưa có môn đang học (thêm ở Hiệu chỉnh, trang Môn học).
+                    </Text>
+                )}
+                {inProgress.map(c => {
+                    const result = scenario.results[c.code] ?? 'pass';
+                    return (
+                        <div key={c.code} style={{ ...cardStyle(result === 'fail' ? 'failed' : 'doing'), cursor: 'default',
+                            display: 'flex', flexDirection: 'column', gap: 4 }}>
+                            <Tooltip title={`${c.name} · ${c.credits} TC`} mouseEnterDelay={0.3}>
+                                <div>
+                                    <Text strong style={{ fontSize: 13 }}>{c.code}</Text>
+                                    {outside.has(c.code) && <Tag style={{ marginInlineStart: 4, fontSize: 11 }}>Ngoài CTĐT</Tag>}
+                                    <Text type="secondary" style={{ fontSize: 12, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2,
+                                        WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.name}</Text>
+                                </div>
+                            </Tooltip>
+                            <Segmented size="small" block value={result}
+                                options={[{ value: 'pass', label: 'Đậu' }, { value: 'fail', label: 'Rớt' }]}
+                                aria-label={`Kết quả ${c.code}`}
+                                onChange={value => onChange({ ...scenario, results: { ...scenario.results, [c.code]: value as 'pass' | 'fail' } },
+                                    `${c.code}: ${value === 'pass' ? 'đậu' : 'rớt'}`)} />
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
+};
 
 const isSummer = (code: string) => code.endsWith('3');
 const at = (course_code: string, semester_code: string): CourseAtSemester => ({ course_code, semester_code });
@@ -47,10 +118,8 @@ const WARNING = 'var(--ant-color-warning-text, #ad6800)';
 const CARD_WIDTH = 150;
 
 const SemesterBoard = ({
-    result, semesters, scenario, onChange, courseName, blockChoices, passed, prerequisites, warnings, onConfirm,
+    result, semesters, scenario, onChange, courseName, blockChoices, passed, prerequisites, warnings, onConfirm, current, inProgress, outside,
 }: Props) => {
-    const [dragging, setDragging] = useState<string | null>(null);
-    const [over, setOver] = useState<string | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
     const [freeCode, setFreeCode] = useState<Record<string, string>>({});
 
@@ -75,7 +144,6 @@ const SemesterBoard = ({
         notOffered: scenario.notOffered, offered: scenario.offered, assumedFail: scenario.assumedFail, targets: scenario.targets,
         limits: result.credit_rules ?? { main_max: 25, summer_max: 12 },
     };
-    const hintFor = (semester: string): MoveHint | null => (dragging ? moveHint(dragging, semester, hintCtx) : null);
 
     const firstActive = semesters.find(code => (isSummer(code) ? scenario.summers.includes(code) : !scenario.skipped.includes(code)));
     const pinnedAt = new Map(scenario.locked.map(l => [l.course_code, l.semester_code]));
@@ -138,15 +206,14 @@ const SemesterBoard = ({
     const missingPrereqs = (code: string, semester: string) => (prerequisites.get(code) ?? [])
         .filter(p => !passed.has(p) && !((placement.get(p) ?? '999') < semester));
 
-    const endDrag = () => { setDragging(null); setOver(null); };
-    const drop = (event: DragEvent, semester: string) => {
-        event.preventDefault();
-        const code = event.dataTransfer.getData('text/plain') || dragging;
-        const hint = code ? moveHint(code, semester, hintCtx) : null;
-        endDrag();
-        // Hàng mờ (vi phạm luật chắc chắn) hoặc chính kỳ đang ở: không nhận.
-        if (code && hint && 'ok' in hint) pin(code, semester, `Chuyển ${code} vào ${semester}`);
-    };
+    /** M6: các kỳ trong dropdown "Chuyển sang kỳ"; kỳ vi phạm luật chắc chắn bị khóa kèm lý do (tính tại trang, không gọi bộ giải). */
+    const moveOptions = (code: string, from: string) => semesters.filter(s => s !== from).map(s => {
+        const hint = moveHint(code, s, hintCtx);
+        const label = `${s}${isSummer(s) ? ' (hè)' : ''}`;
+        if ('block' in hint) return { value: s, label: `${label} · ${hint.block}`, disabled: true };
+        if ('ok' in hint && hint.soft) return { value: s, label: `${label} · ${hint.soft}` };
+        return { value: s, label };
+    });
 
     /** M9: rê chuột xem chi tiết. */
     const details = (c: PlanCourse, semester: string, moved: boolean, failed?: boolean) => {
@@ -167,11 +234,11 @@ const SemesterBoard = ({
         if (scenario.freeChoices.some(f => f.course_code === c.code)) lines.push('Bạn chọn cho ô tự chọn tự do');
         if (passed.has(c.code)) lines.push('Học cải thiện');
         for (const w of warningsOf(c.code, semester)) lines.push(`Lưu ý: ${w.message}`);
-        if (!free && !failed) lines.push('Kéo sang kỳ khác để chuyển, bấm để chỉnh');
+        if (!free && !failed) lines.push('Bấm để chuyển kỳ hoặc chỉnh');
         return <div style={{ maxWidth: 260 }}>{lines.map(l => <div key={l}>{l}</div>)}</div>;
     };
 
-    /** Bảng thao tác khi bấm một môn (M7, M8). Chuyển kỳ chỉ bằng kéo thả. */
+    /** Bảng thao tác khi bấm một môn (M6, M7, M8). */
     const actions = (key: string, c: PlanCourse, semester: string) => {
         const free = c.reason === 'free_elective';
         const pinned = pinnedAt.get(c.code) === semester;
@@ -217,6 +284,12 @@ const SemesterBoard = ({
             <Space orientation="vertical" size={4} style={{ width: 260 }}>
                 <Text strong>{c.code} · {courseName(c.code)}</Text>
                 <Text type="secondary" style={{ fontSize: 12 }}>{c.credits} TC · {REASON_LABEL[c.reason] ?? c.reason}</Text>
+                <Select<string>
+                    size="small" style={{ width: '100%' }} placeholder="Chuyển sang kỳ…" value={undefined}
+                    options={moveOptions(c.code, semester)} aria-label={`Chuyển ${c.code} sang kỳ`}
+                    popupMatchSelectWidth={false}
+                    onChange={to => { pin(c.code, to, `Chuyển ${c.code} vào ${to}`); setSelected(null); }}
+                />
                 <Button size="small" type="text" block style={{ textAlign: 'left' }} icon={pinned ? <LuPinOff /> : <LuPin />}
                     onClick={() => { if (pinned) unpin(c.code); else pin(c.code, semester, `Ghim ${c.code} vào ${semester}`); setSelected(null); }}>
                     {pinned ? 'Bỏ ghim' : `Ghim vào kỳ ${semester}`}
@@ -258,37 +331,27 @@ const SemesterBoard = ({
         );
     };
 
-    /** Thẻ môn có viền: mã (đậm) + tên. Kéo để chuyển kỳ, bấm để chỉnh, rê chuột xem chi tiết. */
+    /** Thẻ môn: mã (đậm) + tên; viền + nền theo trạng thái. Bấm để chuyển kỳ / chỉnh, rê chuột xem chi tiết. */
     const courseCard = (key: string, c: PlanCourse, semester: string, moved: boolean) => {
         const free = c.reason === 'free_elective';
         const slot = isBlockSlot(c);
         const isSelected = selected === key;
         const failedNow = scenario.assumedFail.some(a => a.course_code === c.code && a.semester_code === semester);
+        const pinnedHere = pinnedAt.get(c.code) === semester;
         const warn = warningsOf(c.code, semester).length > 0;
-        const draggable = !free && !slot;
-        const border = isSelected ? 'var(--brand)' : failedNow ? ERROR : warn ? WARNING : 'var(--border-strong)';
+        const status: CardStatus = failedNow ? 'failed' : pinnedHere ? 'pinned' : 'todo';
         const body = (
-            <div
-                draggable={draggable}
-                onDragStart={e => { e.dataTransfer.setData('text/plain', c.code); e.dataTransfer.effectAllowed = 'move'; setDragging(c.code); setSelected(null); }}
-                onDragEnd={endDrag}
-                onClick={() => setSelected(isSelected ? null : key)}
-                style={{
-                    width: CARD_WIDTH, padding: '6px 8px', borderRadius: 'var(--radius-md)', cursor: draggable ? 'grab' : 'pointer',
-                    border: `1px ${free || slot ? 'dashed' : 'solid'} ${border}`,
-                    background: isSelected ? 'var(--brand-soft)' : 'var(--bg-surface)',
-                    opacity: dragging === c.code ? 0.4 : 1,
-                }}
-            >
+            <div onClick={() => setSelected(isSelected ? null : key)}
+                style={cardStyle(status, { dashed: free || slot, selected: isSelected })}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                    {draggable && <LuGripVertical size={12} color="var(--text-muted)" style={{ flex: 'none', marginLeft: -3 }} />}
-                    <Text strong style={{ fontSize: 13, color: isSelected ? 'var(--brand)' : undefined }}>
+                    <Text strong style={{ fontSize: 13 }}>
                         {free ? 'Tự chọn tự do' : slot ? 'Tự chọn' : c.code}
                     </Text>
                     <span style={{ flex: 1 }} />
+                    {warn && <LuCircleAlert size={12} color={WARNING} aria-label="Có lưu ý" />}
                     {moved && <span style={{ color: 'var(--brand)', fontSize: 16, lineHeight: 1 }} title="Đã chuyển, chưa giải">●</span>}
-                    {pinnedAt.get(c.code) === semester && <LuPin size={11} color="var(--text-muted)" />}
-                    {failedNow && <LuCircleX size={11} color={ERROR} />}
+                    {pinnedHere && <LuPin size={11} color="var(--status-pinned-border)" />}
+                    {failedNow && <LuCircleX size={11} color="var(--status-failed-border)" />}
                 </div>
                 <Text type="secondary" style={{ fontSize: 12, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -305,22 +368,21 @@ const SemesterBoard = ({
                 content={isSelected ? actions(key, c, semester) : null}
                 onOpenChange={v => { if (!v) setSelected(s => (s === key ? null : s)); }}
             >
-                <Tooltip title={dragging || isSelected ? null : details(c, semester, moved)} mouseEnterDelay={0.3}>{body}</Tooltip>
+                <Tooltip title={isSelected ? null : details(c, semester, moved)} mouseEnterDelay={0.3}>{body}</Tooltip>
             </Popover>
         );
     };
 
     const failedCard = (c: PlanCourse, semester: string) => (
         <Tooltip key={`fail-${c.code}`} title={details(c, semester, false, true)}>
-            <div style={{ width: CARD_WIDTH, padding: '6px 8px', borderRadius: 'var(--radius-md)', border: `1px solid ${ERROR}`,
-                background: 'var(--bg-subtle)' }}>
+            <div style={{ ...cardStyle('failed'), cursor: 'default' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Text delete strong style={{ fontSize: 13 }}>{c.code}</Text>
                     <span style={{ flex: 1 }} />
                     <Button size="small" type="text" icon={<LuUndo2 />} aria-label={`Bỏ giả định rớt ${c.code}`}
                         style={{ height: 18, width: 18, minWidth: 18 }} onClick={() => toggleFail(c.code, semester)} />
                 </div>
-                <Text style={{ fontSize: 12, color: ERROR }}>Rớt (giả định)</Text>
+                <Text style={{ fontSize: 12, color: 'var(--status-failed-border)' }}>Rớt (giả định)</Text>
             </div>
         </Tooltip>
     );
@@ -359,10 +421,20 @@ const SemesterBoard = ({
 
     return (
         <div>
-            <Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 4 }}>
-                Kéo thẻ môn sang kỳ khác để chuyển · bấm thẻ để ghim, đổi môn, giả định rớt ·{' '}
-                <LuPin size={11} /> ghim · <span style={{ color: 'var(--brand)' }}>●</span> đã chuyển, chưa giải · viền cam: có lưu ý
-            </Text>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', fontSize: 12, marginBottom: 4 }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>Bấm thẻ để chuyển kỳ, ghim, đổi môn, giả định rớt.</Text>
+                {([['todo', 'Chưa học'], ['doing', 'Đang học'], ['pinned', 'Ghim'], ['failed', 'Rớt']] as const).map(([s, label]) => (
+                    <Space key={s} size={4}>
+                        <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3,
+                            border: `1px solid ${TONE[s].border}`, background: TONE[s].background }} />
+                        <Text type="secondary" style={{ fontSize: 12 }}>{label}</Text>
+                    </Space>
+                ))}
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                    <span style={{ color: 'var(--brand)' }}>●</span> đã chuyển, chưa giải · <LuCircleAlert size={11} color={WARNING} /> có lưu ý
+                </Text>
+            </div>
+            <CurrentSemesterRow current={current} inProgress={inProgress} outside={outside} scenario={scenario} onChange={onChange} />
             {semesters.map(code => {
                 const summer = isSummer(code);
                 const off = summer ? !scenario.summers.includes(code) : scenario.skipped.includes(code);
@@ -370,39 +442,28 @@ const SemesterBoard = ({
                 const failedHere = failedCards.filter(f => f.semester === code);
                 const load = list.reduce((sum, [, c]) => sum + c.course.credits, 0) + failedHere.reduce((sum, f) => sum + f.course.credits, 0);
                 const target = scenario.targets[code];
-                const hint = hintFor(code);
-                const okHint = hint && 'ok' in hint ? hint : null;
-                const block = hint && 'block' in hint ? hint.block : null;
                 const blocked = scenario.notOffered.filter(n => n.semester_code === code);
                 // Cảnh báo của kỳ, và cảnh báo môn cần sinh viên bấm xác nhận (vd "Kỳ này có mở"), hiện ngay trên hàng.
                 const notes = [...warningsOf(undefined, code), ...warnings.filter(w => w.semester === code && w.course && w.confirm)];
-                const rowDrop = {
-                    onDragOver: (e: DragEvent) => { if (okHint) { e.preventDefault(); setOver(code); } },
-                    onDragLeave: () => setOver(o => (o === code ? null : o)),
-                    onDrop: (e: DragEvent) => drop(e, code),
-                };
                 const rowStyle = {
                     display: 'grid', gridTemplateColumns: '140px minmax(0, 1fr)', gap: 12, alignItems: 'start',
-                    borderTop: '1px solid var(--border-soft)', transition: 'background .15s, opacity .15s',
-                    background: over === code ? 'var(--brand-soft-strong)' : okHint ? 'var(--brand-soft)' : undefined,
-                    opacity: block ? 0.45 : 1,
+                    borderTop: '1px solid var(--border-soft)',
                 } as const;
 
                 if (off && list.length === 0 && failedHere.length === 0) {
                     // M5: kỳ tắt thu thành một dòng.
                     return (
-                        <div key={code} {...rowDrop} style={{ ...rowStyle, padding: '6px 8px', alignItems: 'center' }}>
+                        <div key={code} style={{ ...rowStyle, padding: '6px 8px', alignItems: 'center' }}>
                             <Text type="secondary">{code}{summer ? ' · hè' : ''}</Text>
                             <Space size={8} wrap>
                                 <Text type="secondary" style={{ fontSize: 12 }}>{summer ? 'Không học hè' : 'Đang nghỉ kỳ này'}</Text>
                                 <Button size="small" onClick={() => toggleOff(code, summer)}>{summer ? '+ Học hè kỳ này' : 'Bật lại'}</Button>
-                                {block && <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic' }}>{block}</Text>}
                             </Space>
                         </div>
                     );
                 }
                 return (
-                    <div key={code} {...rowDrop} style={{ ...rowStyle, padding: '12px 8px' }}>
+                    <div key={code} style={{ ...rowStyle, padding: '12px 8px' }}>
                         <div>
                             <Space size={4} align="center">
                                 <Text strong style={{ fontSize: 18, lineHeight: 1.2 }}>{code}</Text>
@@ -435,18 +496,9 @@ const SemesterBoard = ({
                             )}
                             {failedHere.map(f => failedCard(f.course, code))}
                             {list.map(([key, c]) => courseCard(key, c.course, code, c.moved))}
-                            {list.length === 0 && failedHere.length === 0 && !okHint && (
+                            {list.length === 0 && failedHere.length === 0 && (
                                 <Text type="secondary" style={{ fontSize: 12, alignSelf: 'center' }}>Chưa có môn</Text>
                             )}
-                            {okHint && (
-                                <div style={{ width: CARD_WIDTH, padding: '6px 8px', borderRadius: 'var(--radius-md)',
-                                    border: '1px dashed var(--brand)', color: 'var(--brand)', fontSize: 12, display: 'flex',
-                                    flexDirection: 'column', justifyContent: 'center' }}>
-                                    <span>Thả vào đây</span>
-                                    {okHint.soft && <span style={{ color: WARNING }}>{okHint.soft}</span>}
-                                </div>
-                            )}
-                            {block && <Text type="secondary" style={{ fontSize: 12, fontStyle: 'italic', alignSelf: 'center' }}>{block}</Text>}
                         </div>
                     </div>
                 );

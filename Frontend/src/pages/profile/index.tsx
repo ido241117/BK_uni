@@ -10,7 +10,6 @@ import { listAllCurricula } from '@/apis/curriculum';
 import { getMyProfile, saveMyProfile } from '@/apis/student';
 import { useApiMutation, useApiQuery, useCurrentUser } from '@/hooks';
 import { ROLE_LABEL, type StudentProfile, type StudentProfilePayload } from '@/types';
-import CurriculumOverview from './CurriculumOverview';
 import CurriculumPicker from './CurriculumPicker';
 
 const { Paragraph, Text } = Typography;
@@ -22,7 +21,6 @@ interface ProfileFormValues {
     birth_date?: Dayjs | null;
     admission_year?: number | null;
     address?: string;
-    curriculum_id?: string | null;
     credit_target?: number | null;
 }
 
@@ -39,10 +37,10 @@ const toFormValues = (profile: StudentProfile | null): ProfileFormValues => ({
     birth_date: profile?.birth_date ? dayjs(profile.birth_date) : null,
     admission_year: profile?.admission_year ?? undefined,
     address: profile?.address ?? undefined,
-    curriculum_id: profile?.curriculum_id ?? undefined,
     credit_target: profile?.credit_target ?? undefined,
 });
 
+/** Không gửi `curriculum_id`: chương trình lưu riêng ở modal chọn chương trình (PATCH bỏ qua trường vắng). */
 const toPayload = (values: ProfileFormValues): StudentProfilePayload => ({
     full_name: textOrNull(values.full_name),
     student_number: textOrNull(values.student_number),
@@ -50,7 +48,6 @@ const toPayload = (values: ProfileFormValues): StudentProfilePayload => ({
     birth_date: values.birth_date ? values.birth_date.format('YYYY-MM-DD') : null,
     admission_year: values.admission_year ?? null,
     address: textOrNull(values.address),
-    curriculum_id: values.curriculum_id ?? null,
     credit_target: values.credit_target ?? null,
 });
 
@@ -95,6 +92,18 @@ const ProfilePage = () => {
             />
 
             <div className="stack">
+                {/* Chọn chương trình tự lưu trong modal rồi sang /curriculum; không thuộc form bên dưới (30/11). */}
+                <Card title="Chương trình đào tạo">
+                    <CurriculumPicker
+                        value={profile?.curriculum_id ?? null}
+                        curricula={curriculaQuery.data ?? []}
+                        loading={curriculaQuery.isLoading}
+                    />
+                    <Paragraph type="secondary" style={{ margin: '8px 0 0' }}>
+                        Chọn ngành và khóa theo bảng chương trình đào tạo của trường. Dùng ở trang Môn học & kế hoạch, Chương trình đào tạo và Gợi ý học phần.
+                    </Paragraph>
+                </Card>
+
                 <Card title="Tài khoản đăng nhập">
                     <Descriptions column={{ xs: 1, sm: 2 }} size="middle">
                         <Descriptions.Item label="Email">
@@ -127,13 +136,13 @@ const ProfilePage = () => {
                     />
                 )}
 
-                <Card title={profile ? 'Thông tin sinh viên' : 'Tạo hồ sơ sinh viên'}>
-                    <Form<ProfileFormValues>
-                        form={form}
-                        layout="vertical"
-                        requiredMark={false}
-                        onFinish={values => saveProfile.mutate(toPayload(values))}
-                    >
+                <Form<ProfileFormValues>
+                    form={form}
+                    layout="vertical"
+                    requiredMark={false}
+                    onFinish={values => saveProfile.mutate(toPayload(values))}
+                >
+                    <Card title={profile ? 'Thông tin sinh viên' : 'Tạo hồ sơ sinh viên'}>
                         <div className="stack">
                             <div
                                 style={{
@@ -194,15 +203,6 @@ const ProfilePage = () => {
                                         style={{ width: '100%' }}
                                     />
                                 </Form.Item>
-
-                                <Form.Item
-                                    name="curriculum_id"
-                                    label="Chương trình đào tạo"
-                                    extra="Chọn ngành và khóa theo bảng chương trình đào tạo của trường; bấm “Lưu thay đổi” để áp dụng. Dùng làm chương trình ở trang Môn học & kế hoạch."
-                                    style={{ gridColumn: '1 / -1' }}
-                                >
-                                    <CurriculumPicker curricula={curriculaQuery.data ?? []} loading={curriculaQuery.isLoading} />
-                                </Form.Item>
                             </div>
 
                             <Form.Item name="address" label="Địa chỉ liên hệ">
@@ -224,25 +224,8 @@ const ProfilePage = () => {
                                 )}
                             </div>
                         </div>
-                    </Form>
-                </Card>
-
-                <Card
-                    title="Chương trình đang theo học"
-                    extra={(
-                        <Link to="/courses">
-                            <IOutLinedBtn size="small">Lập kế hoạch học tập</IOutLinedBtn>
-                        </Link>
-                    )}
-                >
-                    {profile?.curriculum_id ? (
-                        <CurriculumOverview curriculumId={profile.curriculum_id} />
-                    ) : (
-                        <Paragraph type="secondary" style={{ margin: 0 }}>
-                            Bạn chưa chọn chương trình đào tạo. Chọn ở mục Thông tin sinh viên để lập kế hoạch học tập.
-                        </Paragraph>
-                    )}
-                </Card>
+                    </Card>
+                </Form>
             </div>
         </section>
     );

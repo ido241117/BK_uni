@@ -20,6 +20,7 @@ import { StudentProgressImports1795600000000 } from './migrations/1795600000000-
 import { CurriculumSourceAndGroupSemester1795600000000 } from './migrations/1795600000000-curriculum-source-and-group-semester';
 import { CurriculumProfile1795700000000 } from './migrations/1795700000000-curriculum-profile';
 import { StudentDataOutOfProgressJson1795800000000 } from './migrations/1795800000000-student-data-out-of-progress-json';
+import { CourseOutlineRichContent1795900000000 } from './migrations/1795900000000-course-outline-rich-content';
 import { getDatabaseOptions } from './database-options';
 
 export default new DataSource({
@@ -45,5 +46,6 @@ export default new DataSource({
     CurriculumSourceAndGroupSemester1795600000000,
     CurriculumProfile1795700000000,
     StudentDataOutOfProgressJson1795800000000,
+    CourseOutlineRichContent1795900000000,
   ],
 });

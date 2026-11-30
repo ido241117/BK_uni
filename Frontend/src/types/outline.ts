@@ -120,6 +120,11 @@ export interface CourseOutlinePrerequisite {
 
 export interface CourseOutlineDetail extends CourseOutlineVersion {
     content: OutlineContent;
+    /**
+     * Cùng cấu trúc với `content`, văn bản giữ `**đậm**` / `*nghiêng*`. `null` (hoặc vắng, khi backend cũ) khi
+     * đề cương không có định dạng hoặc database chưa có cột `content_rich`: khi đó dùng `content`.
+     */
+    content_rich?: OutlineContent | null;
     prerequisites: CourseOutlinePrerequisite[];
 }
 

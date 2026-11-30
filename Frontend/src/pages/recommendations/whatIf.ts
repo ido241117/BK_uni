@@ -111,7 +111,7 @@ export const trimResult = (r: PlanResult): PlanResult => ({
     status: r.status, solver: r.solver, semesters: r.semesters, graduation_semester: r.graduation_semester,
     violations: r.violations ?? [], warning_items: r.warning_items ?? [], requests: r.requests ?? [],
     infeasible_reason: r.infeasible_reason ?? null, infeasible_fixes: r.infeasible_fixes ?? [],
-    preferences_report: r.preferences_report ?? [],
+    preferences_report: r.preferences_report ?? [], curriculum_code: r.curriculum_code,
 });
 
 /** Thêm bản mới; đủ 10 thì bỏ bản cũ nhất không gắn sao. */

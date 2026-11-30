@@ -216,6 +216,15 @@ Thêm từ việc đọc code backend ngày 18/11: `student_courses` **không c�
 | Thứ tự ưu tiên gửi bộ giải: 3 mục sinh viên (mặc định S1 > S8 > S2) rồi S6, S4, OH, S3; **W12 chưa chốt** | `priorities.ts` (`HIDDEN_ORDER`) |
 | Frontend **không có bộ chạy test**; logic tính tại trang kiểm bằng script tạm qua esbuild (28/28, không nằm trong repo) | `Frontend/package.json` không có `test` |
 
+## 6g. Dữ liệu đề cương (30/11)
+
+| Sự thật | Cách kiểm tra lại |
+|---|---|
+| SP1037 và SP1039 khuyến nghị (KN) **lẫn nhau** ngay trong nguồn: đề cương SP1037 ghi SP1035, SP1039 là KN; đề cương SP1039 (13.1, 14.1) ghi SP1037, SP1035 là KN. `course_relations` có cả hai chiều ở 132 CTĐT (local và Supabase). Bản chụp PDF CTĐT 19/11 chỉ có SP1037 → SP1039. Ngoài ra chỉ còn CO3335 ↔ CO4029 (SH) là cặp hai chiều | Truy vấn `course_relations` tự nối ngược; `course_outlines.content->'prerequisites'` của SP1039 |
+| Số tiết, giờ học trong đề cương (`content.hours`) **không phân biệt được môn nặng/nhẹ**: `total_periods` = 50 × TC ở 2.335/2.522 môn; môn 3 TC có `total_study_hours` trung vị 136,5 (khoảng 25–75%: 136,2–137,5); `breakdown` chỉ 23 mẫu, lý thuyết luôn 30 | Truy vấn `course_outlines` (bản mới nhất mỗi môn) trên Supabase |
+| HTML đề cương myBK có xuống dòng thô giữa chữ ("Kiến\n thức", dán từ Word). Converter cũ giữ chúng như xuống dòng: **775/2.742** đề cương có mục tiêu ngắt giữa câu. Đã sửa converter (`cleanText` gom khoảng trắng khi chuỗi có thẻ); còn 41, do nguồn có `<br>` thật giữa câu | `D:\Bach_Khoa\DACN2\Scraper\convert-outlines.mjs`; regex `[a-zà-ỹ] ?\n[a-zà-ỹ]` trên `content->'objectives'->>'vi'` |
+| In đậm/nghiêng của myBK (1.401 / 999 trang nguồn) giữ ở cột mới `course_outlines.content_rich` (1.471 đề cương có định dạng); `content` vẫn chữ thuần. Migration `1795900000000` đã chạy trên local và **Supabase**; dữ liệu đề cương mới (sửa xuống dòng + `content_rich`) đã nhập vào local và Supabase (30/11: cập nhật 1.745, giữ nguyên 997; database Supabase 85 → 110 MB) | `npm run migration:show`; `select count(content_rich) from bk_uni.course_outlines` |
+
 ## 7. Trao đổi với trường
 
 | Ngày | Sự việc |

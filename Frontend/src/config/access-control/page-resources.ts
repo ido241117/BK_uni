@@ -3,6 +3,7 @@ import type { PermissionRequirement } from '@/types';
 /** Mỗi trang nghiệp vụ là một resource; quyền `view` quyết định có được vào trang. */
 export const PAGE_RESOURCES = {
     COURSES: 'page.course',
+    CURRICULUM: 'page.curriculum',
     REGULATIONS: 'page.regulation',
     RECOMMENDATIONS: 'page.recommendation',
     PROFILE: 'page.profile',

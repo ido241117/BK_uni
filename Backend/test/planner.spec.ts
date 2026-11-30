@@ -411,6 +411,19 @@ describe('Planner API (POST /api/plans/solve)', () => {
       .send({ skip_semesters: ['26'] }).expect(400);
   });
 
+  it('adds course names and the curriculum code to the solve result (30/11)', async () => {
+    const spy = jest.spyOn(runner, 'run').mockResolvedValue({ status: 'OPTIMAL', semesters: [
+      { semester_code: '262', courses: [{ code: 'CS201', credits: 4 }, { code: 'ZZ999', credits: 3 }] },
+    ] });
+    const res = await request(server()).post('/api/plans/solve').set('Origin', origin).send({}).expect(200);
+    spy.mockRestore();
+    const body = (res.body as { data?: Record<string, unknown> }).data ?? res.body as Record<string, unknown>;
+    expect(body.curriculum_code).toBe('TOY-2025');
+    expect((body.semesters as { courses: unknown[] }[])[0].courses).toEqual([
+      { code: 'CS201', credits: 4, name: 'Mon CS201' }, { code: 'ZZ999', credits: 3 },
+    ]);
+  });
+
   it('passes the chosen interests to the solver scenario', async () => {
     const spy = jest.spyOn(runner, 'run').mockResolvedValue({ status: 'OPTIMAL' });
     await request(server()).post('/api/plans/solve').set('Origin', origin)

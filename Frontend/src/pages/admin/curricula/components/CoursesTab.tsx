@@ -3,7 +3,7 @@ import { Alert, Form, InputNumber, Modal, Popconfirm, Select, Space, Tag, Typogr
 import type { ColumnsType } from 'antd/es/table';
 import { useQueryClient } from '@tanstack/react-query';
 import { LuEye, LuPencil, LuPlus, LuTrash2 } from 'react-icons/lu';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { EmptyState, IconBtn, ISolidBtn, ITable } from '@/components';
 import { listCourses } from '@/apis/course';
 import {
@@ -76,7 +76,6 @@ const schedulePairRule = (otherField: 'recommended_year' | 'recommended_term') =
  */
 const CoursesTab = ({ curriculumId }: CurriculumTabProps) => {
     const queryClient = useQueryClient();
-    const location = useLocation();
     const [form] = Form.useForm<AddCourseForm>();
     const [editForm] = Form.useForm<EditCourseForm>();
     const [editing, setEditing] = useState<CurriculumCourse | null>(null);
@@ -322,10 +321,7 @@ const CoursesTab = ({ curriculumId }: CurriculumTabProps) => {
             width: 120,
             render: (_value, record) => (
                 <Space size={4}>
-                    <Link
-                        to={`/courses/${encodeURIComponent(record.course.code)}`}
-                        state={{ from: `${location.pathname}${location.search}` }}
-                    >
+                    <Link to={`/courses/${encodeURIComponent(record.course.code)}`}>
                         <IconBtn size="small" icon={<LuEye />} label={`Xem môn ${record.course.code}`} />
                     </Link>
 

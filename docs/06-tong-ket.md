@@ -26,6 +26,8 @@ Viết ngày 23/11/2026, **theo code đọc trong ngày** (nhánh `feature/goi-y
 
 Đường dẫn cũ `/plan`, `/student-courses`, `/regulations` đều chuyển về `/courses`.
 
+Trang **Chương trình đào tạo** (`/curriculum`, 30/11, tách từ card ở Hồ sơ) chỉ đọc bảng chương trình (mục 2.1) theo `student_profiles.curriculum_id`; không ghi gì. Trang Môn học là "mình học tới đâu", trang Chương trình là "trường yêu cầu gì". Chọn chương trình vẫn ở Hồ sơ.
+
 ---
 
 ## 2. Database
@@ -43,6 +45,7 @@ Supabase dùng chung. Chỉ đọc các bảng chương trình và ghi các bả
 | `course_relations` | Tiên quyết, song hành, khuyến nghị, học trước (bỏ) | Gợi ý |
 | `course_categories` (+ members) | Nhóm "Tốt nghiệp", "Điều kiện tốt nghiệp" | Gợi ý: ngưỡng 65/70/85% của môn tốt nghiệp, môn điều kiện không xếp lịch |
 | `course_opened_semesters` | Kỳ môn **đã từng** mở | Gợi ý: kỳ hè chỉ ưu tiên môn từng mở hè; cảnh báo "chưa từng mở" |
+| `course_outlines` | Đề cương myBK (nhập bằng `npm run outlines:import` từ file của Scraper). `content`: chữ thuần (pipeline `tag_classifier` đọc). `content_rich` (migration 30/11 `1795900000000-course-outline-rich-content`): cùng cấu trúc, giữ `**đậm**`/`*nghiêng*`; `NULL` = dùng `content` | Môn học: tab đề cương (`content_rich ?? content`) |
 
 ### 2.2 Bảng của sinh viên (ghi theo tài khoản đang đăng nhập)
 
@@ -115,7 +118,8 @@ File chỉ nằm trong bộ nhớ (không ghi đĩa), tối đa 10 lần/phút. 
 
 ### 3.2 Chi tiết môn (`/courses/:code`)
 
-- Bấm mã môn ở bảng tiến độ hoặc bảng "Môn đang học" (thẻ `<a>`) để mở trang chi tiết: học kỳ đã mở, đề cương.
+- Bấm mã môn ở bảng tiến độ hoặc bảng "Môn đang học" (thẻ `<a>`), hoặc tên môn ở trang Chương trình đào tạo, để mở trang chi tiết: học kỳ đã mở, đề cương. Về lại bằng nút back của trình duyệt (bỏ nút Quay lại 30/11).
+- Tab **Điều kiện môn** (30/11) là sơ đồ card nối trái → phải cả chuỗi nhiều bậc (ví dụ LA1003 → LA1005 → LA1007 → LA1009), dựng trên trình duyệt từ `GET /curricula/:id/relations` (cả chương trình) + tên môn: bên trái là môn phải học trước, bên phải là môn được mở khóa. Bậc kề khác đề cương có dấu cảnh báo; điều kiện chỉ có trong đề cương vẽ đường đứt. Hai môn cần nhau (dữ liệu có vòng) vẽ đường cong phía dưới kèm ghi chú. Chưa chọn chương trình (hoặc quản trị) thì chỉ một bậc theo đề cương.
 - Tab "Chương trình" (bảng thẻ, sơ đồ điều kiện, kế hoạch tay) và trang `/courses/analysis` đã gỡ ngày 28/11 (xem [01 mục 5b](01-boi-canh.md)).
 
 ---
@@ -147,10 +151,12 @@ Gợi ý học phần · chương trình · đang ở kỳ …
 | Nhóm | Sinh viên làm gì | Gửi bộ giải bằng |
 |---|---|---|
 | Giải | **Chỉ bấm Giải mới gọi bộ giải**, kể cả lúc mở trang. Sửa mà chưa giải: "Đã sửa N chỗ, chưa kiểm", dải chỉ số mờ. **Hoàn tác** lùi từng lần sửa | — |
-| Môn đang học | Đậu / Rớt | `in_progress_results` |
+| Môn đang học | Hàng **kỳ hiện tại** ở đầu Bảng học kỳ (30/11, thay thẻ ở ngăn bên): mỗi môn đang học một thẻ, chọn Đậu / Rớt; chưa giải vẫn hiện thẻ "Kỳ hiện tại" | `in_progress_results` |
 | Ưu tiên | 3 mục: Ra trường sớm nhất, Mỗi kỳ chính 15–18 TC, Không học dư tự chọn; bật/tắt, lên/xuống. Học phí, sở thích: "bàn sau" | `preferences.order` (+ mục ẩn S6, S4, OH, S3), `preferences.disabled` |
 | Từng kỳ | Nghỉ (kỳ chính), Học hè (kỳ hè), "muốn … TC" | `skip_semesters`, `summer_opt_in`, `semester_targets` |
-| Chọn môn | Bấm môn: hàng chuyển vào được sáng lên + "Chuyển vào đây", hàng không được mờ + lý do (tính tại trang, không gọi bộ giải). Kéo thả cũng được. Chuyển = ghim | `locked` (ghim tuyệt đối) |
+| Chọn môn | Bấm thẻ → dropdown **"Chuyển sang kỳ…"** (30/11, bỏ kéo thả): kỳ không được bị khóa kèm lý do, kỳ chỉ vướng ràng buộc mềm hiện lời nhắc (tính tại trang bằng `moveHint`, không gọi bộ giải). Chuyển = ghim | `locked` (ghim tuyệt đối) |
+| Lệch chương trình | Lộ trình (hoặc bản lưu) giải theo chương trình khác Hồ sơ: cảnh báo vàng + nút **Giải lại** (30/11). Thẻ vẫn có tên vì kết quả mang tên môn | `curriculum_code`, `courses[].name` trong kết quả |
+| Màu thẻ | Viền + nền theo trạng thái (30/11): chưa học xám · đang học xanh lá · ghim xanh brand · rớt đỏ; ưu tiên rớt > ghim > đang học > chưa học. Thẻ đang chọn thêm vòng sáng, có lưu ý thì icon ⚠ cam. Token `--status-*` trong `styles/tokens.css` | — |
 | Trên môn | Ghim / bỏ ghim · "Kỳ này không mở" · "Giả định rớt kỳ này" · đổi môn khác cùng khối · ô tự chọn tự do gõ mã bất kỳ · rê chuột xem chi tiết | `locked`, `not_offered`, `assumed_fail`, `free_choices` |
 | Cảnh báo | Hiện ngay trên hàng kỳ, kèm điều QĐ 285; "Kỳ này có mở" gỡ cảnh báo lịch sử mở lớp | `offered` |
 | Không giải được | Lý do + nút **cách gỡ** (Không nghỉ kỳ X, Học hè Y, Bỏ giả định rớt Z…), bấm là áp dụng và giải lại | — |

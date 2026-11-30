@@ -9,6 +9,7 @@ export interface RouteAccessRule {
 
 const STUDENT_PAGES: PageResource[] = [
     PAGE_RESOURCES.COURSES,
+    PAGE_RESOURCES.CURRICULUM,
     PAGE_RESOURCES.REGULATIONS,
     PAGE_RESOURCES.RECOMMENDATIONS,
     PAGE_RESOURCES.PROFILE,
@@ -61,6 +62,11 @@ export const routeAccessRules: RouteAccessRule[] = [
         pathPrefix: '/courses',
         permission: { resource: PAGE_RESOURCES.COURSES, action: 'view' },
         roles: [ROLE.STUDENT, ROLE.ADMIN],
+    },
+    {
+        pathPrefix: '/curriculum',
+        permission: { resource: PAGE_RESOURCES.CURRICULUM, action: 'view' },
+        roles: [ROLE.STUDENT],
     },
     {
         pathPrefix: '/regulations',

@@ -67,6 +67,8 @@ export interface InterestTag {
 
 export interface PlanCourse {
     code: string;
+    /** 30/11: tên môn backend gắn vào (kết quả cũ không có). */
+    name?: string;
     credits: number;
     reason: PlanCourseReason;
     locked: boolean;
@@ -131,6 +133,8 @@ export interface PlanResult {
     infeasible_fixes?: PlanFix[];
     course_facts?: Record<string, PlanCourseFact>;
     credit_rules?: { main_max: number; summer_max: number };
+    /** 30/11: mã chương trình backend dùng để giải (kết quả cũ không có). */
+    curriculum_code?: string;
     /** Mỗi yêu cầu của sinh viên: đáp ứng / trái luật nhưng giữ / một phần / không, kèm lý do. */
     requests?: PlanRequest[];
     /** Chỉ bộ giải Clingo (engine ASP), xem pipeline/planner/ASP-ADAPTER.md mục 6. */

@@ -179,20 +179,49 @@
     .outline-outcome.level-3 { padding-left: 40px; }
     .outline-outcome-code { font-variant-numeric: tabular-nums; }
 
-    .outline-prereq { border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
-    .outline-prereq-head, .outline-prereq-row {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-        gap: 8px;
+    /* Sơ đồ chuỗi điều kiện (tab Điều kiện môn, 30/11): card đặt tuyệt đối theo cột, SVG vẽ đường nối phía sau. */
+    .chain-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); }
+    .chain-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .chain-legend-dash { width: 28px; border-top: 2px dashed var(--text-muted); }
+    .chain-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .chain-canvas { position: relative; margin-inline: auto; }
+    .chain-svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+    .chain-edge { fill: none; stroke-width: 2; }
+    .chain-edge.is-prerequisite { stroke: #cf1322; }
+    .chain-edge.is-prior { stroke: #d46b08; }
+    .chain-edge.is-corequisite { stroke: #722ed1; }
+    .chain-edge.is-recommended { stroke: var(--text-muted); }
+    .chain-edge.is-outline-only { stroke-dasharray: 6 4; }
+    .chain-arrow.is-prerequisite { fill: #cf1322; }
+    .chain-arrow.is-prior { fill: #d46b08; }
+    .chain-arrow.is-corequisite { fill: #722ed1; }
+    .chain-arrow.is-recommended { fill: var(--text-muted); }
+    .chain-card {
+        position: absolute;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
         padding: 8px 12px;
-        align-items: center;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-soft);
     }
-    .outline-prereq-head { background: var(--bg-subtle); font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-    .outline-prereq-row + .outline-prereq-row { border-top: 1px solid var(--border-soft); }
-    .outline-prereq-row.is-different { background: rgba(250, 173, 20, 0.08); }
-    .outline-prereq-icon { margin-left: 6px; vertical-align: -2px; }
-    .outline-prereq-icon.is-same { color: var(--viz-done); }
-    .outline-prereq-icon.is-diff { color: #d48806; }
+    .chain-card.is-root { border: 2px solid var(--brand); background: var(--brand-soft); }
+    .chain-card.is-outline-only { border-style: dashed; }
+    .chain-card-head { display: flex; align-items: center; gap: 6px; }
+    .chain-card-badge { font-size: 11px; color: var(--brand); }
+    .chain-card-warn { margin-left: auto; color: #d48806; flex: none; }
+    .chain-card-name {
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--text-secondary);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
 
     @media (max-width: 640px) {
         .outline-session { grid-template-columns: 1fr; gap: 4px; }

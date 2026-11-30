@@ -424,12 +424,31 @@ export class PlannerService {
       dto = { ...dto, free_choices: (dto.free_choices ?? []).map((f) => ({ ...f, course_code: f.course_code.trim().toUpperCase() })) };
     }
     const input = buildPlannerInput(source, dto);
+    let result: Record<string, unknown>;
     try {
-      return await this.runner.run(input, dto.solver ?? 'cpsat');
+      result = await this.runner.run(input, dto.solver ?? 'cpsat');
     } catch (error) {
       throw new BadGatewayException((error as Error).message);
     }
+    return withCourseNames(result, input.courses, source.curriculum.code);
   }
+}
+
+/**
+ * 30/11: gắn tên môn vào từng môn của lộ trình và mã chương trình đã dùng để giải.
+ * Trang Gợi ý hiện tên kể cả khi bản lưu thuộc chương trình khác, và biết để cảnh báo khi lệch chương trình trong Hồ sơ.
+ */
+export function withCourseNames(
+  result: Record<string, unknown>, courses: { code: string; name: string }[], curriculumCode: string,
+): Record<string, unknown> {
+  const nameOf = new Map(courses.map((c) => [c.code, c.name]));
+  const semesters = Array.isArray(result.semesters)
+    ? (result.semesters as { courses?: { code: string }[] }[]).map((s) => ({
+      ...s,
+      courses: (s.courses ?? []).map((c) => (nameOf.has(c.code) ? { ...c, name: nameOf.get(c.code) } : c)),
+    }))
+    : result.semesters;
+  return { ...result, ...(semesters !== undefined ? { semesters } : {}), curriculum_code: curriculumCode };
 }
 
 /** Khối sinh viên chọn cho môn, dạng bộ giải và API dùng: id khối, `REQUIRED_BLOCK`, hoặc null (theo chương trình). */

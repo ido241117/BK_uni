@@ -63,6 +63,11 @@ export interface ValidOutline {
   faculty_code: string | null;
   prerequisites: { type: string | null; type_raw: string | null; related_course_code: string }[];
   content: OutlineDocumentOutline;
+  /**
+   * Bản có định dạng (`**đậm**`, `*nghiêng*`) cùng cấu trúc với `content`, lấy từ trường `content_rich` của đề cương
+   * trong file (không bắt buộc); `null` khi file không có. Không nằm trong `content` và không tính vào `content_hash`.
+   */
+  content_rich: OutlineDocumentOutline | null;
 }
 
 export const COURSE_CODE = /^[A-Z0-9][A-Z0-9_.-]{0,49}$/;
@@ -144,12 +149,18 @@ export const validateOutline = (raw: unknown): { outline: ValidOutline | null; e
   for (const key of ['learning_outcomes', 'assessment_activities', 'outcome_assessments', 'sessions', 'programs']) {
     if (raw[key] !== undefined && !Array.isArray(raw[key])) errors.push(`${key} phải là mảng`);
   }
-  if (Buffer.byteLength(JSON.stringify(raw), 'utf8') > MAX_OUTLINE_BYTES) errors.push('Đề cương vượt 1 MB');
+  const { content_rich: richRaw, ...plain } = raw;
+  if (richRaw !== undefined && richRaw !== null && !isObject(richRaw)) errors.push('content_rich phải là object hoặc null');
+  if (Buffer.byteLength(JSON.stringify(plain), 'utf8') > MAX_OUTLINE_BYTES) errors.push('Đề cương vượt 1 MB');
+  if (isObject(richRaw) && Buffer.byteLength(JSON.stringify(richRaw), 'utf8') > MAX_OUTLINE_BYTES) {
+    errors.push('content_rich vượt 1 MB');
+  }
 
   if (errors.length) return { outline: null, errors };
 
   const name = isObject(raw.name) ? raw.name : {};
-  const content = { ...raw, course_code: courseCode, version } as OutlineDocumentOutline;
+  const content = { ...plain, course_code: courseCode, version } as OutlineDocumentOutline;
+  const contentRich = isObject(richRaw) ? { ...richRaw, course_code: courseCode, version } as OutlineDocumentOutline : null;
   return {
     errors,
     outline: {
@@ -167,6 +178,7 @@ export const validateOutline = (raw: unknown): { outline: ValidOutline | null; e
       faculty_code: code(raw.faculty),
       prerequisites,
       content,
+      content_rich: contentRich,
     },
   };
 };

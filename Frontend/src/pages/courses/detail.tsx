@@ -1,17 +1,16 @@
 import { Alert, Card, Descriptions, Space, Spin, Tabs, Tag, Typography } from 'antd';
 import { useMemo } from 'react';
-import { LuArrowLeft } from 'react-icons/lu';
-import { Link, useLocation, useParams } from 'react-router';
-import { IOutLinedBtn, PageHeader } from '@/components';
+import { useParams } from 'react-router';
+import { PageHeader } from '@/components';
 import { getCourseByCode, getOpenedSemesters } from '@/apis/course';
-import { getCurriculum, listCourseRelations, listCurriculumCategories } from '@/apis/curriculum';
+import { getCurriculum, listCourseRelations, listCurriculumCategories, listCurriculumCourses } from '@/apis/curriculum';
 import { getCourseOutlineByCode } from '@/apis/outline';
 import { getMyProfile, listMyCourses } from '@/apis/student';
 import { useApiQuery, useCurrentRole } from '@/hooks';
 import OpenedSemesterChart from './components/OpenedSemesterChart';
 import { PhysicalEducationCourses } from './components/PhysicalEducationCourses';
 import { isGenericPhysicalEducation } from './physical-education';
-import { CourseOutlineSection, type CurriculumRelationView } from './components/outline/CourseOutlineSection';
+import { CourseOutlineSection, type CurriculumRelationView, type RelationGraph } from './components/outline/CourseOutlineSection';
 import {
     ROLE,
     STUDENT_COURSE_STATUS_COLOR as STATUS_COLOR,
@@ -24,10 +23,7 @@ const CourseDetailPage = () => {
     const { code = '' } = useParams<{ code: string }>();
     const role = useCurrentRole();
     const isStudent = role === ROLE.STUDENT;
-    // Trang mở từ chỗ khác (vd. tab Môn học của chương trình ở trang admin) truyền `state.from` để quay về đúng chỗ.
-    const from = (useLocation().state as { from?: string } | null)?.from;
-    const backTo = from ?? '/courses';
-    const backLabel = from ? 'Quay lại' : 'Danh sách môn';
+    // Không có nút Quay lại / Danh sách môn (bỏ 30/11): người dùng về bằng nút back của trình duyệt.
 
     const courseQuery = useApiQuery(['course', code], () => getCourseByCode(code), {
         enabled: Boolean(code),
@@ -64,10 +60,17 @@ const CourseDetailPage = () => {
     const curriculumQuery = useApiQuery(['curriculum', curriculumId], () => getCurriculum(curriculumId!), {
         enabled: isStudent && Boolean(curriculumId),
     });
+    // Cả đồ thị quan hệ của chương trình (một lần gọi) để vẽ chuỗi điều kiện nhiều bậc, không chỉ bậc kề.
     const relationsQuery = useApiQuery(
-        ['curriculum-relations', curriculumId, course?.id],
-        () => listCourseRelations(curriculumId!, course!.id),
-        { enabled: isStudent && Boolean(curriculumId) && Boolean(course?.id) },
+        ['curriculum-relations', curriculumId],
+        () => listCourseRelations(curriculumId!),
+        { enabled: isStudent && Boolean(curriculumId) },
+    );
+    // Tên môn cho các nút trong cây (dùng chung cache với trang Chương trình đào tạo).
+    const curriculumCoursesQuery = useApiQuery(
+        ['curriculum-courses', curriculumId],
+        () => listCurriculumCourses(curriculumId!),
+        { enabled: isStudent && Boolean(curriculumId) },
     );
 
     const categoryNames = useMemo(() => {
@@ -85,6 +88,19 @@ const CourseDetailPage = () => {
             .filter(relation => relation.course_id === courseId)
             .map(relation => ({ related_course_code: relation.related_course_code.toUpperCase(), type: relation.type }));
     }, [isStudent, curriculumId, relations, courseId]);
+    const relationGraph = useMemo<RelationGraph | undefined>(() => {
+        if (!isStudent || !curriculumId || !relations) return undefined;
+        const names: Record<string, string> = {};
+        for (const item of curriculumCoursesQuery.data ?? []) names[item.course.code.toUpperCase()] = item.course.name;
+        return {
+            edges: relations.map(relation => ({
+                course: relation.course_code.toUpperCase(),
+                requires: relation.related_course_code.toUpperCase(),
+                type: relation.type,
+            })),
+            names,
+        };
+    }, [isStudent, curriculumId, relations, curriculumCoursesQuery.data]);
 
     const currentStatus = myCoursesQuery.data?.find(item => item.course_id === course?.id);
 
@@ -99,7 +115,6 @@ const CourseDetailPage = () => {
                 showIcon
                 title="Không tìm thấy môn học"
                 description={`Không có môn học hay đề cương nào với mã "${code}".`}
-                action={<Link to={backTo}><IOutLinedBtn>{from ? 'Quay lại' : 'Về danh sách'}</IOutLinedBtn></Link>}
             />
         );
     }
@@ -132,7 +147,6 @@ const CourseDetailPage = () => {
             <PageHeader
                 title={`${displayCode} · ${displayName}`}
                 subtitle={outline ? 'Thông tin môn học, đề cương và các học kỳ đã mở.' : 'Thông tin môn học và các học kỳ đã mở.'}
-                extra={<Link to={backTo}><IOutLinedBtn icon={<LuArrowLeft />}>{backLabel}</IOutLinedBtn></Link>}
             />
 
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -185,6 +199,7 @@ const CourseDetailPage = () => {
                         key={outline.course_code}
                         data={outline}
                         curriculumRelations={curriculumRelations}
+                        relationGraph={relationGraph}
                         curriculumCode={curriculumQuery.data?.code}
                         openedSemesters={course ? openedSemesters : undefined}
                         extraTabs={peTabs}

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Alert, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ITable } from '@/components';
 import { listCourses } from '@/apis/course';
 import { useApiQuery } from '@/hooks';
@@ -35,7 +35,6 @@ interface PhysicalEducationCoursesProps {
 /** Bảng các học phần thể chất có thể học để hoàn thành GDTC 1/2; bấm một dòng để mở trang môn đó. */
 export const PhysicalEducationCourses = ({ statuses }: PhysicalEducationCoursesProps) => {
     const navigate = useNavigate();
-    const location = useLocation();
 
     const coursesQuery = useApiQuery(
         ['courses', 'physical-education'],
@@ -56,8 +55,6 @@ export const PhysicalEducationCourses = ({ statuses }: PhysicalEducationCoursesP
     );
     const completedCount = rows.filter(course => statusById.get(course.id) === STUDENT_COURSE_STATUS.COMPLETED).length;
 
-    // Giữ `from` của trang hiện tại để nút "Quay lại" ở trang môn thể thao trở về đây.
-    const linkState = { from: `${location.pathname}${location.search}` };
 
     const columns: ColumnsType<Course> = [
         {
@@ -65,7 +62,7 @@ export const PhysicalEducationCourses = ({ statuses }: PhysicalEducationCoursesP
             dataIndex: 'code',
             width: 110,
             render: (code: string) => (
-                <Link to={`/courses/${encodeURIComponent(code)}`} state={linkState} onClick={event => event.stopPropagation()}>
+                <Link to={`/courses/${encodeURIComponent(code)}`} onClick={event => event.stopPropagation()}>
                     <Text strong>{code}</Text>
                 </Link>
             ),
@@ -117,7 +114,7 @@ export const PhysicalEducationCourses = ({ statuses }: PhysicalEducationCoursesP
                 pagination={false}
                 emptyText={coursesQuery.isError ? 'Không tải được danh sách môn thể chất.' : 'Chưa có môn thể chất nào trong danh mục.'}
                 onRow={course => ({
-                    onClick: () => navigate(`/courses/${encodeURIComponent(course.code)}`, { state: linkState }),
+                    onClick: () => navigate(`/courses/${encodeURIComponent(course.code)}`),
                     style: { cursor: 'pointer' },
                 })}
             />

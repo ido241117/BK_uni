@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Dropdown, Empty, Input, Modal, Table, Tooltip, Typography } from 'antd';
+import { Dropdown, Empty, Input, Modal, Popconfirm, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { LuSearch } from 'react-icons/lu';
-import { IOutLinedBtn, ITextBtn } from '@/components';
-import type { Curriculum } from '@/types';
+import { useQueryClient } from '@tanstack/react-query';
+import { LuGraduationCap, LuSearch } from 'react-icons/lu';
+import { useNavigate } from 'react-router';
+import { IOutLinedBtn, ISolidBtn, ITextBtn } from '@/components';
+import { saveMyProfile } from '@/apis/student';
+import { useApiMutation } from '@/hooks';
+import type { Curriculum, StudentProfile } from '@/types';
 import { cohortsOfLabel, SCHOOL_PROGRAMS, type SchoolProgramRow } from './school-programs';
 
 const { Text } = Typography;
@@ -69,21 +73,43 @@ const ProgramChip = ({ label, matches, selectedId, onPick }: ChipProps) => {
 };
 
 interface CurriculumPickerProps {
-    /** Do `Form.Item` truyền vào. */
-    value?: string | null;
-    onChange?: (value: string | null) => void;
+    /** Chương trình đang lưu trong hồ sơ. */
+    value: string | null;
     curricula: Curriculum[];
     loading?: boolean;
 }
 
 /**
  * Chọn chương trình đào tạo qua bảng CTĐT quen thuộc của trường: khoa → ngành → khóa.
- * Khóa đã có dữ liệu trong hệ thống thì tô màu và bấm chọn ngay; khóa chưa có thì xám ("Sẽ hỗ trợ sau").
+ * Khóa đã có dữ liệu trong hệ thống thì tô màu, bấm để chọn; khóa chưa có thì xám ("Sẽ hỗ trợ sau").
+ * Tự lưu (30/11, người duyệt): bấm chọn → nút "Lưu" trên modal → PATCH chỉ `curriculum_id` → sang `/curriculum`.
+ * Không đi qua form Hồ sơ nên nút "Lưu thay đổi" của form không đụng tới chương trình.
  */
-const CurriculumPicker = ({ value, onChange, curricula, loading }: CurriculumPickerProps) => {
+const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) => {
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
+    /** Chương trình đang chọn trong modal, chưa lưu. */
+    const [pending, setPending] = useState<string | null>(value);
     const selected = curricula.find(item => item.id === value) ?? null;
+    const pendingCurriculum = curricula.find(item => item.id === pending) ?? null;
+
+    const save = useApiMutation<StudentProfile, string | null>({
+        mutationFn: curriculumId => saveMyProfile({ curriculum_id: curriculumId }),
+        successMessage: 'Đã lưu chương trình đào tạo.',
+        onSuccess: async (_profile, curriculumId) => {
+            await queryClient.invalidateQueries({ queryKey: ['my-profile'] });
+            setOpen(false);
+            if (curriculumId) navigate('/curriculum');
+        },
+    });
+
+    const openModal = () => {
+        setPending(value);
+        setSearch('');
+        setOpen(true);
+    };
 
     /** Chương trình trong database theo khoá `TIỀN_TỐ/HẬU_TỐ`. */
     const byProgram = useMemo(() => {
@@ -130,15 +156,12 @@ const CurriculumPicker = ({ value, onChange, curricula, loading }: CurriculumPic
         });
     }, [search]);
 
-    const pick = (curriculum: Curriculum) => {
-        onChange?.(curriculum.id);
-        setOpen(false);
-    };
+    const pick = (curriculum: Curriculum) => setPending(curriculum.id);
 
     const chips = (row: SchoolProgramRow, labels: string[]) => (labels.length ? (
         <div className="program-chip-list">
             {labels.map(label => (
-                <ProgramChip key={label} label={label} matches={matchesOf(row, label)} selectedId={value} onPick={pick} />
+                <ProgramChip key={label} label={label} matches={matchesOf(row, label)} selectedId={pending} onPick={pick} />
             ))}
         </div>
     ) : <Text type="secondary">—</Text>);
@@ -178,19 +201,50 @@ const CurriculumPicker = ({ value, onChange, curricula, loading }: CurriculumPic
                         <Text type="secondary">{value ? 'Chương trình không còn trong hệ thống' : 'Chưa chọn chương trình đào tạo'}</Text>
                     )}
                 </div>
-                <IOutLinedBtn loading={loading} onClick={() => setOpen(true)}>
-                    {selected ? 'Đổi' : 'Chọn chương trình đào tạo'}
-                </IOutLinedBtn>
-                {value && <ITextBtn onClick={() => onChange?.(null)}>Bỏ chọn</ITextBtn>}
+                {/* Nút chính của trang Hồ sơ (người duyệt 30/11): nút đặc màu brand. */}
+                <ISolidBtn icon={<LuGraduationCap />} loading={loading} onClick={openModal}>
+                    {selected ? 'Đổi chương trình' : 'Chọn chương trình đào tạo'}
+                </ISolidBtn>
+                {value && (
+                    <Popconfirm
+                        title="Bỏ chương trình đào tạo?"
+                        description="Trang Môn học, Chương trình và Gợi ý sẽ không còn chương trình để dùng."
+                        okText="Bỏ chọn"
+                        cancelText="Giữ"
+                        onConfirm={() => save.mutate(null)}
+                    >
+                        <ITextBtn loading={save.isPending && save.variables === null}>Bỏ chọn</ITextBtn>
+                    </Popconfirm>
+                )}
             </div>
 
             <Modal
                 open={open}
                 onCancel={() => setOpen(false)}
-                footer={null}
+                footer={(
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'flex-end' }}>
+                        <Text type="secondary" style={{ marginRight: 'auto' }}>
+                            {pendingCurriculum
+                                ? `Đang chọn: ${pendingCurriculum.code} · ${pendingCurriculum.name}`
+                                : 'Bấm một khóa có màu để chọn.'}
+                        </Text>
+                        <IOutLinedBtn onClick={() => setOpen(false)}>Hủy</IOutLinedBtn>
+                        <ISolidBtn
+                            disabled={!pending || pending === value}
+                            loading={save.isPending && save.variables !== null}
+                            onClick={() => pending && save.mutate(pending)}
+                        >
+                            Lưu và xem chương trình
+                        </ISolidBtn>
+                    </div>
+                )}
                 width={1120}
                 title="Chọn chương trình đào tạo"
                 destroyOnHidden
+                // Luôn nằm gọn trong màn hình: căn giữa, thân modal cao tối đa bằng khung nhìn trừ tiêu đề + lề;
+                // bảng tự cuộn bên trong, phần dư (danh sách chương trình khác) cuộn trong thân modal.
+                centered
+                styles={{ body: { maxHeight: 'calc(100dvh - 210px)', overflowY: 'auto' } }}
             >
                 <div className="stack" style={{ gap: 12 }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
@@ -218,7 +272,7 @@ const CurriculumPicker = ({ value, onChange, curricula, loading }: CurriculumPic
                         columns={columns}
                         dataSource={rows}
                         className="table-wrap-text"
-                        scroll={{ x: 820, y: '58vh' }}
+                        scroll={{ x: 820, y: 'calc(100dvh - 430px)' }}
                         locale={{ emptyText: <Empty description="Không có ngành nào khớp từ khoá." /> }}
                     />
 
@@ -227,7 +281,7 @@ const CurriculumPicker = ({ value, onChange, curricula, loading }: CurriculumPic
                             <Text strong>Chương trình khác đã có dữ liệu</Text>
                             <div className="program-chip-list" style={{ marginTop: 8 }}>
                                 {others.map(item => (
-                                    <ProgramChip key={item.id} label={`${item.code}`} matches={[item]} selectedId={value} onPick={pick} />
+                                    <ProgramChip key={item.id} label={`${item.code}`} matches={[item]} selectedId={pending} onPick={pick} />
                                 ))}
                             </div>
                         </div>

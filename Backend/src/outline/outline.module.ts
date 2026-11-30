@@ -8,6 +8,7 @@ import { CourseOutlineImport } from './entities/course-outline-import.entity';
 import { CourseOutlinePrerequisite } from './entities/course-outline-prerequisite.entity';
 import { CourseOutline } from './entities/course-outline.entity';
 import { OutlineImportService } from './outline-import.service';
+import { OutlineRichContent } from './outline-rich-content';
 import { OutlineController } from './outline.controller';
 import { OutlineService } from './outline.service';
 
@@ -19,7 +20,7 @@ import { OutlineService } from './outline.service';
     AuthModule,
   ],
   controllers: [OutlineController],
-  providers: [OutlineService, OutlineImportService],
+  providers: [OutlineService, OutlineImportService, OutlineRichContent],
   exports: [OutlineService],
 })
 export class OutlineModule {}

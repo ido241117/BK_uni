@@ -9,6 +9,7 @@ import { CourseOutlineImport } from './entities/course-outline-import.entity';
 import { CourseOutlinePrerequisite } from './entities/course-outline-prerequisite.entity';
 import { CourseOutline } from './entities/course-outline.entity';
 import { pickOutlineForSemester } from './outline-format';
+import { OutlineRichContent } from './outline-rich-content';
 
 /** Thông tin một phiên bản (không kèm nội dung đầy đủ). */
 const VERSION_COLUMNS = {
@@ -32,6 +33,7 @@ export class OutlineService {
     @InjectRepository(Curriculum) private readonly curricula: Repository<Curriculum>,
     @InjectRepository(CurriculumCourse) private readonly curriculumCourses: Repository<CurriculumCourse>,
     @InjectRepository(CourseRelation) private readonly relations: Repository<CourseRelation>,
+    private readonly richContent: OutlineRichContent,
   ) {}
 
   /**
@@ -49,11 +51,11 @@ export class OutlineService {
     if (!versions.length) throw new NotFoundException(`Chưa có đề cương của môn ${courseCode}`);
 
     const picked = pickOutlineForSemester(versions, target);
-    let selected: (CourseOutline & { prerequisites: CourseOutlinePrerequisite[] }) | null = null;
+    let selected: (CourseOutline & { content_rich: object | null; prerequisites: CourseOutlinePrerequisite[] }) | null = null;
     if (picked) {
       const full = await this.outlines.createQueryBuilder('o').addSelect('o.content').where('o.id = :id', { id: picked.id }).getOneOrFail();
       const prerequisites = await this.prerequisites.find({ where: { outline_id: picked.id }, order: { related_course_code: 'ASC' } });
-      selected = { ...full, prerequisites };
+      selected = { ...full, content_rich: await this.richContent.read(picked.id), prerequisites };
     }
     return { course_code: courseCode, semester: target, selected, versions };
   }
@@ -63,7 +65,7 @@ export class OutlineService {
     const outline = await this.outlines.createQueryBuilder('o').addSelect('o.content').where('o.id = :id', { id }).getOne();
     if (!outline) throw new NotFoundException('Không tìm thấy đề cương');
     const prerequisites = await this.prerequisites.find({ where: { outline_id: id }, order: { related_course_code: 'ASC' } });
-    return { ...outline, prerequisites };
+    return { ...outline, content_rich: await this.richContent.read(id), prerequisites };
   }
 
   listImports() {

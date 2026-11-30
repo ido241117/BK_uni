@@ -10,6 +10,7 @@ const CourseDetailPage = lazy(() => import('@/pages/courses/detail'));
 // const RegulationsPage = lazy(() => import('@/pages/regulations'));
 const RecommendationsPage = lazy(() => import('@/pages/recommendations'));
 const ProfilePage = lazy(() => import('@/pages/profile'));
+const CurriculumPage = lazy(() => import('@/pages/curriculum'));
 
 /** Route cho sinh viên (đã bọc `RequireAuth` + `PrivateLayout` ở `routes/index`). */
 export const studentRoutes: RouteObject[] = [
@@ -40,6 +41,15 @@ export const studentRoutes: RouteObject[] = [
     //     children: [{ path: 'regulations', Component: RegulationsPage }],
     // },
     { path: 'regulations', element: <Navigate to="/courses" replace /> },
+    {
+        element: (
+            <RequireAccess
+                roles={[ROLE.STUDENT]}
+                permission={toPageViewPermission(PAGE_RESOURCES.CURRICULUM)}
+            />
+        ),
+        children: [{ path: 'curriculum', Component: CurriculumPage }],
+    },
     {
         element: (
             <RequireAccess

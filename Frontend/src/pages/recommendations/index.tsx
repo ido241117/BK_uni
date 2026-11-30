@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, Modal, Popconfirm, Segmented, Select, Space, Tabs, Tag, Typography } from 'antd';
+import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, Modal, Popconfirm, Select, Space, Tabs, Tag, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import {
     LuCalendarCheck, LuCalendarX, LuCircleAlert, LuCircleX, LuFlag, LuGauge, LuHeart, LuListOrdered, LuPanelRightClose,
@@ -16,7 +16,7 @@ import { currentSemester, semesterLabel, toSemesterCode, parseSemester } from '@
 import ComparePanel, { type CompareItem } from './ComparePanel';
 import { KpiStrip, ResultDetails, StatusBlock } from './PlanResultView';
 import PriorityList from './PriorityList';
-import SemesterBoard, { type BlockChoice } from './SemesterBoard';
+import SemesterBoard, { type BlockChoice, CurrentSemesterRow } from './SemesterBoard';
 import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, scenarioChanges, type Scenario } from './scenario';
 import {
     addPlan, baselineKey, loadBaseline, MAX_PLANS, planOf, recommendedSemester, teachingPlan, trimResult,
@@ -166,18 +166,39 @@ const RecommendationsPage = () => {
     const allSemesters = useMemo(() => upcomingSemesters(current), [current]);
     const mainSemesterOptions = allSemesters.filter(code => !code.endsWith('3')).map(code => ({ value: code, label: semesterLabel(code) }));
 
-    const inCurriculum = useMemo(() => new Set((coursesQuery.data ?? []).map(i => i.course.code)), [coursesQuery.data]);
+    const outsideCurriculum = useMemo(() => {
+        const inCurriculum = new Set((coursesQuery.data ?? []).map(i => i.course.code));
+        return new Set((myCoursesQuery.data ?? []).map(i => i.course.code).filter(code => !inCurriculum.has(code)));
+    }, [coursesQuery.data, myCoursesQuery.data]);
+    // Tên môn: ưu tiên chương trình và môn của sinh viên; thiếu thì lấy tên backend gắn vào kết quả (30/11),
+    // để bản lưu thuộc chương trình khác vẫn hiện tên.
     const nameByCode = useMemo(() => new Map([
+        ...[result, ...plans.map(p => p.result)].flatMap(r => (r?.semesters ?? []).flatMap(s => s.courses))
+            .filter(c => c.name).map(c => [c.code, c.name as string] as const),
         ...(myCoursesQuery.data ?? []).map(i => [i.course.code, i.course.name] as const),
         ...(coursesQuery.data ?? []).map(i => [i.course.code, i.course.name] as const),
-    ]), [coursesQuery.data, myCoursesQuery.data]);
+    ]), [coursesQuery.data, myCoursesQuery.data, result, plans]);
     const courseName = (code: string) => nameByCode.get(code) ?? code;
+
+    // 30/11: lộ trình đang xem được giải theo chương trình khác chương trình trong Hồ sơ (vd đổi Hồ sơ sau khi lưu bản).
+    // Kết quả mới có `curriculum_code`; kết quả cũ thì đoán: có môn (không phải ô tự do) nằm ngoài chương trình lẫn môn của sinh viên.
+    // Trả về mã chương trình cũ, '' nếu không biết mã, null nếu khớp.
+    const curriculumCode = curriculumQuery.data?.code;
+    const staleCurriculum = useMemo(() => {
+        if (!result || !curriculumCode || !coursesQuery.data || !myCoursesQuery.data) return null;
+        if (result.curriculum_code) return result.curriculum_code !== curriculumCode ? result.curriculum_code : null;
+        const known = new Set([
+            ...coursesQuery.data.map(i => i.course.code), ...myCoursesQuery.data.map(i => i.course.code),
+            ...scenario.freeChoices.map(f => f.course_code),
+        ]);
+        return result.semesters.some(s => s.courses.some(c => c.reason !== 'free_elective' && !known.has(c.code))) ? '' : null;
+    }, [result, curriculumCode, coursesQuery.data, myCoursesQuery.data, scenario.freeChoices]);
     const statusByCode = useMemo(() => new Map((myCoursesQuery.data ?? []).map(i => [i.course.code, i.status])), [myCoursesQuery.data]);
     const passed = useMemo(() => new Set((myCoursesQuery.data ?? [])
         .filter(i => i.status === STUDENT_COURSE_STATUS.COMPLETED || (i.status === STUDENT_COURSE_STATUS.IN_PROGRESS
             && scenario.results[i.course.code] !== 'fail'))
         .map(i => i.course.code)), [myCoursesQuery.data, scenario.results]);
-    const inProgress = (myCoursesQuery.data ?? []).filter(item => item.status === STUDENT_COURSE_STATUS.IN_PROGRESS);
+    const inProgress = (myCoursesQuery.data ?? []).filter(item => item.status === STUDENT_COURSE_STATUS.IN_PROGRESS).map(item => item.course);
     const openCourseOptions = (coursesQuery.data ?? [])
         .filter(item => statusByCode.get(item.course.code) !== STUDENT_COURSE_STATUS.COMPLETED)
         .map(item => ({ value: item.course.code, label: `${item.course.code} · ${item.course.name}` }));
@@ -412,26 +433,6 @@ const RecommendationsPage = () => {
                     </div>
                 </Space>
             </Card>
-            <Card size="small" title="Môn đang học: nếu đậu hoặc rớt">
-                {inProgress.length === 0
-                    ? <Text type="secondary">Bạn chưa thêm môn đang học (Hiệu chỉnh, trang <Link to="/courses">Môn học</Link>).</Text>
-                    : (
-                        <Space orientation="vertical" style={{ width: '100%' }}>
-                            {inProgress.map(item => (
-                                <Space key={item.course.code} style={{ justifyContent: 'space-between', width: '100%' }} align="start">
-                                    <Space size={4} wrap>
-                                        <Text>{item.course.code} · {item.course.name}</Text>
-                                        {!inCurriculum.has(item.course.code) && <Tag>Ngoài CTĐT</Tag>}
-                                    </Space>
-                                    <Segmented size="small" value={scenario.results[item.course.code] ?? 'pass'}
-                                        options={[{ value: 'pass', label: 'Đậu' }, { value: 'fail', label: 'Rớt' }]}
-                                        onChange={value => update({ results: { ...scenario.results, [item.course.code]: value as 'pass' | 'fail' } },
-                                            `${item.course.code}: ${value === 'pass' ? 'đậu' : 'rớt'}`)} />
-                                </Space>
-                            ))}
-                        </Space>
-                    )}
-            </Card>
             <Card size="small" title="Môn muốn học">
                 <Select mode="multiple" style={{ width: '100%' }} placeholder="Tìm môn, bộ giải cố gắng xếp vào"
                     value={scenario.wanted} options={openCourseOptions} optionFilterProp="label"
@@ -457,16 +458,32 @@ const RecommendationsPage = () => {
     );
 
     const usable = result && result.status !== 'UNSAT' && result.status !== 'INPUT_ERROR';
+    // Chưa có bảng (chưa giải, hoặc giải không ra): vẫn hiện hàng kỳ hiện tại để chọn môn đang học đậu / rớt.
+    const currentRowCard = (
+        <Card size="small" title="Kỳ hiện tại">
+            <CurrentSemesterRow current={current} inProgress={inProgress} outside={outsideCurriculum} scenario={scenario} onChange={change} />
+        </Card>
+    );
     const boardArea = !result
         ? (
-            <Card>
-                <EmptyState title="Chưa có lộ trình"
-                    description="Chỉnh đầu vào ở ngăn bên nếu muốn, rồi bấm Giải để bộ giải xếp các môn còn lại vào từng kỳ."
-                    action={<ISolidBtn icon={<LuPlay />} loading={solve.isPending} onClick={() => runSolve()}>Giải</ISolidBtn>} />
-            </Card>
+            <div className="stack">
+                {currentRowCard}
+                <Card>
+                    <EmptyState title="Chưa có lộ trình"
+                        description="Chỉnh đầu vào ở ngăn bên nếu muốn, rồi bấm Giải để bộ giải xếp các môn còn lại vào từng kỳ."
+                        action={<ISolidBtn icon={<LuPlay />} loading={solve.isPending} onClick={() => runSolve()}>Giải</ISolidBtn>} />
+                </Card>
+            </div>
         )
         : (
             <div className="stack">
+                {staleCurriculum !== null && (
+                    <Alert type="warning" showIcon
+                        message={`Lộ trình này được giải theo ${staleCurriculum ? `chương trình ${staleCurriculum}` : 'một chương trình khác'}, `
+                            + `Hồ sơ của bạn đang chọn ${curriculumCode}.`}
+                        description="Có thể bạn đã đổi chương trình sau khi giải hoặc lưu bản này. Bấm Giải lại để xếp theo chương trình hiện tại."
+                        action={<Button size="small" type="primary" loading={solve.isPending} onClick={() => runSolve()}>Giải lại</Button>} />
+                )}
                 <StatusBlock result={result} onApplyFix={onApplyFix} />
                 {usable && result.semesters.length > 0 && (
                     <Card size="small" title="Bảng học kỳ">
@@ -481,9 +498,12 @@ const RecommendationsPage = () => {
                             prerequisites={prerequisites}
                             warnings={warningItems}
                             onConfirm={confirmCondition}
+                            current={current}
+                            inProgress={inProgress} outside={outsideCurriculum}
                         />
                     </Card>
                 )}
+                {!(usable && result.semesters.length > 0) && currentRowCard}
                 {result.status === 'OPTIMAL' && result.semesters.length === 0 && (
                     <Card><Empty description="Bạn không còn môn nào phải học trong chương trình." /></Card>
                 )}

@@ -212,7 +212,7 @@ Cột "Trạng thái" lúc lập (23/11): **Test** = có test tự động; **Ch
 | G4.2 | Bấm một môn có tiên quyết | Kỳ chuyển vào được viền màu + nút "Chuyển vào đây"; kỳ không được mờ, có lý do ("Cần xong X trước", "Phải học trước Y", "Bạn nghỉ kỳ này", "Đồ án không học hè"…). Không gọi bộ giải | Chưa (logic: 28 kiểm) | |
 | G4.3 | Bấm "Chuyển vào đây" | Môn sang kỳ mới, nhãn "đã chuyển, chưa giải"; dòng "đã sửa" tăng 1 | Chưa | |
 | G4.4 | Bấm Giải | Môn nằm đúng kỳ mới (ghim tuyệt đối); phần còn lại xếp lại | Chưa | |
-| G4.5 | Chuyển một môn sang kỳ trước môn tiên quyết của nó bằng kéo thả, Giải | Vẫn giữ chỗ ghim; thẻ Yêu cầu ghi "Giữ, nhưng trái luật" kèm luật | Test (sprint 11) | |
+| G4.5 | Chuyển một môn sang kỳ trước môn tiên quyết của nó bằng dropdown "Chuyển sang kỳ…" (kỳ đó phải bị khóa kèm lý do; nếu chuyển được tức là lỗi), Giải | Vẫn giữ chỗ ghim; thẻ Yêu cầu ghi "Giữ, nhưng trái luật" kèm luật | Test (sprint 11) | |
 
 ### G5. Thao tác trên môn (M7, M8)
 

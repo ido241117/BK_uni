@@ -16,6 +16,7 @@ import { CourseOutlineImport } from '../src/outline/entities/course-outline-impo
 import { CourseOutlinePrerequisite } from '../src/outline/entities/course-outline-prerequisite.entity';
 import { CourseOutline } from '../src/outline/entities/course-outline.entity';
 import { OutlineImportService } from '../src/outline/outline-import.service';
+import { OutlineRichContent } from '../src/outline/outline-rich-content';
 import { OutlineController } from '../src/outline/outline.controller';
 import { OutlineService } from '../src/outline/outline.service';
 import { User } from '../src/user/entities/user.entity';
@@ -47,7 +48,7 @@ const entities = [
     TypeOrmModule.forFeature(entities),
   ],
   controllers: [OutlineController],
-  providers: [OutlineService, OutlineImportService],
+  providers: [OutlineService, OutlineImportService, OutlineRichContent],
 })
 class OutlineTestModule {}
 
@@ -171,6 +172,24 @@ describe('Course outlines API', () => {
     expect(detail.body.data.selected.prerequisites.map((item: { related_course_code: string }) => item.related_course_code)).toEqual(['CO2003']);
   });
 
+  it('keeps content_rich out of content and the hash, and falls back when the column is missing', async () => {
+    // Bảng ở đây sinh từ entity, không có cột content_rich (giống database chưa chạy migration 1795900000000).
+    const rich = { sessions: [{ order: 1, label: '1', content: { vi: '**Giới thiệu**', en: null }, items: [] }] };
+    const response = await post(documentOf([
+      outline('CO2003', '13.1', '261', { content_rich: rich }),
+      outline('CO1027', '9.1', '261', { content_rich: rich }),
+    ])).expect(201);
+    expect(response.body.data).toMatchObject({ created: 1, updated: 0, unchanged: 1, rich_updated: 0 });
+
+    const detail = await request(server()).get('/api/course-outlines/by-code/CO1027?semester=262').expect(200);
+    expect(detail.body.data.selected.content_rich).toBeNull();
+    expect(detail.body.data.selected.content.content_rich).toBeUndefined();
+    expect(detail.body.data.selected.content.sessions[0].content.vi).toBe('Giới thiệu');
+
+    const invalid = await post(documentOf([outline('CO1027', '9.2', '261', { content_rich: 'x' })])).expect(201);
+    expect(invalid.body.data.issues[0].errors).toContain('content_rich phải là object hoặc null');
+  });
+
   it('picks the outline that applies to a semester and lists every version', async () => {
     const response = await request(server()).get('/api/course-outlines/by-code/co2003?semester=262').expect(200);
     expect(response.body.data.selected).toMatchObject({ version: '14.1', applies_from: '261', name_vi: 'Môn CO2003' });
@@ -203,8 +222,8 @@ describe('Course outlines API', () => {
     expect(await relations.count()).toBe(1);
 
     const imports = await request(server()).get('/api/course-outlines/imports').expect(200);
-    // File sai định dạng bị từ chối trước khi ghi nhật ký, nên chỉ có 3 lần nhập.
-    expect(imports.body.data).toHaveLength(3);
+    // File sai định dạng bị từ chối trước khi ghi nhật ký, nên chỉ có 5 lần nhập.
+    expect(imports.body.data).toHaveLength(5);
     expect(imports.body.data[0]).toMatchObject({ channel: 'api', created_by: adminId });
   });
 });
