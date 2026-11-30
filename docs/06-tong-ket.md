@@ -13,16 +13,16 @@ Viết ngày 23/11/2026, **theo code đọc trong ngày** (nhánh `feature/goi-y
                     └───────────────┬────────────────────────────────────────────────────────────────┘
                                     │ ghi
                                     ▼
-        student_progress_imports (JSON file + data.web)  ·  student_courses (trạng thái môn)
+  student_courses (trạng thái, điểm, ghi chú, khối) · student_profiles (học kỳ) · student_progress_imports (bản chụp file)
                                     │ đọc                                           
                                     ▼                                               
                     ┌──────────────────── Trang Gợi ý học phần (/recommendations) ───────────────────┐
                     │ Kịch bản what-if → bấm Giải → bộ giải xếp các môn còn lại vào từng kỳ            │
-                    │ Lưu bản, so sánh; trạng thái trang lưu ở data.web.planner                        │
+                    │ Lưu bản, so sánh; trạng thái trang lưu ở student_planner_settings                │
                     └────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Một nguồn sự thật cho trạng thái môn:** bộ giải chỉ đọc trạng thái từ **file myBK + Hiệu chỉnh** (quyết định Q2, 22/11). Ngày 28/11 đã gỡ tab "Chương trình" (bảng thẻ, sơ đồ điều kiện, kế hoạch tay) và trang Phân tích, nên không còn chỗ thứ ba ghi `student_courses`.
+**Một nguồn sự thật: database** (30/11). Mọi thứ về tiến độ của sinh viên nằm ở `student_courses` và `student_profiles`; nhập file myBK chỉ là một cách ghi vào đó, Hiệu chỉnh là cách còn lại (quyết định Q2, 22/11). Bộ giải và trang Gợi ý không đọc bản chụp file. Chưa nhập myBK thì trang Môn học dựng bảng từ chương trình đã chọn ở Hồ sơ. Ngày 28/11 đã gỡ tab "Chương trình" (bảng thẻ, sơ đồ điều kiện, kế hoạch tay) và trang Phân tích, nên không còn chỗ thứ ba ghi `student_courses`.
 
 Đường dẫn cũ `/plan`, `/student-courses`, `/regulations` đều chuyển về `/courses`.
 
@@ -30,7 +30,7 @@ Viết ngày 23/11/2026, **theo code đọc trong ngày** (nhánh `feature/goi-y
 
 ## 2. Database
 
-Supabase dùng chung. Nhánh này **không sửa schema hay dữ liệu dùng chung** (CLAUDE.md); chỉ đọc các bảng chương trình và ghi các bảng của chính tài khoản.
+Supabase dùng chung. Chỉ đọc các bảng chương trình và ghi các bảng của chính tài khoản. Migration 30/11 (`1795800000000-student-data-out-of-progress-json`) thêm cột và bảng ở mục 2.2.
 
 ### 2.1 Bảng chương trình (chỉ đọc)
 
@@ -48,19 +48,13 @@ Supabase dùng chung. Nhánh này **không sửa schema hay dữ liệu dùng ch
 
 | Bảng | Có gì | Ai ghi |
 |---|---|---|
-| `student_profiles` | `curriculum_id`, năm vào trường, chuyên ngành mục tiêu | Nhập myBK (đặt chương trình theo file) |
-| `student_courses` | Mỗi môn một trạng thái: `completed`, `in-progress`, `failed`, `not-started` | Nhập myBK (ghi đúng như file, xóa môn khác), Hiệu chỉnh |
-| `student_progress_imports` | Một dòng mỗi tài khoản: `data` = JSON của file (khối, môn, đạt/chưa, **điểm, họ tên, MSSV**) + `data.web` = phần sinh viên khai trên web | Nhập myBK, Hiệu chỉnh, trang Gợi ý |
+| `student_profiles` | `curriculum_id`, năm vào trường, chuyên ngành mục tiêu, `current_semester` (học kỳ hiện tại sinh viên khai; null = theo ngày); họ tên, MSSV | Hồ sơ; nhập myBK (chương trình theo file, họ tên/MSSV nếu còn trống); Hiệu chỉnh (học kỳ) |
+| `student_courses` | **Nguồn duy nhất về tiến độ.** Mỗi môn một dòng: `status` (`completed`, `in-progress`, `failed`, `not-started`), `score`, `letter_grade`, `passed_before` (đã từng đạt: đang học lại là học cải thiện), `note`, `counted_group_id` / `counted_as_required` (khối sinh viên chọn để tính môn) | Nhập myBK (trạng thái, điểm; môn file không có về Chưa học, giữ ghi chú/khối), Hiệu chỉnh |
+| `student_planner_settings` | Một dòng mỗi tài khoản: trạng thái trang Gợi ý (JSON do frontend định nghĩa, mục 4.4) | Trang Gợi ý |
+| `student_progress_imports` | Bản chụp file myBK của lần nhập gần nhất (khối, môn, đạt/chưa, điểm, họ tên, MSSV). Chỉ dùng để trang Môn học hiện lại giống myBK | Nhập myBK |
 | `student_plan_courses` | Kế hoạch tự xếp của tab Chương trình cũ | **Không còn code nào ghi/đọc** (gỡ 28/11); bảng để nguyên trên DB chung |
 
-**`student_progress_imports.data.web`** (không cần migration, giữ nguyên khi nhập lại file):
-
-| Khóa | Nghĩa | Ghi ở |
-|---|---|---|
-| `current_semester` | Học kỳ hiện tại sinh viên khai | Hiệu chỉnh |
-| `notes` | Ghi chú riêng theo mã môn | Hiệu chỉnh |
-| `block_choices` | {mã môn: id khối} sinh viên chọn để tính môn vào | Hiệu chỉnh |
-| `planner` | Trạng thái trang Gợi ý: `{scenario, view, dirty, plans}` (mục 4.4) | Trang Gợi ý |
+Trước 30/11 học kỳ, ghi chú, khối chọn và trạng thái trang Gợi ý nằm ké trong `student_progress_imports.data.web` (chưa nhập file thì không lưu được); migration 30/11 đã chuyển sang các cột và bảng trên rồi bỏ `data.web`.
 
 ---
 
@@ -96,7 +90,7 @@ Chọn PDF / dán chữ  (MybkProgress.tsx)
   ▼
 PlannerService.reviewMybk
   │ python -m planner.mybk (đọc file qua stdin) → JSON
-  │ đọc: curricula theo source_code · student_profiles · student_progress_imports (có chưa)
+  │ đọc: curricula theo source_code · student_profiles · student_progress_imports (đã nhập lần nào chưa)
   │      student_courses + courses của tài khoản · courses theo mọi mã trong file
   │ mybk-review.ts (hàm thuần) → chương trình, mâu thuẫn, tương ứng, trạng thái sẽ đổi
   ▼
@@ -104,15 +98,17 @@ Hộp xác nhận ── Hủy: không có gì xảy ra
   │ POST /api/plans/mybk/import  (gửi lại file; apply_curriculum khi chương trình khác)
   ▼
 PlannerService.importMybk  (một transaction; đọc lại file, không tin dữ liệu trình duyệt)
-  │ student_progress_imports: upsert JSON đầy đủ, giữ data.web
-  │ student_courses: ✓ → completed, -- → not-started; XÓA môn khác của tài khoản
-  │ student_profiles.curriculum_id = chương trình của file (khi apply_curriculum)
+  │ student_progress_imports: upsert bản chụp file (chỉ để hiện lại)
+  │ student_courses: ✓ → completed, -- → not-started, kèm score, letter_grade, passed_before;
+  │   môn khác của tài khoản về not-started (ghi chú, khối chọn giữ nguyên)
+  │ student_profiles: curriculum_id theo file (khi apply_curriculum); họ tên, MSSV nếu còn trống
   ▼
 GET /api/plans/mybk/progress → thẻ tiến độ
 
 Hiệu chỉnh: PUT /api/plans/mybk/adjustments
   │ {current_semester?, items[{course_id, status}], remove_course_ids?, notes?, block_choices?}
-  ▼ một transaction: student_courses + data.web.current_semester / notes / block_choices
+  │ (notes, block_choices theo course_id; không cần đã nhập file)
+  ▼ một transaction: student_courses (status, note, counted_group_id/counted_as_required) + student_profiles.current_semester
 ```
 
 File chỉ nằm trong bộ nhớ (không ghi đĩa), tối đa 10 lần/phút. Điểm và họ tên chỉ chính tài khoản đọc được.
@@ -171,10 +167,11 @@ PlannerService.solve
   │ free_choices: tra mã trong courses (thiếu → 400 "Không tìm thấy môn")
   │ loadSource: đọc database của tài khoản
   │   curricula, curriculum_courses, course_groups (+members), course_relations, course_categories,
-  │   course_opened_semesters, student_profiles, student_courses, student_progress_imports (điểm, data.web)
+  │   course_opened_semesters, student_profiles, student_courses (không đọc bản chụp file)
   │ buildPlannerInput (planner-input.ts, hàm thuần; KHÔNG đưa tên, MSSV):
   │   khối Bắt buộc suy ra · môn tốt nghiệp / điều kiện theo nhóm · đồ án không học hè
-  │   kỳ hiện tại = data.web.current_semester hoặc theo ngày · block_choices → block_overrides
+  │   kỳ hiện tại = student_profiles.current_semester hoặc theo ngày · khối chọn → block_overrides
+  │   điểm, điều kiện tốt nghiệp, học cải thiện (passed_before) từ student_courses
   │   luật: 11–25 TC kỳ chính, hè ≤ 12, 15–18 mềm, ghim tuyệt đối, năm học theo TC tích lũy, lịch sử mở lớp mềm
   ▼
 PlannerRunner → python -m planner.cli --solver cpsat   (JSON qua stdin/stdout)
@@ -194,7 +191,7 @@ Trên dữ liệu KHMT 2023 (sinh viên bịa), một lần Giải kể cả ph�
 
 ### 4.4 Luồng lưu trạng thái trang
 
-- Mỗi thay đổi (kịch bản, lộ trình đang xem, số chỗ đã sửa, lịch sử) được tự lưu sau 0,6 giây: `PUT /api/plans/settings` ghi `data.web.planner` (tối đa 200 KB).
+- Mỗi thay đổi (kịch bản, lộ trình đang xem, số chỗ đã sửa, lịch sử) được tự lưu sau 0,6 giây: `PUT /api/plans/settings` ghi bảng `student_planner_settings` (tối đa 200 KB; không cần đã nhập myBK).
 - **Không gọi bộ giải** khi lưu.
 - Mở trang: `GET /api/plans/settings` khôi phục đúng trạng thái lần trước, đổi máy hay đăng xuất vẫn còn. Mở trang không giải.
 - Cài đặt cũ (trước 23/11) có "mốc" thì thành bản "Mốc cũ" gắn sao.

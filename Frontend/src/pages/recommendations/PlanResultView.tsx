@@ -1,20 +1,10 @@
-import { Alert, Button, Card, Collapse, Empty, Space, Table, Tag, Tooltip, Typography } from 'antd';
-import { LuCircleCheck, LuCircleX, LuLock } from 'react-icons/lu';
-import { IOutLinedBtn } from '@/components';
-import type { ReactNode } from 'react';
-import type { PlanCourse, PlanCourseReason, PlanFix, PlanRequest, PlanResult } from '@/types';
+import { Alert, Button, Card, Collapse, Space, Tag, Typography } from 'antd';
+import { LuCircleCheck, LuCircleX } from 'react-icons/lu';
+import type { PlanFix, PlanRequest, PlanResult } from '@/types';
 import { semesterLabel } from '@/utils/semester';
 import EngineReportCard from './EngineReportCard';
 
 const { Text } = Typography;
-
-const REASON: Record<PlanCourseReason, { label: string; color: string }> = {
-    required: { label: 'Bắt buộc', color: 'blue' },
-    elective: { label: 'Tự chọn', color: 'purple' },
-    wanted: { label: 'Bạn muốn học', color: 'gold' },
-    retake: { label: 'Học lại', color: 'red' },
-    free_elective: { label: 'Ô tự chọn tự do', color: 'cyan' },
-};
 
 const PREFERENCE_LABEL: Record<string, string> = {
     S1: 'Học xong sớm nhất',
@@ -37,21 +27,6 @@ const STATUS_ALERT: Record<string, { type: 'success' | 'info' | 'warning' | 'err
     TIMEOUT: { type: 'warning', title: 'Hết thời gian mà chưa tìm được lộ trình. Thử lại hoặc chọn bộ giải CP-SAT' },
     INPUT_ERROR: { type: 'error', title: 'Dữ liệu chưa hợp lệ' },
 };
-
-interface PlanResultViewProps {
-    result: PlanResult;
-    courseName: (code: string) => string;
-    /** Kết quả lần giải trước: dải số đầu trang so với nó để sinh viên thấy thay đổi vừa rồi kéo theo gì. */
-    previous?: PlanResult | null;
-    recommendationsFirst: boolean;
-    onPreferRecommendations?: () => void;
-    /** Giai đoạn 12 (M1): có sửa chưa giải → dải chỉ số mờ đi. */
-    stale?: boolean;
-    /** M11: áp dụng một cách gỡ khi không giải được (trang tự giải lại). */
-    onApplyFix?: (fix: PlanFix) => void;
-    /** Sprint 11: bảng các kỳ (kéo thả, ghim, cài đặt từng kỳ) thay cho danh sách kỳ chỉ đọc. */
-    board?: ReactNode;
-}
 
 /** Bảng `requests` (sprint 11): mỗi yêu cầu của sinh viên được đáp ứng tới đâu, không im lặng bỏ yêu cầu nào. */
 const REQUEST_STATUS: Record<PlanRequest['status'], { color: string; label: string }> = {
@@ -100,7 +75,7 @@ const Delta = ({ text, good }: { text: string; good: boolean }) => (
 
 const signed = (n: number) => `${n > 0 ? '+' : ''}${n} TC`;
 
-const KpiStrip = ({ result, previous, stale }: { result: PlanResult; previous?: PlanResult | null; stale?: boolean }) => {
+export const KpiStrip = ({ result, previous, stale }: { result: PlanResult; previous?: PlanResult | null; stale?: boolean }) => {
     const now = summarize(result);
     const before = previous && previous.semesters.length > 0 ? summarize(previous) : null;
     const gradChanged = before && before.graduation && now.graduation && before.graduation !== now.graduation;
@@ -147,36 +122,35 @@ const KpiStrip = ({ result, previous, stale }: { result: PlanResult; previous?: 
     );
 };
 
-const PlanResultView = ({
-    result, courseName, previous, recommendationsFirst, onPreferRecommendations, stale, onApplyFix, board,
-}: PlanResultViewProps) => {
-    const alert = STATUS_ALERT[result.status] ?? STATUS_ALERT.INPUT_ERROR;
-    const s6 = result.preferences_report?.find(p => p.id === 'S6');
+/**
+ * Khối thay cho bảng kỳ khi không có lộ trình dùng được (UNSAT, lỗi dữ liệu, hết thời gian),
+ * hoặc khi lộ trình vi phạm ràng buộc. M11: nút "Cách gỡ" tự sửa kịch bản rồi giải lại.
+ */
+export const StatusBlock = ({ result, onApplyFix }: { result: PlanResult; onApplyFix?: (fix: PlanFix) => void }) => {
+    const bad = result.status === 'UNSAT' || result.status === 'INPUT_ERROR' || result.status === 'TIMEOUT';
     const fixes = result.status === 'UNSAT' ? result.infeasible_fixes ?? [] : [];
-
+    const alert = STATUS_ALERT[result.status] ?? STATUS_ALERT.INPUT_ERROR;
     return (
-        <div className="stack">
-            {result.semesters.length > 0 && <KpiStrip result={result} previous={previous} stale={stale} />}
-
-            <Alert
-                type={alert.type}
-                showIcon
-                title={alert.title}
-                description={result.status === 'UNSAT'
-                    ? (
-                        <Space orientation="vertical" size={6}>
-                            <span>{result.infeasible_reason}</span>
+        <>
+            {bad && (
+                <Alert
+                    type={alert.type}
+                    showIcon
+                    title={alert.title}
+                    description={(
+                        <Space orientation="vertical" size={8}>
+                            {result.status === 'UNSAT' && <span>{result.infeasible_reason}</span>}
+                            {result.status === 'INPUT_ERROR' && <span>{result.error}</span>}
                             {fixes.length > 0 && onApplyFix && (
                                 <Space wrap size={6}>
-                                    <Text strong>Cách gỡ:</Text>
+                                    <Text strong>Cách gỡ (bấm là sửa và giải lại):</Text>
                                     {fixes.map(f => <Button key={f.label} size="small" onClick={() => onApplyFix(f)}>{f.label}</Button>)}
                                 </Space>
                             )}
                         </Space>
-                    )
-                    : result.status === 'INPUT_ERROR' ? result.error : undefined}
-            />
-
+                    )}
+                />
+            )}
             {result.violations.length > 0 && (
                 <Alert
                     type="error"
@@ -185,8 +159,16 @@ const PlanResultView = ({
                     description={<ul>{result.violations.map(v => <li key={v}>{v}</li>)}</ul>}
                 />
             )}
+        </>
+    );
+};
 
-            {(result.requests?.length ?? 0) > 0 && <RequestsCard requests={result.requests!} />}
+/** Nội dung ngăn kéo "Chi tiết kết quả": mọi thứ chỉ để đọc, đưa ra khỏi luồng chính của trang. */
+export const ResultDetails = ({ result, courseName }: { result: PlanResult; courseName: (code: string) => string }) => {
+    const alert = STATUS_ALERT[result.status] ?? STATUS_ALERT.INPUT_ERROR;
+    return (
+        <div className="stack">
+            <Alert type={alert.type} showIcon title={alert.title} />
 
             {(result.warnings?.length ?? 0) > 0 && (
                 <Alert
@@ -197,51 +179,10 @@ const PlanResultView = ({
                 />
             )}
 
-            {result.engine_report && <EngineReportCard report={result.engine_report} courseName={courseName} />}
-
-            {board ?? result.semesters.map(semester => (
-                <Card
-                    key={semester.semester_code}
-                    size="small"
-                    title={(
-                        <Space>
-                            <Text strong>{semesterLabel(semester.semester_code)}</Text>
-                            {semester.semester_code.endsWith('3') && <Tag color="orange">Kỳ hè</Tag>}
-                        </Space>
-                    )}
-                    extra={<Tag>{semester.credits} TC</Tag>}
-                >
-                    <Table<PlanCourse>
-                        size="small"
-                        rowKey="code"
-                        pagination={false}
-                        dataSource={semester.courses}
-                        columns={[
-                            { title: 'Mã', dataIndex: 'code', width: 110 },
-                            {
-                                title: 'Môn',
-                                key: 'name',
-                                render: (_v, c) => (
-                                    <Space>
-                                        {c.locked && <Tooltip title="Bạn đã khóa môn vào kỳ này"><LuLock /></Tooltip>}
-                                        <span>{c.reason === 'free_elective' ? 'Một môn tự chọn tự do bất kỳ' : courseName(c.code)}</span>
-                                    </Space>
-                                ),
-                            },
-                            { title: 'TC', dataIndex: 'credits', width: 60 },
-                            {
-                                title: 'Lý do',
-                                key: 'reason',
-                                width: 150,
-                                render: (_v, c) => <Tag color={REASON[c.reason]?.color}>{REASON[c.reason]?.label ?? c.reason}</Tag>,
-                            },
-                        ]}
-                    />
-                </Card>
-            ))}
+            {(result.requests?.length ?? 0) > 0 && <RequestsCard requests={result.requests!} />}
 
             {(result.preferences_report?.length ?? 0) > 0 && (
-                <Card title="Mong muốn của bạn có được đáp ứng không">
+                <Card size="small" title="Mong muốn của bạn có được đáp ứng không">
                     <Space orientation="vertical" style={{ width: '100%' }}>
                         {result.preferences_report!.map(p => (
                             <Space key={`${p.id}-${p.detail}`} align="start">
@@ -256,14 +197,11 @@ const PlanResultView = ({
                                 </span>
                             </Space>
                         ))}
-                        {s6 && !s6.satisfied && !recommendationsFirst && onPreferRecommendations && (
-                            <IOutLinedBtn onClick={onPreferRecommendations}>
-                                Ưu tiên giữ khuyến nghị (có thể lùi kỳ tốt nghiệp)
-                            </IOutLinedBtn>
-                        )}
                     </Space>
                 </Card>
             )}
+
+            {result.engine_report && <EngineReportCard report={result.engine_report} courseName={courseName} />}
 
             <Collapse
                 items={[
@@ -296,12 +234,6 @@ const PlanResultView = ({
                     },
                 ]}
             />
-
-            {result.semesters.length === 0 && result.status === 'OPTIMAL' && (
-                <Empty description="Bạn không còn môn nào phải học trong chương trình." />
-            )}
         </div>
     );
 };
-
-export default PlanResultView;

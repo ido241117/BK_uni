@@ -47,10 +47,20 @@ Có mục KHAC thì báo người dùng và chưa làm tiếp cho tới khi th�
 - Mỗi lần chỉ làm một giai đoạn của kế hoạch; xong thì dừng, báo cáo theo mẫu ở mục 1 của kế hoạch, chờ duyệt. Trong một giai đoạn, từng việc nhỏ đi theo mục "Nhịp làm việc với người dùng" bên dưới.
 - Làm xong một việc thì **cập nhật cả ba nơi**: kế hoạch (mục Duyệt, nhật ký quyết định), tài liệu bối cảnh (sự thật mới), và `pipeline/check_baseline.py` (mục CHUA_LAM tương ứng phải chuyển thành DUNG, hoặc thêm phép kiểm tra mới). Đổi code hoặc API thì sửa `docs/03-thiet-ke.md` (và `docs/06-tong-ket.md` nếu đổi chức năng, luồng của trang Môn học / Gợi ý); cuối phiên sửa mục "Đang ở đâu" của `docs/README.md`.
 - Giữ `docs/` gọn: không tạo file tài liệu mới ngoài `01`–`06` và `README.md` (`06-tong-ket.md` thêm 23/11 theo người duyệt); thông tin mới đưa vào đúng file theo mục lục. Tài liệu hết dùng thì chuyển vào `docs/luu-tru/`, không xóa.
-- Không sửa Supabase dùng chung (schema, migration, dữ liệu).
+- Database: theo mục "Database" bên dưới.
 - Không đưa dữ liệu cá nhân (tên, MSSV, điểm, file tiến độ thật) vào code, test hay commit.
 - Không commit `docs/luu-tru/2026-11-15-ban-giao-claude-web-va-pipeline.md` (chứa mật khẩu), các file `Mon_hoc_CTDT_*`, `Bảng điểm.pdf`, `ctdt-ben-tien-do-mon-tra-ve-cua-tao.json` (file tiến độ thật) và `function.js` (mã của trường). Người dùng chưa muốn commit; chỉ commit khi được yêu cầu.
 - Bộ giải chạy bằng `pipeline/.venv`: `cd pipeline` rồi `.venv/Scripts/python -m ...`.
+
+## Database (Supabase dùng chung, nhóm 3 người)
+
+- Ai thật sự cần đổi schema thì đổi bằng migration TypeORM: file trong `Backend/src/database/migrations/`, đăng ký trong `Backend/src/database/data-source.ts`, có `down()`; có dữ liệu cũ thì migration chuyển luôn. Không lưu ké vào cột JSON có sẵn để né migration (bài học 30/11: `student_progress_imports.data.web`).
+- Thứ tự bắt buộc:
+  1. Code (entity, migration, code dùng cột mới, test) được push vào `main`.
+  2. Chạy migration lên Supabase: `npm --prefix Backend run migration:run` với biến DB trỏ Supabase (các dòng `# [supabase]` trong `Backend/.env`).
+  3. Nhắn lên nhóm: tên migration, bảng/cột đổi gì, ai cần pull.
+- Database là nguồn duy nhất cho dữ liệu sinh viên. Bảng nào lưu gì ghi ở `docs/06-tong-ket.md` mục 2.2; đổi chỗ lưu thì sửa bảng đó trong cùng commit.
+- AI không tự chạy migration lên Supabase khi code chưa ở `main`; hỏi người dùng trước. Database local chạy thoải mái.
 
 ## Nhịp làm việc với người dùng
 

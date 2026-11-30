@@ -49,4 +49,8 @@ export class StudentProfile extends BaseEntityCustom {
   @ManyToOne(() => CurriculumSpecialization, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'target_specialization_id', foreignKeyConstraintName: 'FK_student_profile_specialization' })
   target_specialization!: CurriculumSpecialization | null;
+
+  /** Học kỳ hiện tại sinh viên khai ở nút Hiệu chỉnh, kiểu myBK (vd "261"); null thì tính theo ngày. */
+  @Column({ type: 'varchar', length: 3, nullable: true })
+  current_semester!: string | null;
 }

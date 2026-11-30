@@ -4,7 +4,7 @@ import { DEFAULT_PRIORITIES, PRIORITY_LABEL, type PriorityItem } from './priorit
 
 const { Text } = Typography;
 
-/** Giai đoạn 12 (M4): 3 mục bật/tắt, lên/xuống; học phí và sở thích hiện mờ "bàn sau". */
+/** Giai đoạn 12 (M4): 3 mục bật/tắt, lên/xuống. Học phí và sở thích để sau (không hiện). */
 const PriorityList = ({ items, onChange }: { items: PriorityItem[]; onChange: (next: PriorityItem[], message: string) => void }) => {
     const move = (from: number, to: number) => {
         if (to < 0 || to >= items.length) return;
@@ -28,12 +28,6 @@ const PriorityList = ({ items, onChange }: { items: PriorityItem[]; onChange: (n
                         <Switch size="small" checked={p.on} aria-label={`Bật ${PRIORITY_LABEL[p.id]}`}
                             onChange={v => onChange(items.map(x => (x.id === p.id ? { ...x, on: v } : x)), `${v ? 'Bật' : 'Tắt'}: ${PRIORITY_LABEL[p.id]}`)} />
                     </Space>
-                </Space>
-            ))}
-            {['Học phí thấp', 'Theo sở thích'].map(label => (
-                <Space key={label} style={{ justifyContent: 'space-between', width: '100%' }}>
-                    <Text disabled style={{ marginLeft: 22 }}>{label} (bàn sau)</Text>
-                    <Switch size="small" disabled checked={false} />
                 </Space>
             ))}
             <Button size="small" type="link" style={{ paddingInline: 0 }} onClick={() => onChange(DEFAULT_PRIORITIES, 'Ưu tiên về mặc định')}>

@@ -7,7 +7,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { DataType, newDb } from 'pg-mem';
 import request from 'supertest';
-import { ObjectLiteral, Repository } from 'typeorm';
+import { In, ObjectLiteral, Repository } from 'typeorm';
 import { setupApp } from '../src/app.setup';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { Course } from '../src/course/entities/course.entity';
@@ -24,12 +24,13 @@ import { Curriculum } from '../src/curriculum/entities/curriculum.entity';
 import { CourseGroupKind } from '../src/curriculum/enum/course-group-kind';
 import { CourseRelationType } from '../src/curriculum/enum/course-relation-type';
 import { analyzeMybk, MybkParsed } from '../src/planner/mybk-check';
-import { buildPlannerInput, englishFlag, isCategory, mergeBlockChoices, mergeNotes, progressFromImport, savedBlockChoices, savedCurrentSemester, savedNotes, semestersFor } from '../src/planner/planner-input';
+import { buildPlannerInput, englishFlag, isCategory, semestersFor } from '../src/planner/planner-input';
 import { PlannerController } from '../src/planner/planner.controller';
 import { PlannerRunner } from '../src/planner/planner.runner';
 import { PlannerService } from '../src/planner/planner.service';
 import { StudentCourse } from '../src/student/entities/student-course.entity';
 import { StudentProfile } from '../src/student/entities/student-profile.entity';
+import { StudentPlannerSettings } from '../src/student/entities/student-planner-settings.entity';
 import { StudentProgressImport } from '../src/student/entities/student-progress-import.entity';
 import { StudentCourseStatus } from '../src/student/enum/student-course-status';
 import { User } from '../src/user/entities/user.entity';
@@ -40,7 +41,7 @@ const studentId = randomUUID();
 const entities = [
   User, Course, CourseOpenedSemester, Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseRelation,
   CourseCategory, CourseCategoryMember, CurriculumRegulation, CurriculumSpecialization, StudentProfile, StudentCourse,
-  StudentProgressImport,
+  StudentProgressImport, StudentPlannerSettings,
 ];
 const PIPELINE = join(__dirname, '..', '..', 'pipeline');
 const hasPython = existsSync(join(PIPELINE, '.venv', 'Scripts', 'python.exe')) || existsSync(join(PIPELINE, '.venv', 'bin', 'python'));
@@ -180,18 +181,18 @@ describe('Planner API (POST /api/plans/solve)', () => {
     const ma201 = await repo(Course).findOneByOrFail({ code: 'MA201' });
     await repo(CourseOpenedSemester).save([{ course_id: ma201.id, semester_code: '252' },
       { course_id: ma201.id, semester_code: '242' }]);
+    // 30/11: điểm và điều kiện tốt nghiệp lấy từ student_courses (nhập file myBK ghi vào đây), không đọc bản chụp file.
     await repo(StudentProgressImport).save({
       user_id: studentId, format: 'pdf', official_program_code: null, source_updated_at: null,
-      data: {
-        student: { full_name: 'Ten That', student_number: '2399999', gpa_10: '7.10' },
-        blocks: [{ name: 'A', courses: [
-          { code: 'MA101', name: 'Giai tich', score: '8.5', letter: 'A', passed: true },
-          { code: 'MA102', name: 'Dai so', score: '3.0', letter: 'F', passed: false },
-          { code: 'CS301', name: 'Chua hoc', score: null, letter: null, passed: false },
-        ] }],
-        graduation_conditions: [{ code: 'ENG_GC_600', name: 'Tieng Anh', passed: true }],
-      },
+      data: { student: { full_name: 'Ten That', student_number: '2399999' }, blocks: [{ name: 'A', courses: [
+        { code: 'MA101', name: 'Giai tich', score: '1.0', letter: 'F', passed: false }] }] },
     });
+    const ma101 = await repo(Course).findOneByOrFail({ code: 'MA101' });
+    const ma102 = await repo(Course).findOneByOrFail({ code: 'MA102' });
+    const eng = await repo(Course).save({ code: 'ENG_GC_600', name: 'Tieng Anh', credits: 0 });
+    await repo(StudentCourse).update({ user_id: studentId, course_id: ma101.id }, { score: '8.5', letter_grade: 'A' });
+    await repo(StudentCourse).update({ user_id: studentId, course_id: ma102.id }, { score: '3.0', letter_grade: 'F' });
+    await repo(StudentCourse).save({ user_id: studentId, course_id: eng.id, status: StudentCourseStatus.COMPLETED });
     const spy = jest.spyOn(runner, 'run').mockResolvedValue({ status: 'OPTIMAL' });
     await request(server()).post('/api/plans/solve').set('Origin', origin)
       .send({ solver: 'clingo', skip_semesters: ['262'] }).expect(200);
@@ -208,6 +209,11 @@ describe('Planner API (POST /api/plans/solve)', () => {
     expect(text).not.toContain('Ten That');
     expect(text).not.toContain('2399999');
     expect(text).not.toContain('Giai tich');
+    // Dọn để các test sau không bị ảnh hưởng.
+    await repo(StudentCourse).delete({ user_id: studentId, course_id: eng.id });
+    await repo(Course).delete({ id: eng.id });
+    await repo(StudentCourse).update({ user_id: studentId }, { score: null, letter_grade: null });
+    await repo(StudentProgressImport).delete({ user_id: studentId });
   });
 
   it('treats ENG_GC_600 and SA4001 as graduation conditions without an "E." category', () => {
@@ -267,52 +273,65 @@ describe('Planner API (POST /api/plans/solve)', () => {
     expect(input.scenario).toMatchObject({ semester_targets: { '262': 15 }, frozen_semesters: ['271'] });
   });
 
-  it('saves planner settings in data.web.planner and reads them back (T43, 22/11)', async () => {
-    const repo = app.get<Repository<StudentProgressImport>>(getRepositoryToken(StudentProgressImport));
-    await repo.delete({ user_id: studentId });
-    await request(server()).put('/api/plans/settings').set('Origin', origin).send({ settings: { a: 1 } }).expect(400);
+  it('saves planner settings in their own table, without a myBK file (T43, 30/11)', async () => {
+    const files = app.get<Repository<StudentProgressImport>>(getRepositoryToken(StudentProgressImport));
+    const settingsRepo = app.get<Repository<StudentPlannerSettings>>(getRepositoryToken(StudentPlannerSettings));
+    await files.delete({ user_id: studentId });
     expect((await request(server()).get('/api/plans/settings').set('Origin', origin).expect(200)).body.data)
       .toEqual({ settings: null });
-    await repo.save({ user_id: studentId, format: 'pdf', official_program_code: null, source_updated_at: null,
-      data: { blocks: [], web: { current_semester: '261', notes: { CO1005: 'x' } } } });
     const settings = { locked: [{ course_code: 'CS301', semester_code: '262' }], skip_semesters: ['271'] };
     await request(server()).put('/api/plans/settings').set('Origin', origin).send({ settings }).expect(200);
-    const got = await request(server()).get('/api/plans/settings').set('Origin', origin).expect(200);
-    expect(got.body.data).toEqual({ settings });
-    const row = await repo.findOneByOrFail({ user_id: studentId });
-    expect((row.data as { web: Record<string, unknown> }).web).toMatchObject({ current_semester: '261', notes: { CO1005: 'x' } });
+    await request(server()).put('/api/plans/settings').set('Origin', origin).send({ settings }).expect(200);
+    expect((await request(server()).get('/api/plans/settings').set('Origin', origin).expect(200)).body.data)
+      .toEqual({ settings });
+    expect(await settingsRepo.countBy({ user_id: studentId })).toBe(1);
+    expect(await files.countBy({ user_id: studentId })).toBe(0); // không tạo dòng file giả
     await request(server()).put('/api/plans/settings').set('Origin', origin).send({ settings: 'x' }).expect(400);
   });
 
-  it('saves the blocks a student picks to the database and the solver reads them back (T46, 22/11)', async () => {
-    // Chạy sau test T43: đã có dòng tiến độ và hồ sơ trỏ tới chương trình đồ chơi.
+  it('keeps Hiệu chỉnh data in student_courses and the profile, without a myBK file (30/11)', async () => {
+    const course = async (code: string) => app.get<Repository<Course>>(getRepositoryToken(Course)).findOneByOrFail({ code });
+    const courses = app.get<Repository<StudentCourse>>(getRepositoryToken(StudentCourse));
+    const [cs302, el301, cs401] = [await course('CS302'), await course('EL301'), await course('CS401')];
     const group = await app.get<Repository<CourseGroup>>(getRepositoryToken(CourseGroup))
       .findOneByOrFail({ curriculum_id: curriculumId, name: 'Tu chon' });
+    await request(server()).put('/api/plans/mybk/adjustments').set('Origin', origin).send({
+      items: [], current_semester: '261',
+      notes: [{ course_id: cs401.id, note: '  Hỏi thầy  ' }],
+      block_choices: [{ course_id: cs302.id, group_id: group.id }, { course_id: el301.id, group_id: 'required' }],
+    }).expect(200);
     await request(server()).put('/api/plans/mybk/adjustments').set('Origin', origin)
-      .send({ items: [], block_choices: [{ code: 'CS302', group_id: group.id }, { code: 'EL301', group_id: 'required' }] })
-      .expect(200);
+      .send({ items: [], block_choices: [{ course_id: cs302.id, group_id: 'khong-phai-id' }] }).expect(400);
     await request(server()).put('/api/plans/mybk/adjustments').set('Origin', origin)
-      .send({ items: [], block_choices: [{ code: 'CS302', group_id: 'khong-phai-id' }] }).expect(400);
-    const row = await app.get<Repository<StudentProgressImport>>(getRepositoryToken(StudentProgressImport))
-      .findOneByOrFail({ user_id: studentId });
-    expect((row.data as { web: Record<string, unknown> }).web).toMatchObject({
-      current_semester: '261', block_choices: { CS302: group.id, EL301: 'required' } });
-    const progress = await request(server()).get('/api/plans/mybk/progress').set('Origin', origin).expect(200);
-    expect(progress.body.data.block_choices).toEqual({ CS302: group.id, EL301: 'required' });
+      .send({ items: [], block_choices: [{ course_id: cs302.id, group_id: randomUUID() }] }).expect(400);
+
+    // Ghi chú cho môn chưa có dòng: tạo dòng Chưa học. Khối lưu bằng khóa ngoại / cờ Bắt buộc.
+    expect(await courses.findOneByOrFail({ user_id: studentId, course_id: cs401.id }))
+      .toMatchObject({ status: 'not-started', note: 'Hỏi thầy' });
+    expect(await courses.findOneByOrFail({ user_id: studentId, course_id: cs302.id }))
+      .toMatchObject({ counted_group_id: group.id, counted_as_required: false });
+    expect(await courses.findOneByOrFail({ user_id: studentId, course_id: el301.id }))
+      .toMatchObject({ counted_group_id: null, counted_as_required: true });
+    const progress = (await request(server()).get('/api/plans/mybk/progress').set('Origin', origin).expect(200)).body.data;
+    expect(progress).toMatchObject({ imported_at: null, data: null, current_semester: '261', current_semester_source: 'student' });
 
     const spy = jest.spyOn(runner, 'run').mockResolvedValue({ status: 'OPTIMAL' });
     await request(server()).post('/api/plans/solve').set('Origin', origin).send({}).expect(200);
-    const [input] = spy.mock.calls[0] as unknown as [{ student: { block_overrides: Record<string, string> } }];
+    const [input] = spy.mock.calls[0] as unknown as [{ student: { block_overrides: Record<string, string>; current_semester: string } }];
     spy.mockRestore();
     expect(input.student.block_overrides).toEqual({ CS302: 'Tu chon', EL301: 'Bat buoc (suy ra)' });
+    expect(input.student.current_semester).toBe('261');
 
-    // Về khối mặc định thì bỏ khỏi database (dọn luôn để test sau không bị ảnh hưởng: EL301 bắt buộc làm trễ 1 kỳ).
-    await request(server()).put('/api/plans/mybk/adjustments').set('Origin', origin)
-      .send({ items: [], block_choices: [{ code: 'CS302', group_id: null }] }).expect(200);
-    const after = await request(server()).get('/api/plans/mybk/progress').set('Origin', origin).expect(200);
-    expect(after.body.data.block_choices).toEqual({ EL301: 'required' });
-    await request(server()).put('/api/plans/mybk/adjustments').set('Origin', origin)
-      .send({ items: [], block_choices: [{ code: 'EL301', group_id: null }] }).expect(200);
+    // Về khối mặc định, xóa ghi chú (dọn luôn để test sau không bị ảnh hưởng: EL301 bắt buộc làm trễ 1 kỳ).
+    await request(server()).put('/api/plans/mybk/adjustments').set('Origin', origin).send({
+      items: [], notes: [{ course_id: cs401.id, note: '' }],
+      block_choices: [{ course_id: cs302.id, group_id: null }, { course_id: el301.id, group_id: null }],
+    }).expect(200);
+    expect(await courses.findOneByOrFail({ user_id: studentId, course_id: cs401.id })).toMatchObject({ note: null });
+    expect(await courses.findOneByOrFail({ user_id: studentId, course_id: el301.id }))
+      .toMatchObject({ counted_group_id: null, counted_as_required: false });
+    // Các dòng này do test tạo (trước đó chưa có): xóa để số dòng của các test sau giữ nguyên.
+    await courses.delete({ user_id: studentId, course_id: In([cs401.id, cs302.id, el301.id]) });
   });
 
   it('reads the English standard from ENG_GC status (Q12, 22/11)', () => {
@@ -322,22 +341,9 @@ describe('Planner API (POST /api/plans/solve)', () => {
     expect(englishFlag([{ course: c('ENG_GC_600'), status: 'completed' }])).toEqual({ english_grad_reading: true });
   });
 
-  it('keeps student notes per course in data.web.notes (22/11)', () => {
-    expect(savedNotes({})).toEqual({});
-    expect(savedNotes({ web: { notes: ['x'] } })).toEqual({});
-    expect(savedNotes({ web: { notes: { CO3335: 'Hỏi thầy', CO4029: ' ', X: 3 } } })).toEqual({ CO3335: 'Hỏi thầy' });
-    const merged = mergeNotes({ CO3335: 'cũ', ENG_GC_600: 'nộp IELTS' },
-      [{ code: 'CO3335', note: '  mới  ' }, { code: 'ENG_GC_600', note: '' }, { code: 'CCGDTC', note: 'đã đủ' }]);
-    expect(merged).toEqual({ CO3335: 'mới', CCGDTC: 'đã đủ' });
-  });
-
-  it('keeps the block a student picks for a course and sends it by group name (T46, 22/11)', () => {
+  it('sends the block a student picks for a course by group name (T46, 22/11)', () => {
     const G = '11111111-1111-4111-8111-111111111111';
     const F = '22222222-2222-4222-8222-222222222222';
-    expect(savedBlockChoices({ web: { block_choices: { XX101: G, BAD: 'x', N: 3 } } })).toEqual({ XX101: G });
-    expect(mergeBlockChoices({ XX101: G, CO1005: F }, [{ code: 'XX101', group_id: F }, { code: 'CO1005', group_id: null }]))
-      .toEqual({ XX101: F });
-    expect(progressFromImport({ blocks: [], web: { block_choices: { XX101: G } } })?.block_choices).toEqual({ XX101: G });
     const c = (code: string, credits: number) => ({ id: code, code, name: code, credits });
     const group = (id: string, name: string, pool_scope: string) => ({ id, name, kind: 'elective', required_count: null,
       required_credits: 6, pool_scope, pool_course_credits: 3, specialization_id: null, parent_group_id: null, member_course_ids: [] });
@@ -347,18 +353,16 @@ describe('Planner API (POST /api/plans/solve)', () => {
       groups: [group(G, 'Tự chọn A', 'listed'), group(F, 'Tự do', 'any')],
       relations: [], categories: [], specializations: [], openedSemesters: [],
       profile: { admission_year: 2023, target_specialization_id: null },
-      studentCourses: [{ course: c('XX101', 3), status: 'in-progress' }],
-      progress: { scores: [], graduation_conditions: [], block_choices: { XX101: G, CO1005: 'missing', ZZ: F } },
+      studentCourses: [
+        { course: c('XX101', 3), status: 'in-progress', counted_block: G },
+        { course: c('CO1005', 3), status: 'not-started', counted_block: 'missing' },
+      ],
     }, {}, new Date('2026-11-20T00:00:00Z'));
-    // Môn không có trong đầu vào (ZZ) hoặc khối không còn ('missing') thì bỏ qua.
+    // Khối không còn trong chương trình ('missing') thì bỏ qua.
     expect(input.student.block_overrides).toEqual({ XX101: 'Tự chọn A' });
   });
 
-  it('uses the current semester declared in Hiệu chỉnh (data.web), else the date (21/11)', () => {
-    expect(savedCurrentSemester({ web: { current_semester: '253' } })).toBe('253');
-    expect(savedCurrentSemester({ web: { current_semester: '2025' } })).toBeNull();
-    expect(savedCurrentSemester({})).toBeNull();
-    expect(progressFromImport({ blocks: [], web: { current_semester: '253' } })?.current_semester).toBe('253');
+  it('uses the current semester declared in the profile, else the date (21/11)', () => {
     const c = (code: string, credits: number) => ({ id: code, code, name: code, credits });
     const src = {
       curriculum: { code: 'X', name: 'X', cohort: 2023, duration_years: 4, min_semester_credits: 14, max_semester_credits: 21 },
@@ -368,29 +372,27 @@ describe('Planner API (POST /api/plans/solve)', () => {
     };
     const date = new Date('2026-11-20T00:00:00Z');
     expect(buildPlannerInput(src, {}, date).student.current_semester).toBe('261');
-    expect(buildPlannerInput({ ...src, progress: { scores: [], graduation_conditions: [], current_semester: '253' } }, {}, date)
+    expect(buildPlannerInput({ ...src, profile: { ...src.profile, current_semester: '253' } }, {}, date)
       .student.current_semester).toBe('253');
   });
 
-  it('treats an in-progress course the myBK file marks as passed as an improvement: passed even if it fails (24/11)', () => {
+  it('treats an in-progress course passed before as an improvement: passed even if it fails (24/11)', () => {
     const c = (code: string, credits: number) => ({ id: code, code, name: code, credits });
-    const progress = progressFromImport({ blocks: [{ courses: [
-      { code: 'XX101', passed: true, score: '6.5', letter: 'C+' },
-      { code: 'XX102', passed: false, score: null, letter: null },
-    ] }] });
-    expect(progress?.passed_codes).toEqual(['XX101']);
     const input = buildPlannerInput({
       curriculum: { code: 'X', name: 'X', cohort: 2023, duration_years: 4, min_semester_credits: 14, max_semester_credits: 21 },
       items: [c('XX101', 4), c('XX102', 3)].map((course) => ({ course, recommended_year: 1, recommended_term: 1 })),
       groups: [], relations: [], categories: [], specializations: [], openedSemesters: [],
       profile: { admission_year: 2023, target_specialization_id: null },
-      studentCourses: [{ course: c('XX101', 4), status: 'in-progress' }, { course: c('XX102', 3), status: 'in-progress' }],
-      progress,
+      studentCourses: [
+        { course: c('XX101', 4), status: 'in-progress', passed_before: true, score: '6.5', letter_grade: 'C+' },
+        { course: c('XX102', 3), status: 'in-progress', passed_before: false },
+      ],
     }, { in_progress_results: { XX101: 'fail', XX102: 'fail' } }, new Date('2026-11-20T00:00:00Z'));
-    // XX101 đã đạt theo file: học cải thiện, gửi là đã đạt, không cần giả định đậu/rớt. XX102 chưa đạt: rớt thì học lại.
+    // XX101 đã từng đạt: học cải thiện, gửi là đã đạt, không cần giả định đậu/rớt. XX102 chưa đạt: rớt thì học lại.
     expect(input.student.student_courses).toEqual([
       { course_code: 'XX101', status: 'completed' }, { course_code: 'XX102', status: 'in-progress' }]);
     expect(input.scenario.in_progress_results).toEqual({ XX102: 'fail' });
+    expect(input.student.scores).toEqual([{ code: 'XX101', score: '6.5', letter: 'C+' }]);
   });
 
   it('does not schedule physical education (PE1003, PE1005 become conditions, 21/11)', () => {

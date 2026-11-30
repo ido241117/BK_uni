@@ -16,6 +16,7 @@ import { CurriculumRegulation } from '../curriculum/entities/curriculum-regulati
 import { CurriculumSpecialization } from '../curriculum/entities/curriculum-specialization.entity';
 import { StudentProfile } from '../student/entities/student-profile.entity';
 import { StudentCourse } from '../student/entities/student-course.entity';
+import { StudentPlannerSettings } from '../student/entities/student-planner-settings.entity';
 import { StudentProgressImport } from '../student/entities/student-progress-import.entity';
 import { StudentRegulationStatusEntity } from '../student/entities/student-regulation-status.entity';
 
@@ -23,5 +24,5 @@ export const entities = [
   User, AuthSession, Course, CourseOpenedSemester, Curriculum, CurriculumCourse,
   CourseGroup, CourseGroupMember, CourseCategory, CourseCategoryMember, CourseRelation, CurriculumRegulation,
   CurriculumSpecialization, StudentProfile, StudentCourse, StudentRegulationStatusEntity,
-  CourseOutline, CourseOutlinePrerequisite, CourseOutlineImport, StudentProgressImport,
+  CourseOutline, CourseOutlinePrerequisite, CourseOutlineImport, StudentProgressImport, StudentPlannerSettings,
 ];

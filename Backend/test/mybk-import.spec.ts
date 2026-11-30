@@ -16,12 +16,24 @@ describe('T28: ghi trạng thái môn đúng như file myBK', () => {
 
   it('✓ thành Đã hoàn thành, "--" thành Chưa học; mã không có trong danh mục chỉ báo lại', () => {
     const plan = planImportStatuses(FILE, ids);
+    const none = { score: null, letter_grade: null };
     expect(plan.items).toEqual([
-      { course_id: 'id-ma101', status: StudentCourseStatus.COMPLETED },
-      { course_id: 'id-ma102', status: StudentCourseStatus.COMPLETED }, // đạt ở một chỗ thì đạt
-      { course_id: 'id-sa4001', status: StudentCourseStatus.NOT_STARTED },
+      { course_id: 'id-ma101', status: StudentCourseStatus.COMPLETED, ...none, passed_before: true },
+      { course_id: 'id-ma102', status: StudentCourseStatus.COMPLETED, ...none, passed_before: true }, // đạt ở một chỗ thì đạt
+      { course_id: 'id-sa4001', status: StudentCourseStatus.NOT_STARTED, ...none, passed_before: false },
     ]);
     expect(plan.unknown_codes).toEqual(['CCGDTC']);
+  });
+
+  it('ghi kèm điểm và điểm chữ của file (30/11: student_courses là nguồn duy nhất, bộ giải ASP đọc ở đây)', () => {
+    const plan = planImportStatuses({ format: 'pdf', blocks: [{ courses: [
+      { code: 'MA101', passed: true, score: ' 8.5 ', letter: 'A' }, { code: 'MA102', passed: false, score: '', letter: null },
+    ] }] }, ids);
+    expect(plan.items).toEqual([
+      { course_id: 'id-ma101', status: StudentCourseStatus.COMPLETED, score: '8.5', letter_grade: 'A', passed_before: true },
+      { course_id: 'id-ma102', status: StudentCourseStatus.NOT_STARTED, score: null, letter_grade: null, passed_before: false },
+    ]);
+    expect(plan.unknown_codes).toEqual([]);
   });
 
   it('không sinh dòng cho môn không có trong file', () => {

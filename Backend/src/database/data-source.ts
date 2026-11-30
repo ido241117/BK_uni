@@ -19,6 +19,7 @@ import { AuditLog1795500000000 } from './migrations/1795500000000-audit-log';
 import { StudentProgressImports1795600000000 } from './migrations/1795600000000-student-progress-imports';
 import { CurriculumSourceAndGroupSemester1795600000000 } from './migrations/1795600000000-curriculum-source-and-group-semester';
 import { CurriculumProfile1795700000000 } from './migrations/1795700000000-curriculum-profile';
+import { StudentDataOutOfProgressJson1795800000000 } from './migrations/1795800000000-student-data-out-of-progress-json';
 import { getDatabaseOptions } from './database-options';
 
 export default new DataSource({
@@ -43,5 +44,6 @@ export default new DataSource({
     StudentProgressImports1795600000000,
     CurriculumSourceAndGroupSemester1795600000000,
     CurriculumProfile1795700000000,
+    StudentDataOutOfProgressJson1795800000000,
   ],
 });

@@ -112,3 +112,86 @@ export const describeScenario = (s: Scenario, label: (id: string) => string): [s
         ['Học xong trước', s.graduateBy ?? 'không'],
     ];
 };
+
+/** Một chỗ sửa so với kịch bản của lần giải gần nhất; `revert` bỏ riêng chỗ đó (khối "Thay đổi chưa giải"). */
+export interface ScenarioChange {
+    key: string;
+    /** Loại chỗ sửa (tên trường của kịch bản), để giao diện chọn biểu tượng. */
+    kind: keyof Scenario;
+    label: string;
+    revert: (s: Scenario) => Scenario;
+}
+
+type PairField = 'locked' | 'notOffered' | 'offered' | 'assumedFail' | 'freeChoices';
+type ListField = 'summers' | 'skipped' | 'wanted';
+const pairKey = (i: CourseAtSemester) => `${i.course_code}@${i.semester_code}`;
+
+const PAIR_LABEL: Record<PairField, [(i: CourseAtSemester) => string, (i: CourseAtSemester) => string]> = {
+    locked: [i => `Ghim ${i.course_code} vào ${i.semester_code}`, i => `Bỏ ghim ${i.course_code} (${i.semester_code})`],
+    notOffered: [i => `${i.course_code} không mở ở ${i.semester_code}`, i => `${i.course_code} mở lại ở ${i.semester_code}`],
+    offered: [i => `${i.course_code} có mở ở ${i.semester_code}`, i => `Bỏ báo ${i.course_code} có mở ở ${i.semester_code}`],
+    assumedFail: [i => `Giả định rớt ${i.course_code} ở ${i.semester_code}`, i => `Bỏ giả định rớt ${i.course_code}`],
+    freeChoices: [i => `Chọn ${i.course_code} cho ô tự do (${i.semester_code})`, i => `Bỏ ${i.course_code} khỏi ô tự do`],
+};
+const LIST_LABEL: Record<ListField, [(v: string) => string, (v: string) => string]> = {
+    summers: [v => `Học hè ${v}`, v => `Không học hè ${v}`],
+    skipped: [v => `Nghỉ ${v}`, v => `Không nghỉ ${v}`],
+    wanted: [v => `Muốn học ${v}`, v => `Bỏ muốn học ${v}`],
+};
+
+/** Liệt kê từng chỗ khác giữa `base` (kịch bản đã giải) và `cur`, mỗi chỗ hoàn tác riêng được. */
+export const scenarioChanges = (base: Scenario, cur: Scenario): ScenarioChange[] => {
+    const out: ScenarioChange[] = [];
+    for (const field of Object.keys(PAIR_LABEL) as PairField[]) {
+        const before = new Set(base[field].map(pairKey));
+        const after = new Set(cur[field].map(pairKey));
+        const [addLabel, removeLabel] = PAIR_LABEL[field];
+        for (const item of cur[field].filter(i => !before.has(pairKey(i)))) {
+            out.push({ key: `${field}+${pairKey(item)}`, kind: field, label: addLabel(item),
+                revert: s => ({ ...s, [field]: s[field].filter(i => pairKey(i) !== pairKey(item)) }) });
+        }
+        for (const item of base[field].filter(i => !after.has(pairKey(i)))) {
+            out.push({ key: `${field}-${pairKey(item)}`, kind: field, label: removeLabel(item),
+                revert: s => ({ ...s, [field]: [...s[field].filter(i => !(field === 'locked' && i.course_code === item.course_code)), item] }) });
+        }
+    }
+    for (const field of Object.keys(LIST_LABEL) as ListField[]) {
+        const [addLabel, removeLabel] = LIST_LABEL[field];
+        for (const v of cur[field].filter(x => !base[field].includes(x))) {
+            out.push({ key: `${field}+${v}`, kind: field, label: addLabel(v), revert: s => ({ ...s, [field]: s[field].filter(x => x !== v) }) });
+        }
+        for (const v of base[field].filter(x => !cur[field].includes(x))) {
+            out.push({ key: `${field}-${v}`, kind: field, label: removeLabel(v), revert: s => ({ ...s, [field]: [...s[field], v] }) });
+        }
+    }
+    for (const sem of new Set([...Object.keys(base.targets), ...Object.keys(cur.targets)])) {
+        const was = base.targets[sem];
+        const now = cur.targets[sem];
+        if (was === now) continue;
+        out.push({
+            key: `targets:${sem}`,
+            kind: 'targets',
+            label: now == null ? `Bỏ số TC muốn ở ${sem}` : `Muốn ${now} TC ở ${sem}`,
+            revert: s => {
+                const targets = { ...s.targets };
+                if (was == null) delete targets[sem]; else targets[sem] = was;
+                return { ...s, targets };
+            },
+        });
+    }
+    for (const code of new Set([...Object.keys(base.results), ...Object.keys(cur.results)])) {
+        const was = base.results[code] ?? 'pass';
+        const now = cur.results[code] ?? 'pass';
+        if (was === now) continue;
+        out.push({ key: `results:${code}`, kind: 'results', label: `${code}: ${now === 'pass' ? 'đậu' : 'rớt'}`,
+            revert: s => ({ ...s, results: { ...s.results, [code]: was } }) });
+    }
+    if (base.graduateBy !== cur.graduateBy) {
+        out.push({ key: 'graduateBy', kind: 'graduateBy', label: cur.graduateBy ? `Học xong trước ${cur.graduateBy}` : 'Bỏ hạn tốt nghiệp',
+            revert: s => ({ ...s, graduateBy: base.graduateBy }) });
+    }
+    if (JSON.stringify(base.priorities) !== JSON.stringify(cur.priorities)) {
+        out.push({ key: 'priorities', kind: 'priorities', label: 'Đổi thứ tự / bật tắt ưu tiên', revert: s => ({ ...s, priorities: base.priorities }) });
+    }
+    return out;
+};

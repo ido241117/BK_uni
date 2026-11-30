@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Input, Modal, Segmented, Select, Space, Tabs, Tag, Typography } from 'antd';
-import { LuPanelRightClose, LuPanelRightOpen, LuStar } from 'react-icons/lu';
+import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, Modal, Popconfirm, Segmented, Select, Space, Tabs, Tag, Typography } from 'antd';
+import type { ReactNode } from 'react';
+import {
+    LuCalendarCheck, LuCalendarX, LuCircleAlert, LuCircleX, LuFlag, LuGauge, LuHeart, LuListOrdered, LuPanelRightClose,
+    LuPanelRightOpen, LuPause, LuPencil, LuPin, LuPlay, LuSave, LuStar, LuSun, LuUndo2, LuUserCheck,
+} from 'react-icons/lu';
 import { Link } from 'react-router';
 import { EmptyState, IOutLinedBtn, ISolidBtn, PageHeader, TablePageSkeleton } from '@/components';
 import { getCurriculum, listCourseGroups, listCourseRelations, listCurriculumCourses } from '@/apis/curriculum';
@@ -10,10 +14,10 @@ import { useApiMutation, useApiQuery } from '@/hooks';
 import { STUDENT_COURSE_STATUS, type PlanFix, type PlanResult, type PlanWarningItem, type SolvePlanPayload } from '@/types';
 import { currentSemester, semesterLabel, toSemesterCode, parseSemester } from '@/utils/semester';
 import ComparePanel, { type CompareItem } from './ComparePanel';
-import PlanResultView from './PlanResultView';
+import { KpiStrip, ResultDetails, StatusBlock } from './PlanResultView';
 import PriorityList from './PriorityList';
 import SemesterBoard, { type BlockChoice } from './SemesterBoard';
-import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, type Scenario } from './scenario';
+import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, scenarioChanges, type Scenario } from './scenario';
 import {
     addPlan, baselineKey, loadBaseline, MAX_PLANS, planOf, recommendedSemester, teachingPlan, trimResult,
     type Baseline, type SavedPlan,
@@ -22,17 +26,26 @@ import {
 const { Text } = Typography;
 
 /**
- * Trang Gợi ý, giai đoạn 12 (đặc tả mục 12 của docs/02-ke-hoach.md, chức năng M1–M18).
- * - Mọi lựa chọn là kịch bản what-if; **chỉ bấm Giải mới gọi bộ giải** (W6, W10), kể cả lúc mở trang.
- * - Trạng thái trang (kịch bản, lộ trình đang xem, số chỗ đã sửa, lịch sử 10 bản) lưu trong tài khoản
- *   (`PUT /plans/settings`, `data.web.planner`), đăng xuất rồi vào lại vẫn còn (M17).
- * Giao diện giữ design system hiện tại; thiết kế mới áp sau (người duyệt 23/11).
+ * Trang Gợi ý, giai đoạn 12 (đặc tả mục 12 của docs/02-ke-hoach.md, chức năng M1–M18),
+ * bố cục theo docs/wireframe-trang-goi-y.html:
+ * - Thanh lệnh dính trên cùng: Giải, Hoàn tác, trạng thái, bản đang xem, Lưu thành bản.
+ * - Dải 3 số tóm tắt + ngăn kéo "Chi tiết kết quả" (mọi thứ chỉ để đọc).
+ * - Bảng kỳ ở giữa; ngăn bên chỉ chứa đầu vào cho bộ giải và danh sách "Thay đổi chưa giải".
+ * - Tab thứ hai gộp bản đã lưu và so sánh.
+ * Mọi lựa chọn là kịch bản what-if; **chỉ bấm Giải mới gọi bộ giải** (W6, W10), kể cả lúc mở trang.
+ * Trạng thái trang lưu trong tài khoản (`PUT /plans/settings`, bảng `student_planner_settings`) (M17).
  */
 
 type Plan = SavedPlan<Scenario>;
 interface SavedSettings {
     scenario?: unknown;
+    /** Kịch bản của lần giải gần nhất: để liệt kê "Thay đổi chưa giải". */
+    solved?: unknown;
+    /** Thay đổi chưa giải không nằm trong kịch bản (vd xác nhận đạt chuẩn tiếng Anh). */
+    notes?: string[];
     view?: PlanResult | null;
+    viewing?: string | null;
+    /** Cài đặt cũ: chỉ có số chỗ đã sửa, không có chi tiết. */
     dirty?: number;
     plans?: Plan[];
     /** Cài đặt cũ (trước giai đoạn 12): một mốc. */
@@ -55,7 +68,24 @@ const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slic
 /** Lộ trình đang xem lưu kèm dữ liệu kiểm nhanh (course_facts) để mở lại trang vẫn chọn môn được. */
 const viewOf = (r: PlanResult): PlanResult => ({ ...trimResult(r), course_facts: r.course_facts, credit_rules: r.credit_rules });
 
+/** Biểu tượng cho từng loại chỗ sửa trong "Thay đổi chưa giải". */
+const CHANGE_ICON: Record<keyof Scenario, ReactNode> = {
+    locked: <LuPin />, notOffered: <LuCalendarX />, offered: <LuCalendarCheck />, assumedFail: <LuCircleX />,
+    freeChoices: <LuPencil />, summers: <LuSun />, skipped: <LuPause />, wanted: <LuHeart />, targets: <LuGauge />,
+    results: <LuUserCheck />, graduateBy: <LuFlag />, priorities: <LuListOrdered />,
+};
+
+const STATUS_TAG: Record<string, { color: string; label: string }> = {
+    OPTIMAL: { color: 'success', label: 'Đã giải · tốt nhất' },
+    SAT_NOT_PROVEN_OPTIMAL: { color: 'processing', label: 'Đã giải · có thể còn tốt hơn' },
+    UNSAT: { color: 'error', label: 'Không giải được' },
+    TIMEOUT: { color: 'warning', label: 'Hết thời gian' },
+    INPUT_ERROR: { color: 'error', label: 'Dữ liệu chưa hợp lệ' },
+};
+
 const RecommendationsPage = () => {
+    const screens = Grid.useBreakpoint();
+    const wide = screens.lg ?? true;
     const profileQuery = useApiQuery(['my-profile'], getMyProfile);
     const curriculumId = profileQuery.data?.curriculum_id ?? undefined;
     const enabled = { enabled: Boolean(curriculumId) };
@@ -67,24 +97,29 @@ const RecommendationsPage = () => {
     const settingsQuery = useApiQuery(['planner-settings'], getPlannerSettings);
 
     const [scenario, setScenario] = useState<Scenario>(EMPTY_SCENARIO);
+    /** Kịch bản lúc giải ra lộ trình đang xem; "Thay đổi chưa giải" = khác biệt giữa `scenario` và nó. */
+    const [solved, setSolved] = useState<Scenario>(EMPTY_SCENARIO);
+    /** Thay đổi chưa giải nằm ngoài kịch bản, hiện cùng danh sách (không hoàn tác ở đây được). */
+    const [notes, setNotes] = useState<string[]>([]);
     const [result, setResult] = useState<PlanResult | null>(null);
     const [previousResult, setPreviousResult] = useState<PlanResult | null>(null);
     const [plans, setPlans] = useState<Plan[]>([]);
-    const [dirty, setDirty] = useState(0);
-    const [undoStack, setUndoStack] = useState<{ scenario: Scenario; dirty: number }[]>([]);
+    const [viewingId, setViewingId] = useState<string | null>(null);
+    const [undoStack, setUndoStack] = useState<{ scenario: Scenario; notes: string[] }[]>([]);
     const [loaded, setLoaded] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
     const [lastChange, setLastChange] = useState<string | null>(null);
     const [planName, setPlanName] = useState('');
+    const [saveOpen, setSaveOpen] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(false);
     const [tab, setTab] = useState<'plan' | 'compare'>('plan');
     const [compare, setCompare] = useState<{ left: string; right: string }>({ left: 'current', right: 'teaching' });
     const [panelOpen, setPanelOpen] = useState(true);
 
     /** Mọi chỉnh sửa kịch bản: nhớ để Hoàn tác, đếm "đã sửa N chỗ, chưa kiểm". Không gọi bộ giải. */
     const change = (next: Scenario, message: string) => {
-        setUndoStack(stack => [...stack.slice(-29), { scenario, dirty }]);
+        setUndoStack(stack => [...stack.slice(-29), { scenario, notes }]);
         setScenario(next);
-        setDirty(d => d + 1);
         setLastChange(message);
     };
     const update = (patch: Partial<Scenario>, message: string) => change({ ...scenario, ...patch }, message);
@@ -93,7 +128,7 @@ const RecommendationsPage = () => {
         if (!last) return;
         setUndoStack(stack => stack.slice(0, -1));
         setScenario(last.scenario);
-        setDirty(last.dirty);
+        setNotes(last.notes);
         setLastChange('Hoàn tác');
     };
 
@@ -102,9 +137,13 @@ const RecommendationsPage = () => {
         setLoaded(true);
         const saved = (settingsQuery.data?.settings ?? null) as SavedSettings | null;
         const legacy = saved ? saved.baseline ?? null : loadBaseline<unknown>(baselineKey(profileQuery.data.user_id, curriculumId));
-        setScenario(normalizeScenario(saved?.scenario ?? legacy?.scenario));
+        const startScenario = normalizeScenario(saved?.scenario ?? legacy?.scenario);
+        setScenario(startScenario);
+        setSolved(saved?.solved ? normalizeScenario(saved.solved) : startScenario);
+        setNotes(Array.isArray(saved?.notes) ? saved!.notes!
+            : !saved?.solved && (saved?.dirty ?? 0) > 0 ? ['Có sửa từ phiên trước, chưa giải (không rõ chi tiết)'] : []);
         setResult(saved?.view ?? legacy?.result ?? null);
-        setDirty(saved?.dirty ?? 0);
+        setViewingId(saved?.viewing ?? null);
         const savedPlans = Array.isArray(saved?.plans) ? saved!.plans! : [];
         setPlans(savedPlans.length || !legacy ? savedPlans.map(p => ({ ...p, scenario: normalizeScenario(p.scenario) }))
             : [{ id: newId(), name: 'Mốc cũ', savedAt: legacy.savedAt, starred: true, checked: true,
@@ -112,7 +151,7 @@ const RecommendationsPage = () => {
     }
 
     // Tự lưu trạng thái trang vào tài khoản (không giải).
-    const stateJson = JSON.stringify({ scenario, view: result ? viewOf(result) : null, dirty, plans });
+    const stateJson = JSON.stringify({ scenario, solved, view: result ? viewOf(result) : null, viewing: viewingId, notes, plans });
     useEffect(() => {
         if (!loaded) return undefined;
         const timer = setTimeout(() => {
@@ -170,16 +209,18 @@ const RecommendationsPage = () => {
 
     const starred = plans.find(p => p.starred) ?? null;
     const solve = useApiMutation({
-        mutationFn: (payload: SolvePlanPayload) => solvePlan(payload),
-        onSuccess: data => {
+        mutationFn: ({ payload }: { payload: SolvePlanPayload; scenario: Scenario }) => solvePlan(payload),
+        onSuccess: (data, vars) => {
             if (result && result.semesters.length) setPreviousResult(result);
             setResult(data);
-            setDirty(0);
+            setSolved(vars.scenario);
+            setNotes([]);
+            setViewingId(null);
         },
     });
     const runSolve = (s: Scenario = scenario) => {
         setLastChange(null);
-        solve.mutate(buildPayload(s, starred ? planOf(starred.result) : null));
+        solve.mutate({ payload: buildPayload(s, starred ? planOf(starred.result) : null), scenario: s });
     };
     const onApplyFix = (fix: PlanFix) => {
         const next = applyFix(scenario, fix);
@@ -215,8 +256,10 @@ const RecommendationsPage = () => {
         );
     }
 
-    // Cảnh báo gắn được vào môn / kỳ thì hiện trên bảng; thẻ "Cần lưu ý" chỉ còn phần chung.
-    const warningItems = dirty ? [] : result?.warning_items ?? [];
+    // Cảnh báo gắn được vào môn / kỳ thì hiện trên bảng; "Chi tiết kết quả" chỉ còn phần chung.
+    const changes = scenarioChanges(solved, scenario);
+    const pendingCount = changes.length + notes.length;
+    const warningItems = pendingCount ? [] : result?.warning_items ?? [];
     const onBoard = new Set((result?.warning_items ?? []).map(w => w.text));
     const shownResult = result && { ...result, warnings: (result.warnings ?? []).filter(w => !onBoard.has(w)) };
     const confirmCondition = (item: PlanWarningItem) => {
@@ -237,7 +280,7 @@ const RecommendationsPage = () => {
             onOk: async () => {
                 await adjustMybk({ items: [{ course_id: condition.course_id, status: STUDENT_COURSE_STATUS.COMPLETED }] });
                 await myCoursesQuery.refetch();
-                setDirty(d => d + 1);
+                setNotes(list => [...list, 'Bạn xác nhận đạt chuẩn tiếng Anh']);
                 setLastChange('Bạn xác nhận đạt chuẩn tiếng Anh');
             },
         });
@@ -250,77 +293,101 @@ const RecommendationsPage = () => {
     );
     const shown = allSemesters.slice(0, Math.max(6, lastIndex + 4));
 
+
     const savePlan = () => {
         if (!result) return;
         const name = planName.trim() || `Bản ${plans.length + 1}`;
+        const id = newId();
         setPlans(list => addPlan(list, {
-            id: newId(), name, savedAt: new Date().toISOString(), starred: false, checked: dirty === 0, scenario, result: trimResult(result),
+            id, name, savedAt: new Date().toISOString(), starred: false, checked: pendingCount === 0, scenario, result: trimResult(result),
         }));
+        setViewingId(id);
         setPlanName('');
+        setSaveOpen(false);
         setLastChange(`Đã lưu "${name}"`);
     };
     const openPlan = (p: Plan) => {
-        setUndoStack(stack => [...stack.slice(-29), { scenario, dirty }]);
+        setUndoStack(stack => [...stack.slice(-29), { scenario, notes }]);
         setScenario(p.scenario);
+        setSolved(p.scenario);
+        setNotes(p.checked ? [] : ['Bản này lưu lúc có sửa chưa giải']);
         setResult(p.result);
         setPreviousResult(null);
-        setDirty(p.checked ? 0 : 1);
+        setViewingId(p.id);
         setTab('plan');
         setLastChange(`Mở "${p.name}"`);
     };
 
-    const actionBar = (
-        <Card size="small">
+    /* ------------------------------ Thanh lệnh ------------------------------ */
+    const statusTag = solve.isPending
+        ? <Tag color="processing">Đang giải…</Tag>
+        : !result
+            ? <Tag>Chưa giải</Tag>
+            : pendingCount > 0
+                ? (
+                    <Tag color="warning" style={{ cursor: 'pointer' }} title="Xem danh sách Thay đổi chưa giải"
+                        onClick={() => setPanelOpen(true)}>
+                        Đã sửa {pendingCount} chỗ, chưa kiểm
+                    </Tag>
+                )
+                : <Tag color={STATUS_TAG[result.status]?.color}>{STATUS_TAG[result.status]?.label ?? result.status}</Tag>;
+
+    const commandBar = (
+        <Card size="small" style={{ position: 'sticky', top: 'var(--topbar-height)', zIndex: 10, boxShadow: 'var(--shadow-soft)' }}>
             <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
                 <Space wrap>
-                    <ISolidBtn loading={solve.isPending} onClick={() => runSolve()}>Giải</ISolidBtn>
-                    <IOutLinedBtn disabled={!undoStack.length} onClick={undo}>Hoàn tác</IOutLinedBtn>
-                    <Text type="secondary" style={{ fontSize: 12 }}>Chỉ bấm Giải mới gọi bộ giải.</Text>
+                    <ISolidBtn icon={<LuPlay />} loading={solve.isPending} onClick={() => runSolve()}>Giải</ISolidBtn>
+                    <IOutLinedBtn icon={<LuUndo2 />} disabled={!undoStack.length} onClick={undo}>Hoàn tác</IOutLinedBtn>
+                    {statusTag}
+                    {pendingCount > 0 && lastChange && <Text type="secondary" style={{ fontSize: 12 }}>Gần nhất: {lastChange}</Text>}
                 </Space>
-                <Space.Compact>
-                    <Input style={{ width: 220 }} placeholder="Tên bản, vd Không học hè" value={planName} maxLength={60}
-                        onChange={e => setPlanName(e.target.value)} onPressEnter={savePlan} aria-label="Tên bản lộ trình" />
-                    <Button disabled={!result} onClick={savePlan}>Lưu bản này</Button>
-                </Space.Compact>
+                <Space wrap>
+                    <Text type="secondary">Đang xem</Text>
+                    <Select
+                        style={{ minWidth: 200 }} placeholder="Lộ trình chưa lưu" value={viewingId ?? undefined}
+                        disabled={plans.length === 0} aria-label="Bản đang xem"
+                        options={[...plans].reverse().map(p => ({
+                            value: p.id,
+                            label: `${p.starred ? '★ ' : ''}${p.name}${p.id === viewingId && pendingCount > 0 ? ' · đã sửa' : ''}`,
+                        }))}
+                        onChange={id => { const p = plans.find(x => x.id === id); if (p) openPlan(p); }}
+                    />
+                    <Button icon={<LuSave />} disabled={!result} onClick={() => setSaveOpen(true)}>Lưu thành bản…</Button>
+                </Space>
             </Space>
-            <Text type="secondary" style={{ fontSize: 12 }}>Lưu cả lộ trình và mọi giả định what-if. Giữ tối đa {MAX_PLANS} bản.</Text>
         </Card>
     );
 
-    const history = (
-        <Card size="small" title={`Lịch sử (${plans.length}/${MAX_PLANS})`}>
-            {plans.length === 0
-                ? <Text type="secondary">Chưa có bản nào. Giải xong rồi bấm "Lưu bản này".</Text>
+    /* ------------------------------ Ngăn bên ------------------------------ */
+    const changeRow = (key: string, icon: ReactNode, label: string, action?: ReactNode) => (
+        <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px dashed var(--border-soft)' }}>
+            <span style={{ display: 'inline-flex', color: 'var(--text-muted)', flex: 'none' }}>{icon}</span>
+            <Text style={{ fontSize: 13, flex: 1 }}>{label}</Text>
+            {action}
+        </div>
+    );
+    const changesCard = (
+        <Card
+            size="small"
+            title={`Thay đổi chưa giải (${pendingCount})`}
+            extra={changes.length > 1 && (
+                <Button size="small" type="link" onClick={() => change(solved, 'Bỏ mọi thay đổi chưa giải')}>Bỏ hết</Button>
+            )}
+            style={pendingCount ? { borderColor: 'var(--ant-color-warning-border, #ffd591)' } : undefined}
+        >
+            {pendingCount === 0
+                ? <Text type="secondary" style={{ fontSize: 13 }}>Chưa sửa gì sau lần giải gần nhất. Mọi chỉnh sửa trên bảng và ở đây sẽ liệt kê tại đây.</Text>
                 : (
-                    <Space orientation="vertical" style={{ width: '100%' }} size={8}>
-                        {[...plans].reverse().map(p => (
-                            <div key={p.id} style={{ borderBottom: '1px solid var(--border-soft)', paddingBottom: 6 }}>
-                                <Space size={4} wrap>
-                                    <Button size="small" type="text" aria-label={p.starred ? 'Bỏ mốc' : 'Đặt làm mốc'}
-                                        icon={<LuStar fill={p.starred ? 'currentColor' : 'none'} />}
-                                        onClick={() => setPlans(list => list.map(x => ({ ...x, starred: x.id === p.id ? !x.starred : false })))} />
-                                    <Text strong>{p.name}</Text>
-                                    {p.starred && <Tag color="magenta">Mốc</Tag>}
-                                    {!p.checked && <Tag>chưa kiểm</Tag>}
-                                </Space>
-                                <div>
-                                    <Text type="secondary" style={{ fontSize: 12 }}>
-                                        {new Date(p.savedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
-                                        {p.result.status === 'UNSAT' ? 'không giải được'
-                                            : p.result.graduation_semester ? `ra trường ${semesterLabel(p.result.graduation_semester)}` : ''}
-                                    </Text>
-                                </div>
-                                <Space size={4} wrap>
-                                    <Button size="small" type="link" style={{ paddingInline: 0 }} onClick={() => openPlan(p)}>Mở</Button>
-                                    <Button size="small" type="link" onClick={() => { setCompare({ left: p.id, right: 'current' }); setTab('compare'); }}>
-                                        So với đang xem
-                                    </Button>
-                                    <Button size="small" type="link" danger onClick={() => setPlans(list => list.filter(x => x.id !== p.id))}>Xóa</Button>
-                                </Space>
-                            </div>
-                        ))}
-                        <Text type="secondary" style={{ fontSize: 12 }}>Gắn sao = mốc: mỗi lần Giải, bộ giải cố giữ gần mốc.</Text>
-                    </Space>
+                    <div>
+                        {changes.map(c => changeRow(c.key, CHANGE_ICON[c.kind], c.label, (
+                            <Button size="small" type="text" icon={<LuUndo2 />} aria-label={`Bỏ: ${c.label}`}
+                                onClick={() => change(c.revert(scenario), `Bỏ: ${c.label}`)} />
+                        )))}
+                        {notes.map(n => changeRow(n, <LuCircleAlert />, n))}
+                        <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 6 }}>
+                            ↶ bỏ riêng từng chỗ. Bấm Giải để bộ giải kiểm và xếp lại phần còn lại.
+                        </Text>
+                    </div>
                 )}
         </Card>
     );
@@ -328,16 +395,30 @@ const RecommendationsPage = () => {
     const scenarioPanel = (
         <div className="stack">
             <Space style={{ justifyContent: 'space-between', width: '100%' }}>
-                <Text strong style={{ fontSize: 18 }}>Kịch bản</Text>
-                <Button size="small" type="text" icon={<LuPanelRightClose />} aria-label="Thu gọn Kịch bản" onClick={() => setPanelOpen(false)} />
+                <Text strong style={{ fontSize: 16 }}>Đầu vào cho bộ giải</Text>
+                {wide && <Button size="small" type="text" icon={<LuPanelRightClose />} aria-label="Thu gọn" onClick={() => setPanelOpen(false)} />}
             </Space>
+            {changesCard}
+            <Card size="small" title="Mục tiêu">
+                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                    <Space wrap>
+                        <Text>Học xong trước</Text>
+                        <Select allowClear style={{ width: 180 }} placeholder="Không giới hạn" value={scenario.graduateBy}
+                            options={mainSemesterOptions} onChange={v => update({ graduateBy: v }, 'Đổi hạn tốt nghiệp')} />
+                    </Space>
+                    <div>
+                        <Text strong style={{ fontSize: 13 }}>Ưu tiên</Text>
+                        <PriorityList items={scenario.priorities} onChange={(priorities, m) => update({ priorities }, m)} />
+                    </div>
+                </Space>
+            </Card>
             <Card size="small" title="Môn đang học: nếu đậu hoặc rớt">
                 {inProgress.length === 0
                     ? <Text type="secondary">Bạn chưa thêm môn đang học (Hiệu chỉnh, trang <Link to="/courses">Môn học</Link>).</Text>
                     : (
                         <Space orientation="vertical" style={{ width: '100%' }}>
                             {inProgress.map(item => (
-                                <Space key={item.course.code} style={{ justifyContent: 'space-between', width: '100%' }}>
+                                <Space key={item.course.code} style={{ justifyContent: 'space-between', width: '100%' }} align="start">
                                     <Space size={4} wrap>
                                         <Text>{item.course.code} · {item.course.name}</Text>
                                         {!inCurriculum.has(item.course.code) && <Tag>Ngoài CTĐT</Tag>}
@@ -351,78 +432,162 @@ const RecommendationsPage = () => {
                         </Space>
                     )}
             </Card>
-            <Card size="small" title="Ưu tiên">
-                <PriorityList items={scenario.priorities} onChange={(priorities, m) => update({ priorities }, m)} />
-            </Card>
-            {history}
-            <Card size="small" title="Yêu cầu khác">
-                <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-                    <Space wrap>
-                        <Text>Học xong trước</Text>
-                        <Select allowClear style={{ width: 200 }} placeholder="Không giới hạn" value={scenario.graduateBy}
-                            options={mainSemesterOptions} onChange={v => update({ graduateBy: v }, 'Đổi hạn tốt nghiệp')} />
-                    </Space>
-                    <Select mode="multiple" style={{ width: '100%' }} placeholder="Môn bạn thích (bộ giải cố gắng xếp)"
-                        value={scenario.wanted} options={openCourseOptions} optionFilterProp="label"
-                        onChange={wanted => update({ wanted }, 'Đổi môn muốn học')} />
-                </Space>
+            <Card size="small" title="Môn muốn học">
+                <Select mode="multiple" style={{ width: '100%' }} placeholder="Tìm môn, bộ giải cố gắng xếp vào"
+                    value={scenario.wanted} options={openCourseOptions} optionFilterProp="label"
+                    onChange={wanted => update({ wanted }, 'Đổi môn muốn học')} />
             </Card>
         </div>
     );
 
-    const status = solve.isPending
-        ? <Alert type="info" showIcon title="Đang giải…" />
-        : dirty > 0 && result
-            ? <Alert type="warning" showIcon title={`Đã sửa ${dirty} chỗ, chưa kiểm. Bấm Giải để bộ giải kiểm và xếp lại phần còn lại.`}
-                description={lastChange ? `Gần nhất: ${lastChange}` : undefined} />
-            : null;
+    /* ------------------------------ Tab Lộ trình ------------------------------ */
+    // Số mục cần để ý trong "Chi tiết kết quả": cảnh báo chung + yêu cầu chưa đáp ứng trọn.
+    const count = shownResult ? (shownResult.warnings?.length ?? 0) + (shownResult.requests ?? []).filter(r => r.status !== 'met').length : 0;
+    const kpiRow = result && result.semesters.length > 0 && (
+        <Card size="small">
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ flex: '1 1 480px' }}>
+                    <KpiStrip result={result} previous={previousResult} stale={pendingCount > 0} />
+                </div>
+                <Badge count={count} size="small">
+                    <Button onClick={() => setDetailsOpen(true)}>Chi tiết kết quả</Button>
+                </Badge>
+            </div>
+        </Card>
+    );
 
-    const board = result && result.status !== 'UNSAT' && result.status !== 'INPUT_ERROR' ? (
-        <SemesterBoard
-            result={result}
-            semesters={shown}
-            scenario={scenario}
-            onChange={change}
-            courseName={courseName}
-            blockChoices={blockChoices}
-            passed={passed}
-            prerequisites={prerequisites}
-            warnings={warningItems}
-            onConfirm={confirmCondition}
-        />
-    ) : undefined;
-
-    const planTab = (
-        <div className="stack">
-            {status}
-            {saveError && <Alert type="warning" showIcon title={`Chưa lưu được trạng thái trang: ${saveError}`} />}
-            {result
-                ? (
-                    <PlanResultView
-                        result={shownResult ?? result}
-                        courseName={courseName}
-                        previous={previousResult}
-                        stale={dirty > 0}
-                        onApplyFix={onApplyFix}
-                        recommendationsFirst={false}
-                        board={board && <div className="stack">{board}{actionBar}</div>}
-                    />
-                )
-                : (
-                    <Card>
-                        <EmptyState title="Chưa có lộ trình"
-                            description="Chỉnh kịch bản nếu muốn, rồi bấm Giải để bộ giải xếp các môn còn lại vào từng kỳ." />
+    const usable = result && result.status !== 'UNSAT' && result.status !== 'INPUT_ERROR';
+    const boardArea = !result
+        ? (
+            <Card>
+                <EmptyState title="Chưa có lộ trình"
+                    description="Chỉnh đầu vào ở ngăn bên nếu muốn, rồi bấm Giải để bộ giải xếp các môn còn lại vào từng kỳ."
+                    action={<ISolidBtn icon={<LuPlay />} loading={solve.isPending} onClick={() => runSolve()}>Giải</ISolidBtn>} />
+            </Card>
+        )
+        : (
+            <div className="stack">
+                <StatusBlock result={result} onApplyFix={onApplyFix} />
+                {usable && result.semesters.length > 0 && (
+                    <Card size="small" title="Bảng học kỳ">
+                        <SemesterBoard
+                            result={result}
+                            semesters={shown}
+                            scenario={scenario}
+                            onChange={change}
+                            courseName={courseName}
+                            blockChoices={blockChoices}
+                            passed={passed}
+                            prerequisites={prerequisites}
+                            warnings={warningItems}
+                            onConfirm={confirmCondition}
+                        />
                     </Card>
                 )}
-            {!board && actionBar}
+                {result.status === 'OPTIMAL' && result.semesters.length === 0 && (
+                    <Card><Empty description="Bạn không còn môn nào phải học trong chương trình." /></Card>
+                )}
+            </div>
+        );
+
+    const sideTop = 'calc(var(--topbar-height) + 76px)';
+    const planTab = (
+        <div className="stack">
+            {commandBar}
+            {saveError && <Alert type="warning" showIcon title={`Chưa lưu được trạng thái trang: ${saveError}`} />}
+            {kpiRow}
+            <div style={{ display: 'grid', gap: 16, alignItems: 'start',
+                gridTemplateColumns: !wide ? 'minmax(0, 1fr)' : panelOpen ? 'minmax(0, 1fr) 320px' : 'minmax(0, 1fr) 44px' }}>
+                <div>{boardArea}</div>
+                {!wide || panelOpen
+                    ? (
+                        <div style={wide ? { position: 'sticky', top: sideTop, maxHeight: `calc(100vh - ${sideTop} - 16px)`, overflowY: 'auto' } : undefined}>
+                            {scenarioPanel}
+                        </div>
+                    )
+                    : (
+                        <Button style={{ height: 'auto', padding: '12px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+                            position: 'sticky', top: sideTop }}
+                        aria-label="Mở Đầu vào cho bộ giải" onClick={() => setPanelOpen(true)}>
+                            <LuPanelRightOpen />
+                            <Badge count={pendingCount} size="small" />
+                            <span style={{ writingMode: 'vertical-rl' }}>Đầu vào</span>
+                        </Button>
+                    )}
+            </div>
         </div>
     );
 
+    /* ------------------------------ Tab Bản đã lưu & So sánh ------------------------------ */
     const compareItems: CompareItem[] = [
         ...(result ? [{ key: 'current', name: 'Đang xem', result, scenario }] : []),
         { key: 'teaching', name: 'Kế hoạch giảng dạy', result: teachingPlan(remaining, current), scenario: null, teaching: true },
         ...plans.map(p => ({ key: p.id, name: p.name, result: p.result, scenario: p.scenario })),
     ];
+
+    const savedList = (
+        <Card size="small" title={`Bản đã lưu (${plans.length}/${MAX_PLANS})`}>
+            {plans.length === 0
+                ? <Text type="secondary">Chưa có bản nào. Giải xong rồi bấm "Lưu thành bản…" ở tab Lộ trình.</Text>
+                : (
+                    <Space orientation="vertical" style={{ width: '100%' }} size={8}>
+                        {[...plans].reverse().map(p => (
+                            <div key={p.id} style={{ border: '1px solid var(--border-soft)', borderRadius: 'var(--radius-md)', padding: '6px 8px',
+                                background: p.id === viewingId ? 'var(--brand-soft)' : undefined }}>
+                                <Space size={4} wrap>
+                                    <Button size="small" type="text" aria-label={p.starred ? 'Bỏ mốc' : 'Đặt làm mốc'}
+                                        icon={<LuStar fill={p.starred ? 'currentColor' : 'none'} />}
+                                        onClick={() => setPlans(list => list.map(x => ({ ...x, starred: x.id === p.id ? !x.starred : false })))} />
+                                    <Text strong>{p.name}</Text>
+                                    {p.starred && <Tag color="magenta">Mốc</Tag>}
+                                    {p.id === viewingId && <Tag color="blue">Đang xem</Tag>}
+                                    {!p.checked && <Tag>chưa kiểm</Tag>}
+                                </Space>
+                                <div>
+                                    <Text type="secondary" style={{ fontSize: 12 }}>
+                                        {new Date(p.savedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })} ·{' '}
+                                        {p.result.status === 'UNSAT' ? 'không giải được'
+                                            : p.result.graduation_semester ? `ra trường ${semesterLabel(p.result.graduation_semester)}` : ''}
+                                    </Text>
+                                </div>
+                                <Space size={4} wrap>
+                                    <Button size="small" type="link" style={{ paddingInline: 0 }} onClick={() => openPlan(p)}>Mở</Button>
+                                    <Button size="small" type="link" onClick={() => setCompare({ left: p.id, right: result ? 'current' : 'teaching' })}>
+                                        So sánh
+                                    </Button>
+                                    <Popconfirm title={`Xóa "${p.name}"?`} okText="Xóa" cancelText="Hủy" okButtonProps={{ danger: true }}
+                                        onConfirm={() => {
+                                            setPlans(list => list.filter(x => x.id !== p.id));
+                                            if (viewingId === p.id) setViewingId(null);
+                                        }}>
+                                        <Button size="small" type="link" danger>Xóa</Button>
+                                    </Popconfirm>
+                                </Space>
+                            </div>
+                        ))}
+                    </Space>
+                )}
+            <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 8 }}>
+                ★ Mốc: mỗi lần Giải, bộ giải cố giữ gần bản này.
+            </Text>
+        </Card>
+    );
+
+    const compareTab = (
+        <div style={{ display: 'grid', gap: 16, alignItems: 'start', gridTemplateColumns: wide ? '320px minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
+            {savedList}
+            <ComparePanel
+                items={compareItems}
+                left={compare.left}
+                right={compare.right}
+                onPick={(side, key) => setCompare(c => ({ ...c, [side]: key }))}
+                courseName={courseName}
+                recommended={recommended}
+                required={required}
+                coverage={{ withSemester: remaining.filter(r => r.semester).length, total: remaining.length }}
+            />
+        </div>
+    );
 
     return (
         <section>
@@ -437,37 +602,33 @@ const RecommendationsPage = () => {
                 onChange={k => setTab(k as 'plan' | 'compare')}
                 items={[
                     { key: 'plan', label: 'Lộ trình' },
-                    { key: 'compare', label: `So sánh (${plans.length})` },
+                    { key: 'compare', label: `Bản đã lưu & So sánh (${plans.length})` },
                 ]}
             />
-            {tab === 'plan'
-                ? (
-                    <div style={{ display: 'grid', gap: 24, alignItems: 'start',
-                        gridTemplateColumns: panelOpen ? 'minmax(0, 1fr) 320px' : 'minmax(0, 1fr) 44px' }}>
-                        <div>{planTab}</div>
-                        {panelOpen
-                            ? <div style={{ position: 'sticky', top: 16 }}>{scenarioPanel}</div>
-                            : (
-                                <Button style={{ height: 'auto', padding: '12px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}
-                                    aria-label="Mở Kịch bản" onClick={() => setPanelOpen(true)}>
-                                    <LuPanelRightOpen />
-                                    <span style={{ writingMode: 'vertical-rl' }}>Kịch bản</span>
-                                </Button>
-                            )}
-                    </div>
-                )
-                : (
-                    <ComparePanel
-                        items={compareItems}
-                        left={compare.left}
-                        right={compare.right}
-                        onPick={(side, key) => setCompare(c => ({ ...c, [side]: key }))}
-                        courseName={courseName}
-                        recommended={recommended}
-                        required={required}
-                        coverage={{ withSemester: remaining.filter(r => r.semester).length, total: remaining.length }}
-                    />
-                )}
+            {tab === 'plan' ? planTab : compareTab}
+
+            <Modal
+                title="Lưu thành bản"
+                open={saveOpen}
+                okText="Lưu"
+                cancelText="Hủy"
+                onOk={savePlan}
+                onCancel={() => setSaveOpen(false)}
+                destroyOnHidden
+            >
+                <Space orientation="vertical" style={{ width: '100%' }}>
+                    <Input autoFocus placeholder={`Tên bản, vd Không học hè (mặc định "Bản ${plans.length + 1}")`} value={planName}
+                        maxLength={60} onChange={e => setPlanName(e.target.value)} onPressEnter={savePlan} aria-label="Tên bản lộ trình" />
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                        Lưu cả lộ trình và mọi giả định what-if. Giữ tối đa {MAX_PLANS} bản; quá thì bỏ bản cũ nhất chưa gắn sao.
+                        {pendingCount > 0 ? ' Lộ trình đang có sửa chưa giải: bản sẽ ghi "chưa kiểm".' : ''}
+                    </Text>
+                </Space>
+            </Modal>
+
+            <Drawer title="Chi tiết kết quả" open={detailsOpen} onClose={() => setDetailsOpen(false)} size={480}>
+                {shownResult && <ResultDetails result={shownResult} courseName={courseName} />}
+            </Drawer>
         </section>
     );
 };

@@ -309,10 +309,6 @@ export interface MybkProgress {
     /** Học kỳ hiện tại (vd "261"): sinh viên khai ở Hiệu chỉnh (`student`) hoặc tính theo ngày (`auto`). */
     current_semester: string;
     current_semester_source: 'student' | 'auto';
-    /** Ghi chú riêng của sinh viên theo mã môn (22/11), sửa ở Hiệu chỉnh; khác ghi chú trong file myBK. */
-    notes: Record<string, string>;
-    /** T46 (22/11): khối sinh viên tự chọn cho môn, {mã môn: id khối}; không có thì theo chương trình. */
-    block_choices?: Record<string, string>;
 }
 
 /** `PUT /api/plans/mybk/adjustments` (nút Hiệu chỉnh). */
@@ -321,10 +317,10 @@ export interface MybkAdjustPayload {
     items: { course_id: string; status: StudentCourseStatus }[];
     /** Xóa trạng thái các môn này (môn ngoài file thêm nhầm). */
     remove_course_ids?: string[];
-    /** Ghi chú riêng của sinh viên; `note` rỗng thì xóa (22/11). */
-    notes?: { code: string; note: string }[];
-    /** T46: khối sinh viên chọn cho môn; `group_id` null thì về khối mặc định. */
-    block_choices?: { code: string; group_id: string | null }[];
+    /** Ghi chú riêng của sinh viên (`student_courses.note`); `note` rỗng thì xóa (22/11). */
+    notes?: { course_id: string; note: string }[];
+    /** T46: khối sinh viên chọn cho môn: id khối, "required" (khối Bắt buộc), hoặc null = về khối mặc định. */
+    block_choices?: { course_id: string; group_id: string | null }[];
 }
 
 /** `POST /api/plans/mybk/import`: tiến độ vừa lưu + số môn đã ghi trạng thái. */

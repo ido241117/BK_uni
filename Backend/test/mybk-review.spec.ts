@@ -95,8 +95,8 @@ describe('reviewMybk (T32)', () => {
     const extra = certificateCourses([{ code: 'CCGDTC', passed: true }], curriculum())
       .flatMap((e) => e.codes.map((code) => ({ code, passed: e.passed })));
     const plan = planImportStatuses(file(), new Map([['PE1003', 'id-pe1'], ['PE1005', 'id-pe2']]), extra);
-    expect(plan.items).toEqual([
-      { course_id: 'id-pe1', status: 'completed' }, { course_id: 'id-pe2', status: 'completed' },
+    expect(plan.items.map((i) => [i.course_id, i.status, i.passed_before])).toEqual([
+      ['id-pe1', 'completed', true], ['id-pe2', 'completed', true],
     ]);
   });
 

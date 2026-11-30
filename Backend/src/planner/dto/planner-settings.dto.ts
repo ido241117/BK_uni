@@ -3,7 +3,7 @@ import { IsObject } from 'class-validator';
 
 /**
  * T43 (22/11): cài đặt lộ trình của sinh viên trên trang Gợi ý (ghim, khóa kỳ, nghỉ kỳ, số TC muốn từng kỳ,
- * học hè, thứ tự ưu tiên, mốc what-if…). Lưu nguyên object ở `student_progress_imports.data.web.planner`
+ * học hè, thứ tự ưu tiên, mốc what-if…). Lưu nguyên object ở bảng `student_planner_settings`
  * để đổi máy vẫn còn; nội dung do trang Gợi ý quản lý, bộ giải kiểm tra khi giải.
  */
 export class PlannerSettingsDto {

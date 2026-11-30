@@ -66,11 +66,22 @@ export interface StudentProfilePayload {
     credit_target?: number | null;
 }
 
+/** Một môn của sinh viên: nguồn duy nhất về tiến độ (trang Môn học, Gợi ý, bộ giải). */
 export interface StudentCourse extends BaseRecord {
     user_id: string;
     course_id: string;
     status: StudentCourseStatus;
     course: CourseSummary;
+    /** Ghi chú riêng của sinh viên. */
+    note?: string | null;
+    /** T46: khối sinh viên chọn để tính môn vào (null = theo chương trình); khối Bắt buộc dùng `counted_as_required`. */
+    counted_group_id?: string | null;
+    counted_as_required?: boolean;
+    /** Điểm hệ 10 và điểm chữ như myBK ghi (lấy khi nhập file). */
+    score?: string | null;
+    letter_grade?: string | null;
+    /** Đã từng đạt: môn này đang học là học cải thiện. */
+    passed_before?: boolean;
 }
 
 export interface StudentRegulationStatusRecord extends BaseRecord {

@@ -14,6 +14,7 @@ import { CurriculumSpecialization } from '../curriculum/entities/curriculum-spec
 import { Curriculum } from '../curriculum/entities/curriculum.entity';
 import { StudentCourse } from '../student/entities/student-course.entity';
 import { StudentProfile } from '../student/entities/student-profile.entity';
+import { StudentPlannerSettings } from '../student/entities/student-planner-settings.entity';
 import { StudentProgressImport } from '../student/entities/student-progress-import.entity';
 import { PlannerController } from './planner.controller';
 import { PlannerRunner } from './planner.runner';
@@ -24,7 +25,7 @@ import { PlannerService } from './planner.service';
     TypeOrmModule.forFeature([
       StudentProfile, StudentCourse, Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseRelation,
       CourseCategory, CourseCategoryMember, CurriculumSpecialization, CourseOpenedSemester, Course,
-      StudentProgressImport, CurriculumRegulation,
+      StudentProgressImport, StudentPlannerSettings, CurriculumRegulation,
     ]),
     AuthModule,
   ],

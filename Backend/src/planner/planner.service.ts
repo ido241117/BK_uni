@@ -2,7 +2,7 @@ import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/co
 import { InjectRepository } from '@nestjs/typeorm';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { In, Not, Repository } from 'typeorm';
+import { EntityManager, In, Not, Repository } from 'typeorm';
 import { CourseOpenedSemester } from '../course/entities/course-opened-semester.entity';
 import { Course } from '../course/entities/course.entity';
 import { CourseCategoryMember } from '../curriculum/entities/course-category-member.entity';
@@ -14,7 +14,9 @@ import { CurriculumCourse } from '../curriculum/entities/curriculum-course.entit
 import { CurriculumRegulation } from '../curriculum/entities/curriculum-regulation.entity';
 import { CurriculumSpecialization } from '../curriculum/entities/curriculum-specialization.entity';
 import { Curriculum } from '../curriculum/entities/curriculum.entity';
+import { StudentCourseStatus } from '../student/enum/student-course-status';
 import { StudentCourse } from '../student/entities/student-course.entity';
+import { StudentPlannerSettings } from '../student/entities/student-planner-settings.entity';
 import { StudentProfile } from '../student/entities/student-profile.entity';
 import { StudentProgressImport } from '../student/entities/student-progress-import.entity';
 import { SolvePlanDto } from './dto/solve-plan.dto';
@@ -24,13 +26,18 @@ import { certificateCourses, reviewMybk, ReviewCurriculum, ReviewFile } from './
 import { currentSemester } from '../common/semester';
 import { AdjustMybkDto } from './dto/adjust-mybk.dto';
 import { InterestTag, interestTagsFor } from './interest-tags';
-import { buildPlannerInput, mergeBlockChoices, mergeNotes, savedBlockChoices, PlannerSource, progressFromImport, savedCurrentSemester, savedNotes } from './planner-input';
+import { buildPlannerInput, PlannerSource, REQUIRED_BLOCK } from './planner-input';
 import { PlannerRunner } from './planner.runner';
 
 /**
- * Đọc dữ liệu (chỉ đọc), ghép đầu vào, gọi bộ giải; đọc file myBK.
- * Ghi database duy nhất ở `importMybk` (T28): dòng tiến độ của chính tài khoản và trạng thái môn của tài khoản đó.
+ * Đọc dữ liệu, ghép đầu vào, gọi bộ giải; nhập file myBK; nút Hiệu chỉnh; trạng thái trang Gợi ý.
+ *
+ * Database là nguồn duy nhất về tiến độ (30/11): `student_courses` (trạng thái, điểm, ghi chú, khối chọn),
+ * `student_profiles` (chương trình, học kỳ hiện tại), `student_planner_settings` (trang Gợi ý).
+ * `student_progress_imports` chỉ là bản chụp file của lần nhập gần nhất để trang Môn học hiện lại giống myBK;
+ * không phần nào khác đọc nó để tính toán.
  */
+
 @Injectable()
 export class PlannerService {
   constructor(
@@ -47,6 +54,7 @@ export class PlannerService {
     @InjectRepository(CourseOpenedSemester) private readonly opened: Repository<CourseOpenedSemester>,
     @InjectRepository(Course) private readonly courses: Repository<Course>,
     @InjectRepository(StudentProgressImport) private readonly progress: Repository<StudentProgressImport>,
+    @InjectRepository(StudentPlannerSettings) private readonly plannerSettings: Repository<StudentPlannerSettings>,
     @InjectRepository(CurriculumRegulation) private readonly regulations: Repository<CurriculumRegulation>,
     private readonly runner: PlannerRunner,
   ) {}
@@ -71,7 +79,6 @@ export class PlannerService {
       ]);
     const courseIds = items.map((it) => it.course_id);
     const openedSemesters = courseIds.length ? await this.opened.find({ where: { course_id: In(courseIds) } }) : [];
-    const progressRow = await this.progress.findOne({ where: { user_id: userId } });
     const course = (c: { id: string; code: string; name: string; credits: number }) =>
       ({ id: c.id, code: c.code, name: c.name, credits: c.credits });
     return {
@@ -94,9 +101,12 @@ export class PlannerService {
       })),
       specializations: specializations.map((s) => ({ id: s.id, code: s.code })),
       openedSemesters: openedSemesters.map((o) => ({ course_id: o.course_id, semester_code: o.semester_code })),
-      profile: { admission_year: profile.admission_year, target_specialization_id: profile.target_specialization_id },
-      studentCourses: studentCourses.filter((sc) => sc.course).map((sc) => ({ course: course(sc.course), status: sc.status })),
-      progress: progressFromImport(progressRow?.data),
+      profile: { admission_year: profile.admission_year, target_specialization_id: profile.target_specialization_id,
+        current_semester: profile.current_semester },
+      studentCourses: studentCourses.filter((sc) => sc.course).map((sc) => ({
+        course: course(sc.course), status: sc.status, score: sc.score, letter_grade: sc.letter_grade,
+        passed_before: sc.passed_before, counted_block: countedBlock(sc),
+      })),
     };
   }
 
@@ -206,104 +216,137 @@ export class PlannerService {
     const planned = planImportStatuses(imported, new Map(catalog.map((c) => [c.code, c.id])), extra);
     const certCodes = new Set(certs.map((e) => e.file_code));
     const plan = { ...planned, unknown_codes: planned.unknown_codes.filter((c) => !certCodes.has(c)) };
-    // Phần sinh viên khai trên web (học kỳ hiện tại...) giữ nguyên khi nhập lại file.
-    const previous = await this.progress.findOne({ where: { user_id: userId } });
-    const web = (previous?.data as { web?: unknown } | undefined)?.web;
+    const info = (parsed as { student?: { full_name?: unknown; student_number?: unknown } }).student;
+    const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
     await this.progress.manager.transaction(async (manager) => {
+      // Bản chụp file (chỉ để hiện lại trang tiến độ giống myBK); nhập lại thì ghi đè.
       await manager.upsert(StudentProgressImport, {
         user_id: userId,
         format: String(parsed.format), // 'pdf' | 'text' (cột varchar(10))
         official_program_code: imported.official_program_code ?? null,
         source_updated_at: imported.updated_at ?? null,
         // jsonb: TypeORM không suy được kiểu sâu của Record, ép kiểu ở đúng một chỗ này.
-        data: (web ? { ...parsed, web } : parsed) as never,
+        data: parsed as never,
       }, { conflictPaths: ['user_id'] });
       if (plan.items.length) {
+        // Chỉ ghi các cột lấy từ file; ghi chú và khối sinh viên chọn giữ nguyên.
         await manager.upsert(
           StudentCourse,
-          plan.items.map((it) => ({ user_id: userId, course_id: it.course_id, status: it.status })),
+          plan.items.map((it) => ({ user_id: userId, course_id: it.course_id, status: it.status, score: it.score,
+            letter_grade: it.letter_grade, passed_before: it.passed_before })),
           { conflictPaths: ['user_id', 'course_id'] },
         );
       }
       // Người duyệt 21/11: sau mỗi lần nhập, trạng thái môn trên web theo đúng file mới. Môn file không nhắc tới
-      // (sót từ lần nhập trước, hoặc hiệu chỉnh tay) bị xóa = mặc định Chưa học; sinh viên hiệu chỉnh lại nếu cần.
+      // (sót từ lần nhập trước, hoặc hiệu chỉnh tay) về mặc định Chưa học; ghi chú, khối chọn của môn đó vẫn giữ.
       const keep = plan.items.map((it) => it.course_id);
-      await manager.delete(StudentCourse, keep.length ? { user_id: userId, course_id: Not(In(keep)) } : { user_id: userId });
-      if (matched) {
-        const profile = await manager.findOne(StudentProfile, { where: { user_id: userId } });
-        if (!profile) {
-          await manager.insert(StudentProfile, { user_id: userId, curriculum_id: matched.id });
-        } else if (profile.curriculum_id !== matched.id) {
-          // Chuyên ngành mục tiêu thuộc chương trình cũ: bỏ khi đổi chương trình.
-          await manager.update(StudentProfile, { user_id: userId },
-            { curriculum_id: matched.id, target_specialization_id: null });
-        }
-      }
+      await manager.update(StudentCourse, keep.length ? { user_id: userId, course_id: Not(In(keep)) } : { user_id: userId },
+        { status: StudentCourseStatus.NOT_STARTED, score: null, letter_grade: null, passed_before: false });
+      await this.applyImportToProfile(manager, userId, matched?.id ?? null, text(info?.full_name, 255), text(info?.student_number, 50));
     });
     return { ...(await this.getProgress(userId)), written_courses: plan.items.length, unknown_codes: plan.unknown_codes,
       curriculum: matched ? { id: matched.id, code: matched.code, name: matched.name, source_code: matched.source_code } : null };
   }
 
-  /** T28: nội dung file tiến độ đã lưu của chính tài khoản, hoặc `null` nếu chưa tải file. */
-  async getProgress(userId: string) {
-    const row = await this.progress.findOne({ where: { user_id: userId } });
-    const saved = savedCurrentSemester(row?.data);
-    // Học kỳ hiện tại: sinh viên khai (nút Hiệu chỉnh) hoặc tính theo ngày.
-    const semester = { current_semester: saved ?? currentSemester(), current_semester_source: saved ? 'student' : 'auto' };
-    if (!row) return { imported_at: null, data: null, notes: {}, block_choices: {}, ...semester };
-    return { imported_at: row.updated_at, data: row.data, notes: savedNotes(row.data),
-      block_choices: savedBlockChoices(row.data), ...semester };
+  /**
+   * Hồ sơ sau khi nhập file: đặt chương trình theo file (khi được yêu cầu); họ tên, MSSV lấy từ file nếu hồ sơ còn
+   * trống (không ghi đè thông tin sinh viên tự nhập; MSSV đã thuộc tài khoản khác thì bỏ qua).
+   */
+  private async applyImportToProfile(
+    manager: EntityManager, userId: string, curriculumId: string | null, fullName: string | null, studentNumber: string | null,
+  ) {
+    const profile = await manager.findOne(StudentProfile, { where: { user_id: userId } });
+    const numberOwner = studentNumber ? await manager.findOne(StudentProfile, { where: { student_number: studentNumber } }) : null;
+    const number = numberOwner && numberOwner.user_id !== userId ? null : studentNumber;
+    if (!profile) {
+      if (curriculumId || fullName || number) {
+        await manager.insert(StudentProfile, { user_id: userId, curriculum_id: curriculumId, full_name: fullName, student_number: number });
+      }
+      return;
+    }
+    const patch: Partial<StudentProfile> = {};
+    if (curriculumId && profile.curriculum_id !== curriculumId) {
+      // Chuyên ngành mục tiêu thuộc chương trình cũ: bỏ khi đổi chương trình.
+      Object.assign(patch, { curriculum_id: curriculumId, target_specialization_id: null });
+    }
+    if (!profile.full_name && fullName) patch.full_name = fullName;
+    if (!profile.student_number && number) patch.student_number = number;
+    if (Object.keys(patch).length) await manager.update(StudentProfile, { user_id: userId }, patch);
   }
 
   /**
-   * Nút "Hiệu chỉnh" (21/11): ghi trạng thái các môn sinh viên sửa/thêm vào `student_courses`; học kỳ hiện tại và
-   * ghi chú riêng từng môn (22/11) vào `student_progress_imports.data.web`, trong một transaction. Chỉ đụng dòng của chính tài khoản; nội dung file giữ nguyên.
+   * T28: bản chụp file tiến độ của lần nhập gần nhất (`data: null` nếu chưa nhập) và học kỳ hiện tại
+   * (sinh viên khai ở hồ sơ, hoặc tính theo ngày). Trạng thái, ghi chú, khối chọn từng môn đọc ở `/student-courses/me`.
+   */
+  async getProgress(userId: string) {
+    const [row, profile] = await Promise.all([
+      this.progress.findOne({ where: { user_id: userId } }),
+      this.profiles.findOne({ where: { user_id: userId }, select: { id: true, current_semester: true } }),
+    ]);
+    const saved = profile?.current_semester ?? null;
+    return {
+      imported_at: row?.updated_at ?? null,
+      data: row?.data ?? null,
+      current_semester: saved ?? currentSemester(),
+      current_semester_source: saved ? 'student' : 'auto',
+    };
+  }
+
+  /**
+   * Nút "Hiệu chỉnh" (21/11), trong một transaction, chỉ đụng dữ liệu của chính tài khoản:
+   * trạng thái môn (thêm, sửa, xóa môn thêm nhầm), ghi chú và khối chọn từng môn vào `student_courses`;
+   * học kỳ hiện tại vào hồ sơ. Không cần đã nhập file myBK.
    */
   async adjustMybk(userId: string, dto: AdjustMybkDto) {
-    const row = await this.progress.findOne({ where: { user_id: userId } });
-    if (!row) throw new BadRequestException('Chưa có tiến độ: nhập tiến độ từ myBK trước rồi mới hiệu chỉnh.');
-    const ids = [...new Set(dto.items.map((it) => it.course_id))];
+    const latest = new Map(dto.items.map((it) => [it.course_id, it.status])); // trùng môn: lấy lần cuối
+    const notes = new Map((dto.notes ?? []).map((n) => [n.course_id, n.note.trim() || null]));
+    const blocks = new Map((dto.block_choices ?? []).map((b) => [b.course_id, b.group_id]));
+    const ids = [...new Set([...latest.keys(), ...notes.keys(), ...blocks.keys()])];
     const found = ids.length ? await this.courses.find({ where: { id: In(ids) }, select: { id: true } }) : [];
     if (found.length !== ids.length) throw new BadRequestException('Có môn không tồn tại trong danh mục môn học.');
-    const latest = new Map(dto.items.map((it) => [it.course_id, it.status])); // trùng môn: lấy lần cuối
-    const remove = [...new Set(dto.remove_course_ids ?? [])].filter((id) => !latest.has(id));
+    const groupIds = [...new Set([...blocks.values()].filter((g): g is string => !!g && g !== REQUIRED_BLOCK))];
+    const groups = groupIds.length ? await this.groups.find({ where: { id: In(groupIds) }, select: { id: true } }) : [];
+    if (groups.length !== groupIds.length) throw new BadRequestException('Có khối không tồn tại.');
+    const remove = [...new Set(dto.remove_course_ids ?? [])].filter((id) => !ids.includes(id));
+
     await this.progress.manager.transaction(async (manager) => {
       if (remove.length) await manager.delete(StudentCourse, { user_id: userId, course_id: In(remove) });
-      if (latest.size) {
-        await manager.upsert(
-          StudentCourse,
-          [...latest].map(([course_id, status]) => ({ user_id: userId, course_id, status })),
-          { conflictPaths: ['user_id', 'course_id'] },
-        );
-      }
-      if (dto.current_semester || dto.notes?.length || dto.block_choices?.length) {
-        const data = row.data as Record<string, unknown>;
-        const web = { ...((data.web as Record<string, unknown> | undefined) ?? {}) };
-        if (dto.current_semester) web.current_semester = dto.current_semester;
-        if (dto.notes?.length) web.notes = mergeNotes(savedNotes(data), dto.notes);
-        if (dto.block_choices?.length) web.block_choices = mergeBlockChoices(savedBlockChoices(data), dto.block_choices);
-        await manager.update(StudentProgressImport, { user_id: userId }, { data: { ...data, web } as never });
+      // Mỗi nhóm cùng một tập cột để `upsert` chỉ ghi đè đúng các cột đó (cột khác giữ nguyên hoặc lấy mặc định).
+      const byStatus = (status: StudentCourseStatus) => [...latest].filter(([, s]) => s === status).map(([id]) => id);
+      const upsert = async (rows: Partial<StudentCourse>[]) => {
+        if (rows.length) await manager.upsert(StudentCourse, rows, { conflictPaths: ['user_id', 'course_id'] });
+      };
+      // Khai Đã hoàn thành = đã từng đạt (để sau này chuyển sang Đang học là học cải thiện); Chưa học thì bỏ cờ.
+      await upsert(byStatus(StudentCourseStatus.COMPLETED)
+        .map((course_id) => ({ user_id: userId, course_id, status: StudentCourseStatus.COMPLETED, passed_before: true })));
+      await upsert(byStatus(StudentCourseStatus.NOT_STARTED)
+        .map((course_id) => ({ user_id: userId, course_id, status: StudentCourseStatus.NOT_STARTED, passed_before: false })));
+      await upsert([StudentCourseStatus.IN_PROGRESS, StudentCourseStatus.FAILED]
+        .flatMap((status) => byStatus(status).map((course_id) => ({ user_id: userId, course_id, status }))));
+      await upsert([...notes].map(([course_id, note]) => ({ user_id: userId, course_id, note })));
+      await upsert([...blocks].map(([course_id, group]) => ({
+        user_id: userId, course_id, counted_as_required: group === REQUIRED_BLOCK,
+        counted_group_id: group && group !== REQUIRED_BLOCK ? group : null,
+      })));
+      if (dto.current_semester) {
+        const profile = await manager.findOne(StudentProfile, { where: { user_id: userId }, select: { id: true } });
+        if (profile) await manager.update(StudentProfile, { user_id: userId }, { current_semester: dto.current_semester });
+        else await manager.insert(StudentProfile, { user_id: userId, current_semester: dto.current_semester });
       }
     });
-    return { ...(await this.getProgress(userId)), written_courses: latest.size, removed_courses: remove.length };
+    return { ...(await this.getProgress(userId)), written_courses: ids.length, removed_courses: remove.length };
   }
 
-  /** T43 (22/11): cài đặt trang Gợi ý ở `data.web.planner`; chưa nhập tiến độ thì `null`. */
+  /** T43 (22/11): trạng thái trang Gợi ý đã lưu (`student_planner_settings`); chưa lưu lần nào thì `null`. */
   async getSettings(userId: string) {
-    const row = await this.progress.findOne({ where: { user_id: userId } });
-    const web = (row?.data as { web?: { planner?: unknown } } | undefined)?.web;
-    const planner = web?.planner;
-    return { settings: planner && typeof planner === 'object' && !Array.isArray(planner) ? planner : null };
+    const row = await this.plannerSettings.findOne({ where: { user_id: userId } });
+    return { settings: row?.settings ?? null };
   }
 
-  /** Ghi đè `data.web.planner` của chính tài khoản; nội dung file và phần `web` khác giữ nguyên. */
+  /** Ghi đè trạng thái trang Gợi ý của chính tài khoản. */
   async saveSettings(userId: string, settings: Record<string, unknown>) {
     if (JSON.stringify(settings).length > 200_000) throw new BadRequestException('Cài đặt quá lớn (tối đa 200 KB).');
-    const row = await this.progress.findOne({ where: { user_id: userId } });
-    if (!row) throw new BadRequestException('Chưa có tiến độ: nhập tiến độ từ myBK trước rồi mới lưu cài đặt lộ trình.');
-    const data = row.data as Record<string, unknown>;
-    const web = { ...((data.web as Record<string, unknown> | undefined) ?? {}), planner: settings };
-    await this.progress.update({ user_id: userId }, { data: { ...data, web } as never });
+    await this.plannerSettings.upsert({ user_id: userId, settings: settings as never }, { conflictPaths: ['user_id'] });
     return { settings };
   }
 
@@ -387,4 +430,9 @@ export class PlannerService {
       throw new BadGatewayException((error as Error).message);
     }
   }
+}
+
+/** Khối sinh viên chọn cho môn, dạng bộ giải và API dùng: id khối, `REQUIRED_BLOCK`, hoặc null (theo chương trình). */
+export function countedBlock(sc: Pick<StudentCourse, 'counted_group_id' | 'counted_as_required'>): string | null {
+  return sc.counted_as_required ? REQUIRED_BLOCK : sc.counted_group_id;
 }

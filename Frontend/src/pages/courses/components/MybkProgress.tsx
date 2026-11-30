@@ -1,13 +1,13 @@
 import { type ReactNode, useMemo, useRef, useState } from 'react';
-import { Alert, Card, Collapse, Descriptions, Input, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Collapse, Descriptions, Input, Modal, Select, Space, Switch, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { LuCircleCheck, LuClipboardPaste, LuFileText, LuPencil, LuUpload } from 'react-icons/lu';
+import { LuCircleCheck, LuClipboardPaste, LuFileText, LuListChecks, LuPencil, LuUndo2, LuUpload, LuX } from 'react-icons/lu';
 import { EmptyState, IOutLinedBtn, ISolidBtn } from '@/components';
 import { listCourses } from '@/apis/course';
 import { adjustMybk, getMybkProgress, importMybk, reviewMybk } from '@/apis/planner';
-import { listCourseGroups } from '@/apis/curriculum';
+import { getCurriculum, listCourseGroups, listCurriculumCourses } from '@/apis/curriculum';
 import { getMyProfile, listMyCourses } from '@/apis/student';
 import { useApiMutation, useApiQuery, useDebounce } from '@/hooks';
 import { semesterLabel } from '@/utils/semester';
@@ -26,6 +26,7 @@ import {
     type StudentCourseStatus,
 } from '@/types';
 import { toastMessage } from '@/utils/toast';
+import { curriculumProgressData, recommendedSemesterOf } from './curriculum-progress';
 
 const { Text } = Typography;
 
@@ -48,22 +49,26 @@ const dash = (v: string | null | undefined) => v ?? '—';
  * `ids`: các môn web đổi cùng lúc (dòng CCGDTC của file = PE1003 + PE1005).
  */
 export type WebStatusView = {
+    /** `false`: chưa nhập file myBK, bảng dựng từ chương trình đã chọn (30/11); ẩn cột và nhãn chỉ có nghĩa với file. */
+    fromFile: boolean;
     byCode: Map<string, { course_id: string; ids: string[]; status: StudentCourseStatus }>;
     editing: boolean;
     draft: Map<string, StudentCourseStatus>; // course_id -> trạng thái mới
     setStatus: (courseIds: string[], status: StudentCourseStatus) => void;
     remove: (courseId: string) => void;
-    /** Ghi chú riêng của sinh viên theo mã môn (đã lưu + đang sửa). */
+    /** Ghi chú riêng của sinh viên theo id môn (đã lưu ở student_courses + đang sửa). */
     notes: Map<string, string>;
-    setNote: (code: string, note: string) => void;
+    setNote: (courseId: string, note: string) => void;
     /** T46: khối của chương trình để chọn, khối sinh viên đã chọn theo mã môn, và hàm chọn (null = mặc định). */
     blocks: BlockPicker;
 };
 
 type BlockPicker = {
+    fromFile: boolean;
     groups: { id: string; name: string }[];
+    /** id môn -> id khối ("required" = khối Bắt buộc). */
     choices: Map<string, string>;
-    choose: (code: string, groupId: string | null) => void;
+    choose: (courseId: string, groupId: string | null) => void;
 };
 
 const DEFAULT_BLOCK = '__default__';
@@ -74,25 +79,24 @@ const REQUIRED_BLOCK = { id: 'required', name: 'Bắt buộc' };
  * Ô "Tính vào khối" (T46, 22/11). Người duyệt: thông tin là của sinh viên nên sinh viên sửa được khối của mọi môn
  * (đã học, đang học, chưa học, trong hay ngoài CTĐT); web chỉ nhắc là có thể khác cách tính của myBK.
  */
-const BlockCell = ({ code, defaultLabel, editing, picker }: {
-    code: string; defaultLabel: string; editing: boolean; picker: BlockPicker;
+const BlockCell = ({ code, courseId, defaultLabel, editing, picker }: {
+    code: string; courseId: string; defaultLabel: string; editing: boolean; picker: BlockPicker;
 }) => {
     const groups = [REQUIRED_BLOCK, ...picker.groups];
     const nameOf = (id: string) => groups.find(g => g.id === id)?.name ?? 'Khối không còn trong chương trình';
-    const chosen = picker.choices.get(code);
+    const chosen = picker.choices.get(courseId);
     // Tên khối myBK (vd "Toán") khác tên khối database, nên mọi lựa chọn riêng đều nhắc (thay nhãn "Bạn chọn" cũ).
-    const note = chosen !== undefined ? <Tag color="warning">Có thể khác cách tính của myBK</Tag> : null;
+    const source = picker.fromFile ? 'myBK' : 'chương trình';
+    const note = chosen === undefined ? null
+        : picker.fromFile ? <Tag color="warning">Có thể khác cách tính của myBK</Tag> : <Tag>Bạn chọn</Tag>;
     if (!editing) return <Space size={4} wrap><Text>{chosen ? nameOf(chosen) : defaultLabel}</Text>{note}</Space>;
     return (
         <Space orientation="vertical" size={2} style={{ width: '100%' }}>
             <Select
                 size="small" style={{ width: '100%' }} value={chosen ?? DEFAULT_BLOCK} showSearch optionFilterProp="label"
                 aria-label={`Khối của ${code}`}
-                options={[{ value: DEFAULT_BLOCK, label: `Theo myBK: ${defaultLabel}` }, ...groups.map(g => ({ value: g.id, label: g.name }))]}
-                onChange={(value: string) => confirmThen(
-                    value === DEFAULT_BLOCK ? `Tính ${code} theo khối của myBK (${defaultLabel})?` : `Tính ${code} vào khối "${nameOf(value)}"?`,
-                    () => picker.choose(code, value === DEFAULT_BLOCK ? null : value),
-                )}
+                options={[{ value: DEFAULT_BLOCK, label: `Theo ${source}: ${defaultLabel}` }, ...groups.map(g => ({ value: g.id, label: g.name }))]}
+                onChange={(value: string) => picker.choose(courseId, value === DEFAULT_BLOCK ? null : value)}
             />
             {note}
         </Space>
@@ -106,7 +110,10 @@ const fileStatus = (passed: boolean): StudentCourseStatus => (passed ? 'complete
 const GDTC_FILE_CODE = 'CCGDTC';
 const GDTC_WEB_CODES = ['PE1003', 'PE1005'];
 
-/** Hộp xác nhận cho mỗi lần đổi trạng thái hoặc xóa ở chế độ Hiệu chỉnh (người duyệt 21/11). */
+/**
+ * Hộp xác nhận cho thao tác ảnh hưởng nhiều môn (điền theo kế hoạch, cả khối), lúc Lưu và lúc bỏ thay đổi.
+ * 30/11: thao tác từng môn không hỏi nữa; mọi thay đổi hiện ở "Thay đổi chưa lưu" và lưu cùng lúc.
+ */
 const confirmThen = (title: string, action: () => void) => {
     Modal.confirm({ title, okText: 'OK', cancelText: 'Hủy', onOk: action });
 };
@@ -115,19 +122,13 @@ const courseLink = (code: string) => <Link to={`/courses/${encodeURIComponent(co
 const rowLabel = (row: MybkProgressCourse) => (row.code === GDTC_FILE_CODE ? 'Giáo dục thể chất' : row.code);
 
 /**
- * Ô ghi chú ở chế độ Hiệu chỉnh: gõ xong (rời ô hoặc Enter) thì hỏi xác nhận; Hủy thì trả lại chữ cũ.
- * Ghi chú là của riêng sinh viên, chỉ ghi vào database khi bấm "Lưu hiệu chỉnh".
+ * Ô ghi chú ở chế độ Hiệu chỉnh: gõ xong (rời ô hoặc Enter) thì vào danh sách "Thay đổi chưa lưu".
+ * Ghi chú là của riêng sinh viên, chỉ ghi vào database khi bấm Lưu.
  */
 const NoteInput = ({ label, value, onCommit }: { label: string; value: string; onCommit: (note: string) => void }) => {
     const [text, setText] = useState(value);
     const commit = () => {
-        if (text.trim() === value.trim()) return;
-        Modal.confirm({
-            title: text.trim() ? `Lưu ghi chú cho ${label}?` : `Xóa ghi chú của ${label}?`,
-            okText: 'OK', cancelText: 'Hủy',
-            onOk: () => onCommit(text.trim()),
-            onCancel: () => setText(value),
-        });
+        if (text.trim() !== value.trim()) onCommit(text.trim());
     };
     return (
         <Input.TextArea
@@ -143,17 +144,17 @@ const NoteInput = ({ label, value, onCommit }: { label: string; value: string; o
  * Có `web` thì thêm cột "Trên web": trạng thái đang lưu, nhãn "Khác file" khi khác ✓/-- của file; chế độ sửa là ô chọn.
  */
 const courseColumns = (web?: WebStatusView, withCredits = true, blockLabel?: string): ColumnsType<MybkProgressCourse> => [
-    { title: 'Stt', key: 'index', width: 56, render: (_v, _row, index) => index + 1 },
     {
         title: 'Mã môn học', dataIndex: 'code', key: 'code', width: 120,
         render: (code: string) => (code === GDTC_FILE_CODE ? '' : courseLink(code)),
     },
     {
-        title: 'Tên môn học', dataIndex: 'name', key: 'name',
+        // Tên môn dài: cột rộng cố định, bảng cuộn ngang (scroll max-content) thay vì bóp tên xuống nhiều dòng.
+        title: 'Tên môn học', dataIndex: 'name', key: 'name', width: 360,
         render: (name: string | null, row) => (row.code === GDTC_FILE_CODE ? 'Giáo dục thể chất' : dash(name)),
     },
     ...(withCredits ? [{ title: 'Tín chỉ', dataIndex: 'credits', key: 'credits', width: 72, align: 'center' as const }] : []),
-    {
+    ...(web && !web.fromFile ? [] : [{
         title: 'Đạt (file)',
         dataIndex: 'passed',
         key: 'passed',
@@ -163,16 +164,16 @@ const courseColumns = (web?: WebStatusView, withCredits = true, blockLabel?: str
             if (row.outside_file) return <Text type="secondary">—</Text>;
             return passed ? <LuCircleCheck color="#52c41a" aria-label="Đạt" /> : <Text type="secondary">--</Text>;
         },
-    },
+    } as ColumnsType<MybkProgressCourse>[number]]),
     ...(web ? [{
-        title: 'Trên web',
+        title: web.fromFile ? 'Trên web' : 'Trạng thái',
         key: 'web',
         width: 200,
         render: (_v: unknown, row: MybkProgressCourse) => {
             const entry = web.byCode.get(row.code);
             if (!entry) return <Text type="secondary">—</Text>;
             const shown = web.draft.get(entry.course_id) ?? entry.status;
-            const differs = !row.outside_file && shown !== fileStatus(row.passed);
+            const differs = web.fromFile && !row.outside_file && shown !== fileStatus(row.passed);
             return (
                 <Space size={4} wrap>
                     {web.editing
@@ -180,19 +181,14 @@ const courseColumns = (web?: WebStatusView, withCredits = true, blockLabel?: str
                             <Select<StudentCourseStatus>
                                 size="small" style={{ width: 130 }} value={shown} options={STATUS_OPTIONS}
                                 aria-label={`Trạng thái ${rowLabel(row)}`}
-                                onChange={value => confirmThen(
-                                    `Đổi ${rowLabel(row)} sang "${STUDENT_COURSE_STATUS_LABEL[value]}"?`,
-                                    () => web.setStatus(entry.ids, value),
-                                )}
+                                onChange={value => web.setStatus(entry.ids, value)}
                             />
                         )
                         : <Tag color={STUDENT_COURSE_STATUS_COLOR[shown]}>{STUDENT_COURSE_STATUS_LABEL[shown]}</Tag>}
+                    {web.editing && shown !== entry.status && <Tag color="processing">Chưa lưu</Tag>}
                     {differs && <Tag color="warning">Khác file tiến độ</Tag>}
                     {web.editing && row.outside_file && (
-                        <IOutLinedBtn
-                            size="small" danger
-                            onClick={() => confirmThen(`Xóa ${row.code} khỏi tiến độ trên web?`, () => web.remove(entry.course_id))}
-                        >
+                        <IOutLinedBtn size="small" danger onClick={() => web.remove(entry.course_id)}>
                             Xóa
                         </IOutLinedBtn>
                     )}
@@ -205,19 +201,24 @@ const courseColumns = (web?: WebStatusView, withCredits = true, blockLabel?: str
         title: 'Tính vào khối',
         key: 'block',
         width: 260,
-        render: (_v: unknown, row: MybkProgressCourse) => (row.code === GDTC_FILE_CODE
-            ? <Text type="secondary">—</Text>
-            : <BlockCell code={row.code} defaultLabel={blockLabel} editing={web.editing} picker={web.blocks} />),
+        render: (_v: unknown, row: MybkProgressCourse) => {
+            const entry = web.byCode.get(row.code);
+            // GDTC không tính tín chỉ; mã không có trong danh mục môn thì không có dòng để lưu.
+            if (row.code === GDTC_FILE_CODE || !entry) return <Text type="secondary">—</Text>;
+            return <BlockCell code={row.code} courseId={entry.course_id} defaultLabel={blockLabel} editing={web.editing} picker={web.blocks} />;
+        },
     }] : []),
     {
         // Ghi chú riêng của sinh viên (22/11); ghi chú trong file myBK (nếu có) hiện chữ xám bên dưới.
         title: 'Ghi chú', key: 'note', width: web ? 240 : undefined,
         render: (_v: unknown, row: MybkProgressCourse) => {
-            const own = web?.notes.get(row.code) ?? '';
+            // Ghi chú lưu theo môn trên web (dòng Giáo dục thể chất = PE1003); mã ngoài danh mục thì không ghi được.
+            const entry = web?.byCode.get(row.code);
+            const own = (entry && web?.notes.get(entry.course_id)) ?? '';
             return (
                 <Space orientation="vertical" size={2} style={{ width: '100%' }}>
-                    {web?.editing
-                        ? <NoteInput key={own} label={rowLabel(row)} value={own} onCommit={note => web.setNote(row.code, note)} />
+                    {web?.editing && entry
+                        ? <NoteInput key={own} label={rowLabel(row)} value={own} onCommit={note => web.setNote(entry.course_id, note)} />
                         : own && <Text style={{ whiteSpace: 'pre-wrap' }}>{own}</Text>}
                     {row.note && <Text type="secondary" style={{ fontSize: 12 }}>myBK: {row.note}</Text>}
                 </Space>
@@ -242,9 +243,13 @@ const blockLabel = (block: MybkProgressBlock) => {
  * Nội dung file (trừ điểm): thông tin sinh viên, từng khối, từng môn, điều kiện tốt nghiệp. Có `web` thì thêm cột
  * "Trên web" và (`extra`) khối "Môn trên web ngoài file"; `onlyUnpassed` lọc môn chưa đạt theo file.
  */
-const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = false, header }: {
+const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = false, header, summary, blockExtra }: {
     data: MybkProgressData; importedAt?: string | null; web?: WebStatusView;
     extra?: MybkProgressCourse[]; onlyUnpassed?: boolean; header?: ReactNode;
+    /** Thay phần thông tin sinh viên của file (chế độ theo chương trình). */
+    summary?: ReactNode;
+    /** Nút ở đầu từng khối (vd đánh dấu cả khối khi Hiệu chỉnh theo chương trình). */
+    blockExtra?: (block: MybkProgressBlock) => ReactNode;
 }) => {
     const s = data.student;
     const keep = (rows: MybkProgressCourse[]) => (onlyUnpassed ? rows.filter(r => !r.passed) : rows);
@@ -253,7 +258,7 @@ const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = fal
         .filter(block => !onlyUnpassed || block.courses.length);
     return (
         <Space orientation="vertical" style={{ width: '100%' }} size="middle">
-            <Descriptions size="small" column={{ xs: 1, md: 2 }} bordered>
+            {summary ?? <Descriptions size="small" column={{ xs: 1, md: 2 }} bordered>
                 <Descriptions.Item label="Họ và tên">{dash(s?.full_name)}</Descriptions.Item>
                 <Descriptions.Item label="Mã sinh viên">{dash(s?.student_number)}</Descriptions.Item>
                 <Descriptions.Item label="Mã lớp">{dash(s?.class_code)}</Descriptions.Item>
@@ -265,7 +270,7 @@ const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = fal
                 <Descriptions.Item label="Số tín chỉ tích lũy">{data.total_earned}/{data.total_required}</Descriptions.Item>
                 <Descriptions.Item label="Cập nhật cuối (myBK)">{viDate(data.updated_at)}</Descriptions.Item>
                 {importedAt !== undefined && <Descriptions.Item label="Nhập vào web">{viDate(importedAt)}</Descriptions.Item>}
-            </Descriptions>
+            </Descriptions>}
             {header}
             <Collapse
                 size="small"
@@ -273,10 +278,12 @@ const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = fal
                     ...blocks.map((block, index) => ({
                         key: `block-${index}`,
                         label: blockLabel(block),
+                        extra: blockExtra?.(block),
                         children: (
                             <Table<MybkProgressCourse>
-                                size="small" rowKey="code" pagination={false} scroll={{ x: 720 }}
+                                size="small" rowKey="code" pagination={false} scroll={{ x: 'max-content' }}
                                 columns={courseColumns(web, true, block.name)} dataSource={block.courses}
+                                locale={{ emptyText: 'Khối chọn môn bất kỳ: môn ngoài chương trình bạn học được tính vào đây.' }}
                             />
                         ),
                     })),
@@ -285,7 +292,7 @@ const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = fal
                         label: <Text strong>Điều kiện tốt nghiệp</Text>,
                         children: (
                             <Table<MybkProgressCourse>
-                                size="small" rowKey="code" pagination={false} scroll={{ x: 640 }}
+                                size="small" rowKey="code" pagination={false} scroll={{ x: 'max-content' }}
                                 columns={courseColumns(web, false)} dataSource={conditions}
                             />
                         ),
@@ -295,7 +302,7 @@ const MybkFileDetails = ({ data, importedAt, web, extra = [], onlyUnpassed = fal
                         label: <Text strong>Môn ngoài chương trình đào tạo</Text>,
                         children: (
                             <Table<MybkProgressCourse>
-                                size="small" rowKey="code" pagination={false} scroll={{ x: 720 }}
+                                size="small" rowKey="code" pagination={false} scroll={{ x: 'max-content' }}
                                 columns={courseColumns(web, true, OUTSIDE_DEFAULT)} dataSource={extra}
                             />
                         ),
@@ -526,33 +533,39 @@ const semesterOptions = (fromYear: number) => Array.from({ length: 8 }, (_, i) =
     .map(code => ({ value: code, label: semesterLabel(code) }));
 
 /**
- * Ô tìm môn trong danh mục để đánh dấu Đang học. Môn đã có trong bảng vẫn hiện (không ghi chú, người duyệt 24/11);
- * chọn thì chuyển môn đó sang Đang học, không thêm dòng trùng (người duyệt 21/11 gõ CO3021 bị "Không có môn khớp").
+ * Ô thêm môn Đang học (30/11): chọn liên tiếp nhiều môn, ô không đóng sau mỗi lần chọn. Môn của chương trình tìm ngay
+ * trên trang; gõ từ 2 ký tự thì tìm thêm trong cả danh mục môn. Môn đang học hoặc đã hoàn thành không hiện.
+ * Chọn là vào bản nháp (danh sách Đang học và "Thay đổi chưa lưu"), bấm Lưu mới ghi.
  */
-const AddCourseSelect = ({ onPick }: { onPick: (course: CourseSummary) => void }) => {
+const InProgressPicker = ({ curriculum, exclude, onPick }: {
+    curriculum: CourseSummary[];
+    exclude: Set<string>;
+    onPick: (course: CourseSummary) => void;
+}) => {
     const [search, setSearch] = useState('');
     const keyword = useDebounce(search, 300).trim();
-    const query = useApiQuery(['courses-pick', keyword], () => listCourses({ page: 1, take: 20, search: keyword }), {
+    const remote = useApiQuery(['courses-pick', keyword], () => listCourses({ page: 1, take: 20, search: keyword }), {
         enabled: keyword.length >= 2,
     });
-    const options = (query.data?.items ?? []).map(c => ({
-        value: c.id,
-        label: `${c.code} - ${c.name} (${c.credits} TC)`,
-        course: c,
-    }));
+    const norm = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    const term = norm(search.trim());
+    const local = curriculum.filter(c => !exclude.has(c.id) && (!term || norm(`${c.code} ${c.name}`).includes(term)))
+        .sort((a, b) => a.code.localeCompare(b.code)).slice(0, 50);
+    const inCurriculum = new Set(curriculum.map(c => c.id));
+    const others = (remote.data?.items ?? []).filter(c => !inCurriculum.has(c.id) && !exclude.has(c.id));
+    const byId = new Map<string, CourseSummary>([...local, ...others].map(c => [c.id, c]));
+    const option = (c: CourseSummary) => ({ value: c.id, label: `${c.code} · ${c.name} (${c.credits} TC)` });
     return (
-        <Select
-            showSearch
-            value={null}
-            style={{ minWidth: 320 }}
-            placeholder="+ Môn đang học (gõ mã hoặc tên)"
-            filterOption={false}
-            onSearch={setSearch}
-            loading={query.isFetching}
-            notFoundContent={keyword.length >= 2 ? 'Không có môn khớp' : 'Gõ ít nhất 2 ký tự'}
-            options={options}
-            onSelect={(_value, option) => { onPick(option.course); setSearch(''); }}
-            aria-label="Thêm môn"
+        <Select<string[]>
+            mode="multiple" value={[]} showSearch searchValue={search} onSearch={setSearch} filterOption={false}
+            style={{ minWidth: 380, flex: 1 }} placeholder="+ Thêm môn đang học (gõ mã hoặc tên, chọn được nhiều môn)"
+            loading={remote.isFetching} aria-label="Thêm môn đang học"
+            notFoundContent={term ? 'Không có môn khớp' : 'Không còn môn nào để thêm'}
+            options={[
+                ...(local.length ? [{ label: 'Trong chương trình', options: local.map(option) }] : []),
+                ...(others.length ? [{ label: 'Môn khác trong danh mục', options: others.map(option) }] : []),
+            ]}
+            onSelect={(id: string) => { const course = byId.get(id); if (course) onPick(course); }}
         />
     );
 };
@@ -565,31 +578,46 @@ type InProgressRow = { id: string; code: string; name: string; credits: number; 
 /**
  * T46 (22/11): danh sách môn Đang học của kỳ này, kèm khối môn được tính vào (cùng ô chọn khối với bảng các khối).
  */
-const InProgressList = ({ rows, fileBlockOf, editing, picker }: {
+const InProgressList = ({ rows, fileBlockOf, editing, picker, isNew, onRemove }: {
     rows: InProgressRow[];
     fileBlockOf: Map<string, string>;
     editing: boolean;
     picker: BlockPicker;
+    /** Môn vừa đưa vào Đang học, chưa lưu. */
+    isNew: (courseId: string) => boolean;
+    onRemove: (courseId: string) => void;
 }) => (
     <Table<InProgressRow>
-        size="small" rowKey="id" pagination={false} scroll={{ x: 640 }} dataSource={rows}
-        locale={{ emptyText: 'Chưa có môn đang học. Bấm Hiệu chỉnh rồi gõ mã môn ở ô "+ Môn đang học".' }}
+        size="small" rowKey="id" pagination={false} scroll={{ x: 'max-content' }} dataSource={rows}
+        locale={{ emptyText: editing ? 'Chưa có môn đang học. Thêm ở ô phía trên.' : 'Chưa có môn đang học. Bấm Hiệu chỉnh để thêm.' }}
         columns={[
             { title: 'Mã môn', dataIndex: 'code', width: 100, render: (code: string) => courseLink(code) },
             {
-                title: 'Tên môn', dataIndex: 'name',
-                render: (name: string, row) => <Space size={4} wrap>{name}{row.outside && <Tag>Ngoài CTĐT</Tag>}</Space>,
+                title: 'Tên môn', dataIndex: 'name', width: 360,
+                render: (name: string, row) => (
+                    <Space size={4} wrap>
+                        {name}
+                        {row.outside && <Tag>Ngoài CTĐT</Tag>}
+                        {isNew(row.id) && <Tag color="processing">Mới, chưa lưu</Tag>}
+                    </Space>
+                ),
             },
             { title: 'TC', dataIndex: 'credits', width: 56, align: 'center' },
             {
                 title: 'Tính vào khối', key: 'block', width: 300,
                 render: (_v, row) => (
                     <BlockCell
-                        code={row.code} editing={editing} picker={picker}
+                        code={row.code} courseId={row.id} editing={editing} picker={picker}
                         defaultLabel={row.outside ? OUTSIDE_DEFAULT : fileBlockOf.get(row.code) ?? 'Theo chương trình'}
                     />
                 ),
             },
+            ...(editing ? [{
+                title: '', key: 'remove', width: 80,
+                render: (_v: unknown, row: InProgressRow) => (
+                    <Button size="small" type="text" danger icon={<LuX />} onClick={() => onRemove(row.id)}>Bỏ</Button>
+                ),
+            }] : []),
         ]}
     />
 );
@@ -608,38 +636,64 @@ export const MybkProgressCard = () => {
     const groupsQuery = useApiQuery(['curriculum-groups', curriculumId], () => listCourseGroups(curriculumId!), {
         enabled: Boolean(curriculumId),
     });
-    const data = query.data?.data;
-
+    // Chưa nhập file myBK: dựng bảng từ chương trình đã chọn ở Hồ sơ (30/11).
+    const needCurriculum = Boolean(curriculumId) && query.isFetched && !query.data?.data;
+    const curriculumQuery = useApiQuery(['curriculum', curriculumId], () => getCurriculum(curriculumId!), { enabled: needCurriculum });
     const [editing, setEditing] = useState(false);
+    const curriculumCoursesQuery = useApiQuery(['curriculum', curriculumId, 'courses'], () => listCurriculumCourses(curriculumId!), {
+        enabled: needCurriculum || (editing && Boolean(curriculumId)),
+    });
+    const fileData = query.data?.data ?? null;
+    const fromFile = Boolean(fileData);
+    const curriculumData = useMemo(() => (fileData || !curriculumQuery.data || !curriculumCoursesQuery.data || !groupsQuery.data
+        ? null
+        : curriculumProgressData(curriculumQuery.data, curriculumCoursesQuery.data, groupsQuery.data, statusesQuery.data ?? [])),
+    [fileData, curriculumQuery.data, curriculumCoursesQuery.data, groupsQuery.data, statusesQuery.data]);
+    const data = fileData ?? curriculumData;
+    /** Môn của chương trình (chế độ theo chương trình), để môn chưa khai cũng sửa được trạng thái. */
+    const curriculumCourses = useMemo(() => (fromFile ? [] : curriculumCoursesQuery.data ?? []), [fromFile, curriculumCoursesQuery.data]);
+
     const [draft, setDraft] = useState<Map<string, StudentCourseStatus>>(new Map());
     const [added, setAdded] = useState<CourseSummary[]>([]);
     const [semester, setSemester] = useState<string>();
     const [onlyUnpassed, setOnlyUnpassed] = useState(false);
 
     const [removed, setRemoved] = useState<Set<string>>(new Set()); // course_id sẽ xóa khi Lưu
-    const [noteDraft, setNoteDraft] = useState<Map<string, string>>(new Map()); // mã môn -> ghi chú mới ('' = xóa)
-    const [blockDraft, setBlockDraft] = useState<Map<string, string | null>>(new Map()); // mã môn -> id khối (null = mặc định)
+    const [noteDraft, setNoteDraft] = useState<Map<string, string>>(new Map()); // id môn -> ghi chú mới ('' = xóa)
+    const [blockDraft, setBlockDraft] = useState<Map<string, string | null>>(new Map()); // id môn -> id khối (null = mặc định)
+    // Ghi chú và khối chọn đọc từ student_courses (nguồn duy nhất), cộng phần đang sửa.
     const blockChoices = useMemo(() => {
-        const map = new Map(Object.entries(query.data?.block_choices ?? {}));
-        blockDraft.forEach((id, code) => (id ? map.set(code, id) : map.delete(code)));
+        const map = new Map<string, string>();
+        for (const sc of statusesQuery.data ?? []) {
+            const chosen = sc.counted_as_required ? 'required' : sc.counted_group_id;
+            if (chosen) map.set(sc.course_id, chosen);
+        }
+        blockDraft.forEach((id, courseId) => (id ? map.set(courseId, id) : map.delete(courseId)));
         return map;
-    }, [query.data?.block_choices, blockDraft]);
+    }, [statusesQuery.data, blockDraft]);
     const notes = useMemo(() => {
-        const map = new Map(Object.entries(query.data?.notes ?? {}));
-        noteDraft.forEach((note, code) => (note ? map.set(code, note) : map.delete(code)));
+        const map = new Map<string, string>();
+        for (const sc of statusesQuery.data ?? []) if (sc.note) map.set(sc.course_id, sc.note);
+        noteDraft.forEach((note, courseId) => (note ? map.set(courseId, note) : map.delete(courseId)));
         return map;
-    }, [query.data?.notes, noteDraft]);
+    }, [statusesQuery.data, noteDraft]);
 
     const saved = useMemo(() => (statusesQuery.data ?? []).filter(sc => !removed.has(sc.course_id)), [statusesQuery.data, removed]);
     const byCode = useMemo(() => {
         const map = new Map(saved.map(sc => [sc.course.code, { course_id: sc.course_id, ids: [sc.course_id], status: sc.status }]));
         // Môn vừa thêm (chưa lưu) mặc định Đang học.
         added.forEach(c => { if (!map.has(c.code)) map.set(c.code, { course_id: c.id, ids: [c.id], status: 'in-progress' }); });
+        // Theo chương trình: môn chưa khai là Chưa học, vẫn chọn trạng thái được.
+        curriculumCourses.forEach(it => {
+            if (!map.has(it.course.code) && !removed.has(it.course_id)) {
+                map.set(it.course.code, { course_id: it.course_id, ids: [it.course_id], status: 'not-started' });
+            }
+        });
         // Dòng CCGDTC của file = PE1003 + PE1005 trên web (đổi cùng lúc, không hiện mã).
         const pe = GDTC_WEB_CODES.map(code => map.get(code)).filter((e): e is NonNullable<typeof e> => !!e);
         if (pe.length) map.set(GDTC_FILE_CODE, { course_id: pe[0].course_id, ids: pe.map(e => e.course_id), status: pe[0].status });
         return map;
-    }, [saved, added]);
+    }, [saved, added, curriculumCourses, removed]);
 
     const fileCodes = useMemo(() => new Set([
         ...(data?.blocks ?? []).flatMap(b => b.courses.map(c => c.code)),
@@ -655,15 +709,19 @@ export const MybkProgressCard = () => {
     }, [saved, added, fileCodes]);
 
     // Đếm Đang học trên các môn thật (không tính dòng gộp GDTC).
-    const credits = new Map(saved.map(sc => [sc.course_id, sc.course.credits]));
+    // Môn của chương trình chưa có dòng trên web cũng có thể nằm trong bản nháp (vd vừa đưa vào Đang học).
+    const programRows = curriculumCoursesQuery.data ?? [];
+    const credits = new Map(programRows.map(it => [it.course_id, it.course.credits]));
+    saved.forEach(sc => credits.set(sc.course_id, sc.course.credits));
     added.forEach(c => credits.set(c.id, c.credits));
-    const courseIds = new Set([...saved.map(sc => sc.course_id), ...added.map(c => c.id)]);
+    const courseIds = new Set([...saved.map(sc => sc.course_id), ...added.map(c => c.id), ...draft.keys()]);
     const statusById = new Map<string, StudentCourseStatus>(saved.map(sc => [sc.course_id, sc.status]));
     added.forEach(c => { if (!statusById.has(c.id)) statusById.set(c.id, 'in-progress'); });
     const inProgress = [...courseIds].filter(id => (draft.get(id) ?? statusById.get(id)) === 'in-progress');
     const inProgressCredits = inProgress.reduce((sum, id) => sum + (credits.get(id) ?? 0), 0);
     // T46: danh sách môn Đang học (mã, tên, TC, khối) để sinh viên nhìn lại kỳ này đã chọn những môn nào.
-    const courseById = new Map<string, CourseSummary>(saved.map(sc => [sc.course_id, sc.course]));
+    const courseById = new Map<string, CourseSummary>(programRows.map(it => [it.course_id, it.course]));
+    saved.forEach(sc => courseById.set(sc.course_id, sc.course));
     added.forEach(c => courseById.set(c.id, c));
     const fileBlockOf = new Map((data?.blocks ?? []).flatMap(b => b.courses.map(c => [c.code, b.name] as const)));
     const inProgressRows: InProgressRow[] = inProgress
@@ -707,13 +765,91 @@ export const MybkProgressCard = () => {
             items,
             ...(semester ? { current_semester: semester } : {}),
             ...(removed.size ? { remove_course_ids: [...removed].filter(id => savedIds.has(id)) } : {}),
-            ...(noteDraft.size ? { notes: [...noteDraft].map(([code, note]) => ({ code, note })) } : {}),
-            ...(blockDraft.size ? { block_choices: [...blockDraft].map(([code, group_id]) => ({ code, group_id })) } : {}),
+            ...(noteDraft.size ? { notes: [...noteDraft].map(([course_id, note]) => ({ course_id, note })) } : {}),
+            ...(blockDraft.size ? { block_choices: [...blockDraft].map(([course_id, group_id]) => ({ course_id, group_id })) } : {}),
         });
     };
 
+    /* ----------------------------- Bản nháp Hiệu chỉnh ----------------------------- */
+    const savedById = new Map((statusesQuery.data ?? []).map(sc => [sc.course_id, sc]));
+    const programCourses = useMemo(() => (curriculumCoursesQuery.data ?? []).map(it => it.course), [curriculumCoursesQuery.data]);
+    const programById = new Map(programCourses.map(c => [c.id, c]));
+    const courseOf = (id: string) => savedById.get(id)?.course ?? added.find(c => c.id === id) ?? programById.get(id);
+    const nameOf = (id: string) => { const c = courseOf(id); return c ? `${c.code} · ${c.name}` : 'Môn'; };
+    const isAdded = (id: string) => added.some(c => c.id === id);
+    const dropDraft = (id: string) => setDraft(prev => { const next = new Map(prev); next.delete(id); return next; });
+    const effectiveStatus = (id: string): StudentCourseStatus | undefined => draft.get(id) ?? statusById.get(id);
+
+    /** Đưa một môn vào Đang học (bản nháp). Môn chưa có dòng trên web thì thêm mới. */
+    const addInProgress = (course: CourseSummary) => {
+        const entry = byCode.get(course.code);
+        if (entry) setDraft(prev => { const next = new Map(prev); entry.ids.forEach(id => next.set(id, 'in-progress')); return next; });
+        else setAdded(prev => (prev.some(c => c.id === course.id) ? prev : [...prev, course]));
+        setRemoved(prev => { const next = new Set(prev); next.delete(course.id); return next; });
+    };
+    /** Bỏ một môn khỏi Đang học: môn vừa thêm thì bỏ hẳn; môn đã lưu Đang học thì về Chưa học; còn lại trả về như đã lưu. */
+    const removeInProgress = (id: string) => {
+        if (isAdded(id) && !savedById.has(id)) { setAdded(prev => prev.filter(c => c.id !== id)); dropDraft(id); return; }
+        if (savedById.get(id)?.status === 'in-progress') setDraft(prev => new Map(prev).set(id, 'not-started'));
+        else dropDraft(id);
+    };
+    const pickerExclude = new Set([...byCode.values(), ...programCourses.map(c => ({ course_id: c.id }))]
+        .map(e => e.course_id)
+        .filter(id => { const st = effectiveStatus(id); return st === 'in-progress' || st === 'completed'; }));
+
+    /** Mọi thay đổi chưa lưu, mỗi dòng hoàn tác riêng được. */
+    const S = STUDENT_COURSE_STATUS_LABEL;
+    const blockName = (id: string | null) => (id === null ? 'theo chương trình'
+        : id === 'required' ? 'Bắt buộc' : blockGroups.find(g => g.id === id)?.name ?? 'khối khác');
+    const pending: { key: string; label: string; undo: () => void }[] = [];
+    if (semester && semester !== query.data?.current_semester) {
+        pending.push({ key: 'semester', label: `Học kỳ hiện tại → ${semesterLabel(semester)}`, undo: () => setSemester(undefined) });
+    }
+    for (const c of added) {
+        if (draft.has(c.id) || removed.has(c.id) || savedById.has(c.id)) continue;
+        pending.push({ key: `add-${c.id}`, label: `${c.code} · ${c.name}: thêm, Đang học`, undo: () => setAdded(prev => prev.filter(x => x.id !== c.id)) });
+    }
+    for (const [id, status] of draft) {
+        if (removed.has(id)) continue;
+        const before = savedById.get(id)?.status ?? (isAdded(id) ? undefined : 'not-started');
+        if (before === status) continue;
+        pending.push({
+            key: `status-${id}`,
+            label: before ? `${nameOf(id)}: ${S[before]} → ${S[status]}` : `${nameOf(id)}: thêm, ${S[status]}`,
+            undo: () => { dropDraft(id); if (!savedById.has(id)) setAdded(prev => prev.filter(x => x.id !== id)); },
+        });
+    }
+    for (const id of removed) {
+        if (!savedById.has(id)) continue;
+        pending.push({ key: `remove-${id}`, label: `Xóa ${nameOf(id)} khỏi tiến độ`,
+            undo: () => setRemoved(prev => { const next = new Set(prev); next.delete(id); return next; }) });
+    }
+    for (const [id, note] of noteDraft) {
+        if ((savedById.get(id)?.note ?? '').trim() === note.trim()) continue;
+        pending.push({ key: `note-${id}`, label: note ? `${nameOf(id)}: ghi chú "${note.length > 40 ? `${note.slice(0, 40)}…` : note}"` : `${nameOf(id)}: xóa ghi chú`,
+            undo: () => setNoteDraft(prev => { const next = new Map(prev); next.delete(id); return next; }) });
+    }
+    for (const [id, group] of blockDraft) {
+        const sc = savedById.get(id);
+        const before = sc?.counted_as_required ? 'required' : sc?.counted_group_id ?? null;
+        if (before === group) continue;
+        pending.push({ key: `block-${id}`, label: `${nameOf(id)}: tính vào khối ${blockName(group)}`,
+            undo: () => setBlockDraft(prev => { const next = new Map(prev); next.delete(id); return next; }) });
+    }
+    const confirmSave = () => Modal.confirm({
+        title: `Lưu ${pending.length} thay đổi?`,
+        content: (
+            <ul style={{ paddingInlineStart: 18, margin: 0 }}>
+                {pending.slice(0, 12).map(p => <li key={p.key}>{p.label}</li>)}
+                {pending.length > 12 && <li>và {pending.length - 12} thay đổi khác</li>}
+            </ul>
+        ),
+        okText: 'Lưu', cancelText: 'Xem lại', onOk: submit,
+    });
+    const cancelEditing = () => (pending.length ? confirmThen(`Bỏ ${pending.length} thay đổi chưa lưu?`, reset) : reset());
+
     const web: WebStatusView = {
-        byCode, editing, draft,
+        fromFile, byCode, editing, draft,
         setStatus: (courseIds, status) => setDraft((prev) => {
             const next = new Map(prev);
             courseIds.forEach(id => next.set(id, status));
@@ -724,106 +860,201 @@ export const MybkProgressCard = () => {
             setAdded(prev => prev.filter(c => c.id !== courseId));
         },
         notes,
-        setNote: (code, note) => setNoteDraft(prev => new Map(prev).set(code, note)),
+        setNote: (courseId, note) => setNoteDraft(prev => new Map(prev).set(courseId, note)),
         blocks: {
+            fromFile,
             groups: blockGroups,
             choices: blockChoices,
-            choose: (code, groupId) => setBlockDraft(prev => new Map(prev).set(code, groupId)),
+            choose: (courseId, groupId) => setBlockDraft(prev => new Map(prev).set(courseId, groupId)),
         },
     };
-    const fromYear = Number(data?.student?.applied_from_year) || new Date().getFullYear() - 4;
+    const fromYear = Number(data?.student?.applied_from_year) || curriculumQuery.data?.cohort || new Date().getFullYear() - 4;
 
-    if (!query.isLoading && !data) {
+    /**
+     * Theo chương trình: điền nhanh trạng thái các môn chưa khai theo kỳ khuyến nghị của chương trình
+     * (trước học kỳ hiện tại = Đã hoàn thành, đúng kỳ hiện tại = Đang học). Chỉ vào bản nháp, bấm Lưu mới ghi.
+     */
+    const fillByPlan = () => {
+        const cohort = curriculumQuery.data?.cohort ?? 0;
+        const savedIds = new Set(saved.map(sc => sc.course_id));
+        // Thứ tự kỳ: kỳ hè (xx3) nằm sau kỳ 2 cùng năm học.
+        const order = (code: string) => Number(code.slice(0, 2)) * 3 + Number(code.slice(2));
+        const now = currentSemester ? order(currentSemester) : Infinity;
+        const done: string[] = [];
+        const doing: string[] = [];
+        for (const it of curriculumCourses) {
+            if (savedIds.has(it.course_id) || draft.has(it.course_id)) continue;
+            const sem = recommendedSemesterOf(cohort, it.recommended_year, it.recommended_term);
+            if (!sem) continue;
+            if (order(sem) < now) done.push(it.course_id);
+            else if (order(sem) === now) doing.push(it.course_id);
+        }
+        if (!done.length && !doing.length) {
+            toastMessage.info('Không còn môn chưa khai nào có kỳ khuyến nghị trước hoặc đúng học kỳ hiện tại.');
+            return;
+        }
+        confirmThen(
+            `Điền theo kế hoạch đào tạo: ${done.length} môn Đã hoàn thành, ${doing.length} môn Đang học? (vào danh sách chưa lưu)`,
+            () => setDraft(prev => {
+                const next = new Map(prev);
+                done.forEach(id => next.set(id, 'completed'));
+                doing.forEach(id => next.set(id, 'in-progress'));
+                return next;
+            }),
+        );
+    };
+    const markBlock = (block: MybkProgressBlock) => {
+        const ids = block.courses.map(c => byCode.get(c.code)?.course_id).filter((id): id is string => !!id);
+        if (!ids.length) return null;
+        return (
+            <Button size="small" onClick={(e) => {
+                e.stopPropagation();
+                confirmThen(`Đánh dấu cả ${ids.length} môn của khối "${block.name}" là Đã hoàn thành?`, () => web.setStatus(ids, 'completed'));
+            }}>
+                Cả khối đã hoàn thành
+            </Button>
+        );
+    };
+
+    const loadingCurriculum = needCurriculum && (curriculumQuery.isLoading || curriculumCoursesQuery.isLoading || groupsQuery.isLoading);
+    if (!query.isLoading && !data && !loadingCurriculum) {
         return (
             <Card>
                 <EmptyState
                     title="Chưa có tiến độ học tập"
-                    description='Lấy từ trang "Tiến độ hoàn thành CTĐT" của myBK: lưu thành PDF, hoặc copy cả trang rồi dán vào.'
-                    action={<MybkUploadButton />}
+                    description={'Chọn chương trình đào tạo ở trang Hồ sơ để web hiện các môn của chương trình rồi tự khai trạng thái, '
+                        + 'hoặc lấy từ trang "Tiến độ hoàn thành CTĐT" của myBK (lưu thành PDF, hoặc copy cả trang rồi dán vào).'}
+                    action={(
+                        <Space wrap>
+                            <Link to="/profile"><ISolidBtn>Chọn chương trình ở Hồ sơ</ISolidBtn></Link>
+                            <MybkUploadButton />
+                        </Space>
+                    )}
                 />
             </Card>
         );
     }
 
-    const header = (
-        <Card size="small" style={{ background: editing ? 'var(--brand-soft)' : undefined }}>
-            <Space wrap size="middle" style={{ width: '100%', justifyContent: 'space-between' }}>
-                <Space wrap size="middle">
-                    <Space size={6}>
-                        <Text>Học kỳ hiện tại:</Text>
-                        {editing
-                            ? (
-                                <Select
-                                    size="small" style={{ width: 220 }} value={currentSemester}
-                                    options={semesterOptions(fromYear)} aria-label="Học kỳ hiện tại"
-                                    onChange={value => confirmThen(`Đổi học kỳ hiện tại sang ${semesterLabel(value)}?`, () => setSemester(value))}
-                                />
-                            )
-                            : <Text strong>{currentSemester ? semesterLabel(currentSemester) : '—'}</Text>}
-                        {!editing && query.data?.current_semester_source === 'auto' && <Tag>tự tính theo ngày</Tag>}
-                    </Space>
-                    <Space size={6}>
-                        <Text>Đang học:</Text>
-                        <Text strong>{inProgress.length} môn, {inProgressCredits} TC</Text>
-                        {loadWarning && <Tag color="warning">{loadWarning}</Tag>}
-                    </Space>
-                </Space>
-                {editing
-                    ? (
-                        <Space wrap>
-                            <Space size={6}><Switch size="small" checked={onlyUnpassed} onChange={setOnlyUnpassed} />Chỉ môn chưa đạt</Space>
-                            <AddCourseSelect
-                                onPick={(course) => {
-                                    // Người duyệt 22/11: thêm môn Đang học cũng phải hỏi như mọi thay đổi khác.
-                                    const entry = byCode.get(course.code);
-                                    confirmThen(
-                                        entry
-                                            ? `Chuyển ${course.code} sang "Đang học"?`
-                                            : `Thêm ${course.code} (${course.name}) vào danh sách Đang học?`,
-                                        () => {
-                                            if (entry) {
-                                                web.setStatus(entry.ids, 'in-progress');
-                                                toastMessage.success(`${course.code}: chuyển sang Đang học (bấm Lưu để ghi).`);
-                                            } else {
-                                                setAdded(prev => [...prev, course]);
-                                            }
-                                        },
-                                    );
-                                }}
-                            />
-                            <IOutLinedBtn onClick={reset}>Hủy</IOutLinedBtn>
-                            <ISolidBtn loading={save.isPending} onClick={submit}>Lưu hiệu chỉnh</ISolidBtn>
-                        </Space>
-                    )
-                    : <IOutLinedBtn icon={<LuPencil />} onClick={() => setEditing(true)}>Hiệu chỉnh</IOutLinedBtn>}
-            </Space>
-            {editing && (
-                <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-                    Bạn sửa được trạng thái và khối của mọi môn (cột "Tính vào khối" trong từng khối). Khối bạn chọn riêng
-                    được ghi vào tài khoản và bộ giải xếp lộ trình theo đúng lựa chọn đó; chỉ lưu ý là có thể khác cách tính của myBK.
-                </Text>
-            )}
-            <Collapse
-                size="small" ghost style={{ marginTop: 8 }}
-                items={[{
-                    key: 'in-progress',
-                    label: <Text strong>Môn đang học kỳ này ({inProgressRows.length} môn, {inProgressCredits} TC) và khối được tính</Text>,
-                    children: (
-                        <InProgressList
-                            rows={inProgressRows} fileBlockOf={fileBlockOf} editing={editing} picker={web.blocks}
-                        />
-                    ),
-                }]}
-            />
+    const pendingCard = editing && (
+        <Card
+            size="small" type="inner" title={`Thay đổi chưa lưu (${pending.length})`}
+            extra={pending.length > 1 && <Button size="small" type="link" onClick={() => confirmThen(`Bỏ ${pending.length} thay đổi chưa lưu?`, () => {
+                setDraft(new Map()); setAdded([]); setRemoved(new Set()); setSemester(undefined); setNoteDraft(new Map()); setBlockDraft(new Map());
+            })}>Bỏ hết</Button>}
+        >
+            {pending.length === 0
+                ? <Text type="secondary">Chưa có thay đổi. Thêm môn đang học ở ô trên, hoặc đổi trạng thái, khối, ghi chú trong các bảng bên dưới.</Text>
+                : (
+                    <div style={{ maxHeight: 240, overflowY: 'auto' }}>
+                        {pending.map(p => (
+                            <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '3px 0', borderBottom: '1px dashed var(--border-soft)' }}>
+                                <Text style={{ flex: 1, fontSize: 13 }}>{p.label}</Text>
+                                <Button size="small" type="text" icon={<LuUndo2 />} aria-label={`Hoàn tác: ${p.label}`} onClick={p.undo} />
+                            </div>
+                        ))}
+                    </div>
+                )}
         </Card>
     );
 
+    const header = (
+        <Card size="small" style={{ background: editing ? 'var(--brand-soft)' : undefined }}>
+            <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+                <Space wrap size="middle" style={{ width: '100%', justifyContent: 'space-between' }}>
+                    <Space wrap size="middle">
+                        <Space size={6}>
+                            <Text>Học kỳ hiện tại:</Text>
+                            {editing
+                                ? (
+                                    <Select
+                                        size="small" style={{ width: 220 }} value={currentSemester}
+                                        options={semesterOptions(fromYear)} aria-label="Học kỳ hiện tại"
+                                        onChange={value => setSemester(value)}
+                                    />
+                                )
+                                : <Text strong>{currentSemester ? semesterLabel(currentSemester) : '—'}</Text>}
+                            {!editing && query.data?.current_semester_source === 'auto' && <Tag>tự tính theo ngày</Tag>}
+                        </Space>
+                        <Space size={6}>
+                            <Text>Đang học:</Text>
+                            <Text strong>{inProgress.length} môn, {inProgressCredits} TC</Text>
+                            {loadWarning && <Tag color="warning">{loadWarning}</Tag>}
+                        </Space>
+                    </Space>
+                    {editing
+                        ? (
+                            <Space wrap>
+                                <IOutLinedBtn onClick={cancelEditing}>Hủy</IOutLinedBtn>
+                                <ISolidBtn loading={save.isPending} disabled={pending.length === 0} onClick={confirmSave}>
+                                    {pending.length ? `Lưu ${pending.length} thay đổi` : 'Lưu'}
+                                </ISolidBtn>
+                            </Space>
+                        )
+                        : <IOutLinedBtn icon={<LuPencil />} onClick={() => setEditing(true)}>Hiệu chỉnh</IOutLinedBtn>}
+                </Space>
+
+                {editing && (
+                    <Space wrap style={{ width: '100%' }}>
+                        <InProgressPicker curriculum={programCourses} exclude={pickerExclude} onPick={addInProgress} />
+                        {!fromFile && (
+                            <IOutLinedBtn icon={<LuListChecks />} onClick={fillByPlan}>Điền theo kế hoạch đào tạo</IOutLinedBtn>
+                        )}
+                        <Space size={6}><Switch size="small" checked={onlyUnpassed} onChange={setOnlyUnpassed} />Chỉ môn chưa đạt</Space>
+                    </Space>
+                )}
+
+                <div>
+                    <Text strong>Môn đang học kỳ này ({inProgressRows.length} môn, {inProgressCredits} TC) và khối được tính</Text>
+                    <div style={{ marginTop: 8 }}>
+                        <InProgressList
+                            rows={inProgressRows} fileBlockOf={fileBlockOf} editing={editing} picker={web.blocks}
+                            isNew={id => savedById.get(id)?.status !== 'in-progress'} onRemove={removeInProgress}
+                        />
+                    </div>
+                </div>
+
+                {pendingCard}
+                {editing && (
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                        Thay đổi nằm ở bản nháp cho tới khi bấm Lưu. Trong các bảng bên dưới còn đổi được trạng thái, khối được tính
+                        và ghi chú của mọi môn; khối bạn chọn riêng được bộ giải dùng khi xếp lộ trình.
+                    </Text>
+                )}
+            </Space>
+        </Card>
+    );
+
+    const curriculum = curriculumQuery.data;
+    const summary = !fromFile && data ? (
+        <Space orientation="vertical" style={{ width: '100%' }}>
+            <Alert
+                type="info"
+                showIcon
+                title="Bảng dựng từ chương trình đào tạo bạn chọn ở Hồ sơ (chưa nhập myBK)"
+                description={'Bấm Hiệu chỉnh để khai môn đã học, đang học (có nút "Điền theo kế hoạch đào tạo" để điền nhanh). '
+                    + 'Nhập tiến độ từ myBK bất cứ lúc nào để lấy trạng thái chính xác.'}
+            />
+            <Descriptions size="small" column={{ xs: 1, md: 2 }} bordered>
+                <Descriptions.Item label="Chương trình">
+                    {curriculum ? `${curriculum.source_code ?? curriculum.code} · ${curriculum.name}` : '—'}
+                </Descriptions.Item>
+                <Descriptions.Item label="Khóa">{curriculum?.cohort ?? '—'}</Descriptions.Item>
+                <Descriptions.Item label="Số tín chỉ tích lũy">{data.total_earned}/{data.total_required}</Descriptions.Item>
+                <Descriptions.Item label="Đổi chương trình"><Link to="/profile">Ở trang Hồ sơ</Link></Descriptions.Item>
+            </Descriptions>
+        </Space>
+    ) : undefined;
+
     return (
-        <Card title="Tiến độ hoàn thành CTĐT (theo myBK)" loading={query.isLoading || statusesQuery.isLoading}>
+        <Card
+            title={fromFile ? 'Tiến độ hoàn thành CTĐT (theo myBK)' : 'Tiến độ theo chương trình đào tạo'}
+            loading={query.isLoading || statusesQuery.isLoading || loadingCurriculum}
+        >
             {data && (
                 <MybkFileDetails
-                    data={data} importedAt={query.data?.imported_at ?? null} web={web} extra={extra}
-                    onlyUnpassed={editing && onlyUnpassed} header={header}
+                    data={data} importedAt={fromFile ? query.data?.imported_at ?? null : undefined} web={web} extra={extra}
+                    onlyUnpassed={editing && onlyUnpassed} header={header} summary={summary}
+                    blockExtra={!fromFile && editing ? markBlock : undefined}
                 />
             )}
         </Card>

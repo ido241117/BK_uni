@@ -10,9 +10,11 @@
  * - student_courses: Đã hoàn thành / Đang học / Chưa đạt; chứng chỉ GDTC -> PE1003, PE1005; ENG_GC_600, SA4001
  *   ghi "Đã hoàn thành" khi đạt (giống importMybk);
  * - student_regulation_statuses theo điều kiện tốt nghiệp đã đạt;
- * - student_progress_imports: JSON giả lập file myBK (khối, điểm, GPA, điều kiện tốt nghiệp) để engine tính GPA và
- *   để trang Gợi ý lưu được cài đặt (PUT /plans/settings báo lỗi nếu chưa có dòng này). Có thể kèm
- *   `data.web.block_choices` (khối sinh viên tự chọn cho môn) và `data.web.planner` (kịch bản what-if dựng sẵn).
+ * - student_courses cũng nhận điểm, điểm chữ, cờ đã đạt (giống importMybk), và khối sinh viên tự chọn cho môn
+ *   (`counted_group_id`) nếu kịch bản có;
+ * - student_progress_imports: JSON giả lập file myBK (khối, điểm, GPA, điều kiện tốt nghiệp), chỉ để trang Môn học
+ *   hiện lại giống myBK;
+ * - student_planner_settings: kịch bản what-if dựng sẵn của trang Gợi ý (nếu có).
  *
  * Kịch bản (--scenario=<tên>, mặc định chạy tất cả):
  *   steady       khmt.nam2@bkuni.local    Xong năm 1 và năm 2 kỳ 1, đang học đúng các môn năm 2 kỳ 2. Mốc chuẩn.
@@ -274,21 +276,35 @@ async function seed(name, s, ctx) {
     ],
     blocks,
   };
-  const web = {};
-  if (s.blockChoices) {
-    web.block_choices = Object.fromEntries(Object.entries(s.blockChoices).map(([code, groupName]) => {
-      const group = groups.find(g => g.name === groupName);
-      if (!group) throw new Error(`[${name}] không thấy khối ${groupName}`);
-      return [code, group.id];
-    }));
-  }
-  if (s.planner) web.planner = { scenario: s.planner, view: null, dirty: 1, plans: [] };
-  if (Object.keys(web).length) data.web = web;
   await client.query(
     `INSERT INTO student_progress_imports (user_id, format, official_program_code, source_updated_at, data)
      VALUES ($1, 'pdf', $2, '2026-11-20', $3)`,
     [userId, curriculum.source_code, JSON.stringify(data)],
   );
+  // Điểm, điểm chữ, cờ đã đạt của file vào student_courses (database là nguồn duy nhất; giống importMybk).
+  const fileRows = rows.map(([code]) => courseRow(code));
+  await client.query(
+    `UPDATE student_courses sc SET score = t.score, letter_grade = t.letter, passed_before = t.passed
+     FROM unnest($2::uuid[], $3::text[], $4::text[], $5::boolean[]) AS t(course_id, score, letter, passed)
+     WHERE sc.user_id = $1 AND sc.course_id = t.course_id`,
+    [userId, fileRows.map(c => courseByCode.get(c.code).id), fileRows.map(c => c.score), fileRows.map(c => c.letter),
+      fileRows.map(c => c.passed)],
+  );
+  for (const [code, groupName] of Object.entries(s.blockChoices ?? {})) {
+    const group = groups.find(g => g.name === groupName);
+    if (!group) throw new Error(`[${name}] không thấy khối ${groupName}`);
+    await client.query(
+      `INSERT INTO student_courses (user_id, course_id, counted_group_id) VALUES ($1, $2, $3)
+       ON CONFLICT (user_id, course_id) DO UPDATE SET counted_group_id = EXCLUDED.counted_group_id`,
+      [userId, courseByCode.get(code).id, group.id],
+    );
+  }
+  if (s.planner) {
+    await client.query(
+      `INSERT INTO student_planner_settings (user_id, settings) VALUES ($1, $2)`,
+      [userId, JSON.stringify({ scenario: s.planner, view: null, notes: ['Kịch bản dựng sẵn, chưa giải'], plans: [] })],
+    );
+  }
 
   const inProgressCredits = s.inProgress.reduce((t, code) => t + credits(code), 0);
   console.log(`${removed ? 'Xóa và tạo lại' : 'Tạo'} ${email} [${name}] - ${s.name}, MSSV ${s.mssv}`);

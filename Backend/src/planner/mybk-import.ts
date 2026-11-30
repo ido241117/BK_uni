@@ -4,6 +4,8 @@ import { StudentCourseStatus } from '../student/enum/student-course-status';
 export interface ImportedCourse {
   code: string;
   passed: boolean;
+  score?: string | null;
+  letter?: string | null;
 }
 
 export interface ImportedFile {
@@ -15,8 +17,12 @@ export interface ImportedFile {
 }
 
 export interface ImportStatusPlan {
-  /** Ghi vào `student_courses`: ✓ thành "Đã hoàn thành", "--" thành "Chưa học". */
-  items: { course_id: string; status: StudentCourseStatus }[];
+  /**
+   * Ghi vào `student_courses`: ✓ thành "Đã hoàn thành", "--" thành "Chưa học"; kèm điểm, điểm chữ và cờ đã đạt
+   * (`passed_before`, để nhận ra học cải thiện khi sinh viên chuyển môn đã đạt sang Đang học).
+   */
+  items: { course_id: string; status: StudentCourseStatus; score: string | null; letter_grade: string | null;
+    passed_before: boolean }[];
   /** Mã có trong file nhưng không có trong danh mục web: chỉ nằm trong JSON đã lưu. */
   unknown_codes: string[];
 }
@@ -33,8 +39,15 @@ export function planImportStatuses(
   extra: ImportedCourse[] = [],
 ): ImportStatusPlan {
   const passedByCode = new Map<string, boolean>();
+  const gradeByCode = new Map<string, { score: string | null; letter: string | null }>();
+  const text = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
   const rows = [...file.blocks.flatMap((b) => b.courses), ...(file.graduation_conditions ?? []), ...extra];
-  for (const row of rows) passedByCode.set(row.code, (passedByCode.get(row.code) ?? false) || row.passed);
+  for (const row of rows) {
+    passedByCode.set(row.code, (passedByCode.get(row.code) ?? false) || row.passed);
+    const score = text(row.score, 10);
+    const letter = text(row.letter, 5);
+    if (score || letter) gradeByCode.set(row.code, { score, letter });
+  }
 
   const items: ImportStatusPlan['items'] = [];
   const unknown: string[] = [];
@@ -44,7 +57,9 @@ export function planImportStatuses(
       unknown.push(code);
       continue;
     }
-    items.push({ course_id: id, status: passed ? StudentCourseStatus.COMPLETED : StudentCourseStatus.NOT_STARTED });
+    const grade = gradeByCode.get(code);
+    items.push({ course_id: id, status: passed ? StudentCourseStatus.COMPLETED : StudentCourseStatus.NOT_STARTED,
+      score: grade?.score ?? null, letter_grade: grade?.letter ?? null, passed_before: passed });
   }
   return { items, unknown_codes: unknown.sort() };
 }

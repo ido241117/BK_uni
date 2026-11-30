@@ -91,7 +91,7 @@ export function storeBaseline<T>(key: string, baseline: Baseline<T> | null): voi
 
 /* ----------------------- Giai đoạn 12: lưu bản, so sánh ----------------------- */
 
-/** M15: một bản lộ trình đã lưu, gồm cả mọi giả định what-if. Lưu trong tài khoản (`data.web.planner.plans`). */
+/** M15: một bản lộ trình đã lưu, gồm cả mọi giả định what-if. Lưu trong tài khoản (`student_planner_settings`, khóa `plans`). */
 export interface SavedPlan<TScenario> {
     id: string;
     name: string;
