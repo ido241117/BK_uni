@@ -60,21 +60,21 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 
 | Fact | Meaning | From the input |
 |---|---|---|
-| `group(G)`, `in(E, G)`, `elective_group(G)` | Curriculum groups (`g1`, `g2`, ...) | `course_groups` (normalized: the free elective becomes slots) |
+| `group(G)`, `in(E, G)`, `elective(G)` | Curriculum groups (`g1`, `g2`, ...) | `course_groups` (normalized: the free elective becomes slots) |
 | `map(l, G, L)`, `map(u, G, U)` | Credit bounds; partial (only what the data defines). Compulsory group: `l = u` = its credits; elective group: `l` = `required_credits` | same |
 | `map(min_courses, G, M)`, `map(max_courses, G, M)` | Course-count bounds | `required_count`, `max_count` (only groups whose curriculum JSON has `max_courses`) |
 | `map(l, total_degree, L)` | Degree credits = sum of the groups' lower bounds | same |
 | `map(c, E, C)` | Credits | `courses` |
-| `prereq_option(C, rK, A)`, `coreq_option(C, rK, A)` | One clause per relation (`rK` = position of the relation); a `prior` relation arrives as a prerequisite | `course_relations` |
+| `pre(C, rK, A)`, `co(C, rK, A)` | One clause per relation (`rK` = position of the relation); a `prior` relation arrives as a prerequisite | `course_relations` |
 | `recommended(B, A)` | Soft prerequisite (goal S6) | `course_relations` of type `recommended` |
 | `course_level(E, L)`, `not_before(E, J)` | Course level; a level-L course only from the first term of study year L (cohort year) | `rules.course_level` |
-| `milestone_before(E, Min)` | Instead of `not_before`, when the study year is reached by credits (`rules.year_by_credits`) | same |
-| `milestone(C, Min)` | Internship / specialized project / thesis: `Min` credits through C's own term, C excluded | `graduation_courses`, `rules.graduation_thresholds` |
+| `need_before(E, Min)` | Instead of `not_before`, when the study year is reached by credits (`rules.year_by_credits`) | same |
+| `need_upto(C, Min)` | Internship / specialized project / thesis: `Min` credits through C's own term, C excluded | `graduation_courses`, `rules.graduation_thresholds` |
 | `offered_slot(E, 1..2)` | Course without summer classes: projects (`summer_excluded`) and, when the history is a rule, courses never run in summer (`summer_history`) | same |
 | `offer_x(E, I, false)` | Offering exception at one (course, term) | `offerings.records` with `not-offered`, `scenario.not_offered` |
-| `opt_in(I)`, `summer_course(E)` | Summers the student opts into; courses that may always use a summer (the internship) | `summer_opt_in`, `rules.summer_courses` |
+| `allow_summer(I)`, `summer_course(E)` | Summers the student opts into; courses that may always use a summer (the internship) | `summer_opt_in`, `rules.summer_courses` |
 | `load_bound(Type, 0, Max)`, `formal_load(Type, Min, Max)` | Allowed load (hard, no minimum) and the regulation's load (soft minimum, goal S11) | `planner.model.facts.credit_limits` |
-| `sem_max(I, X)`, `sem_min(I, X)` | Per-term load wishes | `max_credits`, `semester_limits` |
+| `load_cap(I, X)`, `sem_min(I, X)` | Per-term load wishes | `max_credits`, `semester_limits` |
 | `pin(E, I)`, `skip(J)` | Pinned course, term kept empty | `locked`, `skip_semesters` |
 | `student_major(H)`, `major_group(H)`, `in(E, H)`, `map(l, H, L)` | Majors are groups earned by credits; a declared major is a constraint | `_specializations`, `target_specialization` |
 | `taken(X, I)`, `map(g, X, G)`, `raw_score(X, V)`, `result(X, S)` | The record: one attempt object per recorded attempt (`E`, then `rt(E, 1)`, `rt(E, 2)`, ...) | `student.attempts`, else `student_courses` and myBK `scores` |
@@ -83,7 +83,7 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 
 An in-progress course is a recorded attempt without a grade (status pending); with
 `in_progress_results: fail` it gets `result(X, failed)`. Not emitted by the adapter, though the
-encoding supports them: `ban/1,2`, `request/1` (improvement retake), `budget/1`, `deadline/2`.
+encoding supports them: `ban/1,2`, `must_retake/1` (improvement retake), `budget_total/1`, `deadline/2`.
 
 ---
 
@@ -91,17 +91,17 @@ encoding supports them: `ban/1,2`, `request/1` (improvement retake), `budget/1`,
 
 Section numbers of `extension.lp` in brackets; the formulation's names in *italics*.
 
-- **Calendar [1].** `part/2`, `semester_type/2` (*τ*), `extra_term/1` (summers).
+- **Calendar [1].** `part/2`, `type/2` (*τ*), `extra_term/1` (summers).
 - **Groups [2, 4].** `in(E, m)` = courses of some group (*M*); `in(E, comp)` = courses of a
   compulsory group, with `subseteq(comp, ok)`: every compulsory course is passed or pending
-  (*G1, compulsory*). An elective counts in at most one elective group (`counted/2`, the
+  (*G1, compulsory*). An elective counts in at most one elective group (`eta/2`, the
   partial function *α* of *G3*). `sum(credit(G), c, geq|leq, ...)` for each defined bound
   (*G1*), `card(credit(G), ...)` for the course counts (*G2*). Only courses that count toward a
   group may be planned (`planned_base ⊆ credit(total_degree)`).
 - **Attempts [2].** Attempt objects `E` (first attempt) and `rt(E, K)` (attempt K+1); `att/3`
   numbers them. Each object is in at most one term (*A1*); a planned retake follows the recorded
   attempts (*A2* by construction). One future retake per course is generated, and only when no
-  recorded attempt is passed or pending, or on `request/1` (a search restriction).
+  recorded attempt is passed or pending, or on `must_retake/1` (a search restriction).
 - **Status and counted attempt [3].** Recorded attempts get passed / failed / pending in
   `translate.lp` (band of the score, else the grade, else `result`); planned attempts are
   pending. `cnt(E, X)` (*Definition 3*): the passed attempt with the best grade (later on ties),
@@ -111,11 +111,11 @@ Section numbers of `extension.lp` in brackets; the formulation's names in *itali
 - **Majors [5].** `major_credits/2`, `major_earned/1` when `l(H)` is reached.
 - **Requisites [6].** For every clause, one option credited in an earlier term (*M3*) or by the
   same term (*M4*). `kn_broken/2` for a broken recommended order (soft).
-- **Offering [7].** `offered_reg/2` from `offered_slot/2` (undeclared = every term), overridden
+- **Offering [7].** `offer/2` from `offered_slot/2` (undeclared = every term), overridden
   by `offer_x/3`: `offered/2` (*Offer ⊕ Offer_x*). Planning a course where it is not offered is
   rejected (*M1*).
-- **Milestones [8].** `not_before/2`; `milestone_before/2` (*M2*, credits before the term);
-  `milestone/2` (*M2*, through the term, the course excluded).
+- **Milestones [8].** `not_before/2`; `need_before/2` (*M2*, credits before the term);
+  `need_upto/2` (*M2*, through the term, the course excluded).
 - **Deadlines [9].** `deadline(G, J)`: `G ⊆ S≤J`. Supported, not used by the HCMUT instance.
 - **Loads [10].** `sum(s(I), c, leq, Max)` from `load_bound/3`; `deficit/2` below `formal_load`'s
   minimum in a term before the last used one (goal S11); `semester_credits/2`,
@@ -133,9 +133,9 @@ Section numbers of `extension.lp` in brackets; the formulation's names in *itali
   `order_violation/3` for `soft_order/1`; `tag/2`, `oh/2`; symmetry breaking over
   interchangeable electives (`elective_class/3`); `elective_slot/2`, `slot_option/2`.
 
-`student.lp`: summers stay empty unless `extra_sem = 1`, and in a summer without `opt_in` only
-`summer_course/1` courses may be placed; `skip/1`, `sem_min/2`, `sem_max/2`, `pin/2` (a pin
-does not make a course offered), `ban/1,2`, `request/1`, `student_major/1`, `budget/1`,
+`student.lp`: summers stay empty unless `extra_sem = 1`, and in a summer without `allow_summer` only
+`summer_course/1` courses may be placed; `skip/1`, `sem_min/2`, `load_cap/2`, `pin/2` (a pin
+does not make a course offered), `ban/1,2`, `must_retake/1`, `student_major/1`, `budget_total/1`,
 `score/2` from `interest/2`.
 
 ---
@@ -209,7 +209,7 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 | Offer = true everywhere (2.1) | Courses without summer classes are offered in parts 1 and 2 only | The summer rule of both solvers (`facts.summer_allowed`) |
 | External requirements left out (2.1) | Reported, never constrain a plan | Decision: reports only |
 | `|C_H| = 1` for groups A, B, D (2.5) | Enforced (`max_courses`); CP-SAT does not | Decision: ASP only (PLANNER-PARITY 2.3) |
-| Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `request/1`, which the adapter does not emit | Search restriction; no request field yet |
+| Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `must_retake/1`, which the adapter does not emit | Search restriction; no request field yet |
 | Free elective = the courses of b3,4 (2.1) | The data's free-elective group (slots) | Decision: groups follow the database |
 | Grade cap (1.5, an example rule) | None | HCMUT has no cap |
 

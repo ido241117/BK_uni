@@ -30,6 +30,42 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-02 06:17 (+07:00) · kqyuu22 · solver
+
+- **Area:** solver
+- **Commit:** `<fill in after commit>`
+
+### What changed
+- `planner/solvers/asp/core/*.lp`, `planner/solvers/asp/adapter.py`: the domain predicates of the
+  production ASP engine use the names of the new engine (`planner/solvers/asp_opt/engine.lp`), so
+  both encodings share one vocabulary. Only names change, no rule. Names now used: `pre/3`, `co/3`,
+  `need_before/2`, `need_upto/2`, `elective/1`, `load_cap/2`, `allow_summer/1`, `type/2`,
+  `offer/2`, `pre_ok/3`, `co_ok/3`, `eta/2`, `hist_cr/1`, `singled/1`, `must_retake/1`,
+  `budget_total/1`, and the horizon constant `horizon` (`-c horizon=`).
+- Unchanged: the set layer (`in/2`, `map/3`, `card`, `equal`, `subseteq`, `sum`, `sum_dom`,
+  `empty`, `int`, ...) and names without a counterpart in the new engine, or with another shape
+  there (`t`, `placed/2`, `load_bound/3`, `formal_load/3`, `sem_min/2`, `offered_slot/2`,
+  `extra_term/1`, `recommended/2` and `kn_broken/2` (arguments in the other order in the new
+  engine), `hist/2`).
+
+### Solver input/output (solver changes only)
+- Input format: unchanged (planner input JSON). The ASP facts the adapter emits use these names.
+- Output format: unchanged (result JSON). The clingo `#show` output lists `type/2`; nothing reads it.
+
+### Tests
+- Updated: `planner/tests/test_solve_asp.py` (fact strings).
+- Ran: `python -m pytest -q`, result: 356 passed (356 before the change).
+- Ran: 67 instances (the 47 of `evaluation/asp_ablation/realistic.benchmark()`, scenario variants on
+  the toy and KHMT inputs with summer opt-in, pins, skips, load limits, not-offered terms, a deadline
+  and study years by credits) through `solve_asp` with 1 thread and a conflict limit, before and
+  after: facts equal up to the renaming, ground atoms and the full results identical.
+- Ran: `python -m evaluation.asp_ablation.run_cases`, result: 55 rows, 27 versions, 0 failures; the
+  ground size of old and every patched version equals the size recorded in the ablation runs.
+
+### Docs updated
+- `planner/solvers/asp/README.md`, `docs/ASP_CHANGES.md`, and the older entries of this changelog
+  (current names throughout).
+
 ## 2026-11-30 23:00 (+07:00) · kqyuu22 · docs
 
 - **Area:** docs
@@ -192,12 +228,12 @@ are written by hand in `policy/`. The loader derives everything else (instances/
   using the suggestions in `docs/ASP_CHANGES.md` and the team decisions of 29–30/11. Attempts
   and one counted attempt (`att/3`, `cnt/2`, `cnt_status/2`; best passed, else latest pending,
   else best failed; no grade cap). The record GPA uses `rec_cnt/2`. Requisites are clauses
-  (`prereq_option/3`, `coreq_option/3`; "prior" is a prerequisite). `l`/`u` are partial. Majors
+  (`pre/3`, `co/3`; "prior" is a prerequisite). `l`/`u` are partial. Majors
   are groups earned by credits (`major_group/1`, `major_credits/2`). The offering function is
   `offered_slot/2`, with authority overrides `offer_x/3` in the new `exogenous.lp`. Student
   constraints are in the new `student.lp` (opt-in summers replace `closed/2`). Allowed load
   `load_bound/3` (hard) vs regulation load `formal_load/3` (soft, S11). Course level is
-  `not_before/2` / `milestone_before/2`. Kept as reports, not constraints: graduation GPA and
+  `not_before/2` / `need_before/2`. Kept as reports, not constraints: graduation GPA and
   external requirements. No math deadline. The `m(w)`, `m(s)`, `before/1` leftovers are
   removed from `encoding.lp`.
 - `planner/solvers/asp/adapter.py`, `policy.py`: emit the new vocabulary. Groups follow the data,

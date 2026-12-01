@@ -94,10 +94,10 @@ def test_facts_are_deterministic_prior_is_a_prerequisite_recommended_soft():
     facts, _ = build_program(norm, scenario())
     assert facts == build_program(norm, scenario())[0]
     # One clause per relation (clause id = position of the relation, from 1).
-    assert 'prereq_option("RQ2003", r1, "RQ1001").' in facts
-    assert 'prereq_option("RQ2004", r2, "RQ1002").' in facts  # "prior" is a prerequisite (28/11)
-    assert 'prereq_option("EL3001"' not in facts and "prior_option" not in facts
-    assert "group(g1)." in facts and "group(g2)." in facts and "elective_group(g2)." in facts
+    assert 'pre("RQ2003", r1, "RQ1001").' in facts
+    assert 'pre("RQ2004", r2, "RQ1002").' in facts  # "prior" is a prerequisite (28/11)
+    assert 'pre("EL3001"' not in facts and "prior_option" not in facts
+    assert "group(g1)." in facts and "group(g2)." in facts and "elective(g2)." in facts
     assert 'recommended("EL3001", "RQ1001").' in facts  # soft prerequisite, goal S6 (D1)
     # total_degree tu cac khoi: 28 bat buoc + 7 tu chon.
     assert "map(l, total_degree, 35)." in facts
@@ -170,7 +170,7 @@ def test_skip_semester_outside_plan_is_input_error():
         solve_asp(small(), scenario(skip_semesters=["241"]))
 
 
-# --- Gioi han tin chi tung ky (sem_max / sem_min) ----------------------------------------
+# --- Gioi han tin chi tung ky (load_cap / sem_min) ----------------------------------------
 # 261 toi da 14 -> 261 hoc 14, con 21 TC: 262 hoc 21. Van xong 262.
 
 def test_semester_limit_max_applies_to_one_term_only():
@@ -546,7 +546,7 @@ def internship_small() -> dict:
 
 def test_threshold_counts_its_own_term():
     facts, _ = build_program(normalize(internship_small()), scenario())
-    assert 'milestone("RQ2004", 28).' in facts.splitlines()
+    assert 'need_upto("RQ2004", 28).' in facts.splitlines()
     r = solve(internship_small())
     assert r["graduation_semester"] == "262"
     assert plan_map(r)["RQ2004"] == "262"

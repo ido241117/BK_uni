@@ -95,7 +95,7 @@ heavy(V) :- goal(s5, _), semester_credits(I, C), I > t, V = 1..C.
 % ---------------------------------------------------------------------
 #show.
 #show plan(X, I) : in(X, s(I)), I > t.
-#show semester_type/2.
+#show type/2.
 #show semester_credits/2.
 #show semester_earned/2.
 #show semester_fee(I, F) : fee(I, F).

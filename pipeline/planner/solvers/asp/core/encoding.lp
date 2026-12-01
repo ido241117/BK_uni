@@ -7,11 +7,11 @@
 %   map(F, E, V)    attribute F of element E has value V
 % and a small vocabulary of set declarations that other files emit as facts.
 %
-% Expected constants (defined in extension.lp): t (fixed prefix), n (horizon).
+% Expected constants (defined in extension.lp): t (fixed prefix), horizon.
 % =====================================================================
 
 % ---------- generate ---------------------------------------------------
-{ in(E,s(I)) } :- in(E,m), I=t+1..n.
+{ in(E,s(I)) } :- in(E,m), I=t+1..horizon.
 
 % s = s(1) U ... U s(n)
 in(E,s) :- in(E,s(I)).

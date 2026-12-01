@@ -73,5 +73,5 @@ in(E, ok(I)) :- taken(X, I), base(X, E), status(X, S), S != failed.
 
 % ---------- external requirements progress ------------------------------
 % ext_have(R,J,S): amount S of external requirement R reached by term J.
-ext_have(R, J, S) :- external_requirement(R, _, _, _), J = 0..n,
+ext_have(R, J, S) :- external_requirement(R, _, _, _), J = 0..horizon,
     S = #sum{ A, I : external_progress(R, I, A), I <= J }.

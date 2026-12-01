@@ -165,7 +165,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     out: list[str] = [policy_text.rstrip(), f"enroll_part_in({cal.enroll_part})."]
     out += [f"goal({g.lower()}, {p})." for g, p in goals]
 
-    # Terms in t+1..n the fixture does not list (e.g. a calendar without summers).
+    # Terms in t+1..horizon the fixture does not list (e.g. a calendar without summers).
     plannable = set(plan_index.values())
     out.extend(f"empty(s({i}))." for i in future if i not in plannable)
 
@@ -186,7 +186,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
             out.append(f"map(l, {gid}, {total}). map(u, {gid}, {total}).")
             lower_total += total
             continue
-        out.append(f"elective_group({gid}).")
+        out.append(f"elective({gid}).")
         if group["required_credits"] is not None:
             out.append(f"map(l, {gid}, {group['required_credits']}).")
             lower_total += group["required_credits"]
@@ -203,9 +203,9 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         if course not in members:
             continue
         if rel["type"] == "prerequisite":
-            out.append(f"prereq_option({_q(course)}, r{k}, {_q(related)}).")
+            out.append(f"pre({_q(course)}, r{k}, {_q(related)}).")
         elif rel["type"] == "corequisite":
-            out.append(f"coreq_option({_q(course)}, r{k}, {_q(related)}).")
+            out.append(f"co({_q(course)}, r{k}, {_q(related)}).")
         elif rel["type"] == "recommended":  # soft prerequisite, goal S6 (D1)
             out.append(f"recommended({_q(course)}, {_q(related)}).")
         # "prior" never arrives here: normalize() turns it into "prerequisite" (28/11).
@@ -217,7 +217,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
 
     # Course level (data: planning.level_min_year): level L only from year required_year(L). The
     # year is the cohort year (not_before/2: the first term of that year), or with
-    # rules.year_by_credits the year reached by accumulated credits (milestone_before/2), as in
+    # rules.year_by_credits the year reached by accumulated credits (need_before/2), as in
     # CP-SAT. Credits outside the program (counted as free electives) are not in the engine, so
     # they are subtracted from the threshold.
     outside = fixture.get("_free_outside_credits", 0)
@@ -232,7 +232,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
             if thresholds:
                 if need >= 2:
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    out.append(f"milestone_before({_q(code)}, {max(0, floor - outside)}).")
+                    out.append(f"need_before({_q(code)}, {max(0, floor - outside)}).")
                 continue
             first = next((i for i in future if semester_year(cal.code(i), cohort) >= need), n + 1)
             if first > t + 1:
@@ -242,7 +242,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     # excluded (D4, as CP-SAT and the validator).
     for code, need in sorted(graduation_needs(fixture).items()):
         if code in members:
-            out.append(f"milestone({_q(code)}, {max(0, need - outside)}).")
+            out.append(f"need_upto({_q(code)}, {max(0, need - outside)}).")
 
     # Offering history (goal OH, D10): placements in a term part where the course has not run.
     if "OH" in goal_ids and offering_soft(fixture):
@@ -293,7 +293,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     out.append(f"formal_load(regular, {base_min}, {base_max}). formal_load(summer, 0, {summer_max}).")
     for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
         lo, hi = limits[sem]
-        out.append(f"sem_max({i}, {hi}).")
+        out.append(f"load_cap({i}, {hi}).")
         if lo > 0:
             out.append(f"sem_min({i}, {lo}).")
         out.append(f"summer_plan({i})." if is_summer(sem) else f"regular_plan({i}).")
@@ -327,7 +327,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         out.append(f"offered_slot({_q(c)}, 1). offered_slot({_q(c)}, 2).")
     # Student input: the summers the student opts into; other summers only take summer_course/1.
     out.extend(f"summer_course({_q(c)})." for c in sorted(always & members))
-    out.extend(f"opt_in({i})." for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1])
+    out.extend(f"allow_summer({i})." for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1])
                if is_summer(sem) and sem in (scenario.get("summer_opt_in") or []))
 
     # -- Student ---------------------------------------------------------------------
@@ -543,11 +543,11 @@ def solve_asp(
                                      previous_plan, strict)
     facts, ctx = build_program(fixture, scenario, previous_plan)
 
-    args = ["--opt-mode=opt", "--warn=none", f"--parallel-mode={threads}", f"-c t={ctx['t']}", f"-c n={ctx['n']}"]
+    args = ["--opt-mode=opt", "--warn=none", f"--parallel-mode={threads}", f"-c t={ctx['t']}", f"-c horizon={ctx['n']}"]
     if solve_limit is not None:
         args.append(f"--solve-limit={solve_limit}")
     if ctx["allow_summer"]:
-        args.append("-c extra_sem=1")  # which course may use which summer: opt_in/1, summer_course/1, offered_slot/2
+        args.append("-c extra_sem=1")  # which course may use which summer: allow_summer/1, summer_course/1, offered_slot/2
     ctl = clingo.Control(args)
     # Not ctl.load(): Clingo on Windows cannot open paths with accented characters.
     for path in SOURCES_BEFORE:
