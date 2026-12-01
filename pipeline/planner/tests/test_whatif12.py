@@ -1,6 +1,6 @@
 """Giai doan 12 (23/11): what-if theo dac ta muc 12 cua docs/02-ke-hoach.md.
 
-Chay tren ``fixtures/toy.json`` (cac ky con lai 262, 271, 272; CS401 can CS301 va CS302 truoc;
+Chay tren ``instances/toy`` (TOY-2025) (cac ky con lai 262, 271, 272; CS401 can CS301 va CS302 truoc;
 EL303 song hanh CS301). Chi CP-SAT.
 """
 
@@ -15,11 +15,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planner.cli import run  # noqa: E402
-from planner.facts import FixtureError, get_scenario, load_fixture, preference_order  # noqa: E402
-from planner.report import warning_items  # noqa: E402
-from planner.result import plan_map  # noqa: E402
-from planner.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
-from planner.solve_cpsat import solve_cpsat  # noqa: E402
+from planner.model.facts import FixtureError, get_scenario, preference_order  # noqa: E402
+from planner.model.input import load_fixture  # noqa: E402
+from planner.model.report import warning_items  # noqa: E402
+from planner.model.result import plan_map  # noqa: E402
+from evaluation.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
+from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 
 OK = ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
 

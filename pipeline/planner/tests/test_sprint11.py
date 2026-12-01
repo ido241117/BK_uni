@@ -1,6 +1,6 @@
 """Sprint 11 (22/11): yeu cau cua sinh vien duoc tuan theo, khong dap ung thi phai noi ro.
 
-Chay tren ``fixtures/toy.json`` (cac ky con lai 262, 271, 272; CS401 can CS301 va CS302 truoc).
+Chay tren ``instances/toy`` (TOY-2025) (cac ky con lai 262, 271, 272; CS401 can CS301 va CS302 truoc).
 Chi CP-SAT: engine ASP tam tat tren giao dien (Q13).
 """
 
@@ -15,10 +15,11 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planner.cli import run  # noqa: E402
-from planner.facts import get_scenario, load_fixture  # noqa: E402
-from planner.result import plan_map  # noqa: E402
-from planner.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
-from planner.solve_cpsat import solve_cpsat  # noqa: E402
+from planner.model.facts import get_scenario  # noqa: E402
+from planner.model.input import load_fixture  # noqa: E402
+from planner.model.result import plan_map  # noqa: E402
+from evaluation.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
+from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 
 
 @pytest.fixture()

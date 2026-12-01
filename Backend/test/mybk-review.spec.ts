@@ -1,7 +1,7 @@
 import { planImportStatuses } from '../src/planner/mybk-import';
 import { certificateCourses, reviewMybk, ReviewCurriculum, ReviewFile } from '../src/planner/mybk-review';
 
-// Dữ liệu bịa cùng dạng JSON của `planner.mybk` (PDF); không có dữ liệu sinh viên thật.
+// Dữ liệu bịa cùng dạng JSON của `instances.importers.hcmut.mybk` (PDF); không có dữ liệu sinh viên thật.
 const file = (over: Partial<ReviewFile> = {}): ReviewFile => ({
   format: 'pdf',
   official_program_code: 'DH_CQ_XX_ABC_2023',

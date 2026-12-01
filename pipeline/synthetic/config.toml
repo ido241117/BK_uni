@@ -1,0 +1,78 @@
+# Synthetic pipeline (open loop, DESIGN.md) for one curriculum (CS K2023).
+# Every tunable number has base/low/high. low/high are the sensitivity range.
+# The values are modelling assumptions, not estimates from data; see README.md.
+
+[run]
+curriculum = "instances/hcmut/curricula/CS-2023-KHMT/curriculum.json"   # relative to pipeline/
+policy = "instances/hcmut/policy"            # grading.json, tuition.json, standing.json
+tuition_program = "Computer Science"         # program name in tuition.json rules
+official_plan = "instances/hcmut/curricula/CS-2023-KHMT/official_plan.json"
+semester_before_start = "223"                # "current semester" for a new student
+
+[grades]
+# score = clip(mu + a*(theta - b_course) + year_effect*(year-1)
+#              + retake_effect*[attempt>1] + eps, 0, 10), eps ~ N(0, noise_sd)
+mu            = { base = 6.3, low = 5.8, high = 6.8 }
+discrimination = { base = 1.2, low = 0.8, high = 1.6 }   # a
+difficulty_sd = { base = 0.5, low = 0.25, high = 0.8 }   # sd of b_course
+noise_sd      = { base = 1.2, low = 0.8, high = 1.6 }
+year_effect   = { base = 0.0, low = -0.3, high = 0.3 }   # per year in program
+retake_effect = { base = 0.5, low = 0.0, high = 1.0 }
+round_to = 0.1
+
+[targets]
+# Prior predictive targets for first-attempt scores (assumed plausible ranges,
+# to be checked by experts). course_mean bounds the 10th-90th percentile of
+# course averages. clip_mass = share of scores at 0 or 10.
+course_mean = [5.8, 7.2]
+score_sd = [1.4, 2.2]
+fail_rate = [0.05, 0.20]
+clip_mass_max = 0.03
+
+[rules]
+# A main semester below min_main_load (policy/standing.json) -> suspension. Modelled exemptions:
+# the semester completes the degree (always), or (when true) the student registered
+# every still-needed course that could legally be registered (the shortfall is forced
+# by prerequisites, not chosen). Assumption, not a rule text.
+forced_underload_exempt = true
+
+[population]
+specializations = ["CNDL", "CNPM", "MMANM", "TTNT", "XLA"]   # sampled uniformly
+preferred_max_mean = { base = 18.0, low = 16.0, high = 20.0 }  # credits
+preferred_max_sd = 1.5
+preferred_max_range = [14, 22]
+preferred_band_width = 3          # preferred load = [max - 3, max]
+summer_threshold = { base = 0.5, low = 0.3, high = 0.7 }  # opt in to summer if early_pref > this
+# Interests (ASP tags): the number of tags is uniform on [min, max]; tags are drawn
+# without replacement with weight = number of the student's specialization group-C
+# courses carrying the tag (so interests follow the specialization).
+interests_min = 1
+interests_max = 3
+# Per-student parameter draws (step 5): when true, every ranged parameter of
+# [grades], [population] and [agent] is drawn per student by Latin hypercube
+# over [low, high]; when false, everyone gets the base values.
+per_student_params = false
+
+[agent]
+# Step 2 only (AGENT-MODEL.md section 7). Utility of a candidate semester bundle
+# (section 3 without the planner's trust term; the section 6 changes are not in):
+#   - w_load * |credits - preferred_mid| / 3
+#   - w_cost * cost_sensitivity * fee / fee_ref
+#   - w_risk * (1 + panic_gain * shock) * expected_failed_credits / 3
+#   + w_progress * early_pref * credits / 3
+#   + Gumbel noise.  shock = 1 after a main semester with a fail or a warning.
+w_load     = { base = 0.5, low = 0.0, high = 1.0 }
+w_cost     = { base = 0.5, low = 0.0, high = 1.0 }
+w_risk     = { base = 1.0, low = 0.5, high = 2.0 }
+panic_gain = { base = 1.0, low = 0.0, high = 3.0 }
+w_progress = { base = 0.5, low = 0.0, high = 1.0 }
+fee_ref = 13.75                   # million VND, one regular semester of 13-18 credits
+
+[baseline]
+# "Follow the curriculum": required courses at their recommended semester
+# (curriculum_courses), electives at the semester in the group name, backlog
+# and retakes first. Free-elective slots and the C split are our choice
+# (the curriculum gives only "semester 7 and 8" for group C). The internship is registered
+# at its recommended semester 6 and fills the next term (DESIGN.md B1).
+# Keys are curriculum group ids: G2-G5 = groups A-D, G6 = free elective.
+elective_semesters = { G2 = [5], G3 = [6], G4 = [7, 7, 7, 8, 8], G5 = [7], G6 = [6, 7, 8] }

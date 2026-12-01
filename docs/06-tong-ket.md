@@ -92,7 +92,7 @@ Chọn PDF / dán chữ  (MybkProgress.tsx)
   │ POST /api/plans/mybk/review   (multipart, ≤ 5 MB, KHÔNG ghi gì)
   ▼
 PlannerService.reviewMybk
-  │ python -m planner.mybk (đọc file qua stdin) → JSON
+  │ python -m instances.importers.hcmut.mybk (đọc file qua stdin) → JSON
   │ đọc: curricula theo source_code · student_profiles · student_progress_imports (đã nhập lần nào chưa)
   │      student_courses + courses của tài khoản · courses theo mọi mã trong file
   │ mybk-review.ts (hàm thuần) → chương trình, mâu thuẫn, tương ứng, trạng thái sẽ đổi

@@ -39,7 +39,7 @@ Backend NestJS (Backend/src/planner)
   │  ghép JSON đầu vào bộ giải / đối chiếu file myBK với database
   │  gọi Python qua dòng lệnh, dữ liệu qua stdin/stdout:
   │     python -m planner.cli  --solver cpsat|clingo     (giải)
-  │     python -m planner.mybk                           (đọc file myBK)
+  │     python -m instances.importers.hcmut.mybk                           (đọc file myBK)
   ▼
 pipeline/planner (Python)
   cli: kiểm tra đầu vào → normalize → CP-SAT hoặc Clingo → validator → báo cáo → JSON
@@ -70,7 +70,7 @@ Từ 28/11 web **không còn AI tư vấn** (đã gỡ trang `/advisor`, module 
 
 1. Sinh viên chọn file → `previewMybk` gửi multipart.
 2. Backend (`PlannerController.previewMybk`): cần đăng nhập, ≤ 5 MB, ≤ 10 lần/phút, file chỉ nằm trong bộ nhớ.
-3. `PlannerRunner.readMybk` → `python -m planner.mybk` (bytes qua stdin) → JSON chuẩn hóa hoặc `INPUT_ERROR` kèm câu tiếng Việt (backend trả HTTP 400).
+3. `PlannerRunner.readMybk` → `python -m instances.importers.hcmut.mybk` (bytes qua stdin) → JSON chuẩn hóa hoặc `INPUT_ERROR` kèm câu tiếng Việt (backend trả HTTP 400).
 4. `PlannerService.previewMybk` đọc mọi chương trình, danh mục môn có trong file, trạng thái môn hiện tại, bảng nối mã → `analyzeMybk` (hàm thuần):
    - **Nhận chương trình (T20)**: có mã chương trình myBK (PDF) và có trong `mybk-program-map.json` thì dùng; không thì so danh sách môn. Khớp bằng nhau thì ưu tiên chương trình đúng khóa (suy từ file), rồi chương trình sinh viên đã chọn.
    - **Kiểm chương trình đã chọn (T21)**: cảnh báo khi chưa chọn, khi có chương trình khớp hơn rõ (> 5 điểm %), khi sai khóa, hoặc khi khớp < 80%.
@@ -103,7 +103,7 @@ Sinh viên chọn PDF hoặc dán chữ (MybkProgress.tsx, MybkUploadButton)
   │ 1. POST /api/plans/mybk/review  (multipart file: .pdf hoặc .txt)   ── KHÔNG GHI GÌ
   ▼
 PlannerService.reviewMybk
-  │ a. readMybkPdf → PlannerRunner.readMybk → python -m planner.mybk (bytes qua stdin) → JSON
+  │ a. readMybkPdf → PlannerRunner.readMybk → python -m instances.importers.hcmut.mybk (bytes qua stdin) → JSON
   │    (format khác "pdf" → 400 "Chỉ nhận file PDF ...")
   │ b. Đọc database, song song:
   │      curricula WHERE source_code = file.official_program_code      (chương trình của file)
@@ -185,7 +185,7 @@ Cách nối (21/11, người duyệt): `CERTIFICATES = { CCGDTC: ['PE1003', 'PE1
 
 **Bộ giải không xếp GDTC** (người duyệt 21/11): `buildPlannerInput` đưa PE1003, PE1005 vào `conditions` (`NOT_SCHEDULED_CODES`), nên `normalize.py` bỏ khỏi lịch (CP-SAT), engine ASP coi là điều kiện tốt nghiệp (chưa đạt thì báo, không làm UNSAT).
 
-### 4b.5 Bộ đọc PDF (`planner/mybk.py`) và giới hạn
+### 4b.5 Bộ đọc PDF (`instances/importers/hcmut/mybk.py`) và giới hạn
 
 **Không đo tọa độ.** PyMuPDF `page.get_text()` trả lớp chữ theo thứ tự đọc, mỗi ô bảng một dòng → chuẩn hóa (NFC, bỏ dấu cách không ngắt, gạch mềm, ký tự điều khiển) → đọc như một chuỗi ô:
 
@@ -217,7 +217,7 @@ Cách nối (21/11, người duyệt): `CERTIFICATES = { CCGDTC: ['PE1003', 'PE1
 | `facts.py` | Đọc và kiểm tra đầu vào; các luật dùng chung (tín chỉ từng kỳ, kỳ hè, cấp độ, năm học, ngưỡng tốt nghiệp, thứ tự mong muốn) | `validate_input`, `credit_limits`, `summer_allowed`, `graduation_needs`, `course_level`, `semester_year`, `preference_order`, `assumptions` |
 | `normalize.py` | Chuẩn hóa dữ liệu dùng chung cho cả hai bộ giải và validator (bỏ môn điều kiện, khối chuyên ngành, ô tự chọn tự do `FREE_k`, tổng TC chương trình); không chứa luật | `normalize` |
 | `solve_cpsat.py` | Bộ giải OR-Tools CP-SAT: biến 0/1 môn×kỳ, ràng buộc tuyến tính, mục tiêu trọng số theo thứ tự mong muốn | `solve_cpsat` |
-| `solve_asp.py` + `pipeline/engine/asp/` | Bộ giải "Clingo": adapter JSON → facts và engine ASP (`core/*.lp`, `policy.lp`), mức ưu tiên `@8..@0` (`ASP-ADAPTER.md`) | `build_program`, `solve_asp` |
+| `solve_asp.py` + `pipeline/planner/solvers/asp/` | Bộ giải "Clingo": adapter JSON → facts và engine ASP (`core/*.lp`, `policy.lp`), mức ưu tiên `@8..@0` (`planner/solvers/asp/ADAPTER.md`) | `build_program`, `solve_asp` |
 | `result.py` | Dựng kết quả chung cho mọi bộ giải, so với mốc | `make_result`, `plan_map`, `diff` |
 | `validate.py` | Kiểm tra lộ trình độc lập với bộ giải | `validate_plan` |
 | `report.py` | Số đo từng mong muốn, báo cáo đáp ứng, cảnh báo | `metrics`, `objective`, `preferences_report`, `warnings` |
@@ -274,7 +274,7 @@ Cách nối (21/11, người duyệt): `CERTIFICATES = { CCGDTC: ['PE1003', 'PE1
 
 ### 5.4 Python `pipeline/tag_classifier/` (đang làm, từ 21/11)
 
-Pipeline riêng tìm tag cho môn học từ đề cương trong database, để nhóm chọn tag cuối cùng (Excel workbook `review/<code>.xlsx`) rồi xuất sang `pipeline/planner/data/course-tags.json`. Không chạy khi giải lộ trình; có venv riêng. Chi tiết: `pipeline/tag_classifier/README.md`.
+Pipeline riêng tìm tag cho môn học từ đề cương trong database, để nhóm chọn tag cuối cùng (Excel workbook `review/<code>.xlsx`) rồi xuất sang `pipeline/instances/hcmut/course-tags.json`. Không chạy khi giải lộ trình; có venv riêng. Chi tiết: `pipeline/tag_classifier/README.md`.
 
 | File | Vai trò | Hàm chính |
 |---|---|---|
@@ -289,7 +289,7 @@ Pipeline riêng tìm tag cho môn học từ đề cương trong database, để
 | `classify.py` + `scorers.py` | Step 3: score each elective course × section × candidate tag with NLI, embedding and keyword scorers; SQLite score cache; tags renamed in the review workbook are scored under the new name | `classify`, `units`, `apply_renames`, `NLIScorer`, `EmbeddingScorer`, `KeywordScorer` |
 | `aggregate.py` | Step 4: course tags by rule (a), majority of sections | `course_tags`, `aggregate` |
 | `evaluate.py` + `metrics.py` + `charts.py` | Step 5: automatic evaluation (specialization recall, kappa, Krippendorff's alpha, section consistency, language stability) | `Evaluation`, `krippendorff_alpha`, `cohen_kappa` |
-| `review.py`, `workbook.py`, `export.py` | Step 6: review workbook per curriculum (sheets Tags and Courses) plus `shared.xlsx` (one decision per tag name across programs; a program row's own decision wins); keeps the team's answers on regeneration; export kept tags (renames not re-scored are marked) to `pipeline/planner/data/course-tags.json` | `write`, `shared_rows`, `effective`, `read_reviews`, `not_rescored`, `build` |
+| `review.py`, `workbook.py`, `export.py` | Step 6: review workbook per curriculum (sheets Tags and Courses) plus `shared.xlsx` (one decision per tag name across programs; a program row's own decision wins); keeps the team's answers on regeneration; export kept tags (renames not re-scored are marked) to `pipeline/instances/hcmut/course-tags.json` | `write`, `shared_rows`, `effective`, `read_reviews`, `not_rescored`, `build` |
 | `bundle.py`, `merge_cache.py`, `notebooks/colab_classify.ipynb` | NLI scoring on a Colab GPU without database access; merge the Colab score cache locally | `merge` |
 | `config.toml` | Ngưỡng và mẫu của mọi bước | — |
 
@@ -317,10 +317,10 @@ Sprint 11 (22/11): `skip_semesters`, `frozen_semesters`, `semester_targets`, `pr
 ASP engine only (`solver: "clingo"`): `interests` (≤ 50 tag names from `GET /api/plans/interest-tags`; planned electives with these tags are preferred at the lowest objective priority; the result's `engine_report.interests` lists the planned courses for each).
 Trả: `status` (`OPTIMAL` | `SAT_NOT_PROVEN_OPTIMAL` | `UNSAT` | `TIMEOUT` | `INPUT_ERROR`), `semesters[{semester_code, credits, courses[{code, credits, reason, locked}]}]`, `graduation_semester`, `preferences_report`, `assumptions`, `warnings`, `violations`, `diff_vs_previous`, `infeasible_reason`, `unverified_prerequisites`. Giai đoạn 12 thêm: `infeasible_fixes [{kind, label, course?, semester?}]` (cách gỡ, mỗi cái bỏ đúng một lựa chọn là có lộ trình; ghim tuyệt đối thì không đề xuất bỏ ghim), `course_facts {mã: {prerequisites, corequisites, summer: internship|excluded|history|no_history, terms}}` (môn chưa đạt), `credit_rules {main_max, summer_max}`, `semesters[].courses[].assumed_fail` (lần học giả định rớt), `warning_items[].rule` (điều QĐ 285), loại cảnh báo mới `skip_consecutive`, `target_over_law`, `offering_history` (`confirm: "offered"`), dòng `requests` loại `assumed_fail`, `offered`; dòng `target` không đạt nêu lý do thật (`_explain_targets`). **30/11:** backend (`withCourseNames`, `planner.service.ts`) gắn `semesters[].courses[].name` (tên môn từ `courses` của đầu vào bộ giải) và `curriculum_code` (chương trình dùng để giải); trang Gợi ý lấy tên này khi môn không có trong chương trình hiện tại, và cảnh báo "Lộ trình này được giải theo chương trình X" khi `curriculum_code` khác Hồ sơ (kết quả cũ không có mã thì đoán theo môn lạ). Lỗi: 401 chưa đăng nhập, 400 chưa chọn chương trình hoặc trường lạ, 502 không chạy được Python.
 
-**`GET /api/plans/interest-tags`** (21/11) — the tags of `pipeline/planner/data/course-tags.json` (written by `pipeline/tag_classifier`) that have courses in the student's program: `{tags: [{tag, courses: [code]}]}`, sorted by tag. Empty when the student has no program or the file does not exist. Reads no student data besides the profile's program. Errors: 401.
+**`GET /api/plans/interest-tags`** (21/11) — the tags of `pipeline/instances/hcmut/course-tags.json` (written by `pipeline/tag_classifier`) that have courses in the student's program: `{tags: [{tag, courses: [code]}]}`, sorted by tag. Empty when the student has no program or the file does not exist. Reads no student data besides the profile's program. Errors: 401.
 
 **`POST /api/plans/mybk/review`** (21/11, T32) — multipart `file` (chỉ PDF, ≤ 5 MB). **Không ghi gì.** Trả:
-`file` (nguyên JSON của `planner.mybk`, gồm `student`),
+`file` (nguyên JSON của `instances.importers.hcmut.mybk`, gồm `student`),
 `program {official_program_code, matched {id, code, name, cohort, source_code, source_version, total_credits, course_count} | null, profile {id, code, name} | null, same_as_profile}`,
 `conflicts [{id, level: error|warning|info, title, codes?}]` (mục 4b.3),
 `equivalents [{file_code, passed, courses [{code, name}]}]` (mục 4b.4),
@@ -334,7 +334,7 @@ Trả: `status` (`OPTIMAL` | `SAT_NOT_PROVEN_OPTIMAL` | `UNSAT` | `TIMEOUT` | `I
 
 **Khối sinh viên chọn → bộ giải (T46, 22/11):** `progressFromImport` → `PlannerProgress.block_choices` → `buildPlannerInput` đổi id khối thành tên, gửi `student.block_overrides = {mã môn: tên khối}` (bỏ khối không còn, môn không có trong `courses`, môn điều kiện). `normalize.py` bước 0: bỏ môn khỏi mọi khối; khối `listed` thì thêm vào khối đó (môn ngoài CTĐT được thêm vào `curriculum_courses` để bộ giải xét); khối `any` thì tín chỉ tính vào tự chọn tự do. `cli.run` ghi `student._assumed_pass` = môn Đang học mà kịch bản giả định đậu; `normalize` tính chúng như đã đạt khi trừ ô tự chọn tự do (trước 22/11 chỉ tính môn Đã hoàn thành nên xếp dư ô).
 
-**`GET /api/plans/mybk/progress`** (20/11; 21/11 thêm `current_semester`, `current_semester_source: "student" | "auto"`) — trả `{imported_at, data}` của chính tài khoản; `data` = null khi chưa tải. `data` là JSON của `python -m planner.mybk`, có cả họ tên, MSSV, điểm.
+**`GET /api/plans/mybk/progress`** (20/11; 21/11 thêm `current_semester`, `current_semester_source: "student" | "auto"`) — trả `{imported_at, data}` của chính tài khoản; `data` = null khi chưa tải. `data` là JSON của `python -m instances.importers.hcmut.mybk`, có cả họ tên, MSSV, điểm.
 
 **`POST /api/plans/mybk/preview`** — multipart, trường `file` (PDF hoặc .xlsx, ≤ 5 MB). Trả:
 `file {format, official_program_code, total_required, total_earned, updated_at, exported_semester, cohort_hint, checks[], course_count, passed_count, blocks[], graduation_conditions[], lists_only_passed}`,
@@ -402,7 +402,7 @@ Bộ giải **không** đọc tên, MSSV, ngày sinh, số điện thoại hay �
 
 ## Phụ lục B. JSON đầu vào bộ giải
 
-Một file JSON duy nhất, **giống nhau cho cả hai bộ giải**. Mẫu: `pipeline/planner/fixtures/toy.json`, `fixtures/khmt2023.json`.
+Một file JSON duy nhất, **giống nhau cho cả hai bộ giải**. Mẫu: `pipeline/instances/toy/requests/toy-demo.json`, `fixtures/khmt2023.json`.
 
 | Khối | Kiểu | Nội dung |
 |---|---|---|
@@ -432,7 +432,7 @@ Một file JSON duy nhất, **giống nhau cho cả hai bộ giải**. Mẫu: `p
 | Học cải thiện | ghim môn đã đạt (`locked`) khi `pins_absolute` | (22/11) Học ở kỳ ghim; tính vào tải kỳ, không cộng TC tích lũy hay yêu cầu khối |
 | Dư khối tự chọn → tự do | — | (22/11) Phần dư của khối tự chọn gốc (kể cả môn sẽ học) bù vào ô tự chọn tự do; CP-SAT và validator cùng luật |
 | Kết quả: `semesters[].courses[].block`, `.slot` | tên khối, bool | (22/11) `slot = true`: môn tự chọn bộ giải tự chọn (sinh viên chưa ghim/chọn) hoặc ô tự do → giao diện hiện "khối (x TC) ▾" |
-| Kết quả: `requests` | danh sách `{kind, item, status, detail}` | (22/11) Mỗi yêu cầu của sinh viên: `met` / `warning` / `partial` / `unmet` + lý do (`planner/student_requests.py`) |
+| Kết quả: `requests` | danh sách `{kind, item, status, detail}` | (22/11) Mỗi yêu cầu của sinh viên: `met` / `warning` / `partial` / `unmet` + lý do (`planner/model/student_requests.py`) |
 
 **Bước kiểm tra đầu vào (`facts.validate_input`) từ chối** (không âm thầm bỏ qua) khi gặp: mã môn trùng hoặc không tồn tại; loại quan hệ hay trạng thái lạ; khối tự chọn không có ngưỡng; một môn thuộc hai khối; thiếu giả định cho môn đang học; kỳ bị khóa nằm ngoài các kỳ còn lại; kỳ hiện tại không có trong `semesters`.
 
@@ -469,9 +469,9 @@ Hai bộ giải **viết độc lập** và chỉ dùng chung bước kiểm tra
 
 ### C.2 Clingo: engine ASP (từ 20/11/2026)
 
-Lựa chọn `clingo` chạy **engine ASP** (`pipeline/engine/asp/core`, từ nhánh `research-pipeline`) qua adapter `pipeline/planner/solve_asp.py`. Encoding Clingo cũ (`planner/encoding.lp`, `planner/solve.py`, mô tả ở bản trước của mục này) đã bỏ.
+Lựa chọn `clingo` chạy **engine ASP** (`pipeline/planner/solvers/asp/core`, từ nhánh `research-pipeline`) qua adapter `pipeline/planner/solvers/asp/adapter.py`. Encoding Clingo cũ (`planner/encoding.lp`, `planner/solve.py`, mô tả ở bản trước của mục này) đã bỏ.
 
-**Nhận:** cùng JSON đầu vào; adapter dịch thành facts của engine (`in/2`, `map/3`, `prereq/2`, `taken/2`, `raw_score/2`, `pin/2`, `sem_max/2`...). Quy định của trường nằm trong `pipeline/engine/asp/policy.lp` (tải 14–21 TC, thang điểm, học phí), không lấy từ `PLANNER_RULES`.
+**Nhận:** cùng JSON đầu vào; adapter dịch thành facts của engine (`in/2`, `map/3`, `prereq/2`, `taken/2`, `raw_score/2`, `pin/2`, `sem_max/2`...). Quy định của trường nằm trong `pipeline/planner/solvers/asp/policy.lp` (tải 14–21 TC, thang điểm, học phí), không lấy từ `PLANNER_RULES`.
 
 **Xử lý:** nạp `core/encoding.lp`, `core/extension.lp`, `policy.lp`, facts, `core/translate.lp`, `core/optimize.lp` (đọc bằng Python vì Clingo trên Windows không mở được đường dẫn có dấu); grounding; solving với `--opt-mode=opt`, mức ưu tiên `@8..@0`; giới hạn mềm 30 giây.
 
@@ -484,7 +484,7 @@ Lựa chọn `clingo` chạy **engine ASP** (`pipeline/engine/asp/core`, từ nh
 | Không lộ trình, `unsatisfiable` | `UNSAT` |
 | Không lộ trình, hết giờ | `TIMEOUT` |
 
-Chi tiết, bảng đối chiếu JSON → facts và khác biệt với CP-SAT: `pipeline/planner/ASP-ADAPTER.md`.
+Chi tiết, bảng đối chiếu JSON → facts và khác biệt với CP-SAT: `pipeline/planner/solvers/asp/ADAPTER.md`.
 
 ### C.3 Khác nhau trong thực tế
 

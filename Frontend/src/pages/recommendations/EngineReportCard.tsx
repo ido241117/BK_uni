@@ -4,7 +4,7 @@ import { semesterLabel } from '@/utils/semester';
 
 const { Text } = Typography;
 
-/** Tên các mức mục tiêu của engine ASP (pipeline/engine/asp/core/optimize.lp). */
+/** Tên các mức mục tiêu của engine ASP (pipeline/planner/solvers/asp/core/optimize.lp). */
 const OBJECTIVE_LABEL: Record<string, string> = {
     gaps: 'Kỳ chính bị bỏ trống',
     last_semester: 'Kỳ cuối (chỉ số kỳ)',

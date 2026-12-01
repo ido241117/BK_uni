@@ -5,7 +5,7 @@ export interface InterestTag {
 }
 
 /**
- * Tags of `pipeline/planner/data/course-tags.json` (written by pipeline/tag_classifier/export.py) for one
+ * Tags of `pipeline/instances/hcmut/course-tags.json` (written by pipeline/tag_classifier/export.py) for one
  * program, restricted to its courses. The file holds one list per program family (`by_family`, all cohorts
  * of a program) and `families` {curriculum code: family}; the student's family list is used, else the
  * merged `tags` list. Tags without any course in the program are left out: picking them could not change

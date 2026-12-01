@@ -59,10 +59,10 @@ def check_files() -> None:
         "docs/04-luat-qd285.md",  # T2
         "docs/05-kiem-thu.md",
         # 20/11 (kqyuu22): encoding.lp + solve.py cu thay bang engine ASP + adapter solve_asp.py.
-        "pipeline/planner/solve_asp.py",
-        "pipeline/engine/asp/core/encoding.lp",
-        "pipeline/planner/solve_cpsat.py",
-        "pipeline/planner/validate.py",
+        "pipeline/planner/solvers/asp/adapter.py",
+        "pipeline/planner/solvers/asp/core/encoding.lp",
+        "pipeline/planner/solvers/cpsat.py",
+        "pipeline/evaluation/validate.py",
     ]:
         check(f"Có file {rel}", (ROOT / rel).exists())
 
@@ -125,10 +125,11 @@ def check_corequisite_semantics() -> None:
     Truoc 20/11 con doc encoding.lp cu; nay ngu nghia song hanh / khuyen nghi / hoc truoc cua hai bo giai
     duoc kiem bang pytest (ca K2b, K7, K7b trong test_cases_k.py, chay o check_tests)."""
     # Ca K2: CS202 rớt; lộ trình viết tay xếp CS301 trước khi học lại CS202.
-    from planner.facts import get_scenario, load_fixture
-    from planner.validate import validate_plan
+    from planner.model.facts import get_scenario
+    from planner.model.input import load_fixture
+    from evaluation.validate import validate_plan
 
-    fixture = copy.deepcopy(load_fixture(PIPELINE / "planner" / "fixtures" / "toy.json"))
+    fixture = copy.deepcopy(load_fixture(PIPELINE / "instances" / "toy" / "requests" / "toy-demo.json"))
     for sc in fixture["student"]["student_courses"]:
         if sc["course_code"] == "CS202":
             sc["status"] = "failed"
@@ -168,12 +169,12 @@ def check_cli_and_real_fixture() -> None:
         status = None
     check("planner.cli trả INPUT_ERROR cho JSON sai, không crash", status == "INPUT_ERROR", str(status))
 
-    path = PIPELINE / "planner" / "fixtures" / "khmt2023.json"
+    path = PIPELINE / "instances" / "hcmut" / "requests" / "khmt2023-demo.json"
     if not path.exists():
         report("CHUA_LAM", "Chưa có fixture KHMT 2023 thật", "T26")
         return
-    from planner.facts import load_fixture
-    from planner.normalize import normalize
+    from planner.model.input import load_fixture
+    from planner.model.normalize import normalize
 
     total = normalize(load_fixture(path))["_total_credits"]
     check("Fixture KHMT 2023: tổng tín chỉ chương trình = 128 (khớp PDF)", total == 128, f"thực tế {total}")
@@ -181,7 +182,7 @@ def check_cli_and_real_fixture() -> None:
 
 def check_phases_3_to_5() -> None:
     """GD 3 (ban chup quan he), GD 4 (API backend), GD 5 (trang Goi y)."""
-    snap = PIPELINE / "planner" / "data" / "relations-snapshot.json"
+    snap = PIPELINE / "instances" / "hcmut" / "raw" / "relations-snapshot.json"
     if snap.exists():
         data = json.loads(snap.read_text(encoding="utf-8"))
         check("Bản chụp quan hệ môn có ngày, 96 chương trình", data.get("curricula_count") == 96 and bool(data.get("taken_at")),
@@ -203,7 +204,7 @@ def check_phases_6_and_8() -> None:
     check("What-if: trang Gợi ý gửi previous_plan theo mốc (bản gắn sao) (T17, giai đoạn 12)",
           (rec / "whatIf.ts").exists() and "planOf(starred" in page
           and "previous_plan" in (rec / "scenario.ts").read_text(encoding="utf-8"))
-    check("Có bộ đọc file tiến độ myBK (planner/mybk.py) (T19)", (PIPELINE / "planner" / "mybk.py").exists())
+    check("Có bộ đọc file tiến độ myBK (instances/importers/hcmut/mybk.py) (T19)", (PIPELINE / "instances" / "importers" / "hcmut" / "mybk.py").exists())
     # GD 9 (20/11): PDF la nguon duy nhat; man hinh xac nhan cu (MybkImport) khong con duoc dung.
     courses = ROOT / "Frontend" / "src" / "pages" / "courses"
     cpage = (courses / "index.tsx").read_text(encoding="utf-8")
@@ -221,13 +222,13 @@ def check_phases_6_and_8() -> None:
         report("CHUA_LAM", "T28: migration chưa chạy trên Supabase / chưa thử tải PDF thật", "T28, cần người duyệt cho phép")
     check("T28: API mybk/import + mybk/progress, migration đã đăng ký trong data-source",
           "'mybk/import'" in ctrl and "'mybk/progress'" in ctrl and "StudentProgressImports1795600000000" in ds)
-    mapping = PIPELINE / "planner" / "data" / "mybk-program-map.json"
+    mapping = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-program-map.json"
     programs = json.loads(mapping.read_text(encoding="utf-8")).get("programs", {}) if mapping.exists() else {}
     check("Bảng nối mã myBK ↔ mã nhóm có DH_CQ_MT_KHM_2023 → CS-2023-KHMT (T20)",
           programs.get("DH_CQ_MT_KHM_2023") == "CS-2023-KHMT", f"{len(programs)} cặp")
     # File that chi doc tai may (khong commit); chi in so tong hop, khong in du lieu ca nhan.
     sys.path.insert(0, str(PIPELINE))
-    from planner.mybk import parse_bytes  # noqa: E402
+    from instances.importers.hcmut.mybk import parse_bytes  # noqa: E402
     passed = lambda out: {c["code"] for b in out["blocks"] for c in b["courses"] if c["passed"]}  # noqa: E731
     real_x = sorted(ROOT.glob("Mon_hoc_CTDT_*.xlsx"))
     real_p = ROOT / "Bảng điểm.pdf"
@@ -290,7 +291,7 @@ def check_phase_10() -> None:
         task = f"T{n}"
         if f"- [x] {task}" not in plan:
             report("CHUA_LAM", f"Giai đoạn 11: {task} chưa xong", task)
-    cpsat = (PIPELINE / "planner" / "solve_cpsat.py").read_text(encoding="utf-8")
+    cpsat = (PIPELINE / "planner" / "solvers" / "cpsat.py").read_text(encoding="utf-8")
     check("T40: CP-SAT có ghim tuyệt đối, nghỉ/khóa kỳ, TC muốn từng kỳ, năm theo TC, mở lớp mềm",
           all(k in cpsat for k in ("pins_absolute", "skip_semesters", "frozen_semesters", "semester_targets",
                                     "year_thresholds", "offering_soft")))
@@ -306,16 +307,16 @@ def check_phase_10() -> None:
           and "RequestsCard" in (fe_rec / "PlanResultView.tsx").read_text(encoding="utf-8"))
     check("T46: Hiệu chỉnh có danh sách môn đang học + chọn khối (data.web.block_choices → student.block_overrides)",
           "InProgressList" in ui and "block_choices" in service and "block_overrides" in pin
-          and "block_overrides" in (PIPELINE / "planner" / "normalize.py").read_text(encoding="utf-8")
+          and "block_overrides" in (PIPELINE / "planner" / "model" / "normalize.py").read_text(encoding="utf-8")
           and "_assumed_pass" in (PIPELINE / "planner" / "cli.py").read_text(encoding="utf-8"))
     board = (fe_rec / "SemesterBoard.tsx").read_text(encoding="utf-8")
     check("23/11: cảnh báo có cấu trúc (warning_items), nút không mở + ô TC trên bảng, validator không chặn ô FREE_ kỳ hè",
-          "def warning_items" in (PIPELINE / "planner" / "report.py").read_text(encoding="utf-8")
+          "def warning_items" in (PIPELINE / "planner" / "model" / "report.py").read_text(encoding="utf-8")
           and "markNotOffered" in board and "setTarget" in board and "mới so với mốc" not in board
-          and 'not course.startswith("FREE_")' in (PIPELINE / "planner" / "validate.py").read_text(encoding="utf-8"))
+          and 'not course.startswith("FREE_")' in (PIPELINE / "evaluation" / "validate.py").read_text(encoding="utf-8"))
     check("T41: kết quả có bảng requests (không im lặng bỏ yêu cầu của sinh viên)",
-          (PIPELINE / "planner" / "student_requests.py").exists()
-          and "requests_report" in (PIPELINE / "planner" / "result.py").read_text(encoding="utf-8"))
+          (PIPELINE / "planner" / "model" / "student_requests.py").exists()
+          and "requests_report" in (PIPELINE / "planner" / "model" / "result.py").read_text(encoding="utf-8"))
     # T37 (22/11): database 20/11 doi ten nhom "D. Hoc phan tot nghiep" -> "Tot nghiep", "E. ..." -> "Dieu kien tot nghiep".
     pinput = (backend / "planner" / "planner-input.ts").read_text(encoding="utf-8")
     if "categoryCodes('D.')" in pinput:
@@ -329,22 +330,22 @@ def check_phase_10() -> None:
 def check_phase_12() -> None:
     """Giai doan 12 (23/11): what-if theo dac ta muc 12, chuc nang M1-M18 (02 muc 12.12)."""
     planner = PIPELINE / "planner"
-    facts = (planner / "facts.py").read_text(encoding="utf-8")
-    cpsat = (planner / "solve_cpsat.py").read_text(encoding="utf-8")
+    facts = (planner / "model" / "facts.py").read_text(encoding="utf-8")
+    cpsat = (planner / "solvers" / "cpsat.py").read_text(encoding="utf-8")
     cli = (planner / "cli.py").read_text(encoding="utf-8")
-    report_py = (planner / "report.py").read_text(encoding="utf-8")
+    report_py = (planner / "model" / "report.py").read_text(encoding="utf-8")
     check("T51: S2, S8 sinh viên xếp được, tắt được (preferences.disabled)",
           '"S2", "S8")' in facts and '"disabled"' in facts)
     check("T52: cảnh báo nghỉ 2 kỳ chính liên tiếp, ô TC vượt luật, kèm điều quy định (rule)",
           "skip_consecutive" in report_py and "target_over_law" in report_py and "RULE_OF_KIND" in report_py)
     check("T53: lời nhắn nêu lý do thật khi không đạt số TC (_explain_targets)", "def _explain_targets" in cli)
     check("T54: giả định rớt môn trong lộ trình (assumed_fail): tính TC kỳ rớt, học lại sau",
-          "assumed_fails" in cpsat and "failed_attempts" in (planner / "result.py").read_text(encoding="utf-8"))
+          "assumed_fails" in cpsat and "failed_attempts" in (planner / "model" / "result.py").read_text(encoding="utf-8"))
     check("T55: 'Kỳ này có mở' (offered) gỡ phạt và cảnh báo lịch sử mở lớp",
           "offered_pairs" in cpsat and "offering_history" in report_py)
     check("M11, M6: kết quả có infeasible_fixes và course_facts", "infeasible_fixes" in cli and "course_facts" in cli)
     check("T62: ô tự chọn tự do gõ mã bất kỳ (student.free_choices)",
-          "free_choices" in (planner / "normalize.py").read_text(encoding="utf-8"))
+          "free_choices" in (planner / "model" / "normalize.py").read_text(encoding="utf-8"))
     check("Test giai đoạn 12 có (tests/test_whatif12.py)", (planner / "tests" / "test_whatif12.py").exists())
     backend = ROOT / "Backend" / "src" / "planner"
     dto = (backend / "dto" / "solve-plan.dto.ts").read_text(encoding="utf-8")
@@ -364,8 +365,8 @@ def check_phase_12() -> None:
 
 def check_last_semester_minimum() -> None:
     """QĐ 285 Đ15.3 không có ngoại lệ kỳ cuối; kế hoạch mục 3.3: cho phép nhưng phải cảnh báo."""
-    src = (PIPELINE / "planner" / "solve_asp.py").read_text(encoding="utf-8")
-    src += (PIPELINE / "planner" / "solve_cpsat.py").read_text(encoding="utf-8")
+    src = (PIPELINE / "planner" / "solvers" / "asp" / "adapter.py").read_text(encoding="utf-8")
+    src += (PIPELINE / "planner" / "solvers" / "cpsat.py").read_text(encoding="utf-8")
     if "warnings" in src:
         report("DUNG", "Bộ giải có trường cảnh báo (kỳ cuối dưới mức tối thiểu)")
     else:

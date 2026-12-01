@@ -1,6 +1,6 @@
 import { StudentCourseStatus } from '../student/enum/student-course-status';
 
-/** Một dòng môn trong JSON của `python -m planner.mybk` (PDF). */
+/** Một dòng môn trong JSON của `python -m instances.importers.hcmut.mybk` (PDF). */
 export interface ImportedCourse {
   code: string;
   passed: boolean;

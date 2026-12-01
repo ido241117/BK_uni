@@ -2,7 +2,7 @@
  * Đối chiếu file tiến độ myBK (đã đọc bằng `pipeline/planner/mybk.py`) với database. Hàm thuần, để test được.
  *
  * - T20: tự nhận chương trình. Có mã chương trình myBK (chỉ PDF có) và có trong bảng nối
- *   `pipeline/planner/data/mybk-program-map.json` thì dùng; không thì so danh sách môn đã đạt với từng chương trình.
+ *   `pipeline/instances/importers/hcmut/mybk-program-map.json` thì dùng; không thì so danh sách môn đã đạt với từng chương trình.
  * - T21: cảnh báo khi chương trình sinh viên đã chọn khớp kém hơn rõ rệt.
  * - T23: so file với dữ liệu chương trình của nhóm (môn không có trong chương trình, tín chỉ lệch).
  * - Đề xuất trạng thái môn để sinh viên xác nhận (T22). Không ghi gì vào database ở đây.

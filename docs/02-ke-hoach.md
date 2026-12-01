@@ -159,7 +159,7 @@ Sinh viên, chương trình và trạng thái môn **không gửi lên**: backen
 
 ### 4.2 Backend → bộ giải
 
-Định dạng fixture hiện có (`pipeline/planner/fixtures/toy.json`), thêm các trường của 4.1, và mỗi quan hệ môn có thêm `source`: `curriculum` (chương trình của sinh viên), `inferred` (suy ra từ chương trình khác hoặc đề cương). Trong lúc phát triển, đầu vào được ghi ra file để kiểm tra tay.
+Định dạng fixture hiện có (`pipeline/instances/toy/requests/toy-demo.json`), thêm các trường của 4.1, và mỗi quan hệ môn có thêm `source`: `curriculum` (chương trình của sinh viên), `inferred` (suy ra từ chương trình khác hoặc đề cương). Trong lúc phát triển, đầu vào được ghi ra file để kiểm tra tay.
 
 **Mô tả đầy đủ** cách thu dữ liệu, từng bước xử lý, đầu vào và đầu ra của từng trường, bên trong CP-SAT và Clingo, cách xử lý đầu ra: [luồng dữ liệu](03-thiet-ke.md). Request ở 4.1 có thêm hai trường `semester_limits` (H7) và `student_flags` (H11, H12), định nghĩa ở mục 1.4 của file đó.
 
@@ -286,7 +286,7 @@ Môn tương đương, thay thế; học phí, budget, sở thích, GPA dự ki�
 - [x] Chạy trên chương trình KHMT 2023 thật (sinh viên bịa): CP-SAT `OPTIMAL` 440 ms, hợp lệ; Clingo `SAT_NOT_PROVEN_OPTIMAL` sau 30 giây, cùng giá trị mục tiêu.
 
 ### Giai đoạn 3: Dữ liệu tiên quyết (T12–T14)
-- [x] Bản chụp có ngày, có số chương trình và số quan hệ: `pipeline/planner/data/relations-snapshot.json`, 19/11, 96 chương trình, 2 012 quan hệ.
+- [x] Bản chụp có ngày, có số chương trình và số quan hệ: `pipeline/instances/hcmut/raw/relations-snapshot.json`, 19/11, 96 chương trình, 2 012 quan hệ.
 - [x] Báo cáo (`python -m planner.relations report ...`): 493 môn có mặt ở ≥ 2 chương trình; 371 môn có TQ/SH giống nhau ở mọi nơi, 122 môn lệch (phần lớn dạng "đa số chương trình không ghi, vài chương trình có ghi").
 - [x] KHMT 2023: 10/96 môn có quan hệ TQ/SH nguồn `curriculum`, 0 môn chỉ có `inferred`, 80 môn không ở trong quan hệ TQ/SH nào. Toàn bộ 96 chương trình: nếu suy ra (ngưỡng ≥ 50%) thì 43 chương trình có thêm tổng 231 quan hệ. **Theo người duyệt (19/11), bộ giải không dùng quan hệ suy ra.**
 
@@ -315,7 +315,7 @@ Môn tương đương, thay thế; học phí, budget, sở thích, GPA dự ki�
 - [ ] Script nằm trong repo, chạy lại được cho KHMT 2023 và ra đúng dữ liệu đang có trong database. **Chặn**: 19/11 đã tìm trên ổ D và thư mục người dùng, không có `build-vertical.cjs`; cần bạn cùng nhóm gửi.
 
 ### Giai đoạn 8: File tiến độ myBK (T19–T24)
-Đã làm 19/11 (PDF và Excel): `pipeline/planner/mybk.py` đọc file; `POST /api/plans/mybk/preview` (backend, file chỉ trong bộ nhớ, tối đa 5 MB) đối chiếu với database; nút "Tải file tiến độ myBK" + màn hình xác nhận trên trang Gợi ý, lưu bằng API ghi nhiều môn sẵn có.
+Đã làm 19/11 (PDF và Excel): `pipeline/instances/importers/hcmut/mybk.py` đọc file; `POST /api/plans/mybk/preview` (backend, file chỉ trong bộ nhớ, tối đa 5 MB) đối chiếu với database; nút "Tải file tiến độ myBK" + màn hình xác nhận trên trang Gợi ý, lưu bằng API ghi nhiều môn sẵn có.
 - [x] Đọc file Excel của người duyệt (chạy tại máy, không commit): 41 môn, 111/128 TC, hai phép tự kiểm tra qua (`check_baseline.py`).
 - [x] Đọc file PDF của người duyệt (`Bảng điểm.pdf`, myBK cập nhật 06/03/2026): `DH_CQ_MT_KHM_2023`, 17 khối, 85 môn liệt kê, 32 môn đạt, 89/128 TC, 2 điều kiện tốt nghiệp (ENG_GC_600, SA4001); hai phép tự kiểm tra qua.
 - [x] PDF và Excel của cùng một người: hai file **khác thời điểm** (PDF 89 TC, Excel 111 TC) nên không so bằng nhau được; đã kiểm: mọi môn đạt trong PDF đều có trong Excel (`check_baseline.py`).
@@ -426,11 +426,11 @@ Người duyệt xác nhận **trước khi** code giai đoạn 2. K1–K4 tính
 | 19/11 | Câu chữ hiện cho sinh viên (báo cáo mong muốn, cảnh báo, giả định, lý do không có lộ trình) chuyển sang tiếng Việt có dấu; thông báo lỗi nội bộ của validator giữ không dấu | Đề xuất (đã làm) |
 | 18/11 | Môn bắt buộc = môn của chương trình **không thuộc khối tự chọn gốc nào**, giống cách trang Phân tích của web đang làm (`analyze.ts`). Database gần như không có khối `required` | Đề xuất, sau khi quét database |
 | 18/11 | Môn tốt nghiệp lấy theo nhóm "D. Học phần tốt nghiệp" (KHMT 2023: CO3335, CO4029, CO4337); môn điều kiện lấy theo nhóm "E. Điều kiện tốt nghiệp" (ENG_GC, SA4001) | Đề xuất; mới kiểm tra trên KHMT 2023 |
-| 18/11 | GĐ 2: thêm bước chuẩn hóa dữ liệu dùng chung `planner/normalize.py` (bỏ môn điều kiện, khối chuyên ngành, ô tự chọn tự do `FREE_k`, tổng TC chương trình). Cả hai bộ giải và validator dùng chung bước này; luật vẫn viết riêng | Đề xuất (đã làm) |
+| 18/11 | GĐ 2: thêm bước chuẩn hóa dữ liệu dùng chung `planner/model/normalize.py` (bỏ môn điều kiện, khối chuyên ngành, ô tự chọn tự do `FREE_k`, tổng TC chương trình). Cả hai bộ giải và validator dùng chung bước này; luật vẫn viết riêng | Đề xuất (đã làm) |
 | 18/11 | GĐ 2: chuẩn tiếng Anh và MOS cho khóa luận chỉ **cảnh báo**, không chặn xếp lịch (bộ giải không biết sinh viên đạt chuẩn vào kỳ nào) | Đề xuất (đã làm) |
 | 18/11 | GĐ 2: thực tập được xếp cả kỳ chính lẫn kỳ hè; kỳ hè chỉ xếp thực tập, không có mức tối thiểu | Đề xuất (đã làm) |
 | 18/11 | GĐ 2: tín chỉ tích lũy cho môn tốt nghiệp = môn đã đạt trong chương trình + môn xếp ở các kỳ trước + TC ngoài chương trình tính vào tự chọn tự do. Chưa trừ phần học vượt nhóm tự chọn (Đ20.1) | Đề xuất (đã làm) |
-| 18/11 | GĐ 2: fixture `khmt2023.json` (chương trình thật, sinh viên bịa) được tạo bằng `planner/fetch_curriculum.py` qua API đọc công khai; không chứa dữ liệu cá nhân | Đề xuất (đã làm) |
+| 18/11 | GĐ 2: fixture `khmt2023.json` (chương trình thật, sinh viên bịa) được tạo bằng `instances/importers/hcmut/fetch_curriculum.py` qua API đọc công khai; không chứa dữ liệu cá nhân | Đề xuất (đã làm) |
 | 19/11 | Song hành xếp cùng kỳ: bộ giải cho phép, nhưng **cảnh báo** "môn này chỉ được tính tín chỉ khi môn song hành đạt" | Đã duyệt (người duyệt) |
 | 19/11 | Thứ tự tính tín chỉ theo file tiến độ myBK: bắt buộc > tự chọn > tự chọn tự do; khi xét tự chọn tự do, phần học vượt nhóm tự chọn (môn trong chương trình) tính trước, môn ngoài chương trình tính sau | Đã duyệt (người duyệt) |
 | 19/11 | Kỳ hè do **sinh viên tự bật** (`summer_opt_in`); không bật thì kỳ hè chỉ xếp thực tập. Đã bật thì chỉ xếp môn từng mở hè trong lịch sử, và vẫn có mong muốn mềm S7 "ít học hè" | Đã duyệt (người duyệt) |
@@ -445,7 +445,7 @@ Người duyệt xác nhận **trước khi** code giai đoạn 2. K1–K4 tính
 | 18/11 | Kỳ hè chỉ xếp thực tập ngoài trường (H14) | **Thay bằng** quyết định 19/11: sinh viên tự bật kỳ hè (`summer_opt_in`) |
 | 19/11 | Người duyệt: làm hết các giai đoạn còn lại rồi kiểm một lần | Đã duyệt (người duyệt yêu cầu) |
 | 19/11 | GĐ 6: mốc what-if lưu trong localStorage của trình duyệt, theo tài khoản và chương trình; không lưu database. Ô tự chọn tự do không đưa vào mốc | Đề xuất (đã làm) |
-| 19/11 | GĐ 8: đọc file bằng Python (`planner/mybk.py`), backend nhận file trong bộ nhớ rồi gọi Python như bộ giải; đối chiếu chương trình ở backend (cần database) | Đề xuất (đã làm) |
+| 19/11 | GĐ 8: đọc file bằng Python (`instances/importers/hcmut/mybk.py`), backend nhận file trong bộ nhớ rồi gọi Python như bộ giải; đối chiếu chương trình ở backend (cần database) | Đề xuất (đã làm) |
 | 19/11 | GĐ 8: Excel chỉ có môn đã đạt, nên màn hình xác nhận cho sinh viên tự chọn "đang học"/"rớt" cho môn còn lại; môn web ghi "đã hoàn thành" mà myBK không có thì mặc định về "chưa học", có ghi chú | Đề xuất (đã làm) |
 | 19/11 | GĐ 8: khóa suy từ 2 chữ số đầu MSSV trong file (chỉ trả năm, không trả MSSV), dùng để phân biệt các khóa có cùng danh sách môn | Đề xuất (đã làm) |
 | 19/11 | GĐ 8: đọc PDF bằng PyMuPDF (`pymupdf`, chữ sạch hơn `pypdf`); dò khối theo mẫu "<tên> <đạt/cần> <biểu tượng> Khối kiến thức Bắt buộc/Tự chọn"; khối "Điều kiện tốt nghiệp" thành `graduation_conditions` | Đề xuất (đã làm) |

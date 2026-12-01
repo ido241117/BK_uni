@@ -1,0 +1,8 @@
+{
+  "_why": "Ghim CS401 vào 262 trong khi tiên quyết CS301, CS302 chưa thể đậu trước 262: luật cứng mâu thuẫn, solver phải chứng minh vô nghiệm (không phải hết giờ).",
+  "status": "UNSAT",
+  "graduation_semester": null,
+  "violations": [],
+  "must": [],
+  "must_not": []
+}

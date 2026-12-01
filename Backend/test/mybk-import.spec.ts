@@ -1,7 +1,7 @@
 import { importedCodes, planImportStatuses } from '../src/planner/mybk-import';
 import { StudentCourseStatus } from '../src/student/enum/student-course-status';
 
-// Dữ liệu bịa, cùng dạng JSON của `python -m planner.mybk` (PDF).
+// Dữ liệu bịa, cùng dạng JSON của `python -m instances.importers.hcmut.mybk` (PDF).
 const FILE = {
   format: 'pdf',
   blocks: [

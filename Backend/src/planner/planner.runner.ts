@@ -36,7 +36,7 @@ export class PlannerRunner {
 
   /** Đọc file tiến độ myBK (bytes qua stdin). File chỉ nằm trong bộ nhớ, không ghi ra đĩa. */
   async readMybk(file: Buffer): Promise<Record<string, unknown>> {
-    const out = await this.runModule('planner.mybk', [], file);
+    const out = await this.runModule('instances.importers.hcmut.mybk', [], file);
     if (!out) throw new Error('Đọc file quá thời gian');
     return out;
   }

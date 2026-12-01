@@ -92,7 +92,7 @@ describe('Planner API (POST /api/plans/solve)', () => {
 
     const repo = <T extends ObjectLiteral>(entity: new () => T) => module.get<Repository<T>>(getRepositoryToken(entity));
     await repo(User).save({ id: studentId, email: 's@example.edu', password: 'hash', role: ROLE.STUDENT });
-    // Chuong trinh bia, giong pipeline/planner/fixtures/toy.json.
+    // Chuong trinh bia, giong pipeline/instances/toy.
     const specs: [string, number, number | null][] = [
       ['MA101', 3, 1], ['CS101', 3, 1], ['MA102', 3, 1], ['CS102', 3, 1], ['CS201', 4, 2], ['CS202', 3, 2],
       ['MA201', 3, 2], ['CS301', 3, 2], ['CS302', 3, 2], ['CS401', 2, 3],
@@ -471,8 +471,8 @@ describe('Planner API (POST /api/plans/solve)', () => {
 
   it('lists the interest tags that have courses in the student program', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'planner-'));
-    mkdirSync(join(dir, 'planner', 'data'), { recursive: true });
-    writeFileSync(join(dir, 'planner', 'data', 'course-tags.json'), JSON.stringify({
+    mkdirSync(join(dir, 'instances', 'hcmut'), { recursive: true });
+    writeFileSync(join(dir, 'instances', 'hcmut', 'course-tags.json'), JSON.stringify({
       _note: 'x', tags: { security: ['EL302', 'XX999'], robotics: ['XX998'], logic: ['MA201', 'EL301'] },
     }));
     const before = process.env.PLANNER_DIR;
@@ -485,7 +485,7 @@ describe('Planner API (POST /api/plans/solve)', () => {
       expect(none.body.data).toEqual({ tags: [] });
       // Per program family: the student's family list wins over the merged fallback.
       process.env.PLANNER_DIR = dir;
-      writeFileSync(join(dir, 'planner', 'data', 'course-tags.json'), JSON.stringify({
+      writeFileSync(join(dir, 'instances', 'hcmut', 'course-tags.json'), JSON.stringify({
         tags: { merged: ['EL301'] }, by_family: { TOY: { web: ['EL302'] }, OTHER: { logic: ['EL301'] } },
         families: { 'TOY-2025': 'TOY' },
       }));

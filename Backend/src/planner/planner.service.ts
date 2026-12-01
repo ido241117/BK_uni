@@ -110,7 +110,7 @@ export class PlannerService {
     };
   }
 
-  /** Gọi `python -m planner.mybk`; lỗi đọc file thành HTTP 400 kèm câu tiếng Việt. */
+  /** Gọi `python -m instances.importers.hcmut.mybk`; lỗi đọc file thành HTTP 400 kèm câu tiếng Việt. */
   private async readMybkFile(file: Buffer): Promise<Record<string, unknown>> {
     let parsed: Record<string, unknown>;
     try {
@@ -387,7 +387,7 @@ export class PlannerService {
   /** Bảng nối cũ (T20) mã myBK -> mã chương trình, file trong repo. Chỉ dự phòng khi database không có `source_code`. */
   private programMap(): Record<string, string> {
     try {
-      const raw = JSON.parse(readFileSync(join(this.runner.dir, 'planner', 'data', 'mybk-program-map.json'), 'utf8'));
+      const raw = JSON.parse(readFileSync(join(this.runner.dir, 'instances', 'importers', 'hcmut', 'mybk-program-map.json'), 'utf8'));
       return (raw.programs ?? {}) as Record<string, string>;
     } catch {
       return {};
@@ -404,7 +404,7 @@ export class PlannerService {
     ]);
     let file: unknown = null;
     try {
-      file = JSON.parse(readFileSync(join(this.runner.dir, 'planner', 'data', 'course-tags.json'), 'utf8'));
+      file = JSON.parse(readFileSync(join(this.runner.dir, 'instances', 'hcmut', 'course-tags.json'), 'utf8'));
     } catch {
       file = null; // no tag file exported yet
     }

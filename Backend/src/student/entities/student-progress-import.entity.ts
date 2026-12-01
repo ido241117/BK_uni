@@ -3,7 +3,7 @@ import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
 import { User } from '../../user/entities/user.entity';
 
 /**
- * Nội dung file tiến độ myBK đã đọc (JSON của `python -m planner.mybk`), mỗi tài khoản một dòng.
+ * Nội dung file tiến độ myBK đã đọc (JSON của `python -m instances.importers.hcmut.mybk`), mỗi tài khoản một dòng.
  * Có cả họ tên, MSSV, điểm (người duyệt chốt 20/11); chỉ trả cho chính tài khoản đó.
  */
 @Entity('student_progress_imports')

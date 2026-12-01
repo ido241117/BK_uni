@@ -1,0 +1,8 @@
+{
+  "_why": "Ca gốc. CS401 cần CS301 và CS302 đậu kỳ trước; kỳ đầu còn xếp được là 262, nên CS401 sớm nhất 271.",
+  "status": "OPTIMAL",
+  "graduation_semester": "271",
+  "violations": [],
+  "must": [["CS301", "262"], ["CS302", "262"], ["CS401", "271"]],
+  "must_not": []
+}

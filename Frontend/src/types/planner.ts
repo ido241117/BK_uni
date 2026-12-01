@@ -257,7 +257,7 @@ export interface MybkStudentInfo {
     gpa_4: string | null;
 }
 
-/** JSON của `python -m planner.mybk` (PDF) như đã lưu trong database. */
+/** JSON của `python -m instances.importers.hcmut.mybk` (PDF) như đã lưu trong database. */
 export interface MybkProgressData {
     format: string;
     official_program_code: string | null;

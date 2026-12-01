@@ -1,0 +1,8 @@
+{
+  "_why": "What-if: CS301 không mở kỳ 262. CS301 lùi sang 271, CS401 (cần CS301 kỳ trước) lùi sang 272, nên kỳ ra trường lùi một kỳ so với toy-base.",
+  "status": "OPTIMAL",
+  "graduation_semester": "272",
+  "violations": [],
+  "must": [["CS301", "271"], ["CS401", "272"]],
+  "must_not": [["CS301", "262"]]
+}

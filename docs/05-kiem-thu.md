@@ -99,7 +99,7 @@ Cần bạn cùng nhóm gửi `build-vertical.cjs` (19/11 đã tìm trên máy, 
 | # | Thao tác | Kết quả mong đợi |
 |---|---|---|
 | C1 | Chạy script cho KHMT 2023 | Ra dữ liệu khớp database: 128 TC, các nhóm D (CO3335, CO4029, CO4337) và E (ENG_GC, SA4001) |
-| C2 | So kết quả với `pipeline/planner/fixtures/khmt2023.json` | Không có môn thiếu hay lệch tín chỉ |
+| C2 | So kết quả với `pipeline/instances/hcmut/requests/khmt2023-demo.json` | Không có môn thiếu hay lệch tín chỉ |
 
 ---
 
