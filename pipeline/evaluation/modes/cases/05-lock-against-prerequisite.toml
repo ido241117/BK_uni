@@ -1,0 +1,35 @@
+claim = "A lock that conflicts with a prerequisite: two repairs, one explanation, and the repairs of a draft."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 3
+min_load = 0
+prereq   = [["B", "A"]]
+locked   = { B = "261" }
+
+[repair]
+expect  = [[["pin", "B", "261"]], [["skip", "253"]]]
+because = """
+B is locked in 261 and needs A in an earlier term; the only earlier term is summer 253, closed.
+Give up the lock (A in 261, B in 262) or open 253 (A in 253, B in 261).
+"""
+
+[explain]
+expect  = [[["pin", "B", "261"], ["m3", "B", "A"], ["skip", "253"]]]
+because = """
+A in 253 breaks only skip(253), A in 261 with B in 262 only the lock, A in 262 only the
+prerequisite: every explanation contains all three, and these three leave no plan.
+"""
+
+[draft_repair]
+draft   = { 261 = ["A", "B"] }
+expect  = [[["draft", "A", "261"], ["skip", "253"]], [["draft", "B", "262"], ["pin", "B", "261"]]]
+because = """
+The draft breaks the prerequisite and the load of 261. Cells already fixed by another decision
+carry no draft family: (B,261) is locked, (A,253) and (B,253) lie in the closed summer.
+Moving A to 253 changes the draft cell (A,261) and opens 253; moving B to 262 changes the cell
+(B,262) and gives up the lock. A in 262 still breaks the prerequisite (hard).
+"""

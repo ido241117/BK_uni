@@ -1,0 +1,31 @@
+claim = "Two locks, each against its own prerequisite: one decision fixes both, or both locks go; one explanation per conflict."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3, C = 3, D = 3 }
+required = ["A", "B", "C", "D"]
+max_load = 6
+min_load = 0
+prereq   = [["B", "A"], ["D", "C"]]
+locked   = { B = "261", D = "261" }
+
+[repair]
+expect  = [[["skip", "253"]], [["pin", "B", "261"], ["pin", "D", "261"]]]
+because = """
+B and D are locked in 261 and need A and C in an earlier term: only summer 253, closed.
+Opening 253 (A and C there, 6 credits) fixes both; otherwise both locks must go (A, C in 261;
+B, D in 262). Giving up one lock alone leaves the other conflict.
+"""
+
+[explain]
+expect  = [
+  [["skip", "253"], ["pin", "B", "261"], ["m3", "B", "A"]],
+  [["skip", "253"], ["pin", "D", "261"], ["m3", "D", "C"]],
+]
+because = """
+Each chain (A before B, C before D) escapes by A or C in 253 (skip), by moving B or D (pin),
+or by breaking its prerequisite (m3). The minimal plans' violations are {skip}, and one of
+{pin, m3} of each chain together; a set hits all of them only if it holds skip and both
+families of one chain.
+"""

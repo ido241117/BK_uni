@@ -1,0 +1,14 @@
+claim = "Check reports the graduation requirements a draft leaves unmet."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 3
+min_load = 0
+
+[check]
+draft   = { 261 = ["A"] }
+expect  = [["grad", "comp", "Required"], ["grad", "total"]]
+because = "B is missing: the required group is incomplete and the plan has 3 of the 6 credits."

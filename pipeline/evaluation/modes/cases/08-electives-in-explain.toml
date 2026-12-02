@@ -1,0 +1,28 @@
+claim = "Explanations name each elective separately, even when the two look interchangeable."
+# Guards against symmetry breaking in explain mode: with offering switched per course, E1 and E2
+# are no longer interchangeable, so a rule that links them would give a wrong explanation.
+
+[instance]
+terms          = ["251", "252", "253"]
+current        = "252"
+courses        = { E1 = 3, E2 = 3, Z = 3 }   # Z is in no group
+required       = []
+electives      = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+max_load       = 3
+min_load       = 0
+summer_opt_in  = ["253"]
+summer_history = ["Z"]             # E1 and E2 have never run in summer
+
+[repair]
+expect  = []
+because = "253 is the only term left and neither elective runs in summer (hard)."
+
+[explain]
+expect  = [
+  [["m1", "E1"], ["m1", "E2"], ["grad", "cr", "E"]],
+  [["m1", "E1"], ["m1", "E2"], ["grad", "total"]],
+]
+because = """
+E1 in 253 breaks only m1(E1), E2 in 253 only m1(E2), and planning no elective breaks the group
+E and the total. Each explanation needs both offering rules and one of the two requirements.
+"""

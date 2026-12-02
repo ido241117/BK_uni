@@ -1,0 +1,22 @@
+claim = "A feasible input: a valid draft has no violation, there is nothing to repair and nothing to explain."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]   # every term listed; summer 253 not opened
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 3
+min_load = 0
+
+[check]
+draft   = { 261 = ["A"], 262 = ["B"] }
+expect  = []
+because = "One course per term within the limit, both required courses planned."
+
+[repair]
+expect  = [[]]                     # one repair: give up nothing
+because = "The input is feasible as it is."
+
+[explain]
+expect  = []
+because = "No set of rules conflicts."

@@ -1,0 +1,19 @@
+claim = "A requested retake with no term left: the only repair and the only explanation is the request."
+
+[instance]
+terms    = ["251", "252"]          # nothing to plan after 252
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 3
+min_load = 0
+record   = { A = "completed", B = "completed" }
+retakes  = ["A"]
+
+[repair]
+expect  = [[["rtk", "A"]]]
+because = "Every requirement is met; only the retake request cannot be met. Giving it up leaves the empty plan."
+
+[explain]
+expect  = [[["rtk", "A"]]]
+because = "The request alone has no plan (decision 2026-12-02: no valid plan, the request is not dropped silently)."

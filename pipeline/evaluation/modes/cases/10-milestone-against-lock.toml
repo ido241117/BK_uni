@@ -1,0 +1,29 @@
+claim = "A graduation course locked before its credit milestone can be met."
+
+[instance]
+terms     = ["251", "252", "253", "261", "262"]
+current   = "252"
+courses   = { A = 3, B = 3, T = 3 }
+required  = ["A", "B", "T"]
+max_load  = 6
+min_load  = 0
+milestone = { T = 0.6 }            # 0.6 x 9 = 6 credits through T's term, T excluded: A and B
+locked    = { T = "261" }
+
+[repair]
+expect  = [[["skip", "253"]], [["pin", "T", "261"]]]
+because = """
+T in 261 needs A and B by 261, but 261 holds only 6 credits. Open 253 (A there; B and T in
+261) or give up the lock (A, B in 261; T in 262).
+"""
+
+[explain]
+expect  = [
+  [["skip", "253"], ["pin", "T", "261"], ["m2", "T"], ["wl", "261"]],
+  [["skip", "253"], ["pin", "T", "261"], ["m2", "T"], ["cap", "261"]],
+]
+because = """
+The minimal plans' violations: {skip} (A in 253), {pin} (T in 262), {m2} (T in 261 with only
+one of A, B by then) and {wl, cap} (A, B, T in 261: 9 credits). An explanation takes skip, pin,
+m2 and one of wl, cap.
+"""

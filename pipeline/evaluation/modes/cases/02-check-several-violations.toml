@@ -1,0 +1,15 @@
+claim = "Check reports every violation of a draft at once."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 3
+min_load = 0
+prereq   = [["B", "A"]]
+
+[check]
+draft   = { 253 = ["B"], 261 = ["A"] }
+expect  = [["skip", "253"], ["m3", "B", "A"]]
+because = "B is in summer 253, which the student did not open; and B comes before its prerequisite A."

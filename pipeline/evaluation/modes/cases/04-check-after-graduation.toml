@@ -1,0 +1,18 @@
+claim = "Check reports a course planned after graduation."
+
+[instance]
+terms     = ["251", "252", "253", "261", "262"]
+current   = "252"
+courses   = { A = 3, B = 3, E1 = 3, E2 = 3 }
+required  = ["A", "B"]
+electives = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+max_load  = 9
+min_load  = 0
+
+[check]
+draft   = { 261 = ["A", "B", "E1"], 262 = ["E2"] }
+expect  = [["p2", "E2"]]
+because = """
+A, B and E1 meet every requirement in 261, so 261 is the graduation term and E2 in 262 comes
+after it. E2 still counts toward group E (no upper bound), so it is no surplus course.
+"""
