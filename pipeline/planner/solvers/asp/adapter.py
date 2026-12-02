@@ -76,7 +76,7 @@ THREADS = 4
 # 2026-11-28) and rules.pins_absolute (web only).
 CAPABILITIES = {
     "fields": frozenset({"locked", "not_offered", "graduate_by", "max_credits", "semester_limits",
-                         "summer_opt_in", "skip_semesters", "interests"}),
+                         "summer_opt_in", "skip_semesters", "interests", "retakes"}),
     "goals": frozenset({"S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
                         "RT", "FEE", "LO", "TA"}),
 }
@@ -348,6 +348,8 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
 
     for item in scenario.get("locked", []):
         out.append(f"pin({_q(item['course_code'])}, {future_index(item['semester_code'], 'scenario.locked')}).")
+    # Requested retakes (student.lp): the course is planned once more, even when passed.
+    out.extend(f"must_retake({_q(code)})." for code in sorted(scenario.get("retakes") or []))
     # Offering exceptions (exogenous.lp, treated as student input): offering records and the
     # student's "not offered" reports withdraw single (course, term) pairs.
     blocked = [r for r in fixture["offerings"]["records"] if r["status"] == "not-offered"]

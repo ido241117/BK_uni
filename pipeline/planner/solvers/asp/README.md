@@ -209,7 +209,7 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 | Offer = true everywhere (2.1) | Courses without summer classes are offered in parts 1 and 2 only | The summer rule of both solvers (`facts.summer_allowed`) |
 | External requirements left out (2.1) | Reported, never constrain a plan | Decision: reports only |
 | `|C_H| = 1` for groups A, B, D (2.5) | Enforced (`max_courses`); CP-SAT does not | Decision: ASP only (PLANNER-PARITY 2.3) |
-| Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `must_retake/1`, which the adapter does not emit | Search restriction; no request field yet |
+| Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `must_retake/1`, which the adapter emits from `scenario.retakes` | Search restriction |
 | Free elective = the courses of b3,4 (2.1) | The data's free-elective group (slots) | Decision: groups follow the database |
 | Grade cap (1.5, an example rule) | None | HCMUT has no cap |
 

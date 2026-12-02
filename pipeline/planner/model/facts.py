@@ -140,6 +140,16 @@ def assumed_fails(scenario: dict[str, Any]) -> dict[str, str]:
     return {i["course_code"]: i["semester_code"] for i in scenario.get("assumed_fail") or []}
 
 
+def retake_requests(scenario: dict[str, Any]) -> set[str]:
+    """Courses the student asks to retake (``scenario.retakes``). Each has a recorded attempt.
+
+    A requested retake must be planned, once. If the course is already passed, the retake adds
+    load (and tuition) to its term but no credits: a passed course is credited once. Every
+    per-term rule (offering, requisites, milestones, level, summers, skips, loads) applies to it.
+    """
+    return set(scenario.get("retakes") or [])
+
+
 def pinned(scenario: dict[str, Any]) -> dict[str, str]:
     """{ma mon: ky} sinh vien ghim (``scenario.locked``). Ghim la tuyet doi (sprint 11)."""
     return {item["course_code"]: item["semester_code"] for item in scenario.get("locked", [])}
@@ -378,6 +388,17 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
     for code in assumed_fails(scenario):
         if statuses.get(code) == "completed" or code not in in_curriculum:
             raise FixtureError(f"scenario.assumed_fail: {code} da dat hoac khong thuoc chuong trinh")
+    retakes = scenario.get("retakes") or []
+    if len(retakes) != len(set(retakes)):
+        raise FixtureError("scenario.retakes: a course is listed twice")
+    for code in retakes:
+        need(code, "scenario.retakes")
+        if code not in in_curriculum:
+            raise FixtureError(f"scenario.retakes: {code} is not in the program")
+        if statuses.get(code, "not-started") == "not-started":
+            raise FixtureError(f"scenario.retakes: {code} has no recorded attempt, so it cannot be retaken")
+        if code in assumed_fails(scenario):
+            raise FixtureError(f"scenario.retakes: {code} is also in assumed_fail")
     deadline = scenario.get("graduate_by")
     if deadline is not None and deadline not in plan:
         raise FixtureError(f"scenario.graduate_by: ky {deadline} khong nam trong cac ky se xep")
@@ -413,7 +434,7 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
 # compares a request with that declaration, so nothing is silently ignored.
 SCENARIO_FIELDS = ("in_progress_results", "locked", "not_offered", "offered", "assumed_fail", "graduate_by",
                    "max_credits", "semester_limits", "semester_targets", "summer_opt_in", "skip_semesters",
-                   "frozen_semesters", "interests")
+                   "frozen_semesters", "interests", "retakes")
 FIXTURE_FIELDS = ("rules.pins_absolute",)
 
 
@@ -487,6 +508,9 @@ def assumptions(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[str]:
         notes.append(f"Bạn khóa {item['course_code']} vào kỳ {item['semester_code']}")
     for item in scenario.get("not_offered", []):
         notes.append(f"Giả định {item['course_code']} không mở kỳ {item['semester_code']}")
+    for code in sorted(retake_requests(scenario)):
+        notes.append(f"Bạn yêu cầu học lại {code}: môn đã đạt thì lần học lại tính vào tải của kỳ, "
+                     "không cộng thêm tín chỉ tích lũy")
     for code, sem in sorted(assumed_fails(scenario).items()):
         notes.append(f"Giả định rớt {code} ở kỳ {sem}: học lại ở kỳ sau")
     for item in scenario.get("offered") or []:

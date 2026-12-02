@@ -30,6 +30,7 @@ from planner.model.facts import (
     offering_soft,
     pinned,
     plan_semesters,
+    retake_requests,
     preference_order,
     preferences,
     preferred_load,
@@ -99,10 +100,18 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
 
     # --- Bien: moi mon chua dat duoc xep nhieu nhat mot ky ---------------
     open_courses = [c for c in credits if c not in passed]
-    x = {(c, i): model.new_bool_var(f"x_{c}_{i}") for c in open_courses for i in sems}
-    taken = {c: sum(x[c, i] for i in sems) for c in open_courses}
+    # Requested retake of a passed course (scenario.retakes): planned exactly once; it adds load
+    # (and tuition) to its term but no credits, and every per-term rule applies to it.
+    improve = sorted(c for c in retake_requests(scenario) if c in passed and c in credits)
+    x = {(c, i): model.new_bool_var(f"x_{c}_{i}") for c in open_courses + improve for i in sems}
+    taken = {c: sum(x[c, i] for i in sems) for c in open_courses + improve}
     for c in open_courses:
         model.add(taken[c] <= 1)
+    for c in improve:
+        model.add(taken[c] == 1)
+    for c in retake_requests(scenario):  # a requested retake of a failed course must be planned too
+        if c in open_courses:
+            model.add(taken[c] == 1)
 
     # --- Sprint 11 (22/11) -------------------------------------------------
     # Ghim tuyet doi (rules.pins_absolute): mon ghim luon o ky da ghim; luat cua truong xung dot
@@ -213,14 +222,17 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
     # Hoc cai thien (Q20, nguoi duyet 22/11 "no muon hoc cu cho no hoc"): mon da dat ma sinh vien
     # ghim van hoc o ky do; tinh vao tai cua ky, KHONG cong vao TC tich luy hay yeu cau khoi.
     retakes = [(c, index[sem]) for c, sem in pinned(scenario).items()
-               if absolute and c in passed and c in credits and sem in index]
+               if absolute and c in passed and c in credits and sem in index and c not in improve]
     retake_load = {i: sum(credits[c] for c, j in retakes if j == i)
                       + sum(credits[c] for c, j in fails.items() if j == i) for i in sems}
-    load = {i: sum(credits[c] * x[c, i] for c in open_courses) + retake_load[i] for i in sems}
+    improve_load = {i: sum(credits[c] * x[c, i] for c in improve) for i in sems}
+    load = {i: sum(credits[c] * x[c, i] for c in open_courses) + improve_load[i] + retake_load[i] for i in sems}
+    # Load of term i that adds no credits: assumed fails, absolute-pin retakes, requested retakes.
+    no_credit = {i: retake_load[i] + improve_load[i] for i in sems}
     base_acc = sum(credits[c] for c in passed if c in credits) + fixture.get("_free_outside_credits", 0)
 
     def acc_before(i: int):
-        return base_acc + sum(load[j] - retake_load[j] for j in sems if j < i)
+        return base_acc + sum(load[j] - no_credit[j] for j in sems if j < i)
 
     thresholds = year_thresholds(fixture)
     if level_enabled(fixture):
@@ -249,7 +261,9 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             continue
         for i in sems:
             if free(g, i):
-                through = acc_before(i) + load[i] - retake_load[i] - credits[g] * x[g, i]
+                # the course's own credits never count (they are in base_acc when g is a passed retake)
+                own = credits[g] if g in improve else credits[g] * x[g, i]
+                through = acc_before(i) + load[i] - no_credit[i] - own
                 model.add(through >= need_credits).only_enforce_if(x[g, i])
     used = {i: model.new_bool_var(f"used_{i}") for i in sems}
     targets = {index[s]: v for s, v in (scenario.get("semester_targets") or {}).items() if s in index}
@@ -265,12 +279,12 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             hi = max(hi, sum(credits[c] for c, j in pins.items() if j == i) + retake_load[i])
         caps[i] = hi
         model.add(load[i] <= hi)
-        for c in open_courses:
+        for c in open_courses + improve:
             model.add_implication(x[c, i], used[i])
         if retake_load[i]:
             model.add(used[i] == 1)
         else:
-            model.add(sum(x[c, i] for c in open_courses) >= used[i])
+            model.add(sum(x[c, i] for c in open_courses + improve) >= used[i])
     # Muc toi thieu ap dung cho moi ky tru ky cuoi cung co mon.
     used_after: dict[int, Any] = {}
     for i in sems:
@@ -312,7 +326,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
                       if is_summer(semesters[i - 1]) and c not in internships)
     s_lo, s_hi = summer_preferred_load(fixture)
     summer_dev = []
-    regular = [c for c in open_courses if c not in internships]
+    regular = [c for c in open_courses + improve if c not in internships]
     for i in sems:
         if not is_summer(semesters[i - 1]):
             continue
