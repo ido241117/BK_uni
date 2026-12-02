@@ -60,7 +60,9 @@ def validate_plan(
         lo = 0 if summer(sem_code) else own.get("min", 0)  # 11 TC chung la mem (19/11)
         return min(lo, hi), hi
 
-    # Mon -> ky trong lo trinh.
+    # Mon -> ky trong lo trinh. A passed course may be planned again only on a retake request
+    # (scenario.retakes); that attempt adds load but no credits (a passed course is credited once).
+    requested_retakes = set(scenario.get("retakes") or [])
     when: dict[str, int] = {}
     for sem in plan:
         code_s = sem["semester_code"]
@@ -72,10 +74,15 @@ def validate_plan(
                 errors.append(f"{course}: ma mon khong ton tai")
             elif course in when:
                 errors.append(f"{course}: xep nhieu hon mot ky")
-            elif course in passed:
+            elif course in passed and course not in requested_retakes:
                 errors.append(f"{course}: da dat nhung van xep lai")
             else:
                 when[course] = order[code_s]
+
+    for course in sorted(requested_retakes - set(when)):
+        errors.append(f"{course}: requested retake is not planned")
+    # Attempts that add credits: every planned course except the retake of a passed one.
+    credited = {c: t for c, t in when.items() if c not in passed}
 
     # Quan he giua cac mon.
     for rel in fixture["course_relations"]:
@@ -103,6 +110,10 @@ def validate_plan(
     for item in scenario.get("locked", []):
         if when.get(item["course_code"]) != order[item["semester_code"]]:
             errors.append(f"{item['course_code']}: khong nam o ky da khoa {item['semester_code']}")
+    for sem_code in scenario.get("skip_semesters") or []:  # HS: a skipped term stays empty
+        for course, t in when.items():
+            if sem_of[t] == sem_code:
+                errors.append(f"{course}: term {sem_code} is skipped by the student")
     if scenario.get("graduate_by"):
         limit = order[scenario["graduate_by"]]
         for course, t in when.items():
@@ -127,7 +138,7 @@ def validate_plan(
             if thresholds:
                 if need >= 2:
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    have = base_acc + sum(credits[c] for c, u in when.items() if u < t)
+                    have = base_acc + sum(credits[c] for c, u in credited.items() if u < t)
                     if have < floor:
                         errors.append(f"{course}: level {level} needs {floor} accumulated credits before "
                                       f"term {sem_of[t]}, has {have}")
@@ -163,8 +174,8 @@ def validate_plan(
         if course not in when or kind not in thresholds or not total_program:
             continue
         need = math.ceil(thresholds[kind] * total_program - 1e-9)
-        have = (sum(credits[c] for c in passed if c in in_curr)
-                + sum(credits[c] for c, t in when.items()
+        have = (sum(credits[c] for c in passed if c in in_curr and c != course)
+                + sum(credits[c] for c, t in credited.items()
                       if t <= when[course] and c != course)
                 + fixture.get("_free_outside_credits", 0))
         if have < need:
