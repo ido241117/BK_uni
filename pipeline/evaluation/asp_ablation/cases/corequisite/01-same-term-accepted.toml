@@ -1,0 +1,11 @@
+rules = ["corequisite"]
+claim = "A corequisite in the same term is accepted."
+base  = "two-chain"
+
+[instance]
+coreq = [["B", "A"]]               # B needs A earlier or in the same term
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = true
+because = "A is credited by the end of 261, B's term."

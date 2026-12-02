@@ -1,0 +1,217 @@
+"""Performance ablation: every engine version on the realistic tier (realistic.py), against CP-SAT.
+
+    python -m evaluation.asp_ablation.ablation run      # solve everything -> results/ablation_runs.json
+    python -m evaluation.asp_ablation.ablation report   # render results/ablation.md from the json
+
+Settings (fixed so runs are comparable): 1 clasp thread, TIME_LIMIT seconds per run (grounding
+included), seeds SEEDS with --rand-freq=RAND_FREQ (a little randomness, so one lucky search
+path does not decide a comparison), WORKERS runs in parallel processes. Two goal settings:
+the study goals (S1, S2, S11) and S1 alone. CP-SAT (planner/solvers/cpsat.py, same goals)
+gives the reference optimum of each instance.
+"""
+from __future__ import annotations
+
+import json
+import statistics
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from datetime import datetime
+from pathlib import Path
+
+from evaluation.asp_ablation.engines import PATCHES, PATCH_ORDER, plan_rows, solve, study_goals, study_input
+from evaluation.asp_ablation.realistic import instances
+from evaluation.asp_ablation.run_cases import VARIANTS
+from evaluation.validate import validate_plan
+from planner.model.report import objective
+from planner.model.result import plan_map
+
+RESULTS = Path(__file__).parent / "results"
+RUNS = RESULTS / "ablation_runs.json"
+REPORT = RESULTS / "ablation.md"
+TIME_LIMIT = 30.0
+SEEDS = (1, 2, 3)
+RAND_FREQ = 0.01
+WORKERS = 4
+GOAL_SETS = {"S1-S2-S11": ("S1", "S2", "S11"), "S1": ("S1",)}
+
+
+def _value(fx, sc, rows, goals):
+    with study_goals(goals):
+        return list(objective(fx, sc, {c: x["semester_code"] for x in rows for c in x["courses"]}))
+
+
+def _cpsat(job):
+    from planner.solvers.cpsat import solve_cpsat
+    name, gname = job
+    fx, sc = instances()[name]
+    goals = GOAL_SETS[gname]
+    with study_goals(goals):
+        t0 = time.perf_counter()
+        r = solve_cpsat(fx, sc, time_limit=TIME_LIMIT)
+        dt = time.perf_counter() - t0
+        value = list(objective(fx, sc, plan_map(r))) if r["semesters"] else None
+    return {"instance": name, "goals": gname, "status": r["status"], "value": value, "seconds": dt}
+
+
+def _asp(job):
+    name, gname, variant, seed = job
+    fx, sc = instances()[name]
+    goals = GOAL_SETS[gname]
+    facts, ctx = study_input(fx, sc, goals)
+    r = solve(variant, facts, ctx, time_limit=TIME_LIMIT,
+              extra_args=(f"--seed={seed}", f"--rand-freq={RAND_FREQ}"))
+    rows = plan_rows(r, ctx)
+    with study_goals(goals):
+        invalid = validate_plan(ctx["fixture"], sc, rows) if r["plan"] is not None else []
+    value = _value(ctx["fixture"], sc, rows, goals) if r["plan"] is not None else None
+    keep = ("status", "time_to_best", "ground_s", "solve_s", "total_s", "atoms", "rules", "choices",
+            "conflicts", "models")
+    return {"instance": name, "goals": gname, "variant": variant, "seed": seed, "value": value,
+            "invalid": invalid, **{k: r[k] for k in keep}}
+
+
+def run() -> None:
+    names = list(instances())
+    cp_jobs = [(n, g) for n in names for g in GOAL_SETS]
+    jobs = [(n, g, v, s) for n in names for g in GOAL_SETS for v in VARIANTS for s in SEEDS]
+    print(f"{len(cp_jobs)} CP-SAT runs, {len(jobs)} ASP runs, {WORKERS} workers", flush=True)
+    t0 = time.perf_counter()
+    out = {"settings": {"time_limit": TIME_LIMIT, "seeds": SEEDS, "rand_freq": RAND_FREQ,
+                        "workers": WORKERS, "threads": 1, "started": f"{datetime.now():%Y-%m-%d %H:%M}"},
+           "cpsat": [_cpsat(j) for j in cp_jobs], "asp": []}
+    with ProcessPoolExecutor(WORKERS) as pool:
+        for k, res in enumerate(pool.map(_asp, jobs, chunksize=1), start=1):
+            out["asp"].append(res)
+            if k % 20 == 0:
+                print(f"  {k}/{len(jobs)} ({time.perf_counter() - t0:.0f} s)", flush=True)
+                RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
+    RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
+    print(f"done in {time.perf_counter() - t0:.0f} s -> {RUNS}")
+
+
+# --- report -----------------------------------------------------------------------------
+
+def label(v: str) -> str:
+    if v.startswith("patched:"):
+        ps = v.split(":", 1)[1].split("+")
+        if len(ps) == len(PATCH_ORDER):
+            return "old + all patches"
+        if len(ps) == len(PATCH_ORDER) - 1:
+            return f"all patches − {next(p for p in PATCH_ORDER if p not in ps)}"
+        if len(ps) == 1:
+            return f"old + {ps[0]}"
+        return "old + " + "+".join(ps)
+    return {"old": "old", "new": "new", "new:noenf": "new − enf (D6)"}[v]
+
+
+def _med(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+
+def dedupe(runs: list[dict]) -> list[dict]:
+    """First run per (instance, goals, variant, seed): a variant listed twice was solved twice."""
+    seen, out = set(), []
+    for r in runs:
+        key = (r["instance"], r["goals"], r["variant"], r["seed"])
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
+
+
+def summarize(data: dict) -> dict:
+    """(goals, variant, instance) -> aggregated metrics over the seeds."""
+    ref = {(c["instance"], c["goals"]): c for c in data["cpsat"]}
+    groups: dict = {}
+    for r in dedupe(data["asp"]):
+        groups.setdefault((r["goals"], r["variant"], r["instance"]), []).append(r)
+    out = {}
+    for key, rs in groups.items():
+        goals, variant, inst = key
+        opt = ref[(inst, goals)]["value"]
+        reached = [r["value"] == opt for r in rs]
+        out[key] = {
+            "runs": len(rs), "proven": sum(r["status"] == "OPTIMAL" for r in rs),
+            "reached": sum(reached), "invalid": sum(bool(r["invalid"]) for r in rs),
+            "better_than_cpsat": sum(r["value"] is not None and opt is not None and r["value"] < opt for r in rs),
+            "t_opt": _med([r["time_to_best"] + r["ground_s"] if ok else None for r, ok in zip(rs, reached)]),
+            "t_proof": _med([r["total_s"] if r["status"] == "OPTIMAL" else None for r in rs]),
+            "ground_s": _med([r["ground_s"] for r in rs]), "atoms": _med([r["atoms"] for r in rs]),
+            "rules": _med([r["rules"] for r in rs]), "conflicts": _med([r["conflicts"] for r in rs]),
+            "worst": max((r["value"] for r in rs if r["value"] is not None), default=None),
+        }
+    return out
+
+
+def _fmt(x, nd=2):
+    return "–" if x is None else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
+
+
+def report() -> None:
+    data = json.loads(RUNS.read_text(encoding="utf-8"))
+    data["asp"] = dedupe(data["asp"])
+    s = summarize(data)
+    st = data["settings"]
+    names = sorted({c["instance"] for c in data["cpsat"]})
+    variants = [v for v in VARIANTS if any(k[1] == v for k in s)]
+    L = ["# ASP ablation report", "",
+         f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/ablation_runs.json` (runs started "
+         f"{st['started']}) by `python -m evaluation.asp_ablation.ablation report`. Do not edit by hand.", "",
+         f"Settings: 1 clasp thread, {st['time_limit']:.0f} s per run including grounding, seeds "
+         f"{', '.join(map(str, st['seeds']))} with `--rand-freq={st['rand_freq']}`, {st['workers']} runs in "
+         "parallel processes. Instances: `realistic.py`. Versions: `engines/__init__.py` (patches) and "
+         "`run_cases.py` VARIANTS. Every plan is checked with `evaluation/validate.py` and rescored with "
+         "`planner.model.report.objective`; the reference optimum is CP-SAT's, proven optimal.", "",
+         "## Patches", "", "| Patch | Change |", "|---|---|"]
+    L += [f"| `{p}` | {PATCHES[p][0]} |" for p in PATCH_ORDER]
+    L += ["| `new − enf` | new engine with every constraint family always on (no `enf/2` externals) |", ""]
+    L += ["## Reference: CP-SAT", "", "| Instance | Goals | Status | Optimum | Seconds |", "|---|---|---|---|---|"]
+    for c in sorted(data["cpsat"], key=lambda c: (c["goals"], c["instance"])):
+        L.append(f"| {c['instance']} | {c['goals']} | {c['status']} | {c['value']} | {c['seconds']:.2f} |")
+    for gname in GOAL_SETS:
+        L += ["", f"## Goals {gname}", "",
+              f"Totals over {len(names)} instances x {len(st['seeds'])} seeds = {len(names) * len(st['seeds'])} "
+              "runs per version. **Proven**: runs that proved optimality. **Reached**: runs whose best plan "
+              "has CP-SAT's optimal goal values. **Median time to optimum**: grounding plus time to the plan "
+              "with those values, median over the runs that reached it (seconds). **Median proof**: total time "
+              "of the proven runs. Size and conflicts are medians over all runs of the version.", "",
+              "| Version | Proven | Reached | Invalid | Median time to optimum (s) | Median proof (s) | "
+              "Median ground (s) | Median atoms | Median rules | Median conflicts |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+        for v in variants:
+            ks = [s[(gname, v, n)] for n in names if (gname, v, n) in s]
+            allr = [r for r in data["asp"] if r["goals"] == gname and r["variant"] == v]
+            reached_t = [r["time_to_best"] + r["ground_s"] for r in allr
+                         if r["value"] == next(c["value"] for c in data["cpsat"]
+                                               if c["instance"] == r["instance"] and c["goals"] == gname)]
+            L.append("| " + " | ".join([
+                label(v), f"{sum(k['proven'] for k in ks)}/{sum(k['runs'] for k in ks)}",
+                f"{sum(k['reached'] for k in ks)}/{sum(k['runs'] for k in ks)}", str(sum(k["invalid"] for k in ks)),
+                _fmt(_med(reached_t)),
+                _fmt(_med([r["total_s"] for r in allr if r["status"] == "OPTIMAL"])),
+                _fmt(_med([r["ground_s"] for r in allr])), _fmt(_med([r["atoms"] for r in allr]), 0),
+                _fmt(_med([r["rules"] for r in allr]), 0), _fmt(_med([r["conflicts"] for r in allr]), 0),
+            ]) + " |")
+        L += ["", f"Per instance (goals {gname}): proven / reached out of {len(st['seeds'])} seeds, then the "
+              "median time to optimum in seconds.", "",
+              "| Version | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
+        for v in variants:
+            cells = []
+            for n in names:
+                k = s.get((gname, v, n))
+                cells.append("–" if k is None else f"{k['proven']}/{k['reached']}, {_fmt(k['t_opt'])}")
+            L.append(f"| {label(v)} | " + " | ".join(cells) + " |")
+    bad = [r for r in data["asp"] if r["invalid"]]
+    better = [(k, x) for k, x in s.items() if x["better_than_cpsat"]]
+    L += ["", "## Checks", "",
+          f"- Plans rejected by the validator: {len(bad)}.",
+          f"- Runs with goal values better than CP-SAT's proven optimum (would mean a wrong encoding): "
+          f"{sum(x['better_than_cpsat'] for _, x in better)}."]
+    REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
+    print(f"report -> {REPORT}")
+
+
+if __name__ == "__main__":
+    {"run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]()

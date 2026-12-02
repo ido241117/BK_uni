@@ -1,0 +1,17 @@
+rules = ["prerequisite"]
+claim = "A prerequisite chain pushes graduation one term later."
+base  = "two-chain"
+
+[instance]
+prereq = [["B", "A"]]
+
+[solve]                            # the solver plans; we check the best graduation term
+layers  = ["goals", "bruteforce"]  # see bruteforce/README.md
+expect  = { graduation = "262" }
+because = """
+1. A and B cannot share a term (B needs A earlier).
+2. Earliest: A in 261, B in 262.
+"""
+
+[solve.without]                    # remove one rule, re-solve, expect this instead
+prerequisite = { graduation = "261" }   # A and B both fit in 261 (6 credits)

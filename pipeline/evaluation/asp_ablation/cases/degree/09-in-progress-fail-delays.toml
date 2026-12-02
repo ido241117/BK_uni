@@ -1,0 +1,19 @@
+rules = ["record", "prerequisite"]
+claim = "A course in progress, assumed failed, must be retaken and delays its dependents."
+base  = "two-chain"
+
+[instance]
+prereq              = [["B", "A"]]
+record              = { A = "in-progress" }
+in_progress_results = { A = "fail" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6, attempts = { A = 2, B = 1 } }
+because = """
+1. A is assumed failed, so it is retaken: A in 261 at the earliest.
+2. B needs A in an earlier term: B in 262.
+"""
+
+[solve.without]
+prerequisite = { graduation = "261", S2 = 6 }   # A and B together in 261

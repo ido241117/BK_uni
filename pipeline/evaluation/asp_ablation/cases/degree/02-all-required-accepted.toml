@@ -1,0 +1,8 @@
+rules = ["degree"]
+claim = "A plan with every required course is accepted."
+base  = "two-chain"
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = true
+because = "Both required courses are planned; 6 credits fit the 6-credit limit; no other rule applies."

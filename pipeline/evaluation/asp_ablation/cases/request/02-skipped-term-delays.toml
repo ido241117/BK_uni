@@ -1,0 +1,14 @@
+rules = ["skip"]
+claim = "Skipping a term delays graduation."
+base  = "two-chain"
+
+[instance]
+skip = ["261"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "261 is skipped, so A and B (6 credits, at the limit) go together in 262."
+
+[solve.without]
+skip = { graduation = "261", S2 = 6 }

@@ -1,0 +1,15 @@
+rules = ["record", "prerequisite"]
+claim = "Retaking a failed prerequisite delays its dependents."
+base  = "two-chain"
+
+[instance]
+prereq = [["B", "A"]]
+record = { A = "failed" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "A was failed, so it is retaken in 261; B needs A earlier: 262."
+
+[solve.without]
+prerequisite = { graduation = "261", S2 = 6 }   # retake of A and B together in 261

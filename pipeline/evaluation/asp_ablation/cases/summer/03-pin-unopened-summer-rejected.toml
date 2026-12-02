@@ -1,0 +1,18 @@
+rules = ["summer", "locked"]
+claim = "A pin into an unopened summer is rejected."
+base  = "two-chain"
+# Kind changed from 'reject' to 'solve' (PLAN.md row 29): a check plan already pins every
+# cell, so a check would repeat case summer/01. Here the pin comes from the request
+# (scenario.locked) and the planner must find no plan.
+
+[instance]
+terms  = ["251", "252", "253", "261", "262", "263", "271", "272"]
+locked = { A = "253" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = "A must be in 253, but summer 253 is closed: no valid plan."
+
+[solve.without]
+locked = { graduation = "261", S2 = 6 }

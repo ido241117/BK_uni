@@ -1,0 +1,23 @@
+rules = ["milestone"]
+claim = "A credit milestone pushes the graduation course later."
+base  = "two-chain"
+# Background rule: T is not offered in 262. Without it the load limit alone decides the
+# term of T and the milestone cannot move graduation (worked out by hand for this case).
+
+[instance]
+courses     = { A = 3, B = 3, T = 3 }
+required    = ["A", "B", "T"]
+milestone   = { T = 0.6 }          # 6 credits through T's term, T excluded: A and B
+not_offered = { T = ["262"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 9 }
+because = """
+1. T needs A and B credited by the end of its term.
+2. T in 261 would need A, B, T in 261: 9 credits, over the 6-credit limit.
+3. T does not run in 262, so T goes in 271, after A and B in 261.
+"""
+
+[solve.without]
+milestone = { graduation = "262", S2 = 9 }   # A, T in 261; B in 262

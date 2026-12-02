@@ -1,0 +1,23 @@
+rules = ["retake", "elective"]
+claim = "A requested retake of a failed elective is planned, not replaced by a cheaper elective."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 4, B = 3, C = 3 }
+required  = ["C"]
+electives = [{ name = "E", credits = 3, members = ["A", "B"] }]
+max_load  = 7
+record    = { A = "failed" }
+retakes   = ["A"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 7, attempts = { A = 2 } }
+because = """
+1. A failed, so it is not credited; group E still needs 3 credits.
+2. Without a request, B (3 credits) beats A (4 credits) on S2. The student requests a
+   retake of A, so A is planned (its second attempt): C and A in 261, 7 credits.
+"""
+
+[solve.without]
+retake = { graduation = "261", S2 = 6 }   # C and B

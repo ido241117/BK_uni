@@ -1,0 +1,11 @@
+rules = ["skip"]
+claim = "A plan that uses a term the student skips is rejected."
+base  = "two-chain"
+
+[instance]
+skip = ["261"]
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = false
+because = "The student takes 261 off (skip_semesters), so 261 must stay empty."

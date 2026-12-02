@@ -1,0 +1,12 @@
+rules = ["graduate_by"]
+claim = "A graduation deadline that can be met is met."
+base  = "two-chain"
+
+[instance]
+max_load    = 3
+graduate_by = "262"
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "A and B take one term each, 261 and 262, which meets the 262 deadline."

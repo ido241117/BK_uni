@@ -1,0 +1,24 @@
+rules = ["retake", "elective"]
+claim = "A retake of a passed course adds no credits: the course is credited once."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, B = 3, C = 3, D = 3 }
+required  = ["D"]
+electives = [{ name = "E", credits = 6, members = ["A", "B", "C"] }]
+max_load  = 9
+record    = { A = "completed" }
+retakes   = ["A"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 9, attempts = { A = 2 } }
+because = """
+1. Group E needs 6 credits. A (passed) gives 3; the retake of A gives no more.
+2. So one of B, C is still needed, besides D and the retake of A: 9 credits, all in 261.
+An engine that credited the retake again would count A twice for E, plan only D and
+the retake, and report S2 = 6.
+"""
+
+[solve.without]
+retake = { graduation = "261", S2 = 6 }   # D and one of B, C

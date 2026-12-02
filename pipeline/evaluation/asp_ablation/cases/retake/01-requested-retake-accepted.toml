@@ -1,0 +1,13 @@
+rules = ["retake"]
+claim = "Replanning a passed course the student asked to retake is accepted."
+base  = "two-chain"
+# Same plan as degree/06, which is rejected because there is no request.
+
+[instance]
+record  = { A = "completed" }
+retakes = ["A"]
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = true
+because = "A is passed, but the student requests a retake of A, so A may be planned again (6 credits, at the limit)."

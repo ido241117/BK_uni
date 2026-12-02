@@ -1,0 +1,8 @@
+rules = ["degree"]
+claim = "The same course in two terms is rejected."
+base  = "two-chain"
+
+[check]
+plan    = { 261 = ["A", "B"], 262 = ["A"] }
+valid   = false
+because = "A is planned in 261 and again in 262; a course is planned at most once."

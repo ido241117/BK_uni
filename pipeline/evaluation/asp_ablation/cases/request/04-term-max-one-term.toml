@@ -1,0 +1,19 @@
+rules = ["term_max"]
+claim = "A personal maximum on one term moves its courses to later terms."
+base  = "two-chain"
+
+[instance]
+courses  = { A = 3, B = 3, C = 3, D = 3 }
+required = ["A", "B", "C", "D"]
+term_max = { 261 = 3 }             # semester_limits: at most 3 credits in 261
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 12 }
+because = """
+1. 12 credits are needed and a term holds at most 6.
+2. 261 holds only 3, so 261 + 262 hold 9: the last 3 credits go in 271.
+"""
+
+[solve.without]
+term_max = { graduation = "262", S2 = 12 }   # 6 + 6

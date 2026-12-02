@@ -1,0 +1,20 @@
+rules = ["retake"]
+claim = "A student who has met every requirement still gets the requested retake: the plan adds a term for it."
+base  = "two-chain"
+
+[instance]
+record  = { A = "completed", B = "completed" }
+retakes = ["A"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 3, attempts = { A = 2 } }
+because = """
+1. A and B are passed: every degree requirement is met before the plan starts.
+2. The student requests a retake of A, and a request must be obeyed, so the plan is not
+   empty: A in 261, the earliest term, as its second attempt (3 credits).
+An engine that stops planning once the requirements are met would return no plan.
+"""
+
+[solve.without]
+retake = { graduation = "252", S2 = 0 }   # nothing left to plan: the plan is empty

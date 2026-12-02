@@ -1,0 +1,24 @@
+rules = ["milestone", "max_load"]
+claim = "The load limit slows credit build-up, so the milestone course moves later."
+base  = "two-chain"
+# A dependent Z of T is needed: T can otherwise always go last, and a milestone on the last
+# course never moves graduation.
+
+[instance]
+courses   = { A = 3, B = 3, T = 3, Z = 3 }
+required  = ["A", "B", "T", "Z"]
+prereq    = [["Z", "T"]]
+milestone = { T = 0.5 }            # ceil(0.5 x 12) = 6: A and B by the end of T's term
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 12 }
+because = """
+1. T needs A and B credited by the end of its term; Z needs T in an earlier term.
+2. T in 261 means A, B, T in 261: 9 credits, over the 6-credit limit.
+3. So A, B in 261, T in 262, Z in 271.
+"""
+
+[solve.without]
+milestone = { graduation = "262", S2 = 12 }   # A, T in 261; B, Z in 262
+max_load  = { graduation = "262", S2 = 12 }   # A, B, T in 261; Z in 262

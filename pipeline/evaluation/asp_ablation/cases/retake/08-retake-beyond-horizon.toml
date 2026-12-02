@@ -1,0 +1,21 @@
+rules = ["retake"]
+claim = "A requested retake with no term left before the horizon has no valid plan."
+base  = "two-chain"
+# Decision 2026-12-02: the request is a hard rule, so it is not dropped silently; the result
+# is "no valid plan" (UNSAT, no semesters), and explain mode can name {retake request, horizon}.
+
+[instance]
+terms   = ["251", "252"]           # 252 is the current term and the last one: nothing to plan in
+record  = { A = "completed", B = "completed" }
+retakes = ["A"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = """
+1. Every requirement is met, but the student requests a retake of A.
+2. There is no term after 252, so A cannot be planned: no plan obeys the request.
+"""
+
+[solve.without]
+retake = { graduation = "252", S2 = 0 }   # nothing requested: the empty plan is valid

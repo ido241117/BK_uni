@@ -1,0 +1,11 @@
+rules = ["prerequisite"]
+claim = "A prerequisite in an earlier term is accepted."
+base  = "two-chain"
+
+[instance]
+prereq = [["B", "A"]]
+
+[check]
+plan    = { 261 = ["A"], 262 = ["B"] }
+valid   = true
+because = "A is credited in 261, before B's term 262."

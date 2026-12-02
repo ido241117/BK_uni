@@ -1,0 +1,17 @@
+rules = ["summer_excluded", "summer"]
+claim = "A course excluded from summers is not placed in an opened summer."
+base  = "two-chain"
+
+[instance]
+terms           = ["251", "252", "253", "261", "262", "263", "271", "272"]
+max_load        = 3
+summer_opt_in   = ["253"]
+summer_excluded = ["A", "B"]       # e.g. projects that are never taught in summer
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "Neither A nor B may use a summer, so 253 stays empty: one course in 261, the other in 262."
+
+[solve.without]
+summer_excluded = { graduation = "261", S2 = 6 }

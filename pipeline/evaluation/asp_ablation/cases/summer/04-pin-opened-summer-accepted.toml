@@ -1,0 +1,12 @@
+rules = ["summer", "locked"]
+claim = "A pin into an opened summer is accepted."
+base  = "two-chain"
+
+[instance]
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+summer_opt_in = ["253"]
+
+[check]
+plan    = { 253 = ["A"], 261 = ["B"] }
+valid   = true
+because = "The student opened 253; 3 credits fit the summer limit."

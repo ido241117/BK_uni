@@ -1,0 +1,16 @@
+rules = ["record"]
+claim = "A failed required course must be retaken."
+base  = "two-chain"
+
+[instance]
+max_load = 3
+record   = { A = "failed", B = "completed" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 3, attempts = { A = 2 } }
+because = """
+1. B is passed; A was failed, so A is not credited.
+2. A is required, so it must be planned again: A in 261.
+An engine that ignored the failure would plan nothing.
+"""

@@ -1,0 +1,16 @@
+rules = ["summer"]
+claim = "Opening a summer moves graduation earlier."
+base  = "two-chain"
+
+[instance]
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+max_load      = 3
+summer_opt_in = ["253"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = "With a 3-credit limit each course needs its own term: one in summer 253, the other in 261."
+
+[solve.without]
+summer = { graduation = "262", S2 = 6 }   # summer closed: 261 and 262

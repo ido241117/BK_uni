@@ -1,0 +1,22 @@
+rules = ["elective", "min_load"]
+claim = "The elective is placed to fill a light term (S11 decides among ties)."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, B = 3, E1 = 3, E2 = 3 }
+required  = ["A", "B"]
+prereq    = [["B", "A"]]
+electives = [{ name = "El", members = ["E1", "E2"], credits = 3 }]
+min_load  = 6
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 9, S11 = 0 }
+because = """
+1. B needs A earlier: A in 261, B in 262, graduation 262 at best.
+2. One elective is needed. In 261 it fills the term to 6 credits; in 262 it leaves 261
+   at 3 credits, 3 short (S11 = 3). S11 puts it in 261.
+"""
+
+[solve.without]
+elective = { graduation = "262", S2 = 6, S11 = 3 }   # 261 holds only A

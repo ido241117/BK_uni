@@ -1,0 +1,27 @@
+rules = ["elective", "summer_excluded"]
+claim = "Two electives that run in different terms are not interchangeable: the one that fits is planned."
+base  = "two-chain"
+# Symmetry breaking (optimized.lp O5) may only link electives with the same credits, groups and
+# terms. E1 and E2 differ only in their terms, so the plan may use E2 without E1.
+
+[instance]
+terms           = ["251", "252", "253", "261", "262", "263", "271", "272"]
+courses         = { A = 3, E1 = 3, E2 = 3 }
+required        = ["A"]
+electives       = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+max_load        = 3
+summer_opt_in   = ["253"]
+summer_excluded = ["A", "E1"]      # only E2 can use summer 253
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. A and one of E1, E2 are needed; one 3-credit course per term.
+2. Only E2 may use 253: E2 in 253, A in 261.
+A rule that linked E1 and E2 (E2 only with E1 by the same term) would keep E2 out of 253
+and give 262.
+"""
+
+[solve.without]
+summer_excluded = { graduation = "261", S2 = 6 }   # any course may use 253

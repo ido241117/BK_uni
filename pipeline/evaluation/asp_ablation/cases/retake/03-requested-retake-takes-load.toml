@@ -1,0 +1,20 @@
+rules = ["retake"]
+claim = "A requested retake of a passed course is planned and takes load in its term."
+base  = "two-chain"
+
+[instance]
+max_load = 3
+record   = { A = "completed" }
+retakes  = ["A"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6, attempts = { A = 2, B = 1 } }
+because = """
+1. B (3 credits) is still needed; the student also requests a retake of A (3 credits).
+2. The limit is 3 credits per term, so B and the retake of A need two terms: graduation 262.
+3. S2 counts every planned attempt: 3 + 3 = 6. The retake is A's second attempt.
+"""
+
+[solve.without]
+retake = { graduation = "261", S2 = 3 }   # degree/05: only B is left

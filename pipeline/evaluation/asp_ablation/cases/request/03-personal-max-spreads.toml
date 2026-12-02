@@ -1,0 +1,14 @@
+rules = ["max_credits"]
+claim = "A personal credit cap below the school maximum spreads the courses."
+base  = "two-chain"
+
+[instance]
+max_credits = 3                    # the school allows 6
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "With at most 3 credits per term, A and B need one term each: 261 and 262."
+
+[solve.without]
+max_credits = { graduation = "261", S2 = 6 }

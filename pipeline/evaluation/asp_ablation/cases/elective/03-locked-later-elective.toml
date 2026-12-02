@@ -1,0 +1,21 @@
+rules = ["elective", "locked"]
+claim = "A locked elective is planned alone, without the elective that comes before it in name order."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, E1 = 3, E2 = 3 }
+required  = ["A"]
+electives = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+locked    = { E2 = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. The student locks E2 in 261; E2 fills group E.
+2. A and E2 in 261, 6 credits.
+A rule that still linked E1 and E2 would need E1 by 261 as well: 9 credits in 261, no plan.
+"""
+
+[solve.without]
+locked = { graduation = "261", S2 = 6 }   # A and either elective

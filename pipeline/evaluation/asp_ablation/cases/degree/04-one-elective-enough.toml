@@ -1,0 +1,17 @@
+rules = ["elective"]
+claim = "Two electives and a 3-credit minimum: only one is planned (S2 decides, not graduation)."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, E1 = 3, E2 = 3 }
+required  = ["A"]
+electives = [{ name = "El", members = ["E1", "E2"], credits = 3 }]
+max_load  = 9
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. A and one elective (3 credits) meet every requirement: 6 credits, all in 261.
+2. Planning both electives also graduates in 261 but plans 9 credits; S2 prefers 6.
+"""

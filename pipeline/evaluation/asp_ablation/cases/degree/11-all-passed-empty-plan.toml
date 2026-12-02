@@ -1,0 +1,16 @@
+rules = ["record"]
+claim = "A student who has met every requirement and requests nothing gets an empty plan."
+base  = "two-chain"
+
+[instance]
+record = { A = "completed", B = "completed" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "252", S2 = 0 }
+because = """
+1. A and B are passed: every degree requirement is met in the record (current term 252).
+2. Nothing is requested, and a passed course is not planned again without a request
+   (degree/06), so the only valid plan is the empty one: graduation stays 252.
+Compare retake/07: the same record with a retake request plans A in 261.
+"""

@@ -1,0 +1,15 @@
+rules = ["prerequisite", "record"]
+claim = "A prerequisite already completed causes no delay."
+base  = "two-chain"
+
+[instance]
+prereq = [["B", "A"]]
+record = { A = "completed" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 3 }
+because = "A is in the record, so B can go in the first future term."
+
+[solve.without]
+record = { graduation = "262", S2 = 6 }   # A in 261, B in 262

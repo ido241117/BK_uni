@@ -1,0 +1,17 @@
+rules = ["elective"]
+claim = "Two electives with different credits are not interchangeable: the cheaper one is planned."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, E1 = 4, E2 = 3 }
+required  = ["A"]
+electives = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. A and 3 credits of E are needed; a term holds 6.
+2. A and E2 fit in 261 (6 credits); A and E1 would be 7.
+A rule that linked E1 and E2 would force E1 in: graduation 262, S2 = 7.
+"""

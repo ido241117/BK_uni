@@ -1,0 +1,11 @@
+rules = ["min_load"]
+claim = "A light term before the last one is accepted (the minimum is soft)."
+base  = "two-chain"
+
+[instance]
+min_load = 6
+
+[check]
+plan    = { 261 = ["A"], 262 = ["B"] }
+valid   = true
+because = "261 has 3 credits, under the 6-credit minimum, but the minimum is a goal (S11), not a rule."

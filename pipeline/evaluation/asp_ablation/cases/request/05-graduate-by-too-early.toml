@@ -1,0 +1,15 @@
+rules = ["graduate_by"]
+claim = "A graduation deadline that the loads cannot meet has no valid plan."
+base  = "two-chain"
+
+[instance]
+max_load    = 3
+graduate_by = "261"
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = "A and B need one term each (3-credit limit), but the student wants to finish by 261."
+
+[solve.without]
+graduate_by = { graduation = "262", S2 = 6 }

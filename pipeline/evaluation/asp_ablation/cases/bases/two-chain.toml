@@ -1,0 +1,9 @@
+# Shared instance: two compulsory courses, nothing studied yet.
+# Summers (253, 263) are closed: the student opts into none, so the
+# future terms are 261, 262, 271, 272.
+terms    = ["251", "252", "261", "262", "271", "272"]
+current  = "252"                   # term in progress; the plan starts after it
+courses  = { A = 3, B = 3 }        # code = credits
+required = ["A", "B"]
+max_load = 6                       # credits per regular term
+min_load = 0                       # soft minimum (goal S11); 0 keeps it out of these cases

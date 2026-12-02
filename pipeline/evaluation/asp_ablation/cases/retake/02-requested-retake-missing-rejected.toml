@@ -1,0 +1,12 @@
+rules = ["retake"]
+claim = "A plan that leaves out a requested retake is rejected."
+base  = "two-chain"
+
+[instance]
+record  = { A = "completed" }
+retakes = ["A"]
+
+[check]
+plan    = { 261 = ["B"] }
+valid   = false
+because = "The student requests a retake of A; a request must be obeyed, so A must be in the plan."

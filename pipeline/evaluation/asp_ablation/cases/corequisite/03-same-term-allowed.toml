@@ -1,0 +1,15 @@
+rules = ["corequisite"]
+claim = "A corequisite allows the same term: 261, where a prerequisite would give 262."
+base  = "two-chain"
+
+[instance]
+coreq = [["B", "A"]]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+A corequisite may share B's term, so A and B both go in 261 (6 credits).
+An engine that read the corequisite as a prerequisite would answer 262.
+No 'without' check: removing the rule also gives 261.
+"""

@@ -1,0 +1,22 @@
+rules = ["elective", "prerequisite"]
+claim = "An elective with a prerequisite is not interchangeable with one without: the free one is planned."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, P = 3, E1 = 3, E2 = 3 }
+required  = ["A", "P"]
+electives = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+prereq    = [["E1", "P"]]
+max_load  = 9
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 9 }
+because = """
+1. A, P and one elective are needed; a term holds 9.
+2. E1 needs P in an earlier term, E2 does not: A, P and E2 in 261.
+A rule that linked E1 and E2 would force E1, after P: graduation 262.
+"""
+
+[solve.without]
+prerequisite = { graduation = "261", S2 = 9 }

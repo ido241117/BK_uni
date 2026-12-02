@@ -1,0 +1,20 @@
+rules = ["prerequisite", "offering"]
+claim = "Offering and a prerequisite together delay graduation more than either alone."
+base  = "two-chain"
+
+[instance]
+prereq      = [["B", "A"]]
+not_offered = { A = ["261", "271"] }   # A runs only in 262 and 272
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271" }
+because = """
+1. Future terms are 261, 262, 271, 272 (summers closed).
+2. A runs only in 262 and 272, so A goes in 262 at the earliest.
+3. B needs A in an earlier term, so B goes in 271 at the earliest.
+"""
+
+[solve.without]
+prerequisite = { graduation = "262" }  # A in 262, B in 261
+offering     = { graduation = "262" }  # A in 261, B in 262

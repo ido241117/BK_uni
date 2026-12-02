@@ -1,0 +1,20 @@
+rules = ["elective", "prerequisite"]
+claim = "An elective that another course needs is not interchangeable: it is planned without its look-alike."
+base  = "two-chain"
+
+[instance]
+courses   = { Q = 3, E1 = 3, E2 = 3 }
+required  = ["Q"]
+electives = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+prereq    = [["Q", "E2"]]          # Q needs E2 first; E1 and E2 run in the same terms
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = """
+1. Q needs E2 in an earlier term, and E2 also fills group E: E2 in 261, Q in 262.
+A rule that linked E1 and E2 (E2 only with E1 by the same term) would add E1: S2 = 9.
+"""
+
+[solve.without]
+prerequisite = { graduation = "261", S2 = 6 }   # Q and either elective in 261

@@ -1,0 +1,26 @@
+rules = ["retake", "milestone", "elective"]
+claim = "A retake of a passed course adds no credits toward a credit milestone."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, T = 3, B = 3, C = 3, D = 3 }
+required  = ["A", "T"]
+electives = [{ name = "E", credits = 3, members = ["B", "C", "D"] }]
+milestone = { T = 1.0 }            # program total 6 + 3 = 9 credits through T's term, T excluded
+max_load  = 12
+record    = { A = "completed" }
+retakes   = ["A"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 12, attempts = { A = 2 } }
+because = """
+1. T needs 9 credits through its term, T excluded. A (passed) gives 3; its retake gives none.
+2. So two of B, C, D are needed by T's term (group E alone needs only one).
+3. T, two electives and the retake of A: 12 credits, all in 261.
+An engine that credited the retake again would count 3 + 3 for A, plan one elective,
+and report S2 = 9.
+"""
+
+[solve.without]
+retake = { graduation = "261", S2 = 9 }   # T and two electives

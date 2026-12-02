@@ -1,0 +1,15 @@
+rules = ["record"]
+claim = "A completed course is not planned again, so graduation is earlier."
+base  = "two-chain"
+
+[instance]
+max_load = 3
+record   = { A = "completed" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 3 }
+because = "A is passed; only B (3 credits) is left and fits 261."
+
+[solve.without]
+record = { graduation = "262", S2 = 6 }   # A and B, one per term (3-credit limit)

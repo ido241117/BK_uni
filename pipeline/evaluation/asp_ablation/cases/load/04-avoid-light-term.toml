@@ -1,0 +1,19 @@
+rules = ["min_load", "prerequisite"]
+claim = "When graduation ties, the planner avoids a light term before the last (S11 decides)."
+base  = "two-chain"
+
+[instance]
+courses  = { A = 3, B = 3, C = 3 }
+required = ["A", "B", "C"]
+prereq   = [["C", "B"]]
+min_load = 6
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 9, S11 = 0 }
+because = """
+1. 9 credits with a 6-credit limit need two terms: graduation 262 at best.
+2. C needs B earlier, so B is in 261.
+3. 261 = {A, B} (6 credits) leaves no light term; 261 = {B}, 262 = {A, C} also graduates
+   in 262 but 261 is 3 credits short (S11 = 3). S11 prefers the first.
+"""

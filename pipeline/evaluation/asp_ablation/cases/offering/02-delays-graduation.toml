@@ -1,0 +1,14 @@
+rules = ["offering"]
+claim = "Offering delays graduation."
+base  = "two-chain"
+
+[instance]
+not_offered = { A = ["261"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "A does not run in 261, so A goes in 262 at the earliest; B can go in 261."
+
+[solve.without]
+offering = { graduation = "261", S2 = 6 }
