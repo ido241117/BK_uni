@@ -44,6 +44,7 @@ viol(m2,C,S) :- take(C,S), plan(S), need_before(C,Q), earned(S,E), E < Q.      %
 viol(m2,C,S) :- take(C,S), plan(S), need_upto(C,Q),                            % second form
                 Q > #sum{ Cr,D : pass_by(D,S), credits(D,Cr), D != C }.
 viol(wl,S,L)  :- plan(S), load(S,L), type(S,Ty), load_max(Ty,M), L > M.
+viol(nb,C,S)  :- take(C,S), plan(S), not_before(C,J), S < J.          % level by cohort year
 
 % ---------- exogenous and student constraints -------------------------
 viol(capx,S,L) :- plan(S), load(S,L), load_cap_x(S,Q), L > Q.        % exogenous
@@ -79,18 +80,43 @@ req((major,G)):- declared(G).    req((ext,N)) :- ext_req(N).
 
 reached(S) :- sem(S), not miss(_,S).
 grad(S)    :- reached(S), not reached(S-1).                  % graduation semester T
-last(T)    :- grad(T).
+% A requested retake may come after the requirements are met (even before
+% the plan starts): the plan then ends with it.  fin(T) = grad(T) otherwise.
+fin(T)     :- grad(G), T = #max{ X : X = G ; S : take(C,S), plan(S), must_retake(C) }.
+last(T)    :- fin(T).
 last(horizon) :- not grad(_).
 viol(grad,R,horizon) :- miss(R,horizon).
 
 % upper bounds and single counting (constraints on y only)
 :- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
 :- elective(G), max_count(G,K),   K < #count{ C : eta(C,G) }.
-viol(surplus,C,S) :- take(C,S), plan(S), not counted(C).     % no surplus courses
+viol(surplus,C,S) :- take(C,S), plan(S), not counted(C),     % no surplus courses
+                     not must_retake(C).                     % (a requested retake is not one)
+
+% ---------- implied constraints (speed only; change no optimum) --------
+% Implied credit bound: the plan carries at least the total minimum minus the
+% credits already passed or pending in the record (old: plan_lb).  Only in
+% generate mode, where the graduation families are enforced (not in check,
+% repair or explain, where families may be off: it is no family itself).
+hist_cr(H)  :- H = #sum{ Cr,C : passed_rec(C), credits(C,Cr) }.
+plan_lb(K-H) :- total_req(K), hist_cr(H).
+:- plan_lb(B), B > 0, not mode(check), not mode(repair), not mode(explain),
+   B > #sum{ Cr,C,S : take(C,S), plan(S), credits(C,Cr) }.
+% Interchangeable electives (elective_class(C,K,Rank)): for courses the student
+% has not singled out, keep only the plan that uses lower-ranked members first,
+% in non-decreasing term order (old: extension.lp section 17).
+singled(C) :- pin(C,_).  singled(C) :- ban(C,_).  singled(C) :- hist(C,_,_).
+singled(C) :- enrolled(C,_).  singled(C) :- offer_x(C,_,_).  singled(C) :- must_retake(C).
+sym_free(C) :- elective_class(C,_,_), not singled(C).
+take_by(C,S) :- sym_free(C), take(C,S2), plan(S2), sem(S), S >= S2.
+:- elective_class(A,K,RA), elective_class(B,K,RB), RA < RB, sym_free(A), sym_free(B),
+   take(B,S), plan(S), not take_by(A,S), not mode(check), not mode(repair),
+   not mode(explain).  % families switched per course break the symmetry
 
 % ---------- constraint families: one switch per family instance -------
 key(m1,C) :- course(C).   key(p1,C) :- course(C).   key(p2,C) :- course(C).
 key(p4,C) :- course(C).   key(surplus,C) :- course(C).
+key(nb,C) :- not_before(C,_).
 key(m2,C) :- need_before(C,_).  key(m2,C) :- need_upto(C,_).
 key(m3,(C,K)) :- pre(C,K,_).   key(m4,(C,K)) :- co(C,K,_).   key(m5,(C,K)) :- pri(C,K,_).
 key(wl,S) :- plan(S).  key(capx,S) :- plan(S).  key(cap,S) :- plan(S).  key(skip,S) :- plan(S).
@@ -141,15 +167,22 @@ retake(C,S)  :- take(C,S), plan(S), take(C,S2), S2 < S.
 underload(S) :- plan(S), type(S,regular), load(S,L), L > 0,
                 load_pref_min(M), L < M, last(T), S < T.
 order_viol(A,B) :- rec_before(A,B), take(B,S), plan(S), not pass_by(A,S-1).
+deficit(S,M-L) :- plan(S), type(S,Ty), formal_min(Ty,M), load(S,L), L < M,
+                  last(T), S < T.                                    % S11 (old)
 
 #minimize{ 1@8,F,K : viol(F,K,_), mode(check) }.
 #minimize{ 1@7,R   : viol(grad,R,_) }.
 #minimize{ 1@9,F,K : viol(F,K,_), soft(F), mode(repair) }.  % repair: decisions given up
-#minimize{ T@5     : grad(T) }.
-#minimize{ X@4     : gpa_short(X) }.
-#minimize{ 1@3,C,S : retake(C,S) }.
-#minimize{ 1@2,S   : underload(S) ; 1@2,A,B : order_viol(A,B) }.
-#minimize{ F@1,S   : fee_of(S,F) }.
+% Goals switched on per request by goal(Id,P), P = priority (old optimize.lp);
+% P must stay below 7.  Ids s1, s2, s11 are the planner's goals; the others
+% are this engine's own.
+#minimize{ T@P     : fin(T), goal(s1,P) }.                           % S1
+#minimize{ Cr@P,C,S : take(C,S), plan(S), credits(C,Cr), goal(s2,P) }. % S2
+#minimize{ D@P,S   : deficit(S,D), goal(s11,P) }.                    % S11
+#minimize{ X@P     : gpa_short(X), goal(gpa,P) }.
+#minimize{ 1@P,C,S : retake(C,S), goal(rtk,P) }.
+#minimize{ 1@P,S   : underload(S), goal(ul,P) ; 1@P,A,B : order_viol(A,B), goal(ord,P) }.
+#minimize{ F@P,S   : fee_of(S,F), goal(fee,P) }.
 
 #defined hist/3. #defined enrolled/2. #defined offer_x/3. #defined pre/3.
 #defined co/3. #defined pri/3. #defined need_before/2. #defined need_upto/2.
@@ -160,7 +193,11 @@ order_viol(A,B) :- rec_before(A,B), take(B,S), plan(S), not pass_by(A,S-1).
 #defined total_req/1. #defined declared/1. #defined major_list/2. #defined major_min/1.
 #defined ext_req/1. #defined ext_true/1. #defined mode/1. #defined draft/2.
 #defined expected/2. #defined rec_before/2. #defined compulsory/1. #defined elective/1.
+#defined goal/2. #defined not_before/2. #defined formal_min/2. #defined elective_class/3.
+#defined load_pref_min/1. #defined total_req/1.
 
-#show take/2. #show load/2. #show fee_of/2. #show grad/1. #show eta/2.
+% attempt(C,S,N): the plan takes C in term S as its N-th attempt (N > 1 is a retake).
+attempt(C,S,N) :- take(C,S), plan(S), N = #count{ S2 : take(C,S2), S2 <= S }.
+#show attempt/3. #show take/2. #show load/2. #show fee_of/2. #show grad/1. #show eta/2.
 #show viol/3. #show diff/2. #show relaxed/2.
 relaxed(F,K) :- viol(F,K,_), soft(F). #show gpa_short/1.
