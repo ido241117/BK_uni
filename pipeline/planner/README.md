@@ -36,7 +36,7 @@ instances/<trường> ──► model/input.py ──► normalize ┤          
 | `solvers/registry.py` | Danh sách bộ giải cho pipeline đánh giá, dấu vân tay cache |
 | `../evaluation/validate.py` | Kiểm tra lộ trình bằng Python thuần, cố ý không dùng chung code với bộ giải |
 | `../evaluation/run_scenarios.py` | Chạy mọi kịch bản (mặc định engine ASP, `--solver cpsat`) và in kết quả |
-| `../evaluation/compare.py` | So sánh hai bộ giải và đo thời gian |
+| `../evaluation/solver_comparison/compare.py` | So sánh hai bộ giải và đo thời gian |
 | `tests/` | Test với đáp án xếp tay; `test_parity.py` so hai bộ giải |
 
 Nguyên tắc tách lớp: **dữ liệu** nằm trong `instances/` (hoặc JSON của web), **luật** nằm trong
@@ -209,7 +209,7 @@ Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt
 
 **Mô hình.** Biến `x[c, i] = 1` nếu môn `c` xếp vào kỳ thứ `i`. Mọi ràng buộc ở mục 3.2 được viết lại thành bất đẳng thức tuyến tính, ví dụ tiên quyết: `x[c, i] <= tổng x[r, j] với j < i`. Ba mức ưu tiên của mục tiêu được gộp thành một tổng có trọng số đủ lớn để mức cao luôn thắng mức thấp.
 
-**So sánh** (`python -m evaluation.compare`, thêm `--benchmark` cho dữ liệu sinh ngẫu nhiên). Hai bộ giải có thể trả hai lộ trình khác nhau mà vẫn đúng, nên chỉ so bộ ba mục tiêu (kỳ cuối, tổng tín chỉ, số thay đổi), tính lại từ JSON kết quả.
+**So sánh** (`python -m evaluation.solver_comparison.compare`, thêm `--benchmark` cho dữ liệu sinh ngẫu nhiên). Hai bộ giải có thể trả hai lộ trình khác nhau mà vẫn đúng, nên chỉ so bộ ba mục tiêu (kỳ cuối, tổng tín chỉ, số thay đổi), tính lại từ JSON kết quả.
 
 | Dữ liệu | Clingo | CP-SAT (1 luồng) | Mục tiêu |
 |---|---|---|---|

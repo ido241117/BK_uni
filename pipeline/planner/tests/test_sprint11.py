@@ -24,9 +24,7 @@ from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 
 @pytest.fixture()
 def toy():
-    fx = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
-    fx["rules"] = {**(fx.get("rules") or {}), "pins_absolute": True}
-    return fx
+    return copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
 
 
 def scen(fx, **extra):
@@ -43,17 +41,20 @@ def lock(code, sem):
     return {"course_code": code, "semester_code": sem}
 
 
-def test_pin_breaking_prerequisite_is_kept_and_explained(toy):
-    r = solve_cpsat(toy, scen(toy, locked=[lock("CS401", "262")]))
-    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
-    assert plan_map(r)["CS401"] == "262"
-    row = req(r, "pin")[0]
-    assert row["status"] == "warning" and "CS301" in row["detail"]
-
-
-def test_without_flag_old_behaviour_is_unsat(toy):
-    toy["rules"]["pins_absolute"] = False
+def test_pin_breaking_prerequisite_is_unsat(toy):
+    # Every school rule applies to pins (absolute pins removed 2026-12-02).
     assert solve_cpsat(toy, scen(toy, locked=[lock("CS401", "262")]))["status"] == "UNSAT"
+
+
+def test_unsat_explanation_names_the_rules_a_pin_breaks(toy):
+    out = run({**toy, "scenario": scen(toy, locked=[lock("CS401", "262")])}, "cpsat", 10)
+    assert out["status"] == "UNSAT"
+    reason = out["infeasible_reason"]
+    assert "Ghim CS401 ở 262 trái luật" in reason
+    assert "tiên quyết CS301" in reason and "tiên quyết CS302" in reason
+    unpin = next(f for f in out["infeasible_fixes"] if f["kind"] == "unpin")
+    assert unpin["course"] == "CS401" and any("CS301" in b for b in unpin["breaks"])
+    assert out["requests"][0]["status"] == "unmet"
 
 
 def test_pin_on_passed_course_is_a_retake(toy):
@@ -120,21 +121,13 @@ def test_user_priority_order_is_accepted(toy):
     assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
 
 
-def test_unsat_explanation_never_suggests_dropping_a_pin(toy):
-    # Han tot nghiep 262 voi 1 ky khong the hoc het: giai thich chi ra han, khong de xuat bo ghim.
-    payload = {**toy, "scenario": scen(toy, graduate_by="262", locked=[lock("CS401", "262")])}
+def test_pin_that_breaks_no_rule_has_no_breaks(toy):
+    # A pin blocked only together with another choice (the deadline) names no broken rule.
+    payload = {**toy, "scenario": scen(toy, graduate_by="271", locked=[lock("CS401", "272")])}
     out = run(payload, "cpsat", 10)
     assert out["status"] == "UNSAT"
-    assert "khóa CS401" not in (out["infeasible_reason"] or "")
-    assert "hạn tốt nghiệp" in out["infeasible_reason"]
-    assert out["requests"][0]["status"] == "unmet"
-
-
-def test_cli_moves_pinned_violations_to_warnings(toy):
-    payload = {**toy, "scenario": scen(toy, locked=[lock("CS401", "262")])}
-    out = run(payload, "cpsat", 10)
-    assert not any("CS401" in v for v in out["violations"])
-    assert any(r["kind"] == "pin" and r["status"] == "warning" for r in out["requests"])
+    assert "trái luật" not in out["infeasible_reason"]
+    assert all("breaks" not in f for f in out["infeasible_fixes"])
 
 
 def test_cli_marks_unchosen_electives_as_block_slots(toy):

@@ -1,0 +1,294 @@
+"""Adapter of the ASP planner (``planner.lp``): planner input -> facts -> common result.
+
+    from planner.solvers.asp_opt.adapter import build_facts, solve
+    facts, ctx = build_facts(normalize(fixture), scenario)
+    result = solve(fixture, scenario, time_limit=30.0)            # generate mode
+
+The facts are the encoding's input vocabulary, built straight from the planner input (no other
+encoding or adapter is involved). The rule values come from ``planner.model.facts``, as for
+CP-SAT: load bounds, summers, levels, thresholds. The record is read from the course statuses,
+as CP-SAT and the validator read it; past courses sit in the current term. Goals: the active
+ones of ``preference_order`` that the encoding implements (``GOALS``), in that order.
+The modes check, repair and explain are in ``driver.py``.
+"""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Any
+
+import clingo
+
+from planner.model import facts as model_facts
+from planner.model.calendar import Calendar
+from planner.model.facts import (FixtureError, assumed_fails, base_credit_limits, course_level, credit_limits,
+                                 graduation_needs, is_summer, level_enabled, offered_pairs, offered_terms,
+                                 offering_soft, pinned, plan_semesters, preferences, preferred_load,
+                                 required_year, semester_year, summer_courses, summer_preferred_load,
+                                 summer_specialized, validate_input, with_pinned_retakes, year_thresholds)
+from planner.model.normalize import normalize
+from planner.model.result import make_result
+
+ENCODING = Path(__file__).with_name("planner.lp")
+GOALS = ("ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH")  # implemented
+
+
+def _q(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def active_goals(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[tuple[str, int]]:
+    """[(goal id, priority)] of the active goals this encoding implements, highest first."""
+    order = [g for g in model_facts.preference_order(fixture, scenario) if g in GOALS]  # module attribute:
+    # evaluation.goals.study_goals replaces it
+    return [(g, len(order) - k) for k, g in enumerate(order)]
+
+
+def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
+                previous_plan: dict[str, str] | None = None) -> tuple[str, dict[str, Any]]:
+    """NORMALIZED fixture + scenario (pinned retakes already added) -> (facts, context).
+    ``previous_plan`` ({course: term}) feeds goal S3."""
+    cal = Calendar(fixture["semesters"])
+    plan = plan_semesters(fixture)
+    t = cal.index(fixture["student"]["current_semester"])
+    deadline = scenario.get("graduate_by")
+    n = cal.index(deadline) if deadline else (cal.index(plan[-1]) if plan else t)
+    plan_index = {code: cal.index(code) for code in plan if cal.index(code) <= n}
+    credits = {c["code"]: c["credits"] for c in fixture["courses"]}
+    out = [f"hist_end({t}).", "g_pass(1)."]
+    goals = active_goals(fixture, scenario)
+    out += [f"goal({g.lower()},{p})." for g, p in goals]
+
+    # -- calendar -------------------------------------------------------------------------
+    out += [f"type({i},{'summer' if is_summer(cal.code(i)) else 'regular'})." for i in range(1, n + 1)]
+    out += [f"skip({i})." for i in range(t + 1, n + 1) if i not in plan_index.values()]   # not listed
+    for sem in scenario.get("skip_semesters") or []:
+        if sem not in plan_index:
+            raise FixtureError(f"scenario.skip_semesters: term {sem} is not a term to plan")
+        out.append(f"skip({plan_index[sem]}).")
+    out += [f"allow_summer({i})." for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1])
+            if is_summer(sem) and sem in (scenario.get("summer_opt_in") or [])]
+
+    # -- curriculum -----------------------------------------------------------------------
+    members: set[str] = set()
+    total = 0
+    for k, group in enumerate(fixture["course_groups"], start=1):
+        gid = f"g{k}"
+        codes = sorted(group["members"])
+        members.update(codes)
+        out += [f"in_group({gid},{_q(c)})." for c in codes]
+        if group["kind"] == "required":
+            out.append(f"compulsory({gid}).")
+            total += sum(credits[c] for c in codes)
+            continue
+        out.append(f"elective({gid}).")
+        if group["required_credits"] is not None:
+            out.append(f"min_credits({gid},{group['required_credits']}).")
+            total += group["required_credits"]
+        if group["required_count"] is not None:
+            out.append(f"min_count({gid},{group['required_count']}).")
+        if group.get("max_count") is not None:
+            out.append(f"max_count({gid},{group['max_count']}).")
+    out += [f"credits({_q(c)},{credits[c]})." for c in sorted(members)]
+    out.append(f"total_req({total}).")
+    for k, rel in enumerate(fixture["course_relations"], start=1):
+        course, other = rel["course_code"], rel["related_course_code"]
+        if course in members and rel["type"] in ("prerequisite", "corequisite"):
+            out.append(f"{'pre' if rel['type'] == 'prerequisite' else 'co'}({_q(course)},r{k},{_q(other)}).")
+    target = fixture["student"].get("target_specialization")
+    for spec in fixture.get("_specializations", []):
+        if spec["code"] == target and spec["required_credits"] is not None:
+            h = _q(spec["code"])
+            out += [f"declared({h}).", f"major_min({spec['required_credits']})."]
+            out += [f"major_list({h},{_q(c)})." for c in sorted(spec["members"]) if c in members]
+
+    # -- levels and credit milestones (credits outside the program are not in the encoding) --
+    outside = fixture.get("_free_outside_credits", 0)
+    if level_enabled(fixture):
+        thresholds = year_thresholds(fixture)
+        for code in sorted(members):
+            level = course_level(code)
+            if level is None:
+                continue
+            need = required_year(level)
+            if thresholds:
+                if need >= 2:
+                    floor = thresholds[min(need - 2, len(thresholds) - 1)]
+                    out.append(f"need_before({_q(code)},{max(0, floor - outside)}).")
+                continue
+            first = next((i for i in range(t + 1, n + 1)
+                          if semester_year(cal.code(i), fixture["curriculum"]["cohort"]) >= need), n + 1)
+            if first > t + 1:
+                out.append(f"not_before({_q(code)},{first}).")
+    for code, need in sorted(graduation_needs(fixture).items()):
+        if code in members:
+            out.append(f"need_upto({_q(code)},{max(0, need - outside)}).")
+
+    # -- offering: courses without summer classes run in regular terms only --------------
+    always = summer_courses(fixture)
+    excluded = set(fixture.get("summer_excluded", []))
+    history = fixture.get("summer_history")
+    no_summer = {c for c in members if c not in always
+                 and (c in excluded or (not offering_soft(fixture) and history is not None and c not in history))}
+    for c in sorted(members):
+        out += [f"offer({_q(c)},{i})." for i in range(1, n + 1)
+                if c not in no_summer or not is_summer(cal.code(i))]
+    blocked = [r for r in fixture["offerings"]["records"] if r["status"] == "not-offered"]
+    blocked += scenario.get("not_offered", [])
+    out += [f"offer_x({_q(r['course_code'])},{plan_index[r['semester_code']]},false)."
+            for r in blocked if r["semester_code"] in plan_index and r["course_code"] in members]
+    out += [f"offer_x({_q(c)},{plan_index[s]},true)." for c, s in sorted(offered_pairs(scenario))
+            if s in plan_index]
+    out += [f"summer_course({_q(c)})." for c in sorted(always & members)]
+
+    # -- loads ------------------------------------------------------------------------------
+    base_min, base_max = base_credit_limits(fixture)
+    limits = credit_limits(fixture, scenario)
+    summer_max = max(max((hi for sem, (lo, hi) in limits.items() if is_summer(sem)), default=0), 0)
+    out += [f"load_max(regular,{base_max}).", f"load_max(summer,{summer_max}).",
+            f"formal_min(regular,{base_min}).", "formal_min(summer,0)."]
+    targets = {s: w for s, w in (scenario.get("semester_targets") or {}).items() if s in plan_index}
+    for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
+        lo, hi = limits[sem]
+        if sem in targets:  # a credit target may exceed the caps by 2 (Q5, as CP-SAT)
+            hi = max(hi, targets[sem] + 2)
+            out += [f"target({i},{targets[sem]}).", f"wl_raise({i},{targets[sem] + 2})."]
+        out.append(f"load_cap({i},{hi}).")
+        if lo > 0:
+            out.append(f"sem_min({i},{lo}).")
+
+    # -- record (course statuses; an in-progress course is pending unless assumed failed) -----
+    results = scenario.get("in_progress_results", {})
+    for sc in fixture["student"]["student_courses"]:
+        code, status = sc["course_code"], sc["status"]
+        if code not in members or status == "not-started":
+            continue
+        if status == "completed":
+            out.append(f"hist({_q(code)},{t},1).")
+        elif status == "failed" or (status == "in-progress" and results.get(code) == "fail"):
+            out.append(f"hist({_q(code)},{t},0).")
+        elif status == "in-progress":
+            out.append(f"enrolled({_q(code)},{t}).")
+
+    # -- request ------------------------------------------------------------------------------
+    def index_of(code: str, where: str) -> int:
+        if code not in plan_index:
+            raise FixtureError(f"{where}: term {code} is not a term to plan")
+        return plan_index[code]
+
+    out += [f"pin({_q(i['course_code'])},{index_of(i['semester_code'], 'scenario.locked')})."
+            for i in scenario.get("locked", [])]
+    out += [f"must_retake({_q(c)})." for c in sorted(scenario.get("retakes") or [])]
+    out += [f"frozen({plan_index[s]})." for s in scenario.get("frozen_semesters", []) if s in plan_index]
+    out += [f"afail({_q(c)},{plan_index[s]})." for c, s in sorted(assumed_fails(scenario).items())
+            if s in plan_index]
+
+    # -- goals (definitions of planner/solvers/cpsat.py) ----------------------------------------
+    band = preferred_load(fixture, scenario)
+    if band:
+        out.append(f"band({band[0]},{band[1]}).")                                          # S8
+    out.append("sband({},{}).".format(*summer_preferred_load(fixture)))                     # S7
+    out += [f"heavy_c({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c)]  # S9
+    out += [f"wanted({_q(c)})." for c in preferences(scenario)["wanted_courses"]]            # S4
+    out += [f"rcm({_q(r['course_code'])},{_q(r['related_course_code'])})."                  # S6
+            for r in fixture["course_relations"] if r["type"] == "recommended" and r["course_code"] in members]
+    out += [f"prev({_q(c)},{plan_index[s]})." for c, s in sorted((previous_plan or {}).items())  # S3
+            if s in plan_index]
+    if offering_soft(fixture):                                                              # OH
+        ok, pins = offered_pairs(scenario), pinned(scenario)
+        for c in sorted(members):
+            terms = offered_terms(fixture, c)
+            if terms is None:
+                continue
+            out += [f"oh({_q(c)},{i})." for s, i in sorted(plan_index.items(), key=lambda kv: kv[1])
+                    if s[-1] not in terms and pins.get(c) != s and (c, s) not in ok]
+
+    ctx = {"calendar": cal, "t": t, "n": n, "plan": plan, "plan_index": plan_index, "goals": goals,
+           "fixture": fixture, "scenario": scenario}
+    return "\n".join(out) + "\n", ctx
+
+
+def prepare(fixture: dict[str, Any], scenario: dict[str, Any],
+            previous_plan: dict[str, str] | None = None) -> tuple[str, dict[str, Any]]:
+    """Raw planner input -> (facts, context): normalize, pinned retakes, input checks."""
+    fx = normalize(fixture)
+    sc = with_pinned_retakes(fx, scenario)
+    validate_input(fx, sc)
+    return build_facts(fx, sc, previous_plan)
+
+
+def ground(facts: str, ctx: dict[str, Any], mode: str = "generate", extra: str = "",
+           args: tuple[str, ...] = ()) -> clingo.Control:
+    """A grounded control of the encoding in ``mode`` on ``facts`` (plus ``extra`` program text)."""
+    ctl = clingo.Control(["--warn=none", f"-c horizon={ctx['n']}", *args])
+    # Not ctl.load(): clingo on Windows cannot open paths with accented characters.
+    ctl.add("base", [], ENCODING.read_text(encoding="utf-8"))
+    ctl.add("base", [], facts + f"mode({mode}).\n" + extra)
+    ctl.ground([("base", [])])
+    return ctl
+
+
+def run_generate(facts: str, ctx: dict[str, Any], time_limit: float = 30.0, threads: int = 1,
+                 solve_limit: int | None = None) -> dict[str, Any]:
+    """Generate mode: best plan, status, timings and grounding size."""
+    args = ["--opt-mode=opt", "--stats", f"--parallel-mode={threads}"]
+    if solve_limit is not None:
+        args.append(f"--solve-limit={solve_limit}")
+    t0 = time.perf_counter()
+    ctl = ground(facts, ctx, "generate", args=tuple(args))
+    ground_s = time.perf_counter() - t0
+    best, cost, proven = None, [], False
+
+    def on_model(model: clingo.Model) -> None:
+        nonlocal best, cost, proven
+        best, cost, proven = list(model.symbols(shown=True)), list(model.cost), model.optimality_proven
+
+    t1 = time.perf_counter()
+    timed_out = False
+    with ctl.solve(on_model=on_model, async_=True) as handle:
+        if not handle.wait(max(0.1, time_limit - ground_s)):
+            timed_out = True
+            handle.cancel()
+        outcome = handle.get()
+    solve_s = time.perf_counter() - t1
+    # a model without cost (nothing to optimize) is optimal: clingo does not mark it proven
+    proven = proven or (best is not None and (outcome.exhausted or not cost))
+    status = ("UNSAT" if outcome.unsatisfiable else "TIMEOUT") if best is None else \
+        ("OPTIMAL" if proven else "SAT_NOT_PROVEN_OPTIMAL")
+    lp = ctl.statistics["problem"]["lp"]
+    takes, attempts = [], {}
+    for s in best or []:
+        if s.name == "take" and s.arguments[1].number > ctx["t"]:
+            takes.append((s.arguments[0].string, s.arguments[1].number))
+        elif s.name == "attempt" and s.arguments[1].number > ctx["t"]:
+            attempts[s.arguments[0].string] = s.arguments[2].number
+    return {"status": status, "plan": sorted(takes) if best is not None else None, "attempts": attempts,
+            "cost": cost, "timed_out": timed_out, "stopped_by": "proven" if proven or outcome.unsatisfiable
+            else "time_limit" if timed_out else "solve_limit",
+            "ground_s": ground_s, "solve_s": solve_s, "total_s": ground_s + solve_s,
+            "atoms": int(lp["atoms"]), "rules": int(lp["rules"])}
+
+
+def plan_rows(run: dict[str, Any], ctx: dict[str, Any]) -> list[dict[str, Any]]:
+    """The plan of a run as [{"semester_code", "courses"}], the validator's shape."""
+    by_term: dict[str, list[str]] = {}
+    for code, i in run["plan"] or []:
+        by_term.setdefault(ctx["calendar"].code(i), []).append(code)
+    return [{"semester_code": s, "courses": sorted(cs)} for s, cs in sorted(by_term.items())]
+
+
+def solve(fixture: dict[str, Any], scenario: dict[str, Any], previous_plan: dict[str, str] | None = None,
+          time_limit: float = 30.0, threads: int = 1, solve_limit: int | None = None) -> dict[str, Any]:
+    """Generate mode -> the planner's common result (``planner.model.result.make_result``)."""
+    facts, ctx = prepare(fixture, scenario, previous_plan)
+    run = run_generate(facts, ctx, time_limit, threads, solve_limit)
+    fx, sc = ctx["fixture"], ctx["scenario"]
+    pos = {code: k for k, code in enumerate(ctx["plan"], start=1)}
+    cal = ctx["calendar"]
+    takes = [(c, pos[cal.code(i)]) for c, i in run["plan"]] if run["plan"] is not None else None
+    fails = [(c, pos[s]) for c, s in sorted(assumed_fails(sc).items()) if s in pos]
+    result = make_result(fx, sc, "asp", run["status"], takes, previous_plan,
+                         attempts=fails if takes is not None else None)
+    result["engine_report"] = {"stopped_by": run["stopped_by"], "attempts": run["attempts"],
+                               "ground_and_solve_ms": round(run["total_s"] * 1000)}
+    return result

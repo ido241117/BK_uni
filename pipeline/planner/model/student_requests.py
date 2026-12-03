@@ -4,7 +4,7 @@ Nguyen tac cua nguoi duyet: khong im lang bo yeu cau. Moi yeu cau (ghim, khoa ky
 so TC muon, mon muon hoc, han tot nghiep, mon khong mo) co mot dong ket qua:
 
 - ``met``: dap ung dung nhu yeu cau.
-- ``warning``: van dap ung (vd giu dung cho ghim) nhung trai luat cua truong; ``detail`` noi luat nao.
+- ``warning``: van dap ung nhung xung dot voi yeu cau khac (vd ghim vao ky nghi); ``detail`` noi ro.
 - ``partial``: dap ung mot phan (vd muon 15 TC, xep duoc 14).
 - ``unmet``: khong dap ung; ``detail`` noi vi sao.
 
@@ -18,11 +18,16 @@ from typing import Any
 
 from planner.model.facts import (
     assumed_fails,
+    course_level,
     graduation_needs,
     is_summer,
+    level_enabled,
     plan_semesters,
     preferences,
+    required_year,
+    semester_year,
     summer_allowed,
+    year_thresholds,
 )
 
 
@@ -40,8 +45,22 @@ def _row(kind: str, item: str, status: str, detail: str) -> dict[str, str]:
     return {"kind": kind, "item": item, "status": status, "detail": detail}
 
 
-def _pin_rule_breaks(fixture, scenario, plan, passed, credits, course, sem) -> list[str]:
-    """Luat cua truong ma cho ghim (course, sem) trai; rong neu khong trai luat nao."""
+def pin_rule_breaks(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[str, str],
+                    course: str, sem: str) -> list[str]:
+    """School rules that ``course`` in ``sem`` breaks, the rest of the plan being ``plan``
+    (course -> term); empty when it breaks none. Checks prerequisites, corequisites, the
+    graduation-course threshold, course level, summers and offering. Loads are not checked: a
+    term over its maximum could have moved another course instead.
+    """
+    passed = _passed(fixture, scenario)
+    credits = {c["code"]: c["credits"] for c in fixture["courses"]}
+    base = sum(credits.get(c, 0) for c in passed) + fixture.get("_free_outside_credits", 0)
+
+    def earned(upto: str, inclusive: bool) -> int:
+        """Credits passed before (or through) term ``upto``; a retaken passed course adds none."""
+        return base + sum(credits.get(c, 0) for c, s in plan.items()
+                          if c != course and c not in passed and (s <= upto if inclusive else s < upto))
+
     out = []
     for rel in fixture["course_relations"]:
         if rel["course_code"] != course or rel["related_course_code"] in passed:
@@ -54,11 +73,22 @@ def _pin_rule_breaks(fixture, scenario, plan, passed, credits, course, sem) -> l
             out.append(f"chưa học song hành {r} trước hoặc cùng kỳ {sem}")
     need = graduation_needs(fixture).get(course)
     if need is not None:
-        have = sum(credits.get(c, 0) for c in passed if c in credits) + fixture.get("_free_outside_credits", 0)
         # Credits through the course's own term, the course excluded (docs/PLANNER-PARITY.md D4).
-        have += sum(credits.get(c, 0) for c, s in plan.items() if s <= sem and c != course)
+        have = earned(sem, inclusive=True)
         if have < need:
             out.append(f"cần tích lũy {need} TC tính đến hết kỳ {sem} (không tính môn này), mới có {have}")
+    level = course_level(course)
+    if level_enabled(fixture) and level is not None:
+        year = required_year(level)
+        thresholds = year_thresholds(fixture)
+        if thresholds:
+            if year >= 2:
+                want = thresholds[min(year - 2, len(thresholds) - 1)]
+                have = earned(sem, inclusive=False)
+                if have < want:
+                    out.append(f"môn cấp {level} cần tích lũy {want} TC trước kỳ {sem}, mới có {have}")
+        elif semester_year(sem, fixture["curriculum"]["cohort"]) < year:
+            out.append(f"môn cấp {level} chỉ học từ năm {year}")
     if is_summer(sem) and not summer_allowed(fixture, scenario, course, sem):
         out.append(f"kỳ hè {sem} không xếp môn này")
     for rec in list(fixture["offerings"]["records"]) + list(scenario.get("not_offered", [])):
@@ -90,9 +120,7 @@ def requests_report(fixture: dict[str, Any], scenario: dict[str, Any], plan: dic
         elif plan.get(c) != sem:
             rows.append(_row("pin", label, "unmet", f"bộ giải xếp ở {plan.get(c, 'không kỳ nào')}"))
         else:
-            breaks = _pin_rule_breaks(fixture, scenario, plan, passed, credits, c, sem)
-            rows.append(_row("pin", label, "warning" if breaks else "met",
-                             "giữ đúng chỗ ghim; lưu ý: " + "; ".join(breaks) if breaks else "giữ đúng chỗ ghim"))
+            rows.append(_row("pin", label, "met", "giữ đúng chỗ ghim"))
 
     load = {s: sum(credits.get(c, 0) for c, t in plan.items() if t == s) for s in future}
     pinned_in = {}
@@ -141,9 +169,6 @@ def requests_report(fixture: dict[str, Any], scenario: dict[str, Any], plan: dic
                          f"xếp ở {plan[c]}" if c in plan else "không xếp môn này"))
     for rec in scenario.get("not_offered", []):
         c, sem = rec["course_code"], rec["semester_code"]
-        if plan.get(c) == sem:
-            rows.append(_row("not_offered", f"{c} ở {sem}", "warning", "bạn ghim môn vào đúng kỳ này; giữ chỗ ghim"))
-        else:
-            rows.append(_row("not_offered", f"{c} ở {sem}", "met", "không xếp vào kỳ này"))
+        rows.append(_row("not_offered", f"{c} ở {sem}", "met", "không xếp vào kỳ này"))
     return rows
 

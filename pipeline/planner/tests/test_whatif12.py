@@ -27,9 +27,7 @@ OK = ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
 
 @pytest.fixture()
 def toy():
-    fx = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
-    fx["rules"] = {**(fx.get("rules") or {}), "pins_absolute": True}
-    return fx
+    return copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
 
 
 def scen(fx, **extra):

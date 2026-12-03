@@ -37,6 +37,7 @@ from planner.model.facts import (
     summer_allowed,
     summer_preferred_load,
     summer_specialized,
+    with_pinned_retakes,
     required_year,
     semester_year,
     summer_courses,
@@ -49,7 +50,7 @@ from planner.model.result import make_result
 # What this solver implements (docs/PLANNER-PARITY.md): every request field but the
 # interests, and every shared goal. The solver-specific goals (RT, FEE, LO, TA) are ASP's.
 CAPABILITIES = {
-    "fields": frozenset(set(SCENARIO_FIELDS) - {"interests"} | {"rules.pins_absolute"}),
+    "fields": frozenset(set(SCENARIO_FIELDS) - {"interests"}),
     "goals": frozenset({"ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH"}),
 }
 
@@ -68,6 +69,7 @@ def solve_cpsat(
     instead of adding a warning (``facts.check_capabilities``).
     """
     fixture = normalize(fixture)
+    scenario = with_pinned_retakes(fixture, scenario)
     validate_input(fixture, scenario)
     unsupported = check_capabilities(fixture, scenario, "cp-sat", CAPABILITIES["fields"], CAPABILITIES["goals"],
                                      previous_plan, strict)
@@ -114,18 +116,10 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             model.add(taken[c] == 1)
 
     # --- Sprint 11 (22/11) -------------------------------------------------
-    # Ghim tuyet doi (rules.pins_absolute): mon ghim luon o ky da ghim; luat cua truong xung dot
-    # voi cho ghim thi bo qua cho rieng mon do (validator bao canh bao). Khong co co thi nhu cu.
-    rules = fixture.get("rules") or {}
-    absolute = bool(rules.get("pins_absolute"))
     # W1 (23/11): mon gia dinh rot o ky f: lan hoc do tinh TC cua ky f nhung KHONG dat; phai hoc lai sau f.
     fails = {c: index[s] for c, s in assumed_fails(scenario).items() if s in index and c in taken}
     pins = {c: index[s] for c, s in pinned(scenario).items()
             if s in index and c in taken and fails.get(c) != index[s]}
-
-    def free(c: str, i: int) -> bool:
-        """Luat cung ap cho (c, i) khong? False khi do la cho sinh vien ghim (ghim tuyet doi)."""
-        return not (absolute and pins.get(c) == i)
 
     def done(c: str):
         return 1 if c in passed else taken[c] if c in taken else 0
@@ -173,12 +167,10 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             continue
         if kind == "prerequisite":  # r phai dat o ky truoc
             for i in sems:
-                if free(c, i):
-                    model.add(x[c, i] <= before(r, i))
+                model.add(x[c, i] <= before(r, i))
         elif kind == "corequisite":  # r dat truoc hoac hoc cung ky
             for i in sems:
-                if free(c, i):
-                    model.add(x[c, i] <= before(r, i, inclusive=True))
+                model.add(x[c, i] <= before(r, i, inclusive=True))
         elif kind == "recommended":  # S6: pha khi c hoc ma r chua hoc o ky truoc
             broken = model.new_bool_var(f"kn_{c}_{r}")
             for i in sems:
@@ -191,7 +183,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
     blocked += scenario.get("not_offered", [])
     for rec in blocked:
         key = (rec["course_code"], index.get(rec["semester_code"]))
-        if key in x and free(*key):
+        if key in x:
             model.add(x[key] == 0)
     for c, f in fails.items():  # hoc lai phai sau ky rot
         for i in sems:
@@ -203,13 +195,12 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             continue  # ghim dung ky gia dinh rot: lan hoc do la lan rot, da tinh o ``fails``
         if key in x:
             model.add(x[key] == 1)
-        elif not absolute:
-            model.add_bool_or([])  # khoa mon da dat: khong the thoa
-        # absolute: ghim mon da dat = hoc cai thien (Q20), xu ly o "retakes" ben duoi
+        else:
+            model.add_bool_or([])  # a pinned course that cannot be planned: no plan
     if scenario.get("graduate_by"):
         deadline = index[scenario["graduate_by"]]
         for (c, i), var in x.items():
-            if i > deadline and free(c, i):
+            if i > deadline:
                 model.add(var == 0)
     # Nghi ky (Q13) va khoa ky (Q15): mon khong ghim thi khong xep vao.
     skipped = {index[s] for s in scenario.get("skip_semesters", []) if s in index}
@@ -219,16 +210,12 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             model.add(var == 0)
 
     # --- Tin chi moi ky ---------------------------------------------------
-    # Hoc cai thien (Q20, nguoi duyet 22/11 "no muon hoc cu cho no hoc"): mon da dat ma sinh vien
-    # ghim van hoc o ky do; tinh vao tai cua ky, KHONG cong vao TC tich luy hay yeu cau khoi.
-    retakes = [(c, index[sem]) for c, sem in pinned(scenario).items()
-               if absolute and c in passed and c in credits and sem in index and c not in improve]
-    retake_load = {i: sum(credits[c] for c, j in retakes if j == i)
-                      + sum(credits[c] for c, j in fails.items() if j == i) for i in sems}
+    # A pinned passed course is a requested retake (facts.with_pinned_retakes), so it is in ``improve``.
+    fail_load = {i: sum(credits[c] for c, j in fails.items() if j == i) for i in sems}
     improve_load = {i: sum(credits[c] * x[c, i] for c in improve) for i in sems}
-    load = {i: sum(credits[c] * x[c, i] for c in open_courses) + improve_load[i] + retake_load[i] for i in sems}
-    # Load of term i that adds no credits: assumed fails, absolute-pin retakes, requested retakes.
-    no_credit = {i: retake_load[i] + improve_load[i] for i in sems}
+    load = {i: sum(credits[c] * x[c, i] for c in open_courses) + improve_load[i] + fail_load[i] for i in sems}
+    # Load of term i that adds no credits: assumed fails, requested retakes.
+    no_credit = {i: fail_load[i] + improve_load[i] for i in sems}
     base_acc = sum(credits[c] for c in passed if c in credits) + fixture.get("_free_outside_credits", 0)
 
     def acc_before(i: int):
@@ -239,7 +226,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         cohort = fixture["curriculum"]["cohort"]
         for (c, i), var in x.items():
             level = course_level(c)
-            if level is None or not free(c, i):
+            if level is None:
                 continue
             year = required_year(level)
             if thresholds:  # Q6: nam hoc theo TC tich luy (QD 285 Dieu 24)
@@ -250,7 +237,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
 
     # --- Ky he (H14): thuc tap luon duoc; mon khac chi khi sinh vien bat ky he --
     for (c, i), var in x.items():
-        if is_summer(semesters[i - 1]) and free(c, i) and not summer_allowed(fixture, scenario, c, semesters[i - 1]):
+        if is_summer(semesters[i - 1]) and not summer_allowed(fixture, scenario, c, semesters[i - 1]):
             model.add(var == 0)
 
     # --- Graduation courses (QD 285 art. 15.5): credits through the course's own term ----------
@@ -260,11 +247,10 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         if g not in taken:
             continue
         for i in sems:
-            if free(g, i):
-                # the course's own credits never count (they are in base_acc when g is a passed retake)
-                own = credits[g] if g in improve else credits[g] * x[g, i]
-                through = acc_before(i) + load[i] - no_credit[i] - own
-                model.add(through >= need_credits).only_enforce_if(x[g, i])
+            # the course's own credits never count (they are in base_acc when g is a passed retake)
+            own = credits[g] if g in improve else credits[g] * x[g, i]
+            through = acc_before(i) + load[i] - no_credit[i] - own
+            model.add(through >= need_credits).only_enforce_if(x[g, i])
     used = {i: model.new_bool_var(f"used_{i}") for i in sems}
     targets = {index[s]: v for s, v in (scenario.get("semester_targets") or {}).items() if s in index}
     # caps: muc toi da THAT cua tung ky (sau khi noi theo o TC dau ky va ghim). Moi bien phu ben
@@ -275,13 +261,11 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         hi = limits[semesters[i - 1]][1]
         if i in targets:  # Q5: duoc lech toi 2 TC so voi so sinh vien muon
             hi = max(hi, targets[i] + 2)
-        if absolute:  # ghim vuot muc toi da van giu
-            hi = max(hi, sum(credits[c] for c, j in pins.items() if j == i) + retake_load[i])
         caps[i] = hi
         model.add(load[i] <= hi)
         for c in open_courses + improve:
             model.add_implication(x[c, i], used[i])
-        if retake_load[i]:
+        if fail_load[i]:
             model.add(used[i] == 1)
         else:
             model.add(sum(x[c, i] for c in open_courses + improve) >= used[i])
@@ -405,6 +389,6 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         return make_result(fixture, scenario, "cp-sat", "UNSAT", None, previous_plan)
     if code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return make_result(fixture, scenario, "cp-sat", "TIMEOUT", None, previous_plan)
-    takes = [(c, i) for (c, i), var in x.items() if solver.value(var)] + retakes
+    takes = [(c, i) for (c, i), var in x.items() if solver.value(var)]
     status = "OPTIMAL" if code == cp_model.OPTIMAL else "SAT_NOT_PROVEN_OPTIMAL"
     return make_result(fixture, scenario, "cp-sat", status, takes, previous_plan, attempts=sorted(fails.items()))

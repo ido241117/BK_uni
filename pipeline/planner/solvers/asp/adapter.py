@@ -21,7 +21,6 @@ The vocabulary the adapter emits is listed in docs/ASP_CHANGES.md.
 from __future__ import annotations
 
 import json
-import re
 import time
 from pathlib import Path
 from typing import Any
@@ -30,6 +29,7 @@ import clingo
 
 from planner.model.facts import (
     FixtureError,
+    with_pinned_retakes,
     preferences,
     preferred_load,
     summer_courses,
@@ -54,6 +54,7 @@ from planner.model.facts import (
     validate_input,
     year_thresholds,
 )
+from planner.model.calendar import Calendar
 from planner.model.normalize import normalize
 from planner.model.result import make_result
 from planner.solvers.asp.policy import applies, compile_policy, grade_atom
@@ -73,15 +74,13 @@ THREADS = 4
 
 # What this solver implements (docs/PLANNER-PARITY.md). Not implemented: offered,
 # assumed_fail, frozen_semesters, semester_targets with its goal ST (CP-SAT only, decision of
-# 2026-11-28) and rules.pins_absolute (web only).
+# 2026-11-28).
 CAPABILITIES = {
     "fields": frozenset({"locked", "not_offered", "graduate_by", "max_credits", "semester_limits",
                          "summer_opt_in", "skip_semesters", "interests", "retakes"}),
     "goals": frozenset({"S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
                         "RT", "FEE", "LO", "TA"}),
 }
-
-SEMESTER = re.compile(r"^(\d\d)([123])$")
 
 
 # --- Helpers ------------------------------------------------------------------
@@ -104,35 +103,6 @@ def _parse_score(value: Any) -> int | None:
     except ValueError:
         return None
     return round(score * 100) if 0 <= score <= 10 else None
-
-
-class Calendar:
-    """Semester code YYS -> engine term index; term 1 is the first code of ``semesters``.
-
-    The engine numbers terms continuously (1, 2, summer, 1, 2, summer...), so the index is
-    computed from the code, not from the position in the list (a fixture may omit summers).
-    """
-
-    def __init__(self, semesters: list[str]):
-        bad = [s for s in semesters if not SEMESTER.match(s)]
-        if bad:
-            raise FixtureError(f"the ASP engine needs YYS semester codes (e.g. 251, 253), got {bad[:3]}")
-        first = SEMESTER.match(semesters[0])
-        self.year0, self.part0 = int(first.group(1)), int(first.group(2))
-
-    @property
-    def enroll_part(self) -> int:
-        return self.part0
-
-    def index(self, code: str) -> int:
-        m = SEMESTER.match(code)
-        if not m:
-            raise FixtureError(f"bad semester code: {code}")
-        return (int(m.group(1)) - self.year0) * 3 + (int(m.group(2)) - self.part0) + 1
-
-    def code(self, index: int) -> str:
-        k = (index - 1) + (self.part0 - 1)
-        return f"{self.year0 + k // 3:02d}{k % 3 + 1}"
 
 
 def active_goals(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[tuple[str, int]]:
@@ -540,6 +510,7 @@ def solve_asp(
     instead of adding a warning (``facts.check_capabilities``).
     """
     fixture = normalize(fixture)
+    scenario = with_pinned_retakes(fixture, scenario)
     validate_input(fixture, scenario)
     unsupported = check_capabilities(fixture, scenario, "asp", CAPABILITIES["fields"], CAPABILITIES["goals"],
                                      previous_plan, strict)

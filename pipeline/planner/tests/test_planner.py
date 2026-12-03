@@ -137,7 +137,7 @@ def test_validator_uses_scenario_assumptions(fixture):
 # and the comparison agrees (same status, last term, total credits and changes).
 
 def test_compare_runs_both_solvers_on_toy(fixture):
-    from evaluation.compare import agree, run_pair
+    from evaluation.solver_comparison.compare import agree, run_pair
 
     for scenario in fixture["scenarios"]:
         rows = run_pair(fixture, scenario, None, 30.0)
@@ -148,7 +148,7 @@ def test_compare_runs_both_solvers_on_toy(fixture):
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_compare_runs_both_solvers_on_synthetic(seed):
-    from evaluation.compare import agree, run_pair, synthetic
+    from evaluation.solver_comparison.compare import agree, run_pair, synthetic
 
     data = synthetic(20, 8, seed)
     rows = run_pair(data, data["scenarios"][0], None, 30.0)

@@ -38,6 +38,7 @@ from planner.model.facts import (
 from planner.model.normalize import normalize
 from instances.importers.hcmut.relations import enrich
 from planner.model.report import warning_items
+from planner.model.student_requests import pin_rule_breaks
 from instances.importers.hcmut.relations import load as load_snapshot
 from planner.model.result import diff
 from planner.solvers.asp.adapter import solve_asp
@@ -131,12 +132,10 @@ def _knobs(fixture: dict[str, Any], scenario: dict[str, Any], skip_target: str |
                 t[key] = value
         out.append((fix, t))
 
-    # Ghim tuyet doi thi khong bao gio de xuat bo ghim (nguoi duyet 22/11).
-    if not (fixture.get("rules") or {}).get("pins_absolute"):
-        for k, item in enumerate(scenario.get("locked", [])):
-            add({"kind": "unpin", "course": item["course_code"], "semester": item["semester_code"],
-                 "label": f"Bỏ ghim {item['course_code']} ở {item['semester_code']}"},
-                locked=_without(scenario["locked"], k))
+    for k, item in enumerate(scenario.get("locked", [])):
+        add({"kind": "unpin", "course": item["course_code"], "semester": item["semester_code"],
+             "label": f"Bỏ ghim {item['course_code']} ở {item['semester_code']}"},
+            locked=_without(scenario["locked"], k))
     for sem in scenario.get("skip_semesters") or []:
         add({"kind": "unskip", "semester": sem, "label": f"Không nghỉ kỳ {sem}"},
             skip_semesters=[x for x in scenario["skip_semesters"] if x != sem])
@@ -186,15 +185,43 @@ def _blocking_rules(fixture: dict[str, Any], scenario: dict[str, Any], time_limi
     return [label for label, fx in relaxations if _feasible(fx, scenario, time_limit)]
 
 
+def _pin_breaks(fixture: dict[str, Any], scenario: dict[str, Any], time_limit: float) -> dict[tuple[str, str], list[str]]:
+    """{(course, term): school rules that pin breaks}, judged against the plan without any pin
+    (the pinned course moved to its pinned term). Only pins that break a rule; empty when there
+    are no pins or no plan exists even without them."""
+    pins = [(i["course_code"], i["semester_code"]) for i in scenario.get("locked", [])]
+    if not pins:
+        return {}
+    r = solve_cpsat(fixture, {**scenario, "locked": []}, None, time_limit)
+    if not r["semesters"]:
+        return {}
+    plan = {c: s["semester_code"] for s in r["semesters"] for c in s["courses"]}
+    out = {}
+    for c, sem in pins:
+        breaks = pin_rule_breaks(fixture, scenario, {**plan, c: sem}, c, sem)
+        if breaks:
+            out[(c, sem)] = breaks
+    return out
+
+
 def _explain_unsat(fixture: dict[str, Any], scenario: dict[str, Any], time_limit: float
                    ) -> tuple[str, list[dict[str, Any]]]:
-    """Thu bo tung lua chon cua sinh vien (bang CP-SAT) de tim nut gay ra UNSAT. Tra (loi giai thich, cach go)."""
+    """Thu bo tung lua chon cua sinh vien (bang CP-SAT) de tim nut gay ra UNSAT. Tra (loi giai thich, cach go).
+
+    A pin that breaks a school rule is named with the rules it breaks (an unpin fix carries them
+    in ``breaks``): every school rule applies to pins, so such a pin has no plan.
+    """
     knobs = _knobs(fixture, scenario)
     fixes = [fix for fix, trial in knobs if _feasible(fixture, trial, time_limit)]
+    breaks = _pin_breaks(fixture, scenario, time_limit)
+    for fix in fixes:
+        if fix["kind"] == "unpin" and (fix["course"], fix["semester"]) in breaks:
+            fix["breaks"] = breaks[fix["course"], fix["semester"]]
+    pin_text = "".join(f"Ghim {c} ở {sem} trái luật: {'; '.join(b)}. " for (c, sem), b in breaks.items())
     if fixes:
-        return "Bỏ một trong các lựa chọn sau thì có lộ trình: " + "; ".join(f["label"] for f in fixes), fixes
+        return pin_text + "Bỏ một trong các lựa chọn sau thì có lộ trình: " + "; ".join(f["label"] for f in fixes), fixes
     blocking = _blocking_rules(fixture, scenario, time_limit)
-    prefix = "Bỏ từng lựa chọn một vẫn không có lộ trình. " if knobs else ""
+    prefix = pin_text + ("Bỏ từng lựa chọn một vẫn không có lộ trình. " if knobs else "")
     if blocking:
         return (prefix + "Luật đang chặn lộ trình: " + "; ".join(blocking)
                 + ". Thường gặp khi còn ít môn học được ở một kỳ; nên hỏi phòng đào tạo"), []
@@ -325,12 +352,6 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         for s in result["semesters"]
     ]
     violations = validate_plan(fixture, scenario, result["semesters"]) if result["semesters"] else []
-    pin_warnings: list[str] = []
-    if (fixture.get("rules") or {}).get("pins_absolute"):
-        # Ghim tuyet doi: vi pham o mon ghim la canh bao (da noi trong bang requests), khong phai loi.
-        pinned_codes = {c for c, _ in locked}
-        pin_warnings = [v for v in violations if any(v.startswith(c) or f" {c}" in v for c in pinned_codes)]
-        violations = [v for v in violations if v not in pin_warnings]
     plan_now = {c: s["semester_code"] for s in result["semesters"] for c in s["courses"]}
     if result["semesters"]:
         _explain_targets(fixture, scenario, result.get("requests", []), plan_now, time_limit)
@@ -353,7 +374,7 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         "assumptions": result["assumptions"] + (
             [f"{len(inferred)} quan hệ tiên quyết/song hành suy ra từ chương trình khác "
              f"(bản chụp {fixture.get('relations_snapshot')})"] if inferred else []),
-        "warnings": result["warnings"] + pin_warnings,
+        "warnings": result["warnings"],
         # 22/11: canh bao gan voi mon / ky, loi nhe nhang, co the tu xac nhan (giao dien dung thay vi chuoi).
         "warning_items": warning_items(fixture, scenario, {c: s["semester_code"] for s in result["semesters"]
                                                            for c in s["courses"]}),

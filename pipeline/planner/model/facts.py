@@ -151,8 +151,23 @@ def retake_requests(scenario: dict[str, Any]) -> set[str]:
 
 
 def pinned(scenario: dict[str, Any]) -> dict[str, str]:
-    """{ma mon: ky} sinh vien ghim (``scenario.locked``). Ghim la tuyet doi (sprint 11)."""
+    """{ma mon: ky} sinh vien ghim (``scenario.locked``). Every school rule still applies to a pin."""
     return {item["course_code"]: item["semester_code"] for item in scenario.get("locked", [])}
+
+
+def with_pinned_retakes(fixture: dict[str, Any], scenario: dict[str, Any]) -> dict[str, Any]:
+    """The scenario with every pinned passed course added to ``retakes`` (Q20, reviewer 22/11:
+    a student who pins a passed course wants to retake it there). Passed: completed, or in
+    progress and assumed passed. The retake then follows every school rule. Idempotent; returns
+    ``scenario`` itself when nothing is added.
+    """
+    results = scenario.get("in_progress_results") or {}
+    passed = {sc["course_code"] for sc in fixture["student"]["student_courses"]
+              if sc["status"] == "completed"
+              or (sc["status"] == "in-progress" and results.get(sc["course_code"]) == "pass")}
+    have = list(scenario.get("retakes") or [])
+    extra = [c for c in pinned(scenario) if c in passed and c not in have]
+    return {**scenario, "retakes": have + extra} if extra else scenario
 
 
 def graduation_pairs(fixture: dict[str, Any]) -> list[tuple[str, str]]:
@@ -435,15 +450,12 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
 SCENARIO_FIELDS = ("in_progress_results", "locked", "not_offered", "offered", "assumed_fail", "graduate_by",
                    "max_credits", "semester_limits", "semester_targets", "summer_opt_in", "skip_semesters",
                    "frozen_semesters", "interests", "retakes")
-FIXTURE_FIELDS = ("rules.pins_absolute",)
 
 
 def requested(fixture: dict[str, Any], scenario: dict[str, Any],
               previous_plan: dict[str, str] | None = None) -> tuple[set[str], set[str]]:
     """(input fields, goals) the request asks for explicitly. Empty values do not count."""
     fields = {k for k in SCENARIO_FIELDS if k != "in_progress_results" and scenario.get(k)}
-    if (fixture.get("rules") or {}).get("pins_absolute"):
-        fields.add("rules.pins_absolute")
     prefs = scenario.get("preferences") or {}
     goals = set(prefs.get("order") or [])
     if prefs.get("wanted_courses"):
