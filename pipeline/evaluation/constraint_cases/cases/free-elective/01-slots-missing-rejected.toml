@@ -1,0 +1,13 @@
+rules = ["free"]
+claim = "A plan without the free-elective credits is rejected."
+base  = "two-chain"
+
+[instance]
+free     = { credits = 6, per = 3 }    # two empty slots of 3 credits (FREE_2_1, FREE_2_2)
+max_load = 9
+
+[check]
+plan     = { 261 = ["A", "B"] }
+valid    = false
+violates = ["free"]
+because  = "The free-elective block needs 6 credits; none are planned."

@@ -68,19 +68,7 @@ def test_first_attempt_grades_of_the_record_plan(cfg, cur, students, records):
 
 
 
-# --- step 3: solver and cuts ---------------------------------------------------------
-
-def test_cut_selection_matches_the_shares(cfg, cur, students, records):
-    from evaluation.cohort.solve import select_cuts
-    o, s, tx = records
-    c = copy.deepcopy(cfg)
-    c["cuts"].update(n=20, shares={"1": 0.5, "2": 0.25, "3": 0.25})
-    cuts = select_cuts(cur, c, students, o, s, tx, 3)
-    assert cuts["k"].value_counts().to_dict() == {1: 10, 2: 5, 3: 5}
-    assert not cuts.duplicated(["student", "k"]).any()
-    for r in cuts.itertuples():     # still enrolled after semester k
-        assert s.loc[s["student"] == r.student, "semester"].max() > r.current
-
+# --- step 3: solver ------------------------------------------------------------------
 
 def test_solver_is_cached_and_reproducible(cfg, cur, students, tmp_path, monkeypatch):
     import evaluation.cohort.solve as S
@@ -119,6 +107,8 @@ class OfficialPlanSolver:
                  if cur.elective_group_key(g)}
         from synthetic.plans import to_slots
         plan = to_slots(cur, spec, spec_plan(cur, official_spec(cur, load_official(cfg), order)))
+        done = {c["course_code"] for c in fx["student"]["student_courses"] if c["status"] == "completed"}
+        plan = {k: [c for c in v if c not in done] for k, v in plan.items()}   # entrance transfers
         return {"status": "OPTIMAL", "semesters": [{"semester_code": k, "courses": v} for k, v in plan.items()],
                 "graduation_semester": max(plan), "violations": [], "warnings": []}
 
@@ -148,7 +138,7 @@ def test_a_plugged_in_solver_runs_through_steps_3_and_4(cfg, cur, students, reco
     # The stub returns the official plan (default elective order), so legality and timing match.
     assert s["legal"].all() and s["complete"].all()
     assert list(s["grad_k"]) == list(off["grad_k"]) == [8, 8, 8]
-    assert list(s["credits"]) == [128, 128, 128]
+    assert list(s["credits"]) == list(off["credits"])   # 128, minus 8 for an entrance English transfer
 
 
 def test_statuses_are_mapped_to_the_common_set():
@@ -175,3 +165,57 @@ def test_src_recovers_a_linear_effect():
     y = 2 * X[:, 0] + 0.0 * X[:, 1] + rng.normal(0, 0.01, 2000)
     coef, r2 = src(X, y)
     assert coef[0] == pytest.approx(1.0, abs=0.01) and abs(coef[1]) < 0.02 and r2 > 0.99
+
+
+def test_optimized_asp_solves_a_student_with_a_specialization(cfg, cur, students):
+    from evaluation.cohort.asp_opt import factory
+    from evaluation.cohort.solve import solver_input
+    from evaluation.validate import validate_plan
+    a = factory()
+    s = students[0]
+    fx, sc = solver_input(cur, cfg, s)
+    r = a.solve(fx, sc, a.settings({}))
+    assert r["status"] == "OPTIMAL" and a.stopped_by(r, {}) == "proven"
+    plan = [{"semester_code": t["semester_code"], "courses": t["courses"]} for t in r["semesters"]]
+    assert validate_plan(fx, sc, plan) == []
+    # Group C courses all come from the student's own specialization list.
+    own = set(cur.major_group_members(s.specialization))
+    group_c = {c for g in cur.groups(s.specialization) if cur.elective_group_key(g) == cur.major_group
+               for c in g["members"]} | {c for sp in cur.specializations for c in cur.major_group_members(sp)}
+    taken = {c for t in plan for c in t["courses"]}
+    assert taken & group_c and taken & group_c <= own
+
+
+def test_frozen_benchmark_rebuilds_its_inputs():
+    import json
+    from evaluation.benchmark.realistic import FROZEN, benchmark, instances
+    data = json.loads(FROZEN.read_text(encoding="utf-8"))
+    names = set(data["cases"])
+    assert len([n for n in names if n.startswith("B-")]) == 40 and len([n for n in names if n.startswith("R3-")]) == 5
+    b = benchmark()
+    assert names - set(instances()) - set(b) == set()
+    for name, c in data["cases"].items():
+        assert c["result"]["cpsat"]["value"] == c["result"]["opt"]["value"]
+        fx, sc = (instances() if name.startswith("R3-") else b)[name]
+        done = {x["course_code"] for x in fx["student"]["student_courses"] if x["status"] == "completed"}
+        assert done == {x for x in c["passed"].split("|") if x}
+        assert fx["student"]["target_specialization"] == c["student_traits"]["specialization"]
+
+
+def test_record_legality_counts_later_transfers(cfg, cur, students):
+    """English 1-4 transferred after semester 1 (not planned) still count toward the internship's
+    credit milestone; without them the same plan is flagged."""
+    ctx = Context(cfg, cur, 3)
+    s = students[0]
+    plan = spec_plan(cur, official_spec(cur, load_official(cfg), elective_order(cur, s, 3)))
+    plan["242"].remove("MT2013")                      # now 84 credits by 251 only with English
+    plan["261"].append("MT2013")
+    assert plan_metrics(ctx, s, plan)["legal"]
+    english = set(cfg["run"]["english_courses"])
+    first = min(plan)
+    assert english <= {c for cs in plan.values() for c in cs}
+    without = {t: [c for c in cs if c not in english] for t, cs in plan.items()}
+    assert not plan_metrics(ctx, s, without)["legal"]
+    m = plan_metrics(ctx, s, without, dated={first: sorted(english)})
+    assert m["legal"], m["errors"]
+    assert m["credits"] == 128 - 8                     # transfers are not planned credits

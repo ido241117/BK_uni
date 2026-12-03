@@ -1,0 +1,18 @@
+rules = ["summer_course", "summer"]
+claim = "A course that may always use a summer (the internship) goes in a summer the student did not open."
+base  = "two-chain"
+
+[instance]
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+courses        = { A = 3, B = 3, I = 3 }
+required       = ["A", "B", "I"]
+max_load       = 3
+summer_courses = ["I"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 9 }
+because = "One course per term; I uses the closed summer 253, so A and B finish in 262."
+
+[solve.without]
+summer_course = { graduation = "271", S2 = 9 }

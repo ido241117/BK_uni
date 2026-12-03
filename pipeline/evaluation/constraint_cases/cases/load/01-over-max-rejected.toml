@@ -1,0 +1,12 @@
+rules = ["max_load"]
+claim = "A term over the maximum load is rejected."
+base  = "two-chain"
+
+[instance]
+max_load = 3
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = false
+violates = ["max_load"]               # the rule the validator must name
+because = "261 carries 6 credits; the limit is 3."

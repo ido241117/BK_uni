@@ -1,0 +1,14 @@
+rules = ["locked"]
+claim = "A course locked in a late term moves graduation to that term."
+base  = "two-chain"
+
+[instance]
+locked = { B = "271" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 6 }
+because = "Both courses fit in 261, but the student locked B in 271."
+
+[solve.without]
+locked = { graduation = "261", S2 = 6 }

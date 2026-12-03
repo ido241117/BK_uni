@@ -1,0 +1,11 @@
+rules = ["graduate_by"]
+claim = "A plan that finishes by the student's graduation deadline is accepted."
+base  = "two-chain"
+
+[instance]
+graduate_by = "261"
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = true
+because = "Both courses are in 261, the deadline."

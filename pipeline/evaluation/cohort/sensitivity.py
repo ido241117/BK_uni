@@ -9,8 +9,8 @@ hypercube). Each student is one sample of (parameters -> outputs). Methods
   (linear, additive; R^2 says how much of the variance that explains).
 * ``delta``: SALib's moment-independent delta index, which works on a given sample.
 
-The solver plans (3a) depend on a student's parameters only through the summer opt-in
-(``summer_threshold``) and, with ``load_mapping = "max_credits"``, the preferred maximum.
+The solver plans (3a) depend on a student's parameters only through the summer use
+(``p_summer``) and, with ``load_mapping = "max_credits"``, the preferred maximum.
 Outputs are read from the solver's folder ``<pool>/solver-<label>/``.
 """
 

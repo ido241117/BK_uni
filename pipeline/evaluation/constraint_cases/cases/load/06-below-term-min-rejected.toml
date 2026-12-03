@@ -1,0 +1,14 @@
+rules = ["term_min"]
+claim = "A term below the student's own minimum, before the last term, is rejected."
+base  = "two-chain"
+
+[instance]
+courses  = { A = 3, B = 3, C = 3 }
+required = ["A", "B", "C"]
+term_min = { 261 = 6 }             # semester_limits: at least 6 credits in 261
+
+[check]
+plan     = { 261 = ["A"], 262 = ["B", "C"] }
+valid    = false
+violates = ["term_min"]
+because  = "261 carries 3 credits; the student asked for at least 6 there."

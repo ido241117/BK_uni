@@ -63,22 +63,7 @@ max(planned credits, preferred maximum) ≤ 25 in a main semester (summer: the p
 courses and, for opted-in students, retakes, ≤ 12). Courses that do not fit or whose
 prerequisites are not met are pushed later. No solver is called. Reported apart from 1.3.
 
-### 1.7 Cut records (4.2)
-
-A cut is a record truncated after k finished main semesters (B3 mix: k = 1..6 with shares
-25/20/20/15/10/10%), sampled among students still enrolled after semester k. The solver plans
-the rest from that state (passed, failed, current term). The official plan and the baseline
-are followed from the same state with the repair rule of the baseline (retakes, overdue,
-this semester; all passed). Results are reported by k and by record type:
-
-| Record type | Definition (up to the cut) |
-|---|---|
-| clean | no failed attempt |
-| one_fail | exactly one failed attempt |
-| several_fails | two or more failed attempts |
-| warned | at least one academic warning (takes precedence over the fail counts) |
-
-### 1.8 Sensitivity from a pooled design (step 5)
+### 1.7 Sensitivity from a pooled design (step 5)
 
 Instead of re-running the pipeline per parameter setting, one pool is made with every ranged
 parameter drawn **per student** (Latin hypercube over [low, high]). Each student is one
@@ -155,28 +140,7 @@ record on these columns with care; solver, official and baseline cover the full 
 | `records` | Agent records: graduated and withdrawn shares, mean main semesters of graduates |
 | `paired.solver_minus_<plan>.<column>` | Mean of the per-student difference, 95% bootstrap interval, n (technique 1.5) |
 
-## 3. Metrics, 4.2 (per cut; `eval_cuts.csv`)
-
-| Column | Definition |
-|---|---|
-| `k`, `record_type`, `n_failed_open` | Cut point, record type (§1.7), failed courses not yet passed |
-| `status`, `stopped_by`, `seconds`, `solver_violations` | As in 2.4 |
-| `<plan>_complete` | The remaining plan plus the passed courses complete the degree (`<plan>` = solver, official, baseline) |
-| `<plan>_remaining` | Main semesters after the cut up to the plan's last term |
-| `<plan>_grad_k` | Main semester of the plan's last term, counted from enrollment |
-| `<plan>_cost`, `<plan>_summers` | Tuition and summers of the remaining plan |
-| `solver_legal`, `solver_errors` | Validator + fills_next on the solver's plan, from the cut state |
-| `n_failed_required` | Failed required courses (a failed elective may be replaced by another, so it is not counted) |
-| `retakes_scheduled`, `retakes_all` | How many of those the solver schedules; whether all are |
-| `first_retake_in` | Main semesters from the cut to the first scheduled retake (0 = the summer right after the cut) |
-| `solver_within_12` | Solver plan complete and finishing by main semester 12 (QD1260 maximum) |
-| `remaining_minus_official`, `remaining_minus_baseline` | Solver remaining semesters minus the reference's, same cut (negative = solver finishes sooner) |
-| `cost_minus_official`, `cost_minus_baseline` | Same for tuition |
-
-`summary.json` → `cuts`: means over all cuts, by k and by record type, `optimal_share` (share
-with status OPTIMAL) and bootstrap intervals for the two `remaining_minus_*` columns.
-
-## 4. Step 5 outputs (`sensitivity.csv`)
+## 3. Step 5 outputs (`sensitivity.csv`)
 
 | Output | Definition |
 |---|---|
@@ -188,7 +152,7 @@ with status OPTIMAL) and bootstrap intervals for the two `remaining_minus_*` col
 
 Columns: `src` and `r2` (method src) or `delta`, `delta_conf`, `S1` (method delta), and `n`.
 
-## 5. Step 6 checks (`checks.py`)
+## 4. Step 6 checks (`checks.py`)
 
 | Check | Passes when |
 |---|---|
@@ -199,7 +163,7 @@ Columns: `src` and `r2` (method src) or `delta`, `delta_conf`, `S1` (method delt
 | Prior predictive (`checks predictive`) | First-attempt score summaries fall in `[targets]` |
 | Parameter recovery (`recovery.py`) | The score model's parameters are recovered from step-2 transcripts |
 
-## 6. Reading the results: caveats
+## 5. Reading the results: caveats
 
 - All numbers describe synthetic students under stated assumptions (README §3–4); none is
   evidence about real HCMUT students.

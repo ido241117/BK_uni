@@ -1,14 +1,14 @@
 """Requested retakes (scenario.retakes) on both production solvers, on the retake cases of the ASP study.
 
-Expected answers are the hand answers in evaluation/asp_ablation/cases/retake/*.toml (each also
+Expected answers are the hand answers in evaluation/constraint_cases/cases/retake/*.toml (each also
 checked there against the brute force). Goals are the study goals S1, S2, S11 for every solver.
 """
 from __future__ import annotations
 
 import pytest
 
-from evaluation.asp_ablation.engines import study_goals
-from evaluation.asp_ablation.run_cases import CASES, load, to_input
+from evaluation.constraint_cases.case_input import CASES, load, to_input
+from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
 from planner.model.facts import FixtureError, validate_input
 from planner.model.normalize import normalize

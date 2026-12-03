@@ -1,10 +1,10 @@
-"""Known answers for the brute-force mode reference (evaluation/modes/reference.py), worked out by hand."""
+"""Known answers for the brute-force mode reference (evaluation/mode_cases/reference.py), worked out by hand."""
 from __future__ import annotations
 
 import pytest
 
-from evaluation.asp_ablation.run_cases import to_input
-from evaluation.modes.reference import (Instance, check, explanations, minimal_hitting_sets, repairs,
+from evaluation.constraint_cases.case_input import to_input
+from evaluation.mode_cases.reference import (Instance, check, explanations, minimal_hitting_sets, repairs,
                                         soft_cores)
 
 TERMS = ["251", "252", "253", "261", "262"]  # every term listed; summer 253 not opened
@@ -75,8 +75,12 @@ def test_missing_term_is_refused() -> None:
 import copy  # noqa: E402
 import itertools  # noqa: E402
 
-from evaluation.asp_ablation.run_cases import CASES, load  # noqa: E402
-from evaluation.modes.reference import _calendar_after  # noqa: E402
+from evaluation.constraint_cases.case_input import case_name, case_paths, load  # noqa: E402
+
+# Rules outside the reference (evaluation/mode_cases/README.md, "Out of scope"): the request rules
+# the reference does not model, the free-elective slots and courses reported as offered.
+OUT_OF_REFERENCE = {"term_min", "summer_course", "frozen", "assumed_fail", "free", "offered"}
+from evaluation.mode_cases.reference import _calendar_after  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
 
 
@@ -90,8 +94,11 @@ def _complete_terms(instance: dict) -> dict:
 
 
 def _case_instances():
-    for path in sorted(p for p in CASES.rglob("*.toml") if p.parent.name != "bases"):
-        yield path.relative_to(CASES).with_suffix("").as_posix(), _complete_terms(load(path)["instance"])
+    for path in case_paths():
+        case = load(path)
+        if OUT_OF_REFERENCE & set(case.get("rules", [])):
+            continue
+        yield case_name(path), _complete_terms(case["instance"])
 
 
 @pytest.mark.parametrize("name, instance", list(_case_instances()), ids=lambda x: x if isinstance(x, str) else "")
@@ -107,9 +114,9 @@ def test_reference_agrees_with_validator(name: str, instance: dict) -> None:
         assert (validate_plan(fx, sc, rows) == []) == (not school), (plan, school, validate_plan(fx, sc, rows))
 
 
-# --- engine.lp modes against the reference (hand instances H1-H3) ---------------------------
-from evaluation.modes.engine_modes import EngineModes  # noqa: E402
-from evaluation.modes.reference import repairs as ref_repairs  # noqa: E402
+# --- planner.lp modes against the reference (hand instances H1-H3) ---------------------------
+from evaluation.mode_cases.engine_modes import EngineModes  # noqa: E402
+from evaluation.mode_cases.reference import repairs as ref_repairs  # noqa: E402
 
 HAND = {
     "H1": dict(prereq=[["B", "A"]], locked={"B": "261"}),

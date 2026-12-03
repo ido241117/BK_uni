@@ -1,0 +1,14 @@
+rules = ["summer_course", "summer"]
+claim = "The internship in a summer the student did not open is accepted."
+base  = "two-chain"
+
+[instance]
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+courses        = { A = 3, B = 3, I = 3 }
+required       = ["A", "B", "I"]
+summer_courses = ["I"]
+
+[check]
+plan    = { 253 = ["I"], 261 = ["A", "B"] }
+valid   = true
+because = "I may always use a summer."

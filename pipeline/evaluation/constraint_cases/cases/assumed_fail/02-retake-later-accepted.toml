@@ -1,0 +1,11 @@
+rules = ["assumed_fail"]
+claim = "A course retaken after its assumed failure is accepted; the failed attempt loads its term."
+base  = "two-chain"
+
+[instance]
+assumed_fail = { A = "261" }
+
+[check]
+plan    = { 261 = ["B"], 262 = ["A"] }
+valid   = true
+because = "261 carries B and the failed A (6 credits, the limit); A passes in 262."

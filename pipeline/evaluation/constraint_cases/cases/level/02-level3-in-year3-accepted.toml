@@ -1,0 +1,13 @@
+rules = ["level"]
+claim = "A level-3 course in study year 3 is accepted."
+base  = "two-chain"
+
+[instance]
+courses      = { CO1001 = 3, CO3001 = 3 }
+required     = ["CO1001", "CO3001"]
+course_level = true
+
+[check]
+plan    = { 261 = ["CO1001"], 271 = ["CO3001"] }
+valid   = true
+because = "271 is in year 3."

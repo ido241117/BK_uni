@@ -1,8 +1,0 @@
-rules = ["degree"]
-claim = "A plan missing a required course is rejected."
-base  = "two-chain"
-
-[check]
-plan    = { 261 = ["A"] }
-valid   = false
-because = "B is required and appears nowhere in the record or the plan."

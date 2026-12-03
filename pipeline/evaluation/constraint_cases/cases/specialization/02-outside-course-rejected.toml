@@ -1,0 +1,16 @@
+rules = ["specialization"]
+claim = "An elective outside the declared specialization's list does not count for the group: the plan is rejected."
+base  = "two-chain"
+
+[instance]
+courses         = { A = 3, B = 3, E1 = 3, E2 = 3 }
+required        = ["A", "B"]
+electives       = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+specializations = [{ code = "X", parent = "E", credits = 3, members = ["E2"] }]
+specialization  = "X"
+
+[check]
+plan    = { 261 = ["A", "B"], 262 = ["E1"] }
+valid   = false
+violates = ["specialization"]               # the rule the validator must name
+because = "Specialization X keeps only E2 in group E, so E1 counts for no group and E is short of 3 credits."

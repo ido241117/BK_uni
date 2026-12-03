@@ -1,0 +1,13 @@
+rules = ["year_by_credits"]
+claim = "A higher-level course placed once the credits needed before its term are passed is accepted (year_by_credits)."
+base  = "two-chain"
+
+[instance]
+courses         = { AA1001 = 3, BB3001 = 3 }
+required        = ["AA1001", "BB3001"]
+year_by_credits = [3, 3]
+
+[check]
+plan    = { 261 = ["AA1001"], 262 = ["BB3001"] }
+valid   = true
+because = "AA1001 (3 credits) is passed before 262, so BB3001 (level 3) may go there."

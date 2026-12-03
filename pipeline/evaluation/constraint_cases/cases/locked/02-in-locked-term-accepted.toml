@@ -1,0 +1,11 @@
+rules = ["locked"]
+claim = "A plan with a locked course in its locked term is accepted."
+base  = "two-chain"
+
+[instance]
+locked = { A = "262" }
+
+[check]
+plan    = { 261 = ["B"], 262 = ["A"] }
+valid   = true
+because = "A is in 262, where it is locked."

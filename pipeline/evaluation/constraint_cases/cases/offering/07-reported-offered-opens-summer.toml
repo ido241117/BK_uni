@@ -1,0 +1,18 @@
+rules = ["offered", "summer"]
+claim = "A course the student reports as offered in an opened summer may go there despite the summer history."
+base  = "two-chain"
+
+[instance]
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+max_load       = 3
+summer_opt_in  = ["253"]
+summer_history = []                  # no course ran in a summer before
+offered        = { A = ["253"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = "A goes in 253 (reported offered), B in 261."
+
+[solve.without]
+offered = { graduation = "262", S2 = 6 }   # no course may use 253: A in 261, B in 262

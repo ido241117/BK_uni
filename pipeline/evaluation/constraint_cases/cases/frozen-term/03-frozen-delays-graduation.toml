@@ -1,0 +1,14 @@
+rules = ["frozen"]
+claim = "A frozen term without locked courses stays empty and moves graduation later."
+base  = "two-chain"
+
+[instance]
+frozen = ["261"]
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = "Both courses fit in one term, but 261 is frozen with nothing locked: 262."
+
+[solve.without]
+frozen = { graduation = "261", S2 = 6 }

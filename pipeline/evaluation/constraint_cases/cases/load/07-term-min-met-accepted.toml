@@ -1,0 +1,13 @@
+rules = ["term_min"]
+claim = "A term that reaches the student's own minimum is accepted."
+base  = "two-chain"
+
+[instance]
+courses  = { A = 3, B = 3, C = 3 }
+required = ["A", "B", "C"]
+term_min = { 261 = 6 }
+
+[check]
+plan    = { 261 = ["A", "B"], 262 = ["C"] }
+valid   = true
+because = "261 carries 6 credits, the student's minimum."

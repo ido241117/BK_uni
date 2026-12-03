@@ -1,0 +1,14 @@
+rules = ["elective"]
+claim = "An elective group that reaches its minimum credits is accepted."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, E1 = 3, E2 = 3 }
+required  = ["A"]
+electives = [{ name = "El", members = ["E1", "E2"], credits = 6 }]
+max_load  = 9
+
+[check]
+plan    = { 261 = ["A", "E1", "E2"] }
+valid   = true
+because = "E1 and E2 give group El its 6 credits."

@@ -1,0 +1,19 @@
+rules = ["locked", "prerequisite"]
+claim = "A pin before its prerequisite has no valid plan: every school rule applies to pins."
+base  = "two-chain"
+
+[instance]
+prereq = [["B", "A"]]
+locked = { B = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = """
+1. B needs A passed in an earlier term; 261 is the first future term, so A cannot come before B.
+2. The pin keeps B in 261, so no plan satisfies both.
+"""
+
+[solve.without]
+locked       = { graduation = "262" }   # prerequisite/02: A in 261, B in 262
+prerequisite = { graduation = "261" }   # A and B both fit in 261 (6 credits)

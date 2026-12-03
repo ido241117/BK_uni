@@ -1,0 +1,12 @@
+rules = ["summer"]
+claim = "A course in a summer the student did not open is rejected."
+base  = "two-chain"
+
+[instance]
+terms = ["251", "252", "253", "261", "262", "263", "271", "272"]
+
+[check]
+plan    = { 253 = ["A"], 261 = ["B"] }
+valid   = false
+violates = ["summer"]               # the rule the validator must name
+because = "Summer 253 is closed: the student opted into no summer."

@@ -1,0 +1,14 @@
+rules = ["milestone"]
+claim = "A graduation course placed once its accumulated-credit threshold is met is accepted."
+base  = "two-chain"
+
+[instance]
+courses   = { A = 3, B = 3, T = 3 }
+required  = ["A", "B", "T"]
+milestone = { T = 0.6 }            # ceil(0.6 x 9) = 6 credits through T's term, T excluded
+max_load  = 9
+
+[check]
+plan    = { 261 = ["A", "B"], 262 = ["T"] }
+valid   = true
+because = "Through 262, without T, A and B are credited: 6 credits, the threshold."

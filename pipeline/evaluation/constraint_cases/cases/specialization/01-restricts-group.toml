@@ -1,0 +1,23 @@
+rules = ["specialization"]
+claim = "A declared specialization keeps only its own courses in the elective group it refines."
+base  = "two-chain"
+
+[instance]
+courses         = { A = 3, B = 3, E1 = 3, E2 = 3 }
+required        = ["A", "B"]
+electives       = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+specializations = [{ code = "X", parent = "E", credits = 3, members = ["E2"] }]
+specialization  = "X"
+not_offered     = { E2 = ["261", "262"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 9 }
+because = """
+1. Future terms are 261, 262, 271, 272; a term holds 6 credits.
+2. Specialization X keeps only E2 in group E, and E2 runs from 271 on.
+3. A and B fill 261 and part of 262; E2 goes in 271.
+"""
+
+[solve.without]
+specialization = { graduation = "262" }  # E1 may be taken: A, B in 261, E1 in 262

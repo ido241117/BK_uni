@@ -1,0 +1,12 @@
+rules = ["free"]
+claim = "A plan with the free-elective slots is accepted."
+base  = "two-chain"
+
+[instance]
+free     = { credits = 6, per = 3 }
+max_load = 9
+
+[check]
+plan    = { 261 = ["A", "B", "FREE_2_1"], 262 = ["FREE_2_2"] }
+valid   = true
+because = "Two slots of 3 credits give the block its 6 credits."

@@ -1,0 +1,12 @@
+rules = ["locked"]
+claim = "A plan that moves a locked course out of its locked term is rejected."
+base  = "two-chain"
+
+[instance]
+locked = { A = "262" }
+
+[check]
+plan     = { 261 = ["A", "B"] }
+valid    = false
+violates = ["locked"]
+because  = "The student locked A in 262."

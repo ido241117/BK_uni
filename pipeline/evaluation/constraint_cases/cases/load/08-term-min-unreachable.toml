@@ -1,0 +1,21 @@
+rules = ["term_min", "prerequisite"]
+claim = "A student's minimum that the prerequisites cannot fill before the last term leaves no valid plan."
+base  = "two-chain"
+
+[instance]
+courses  = { A = 3, B = 3, C = 3 }
+required = ["A", "B", "C"]
+prereq   = [["B", "A"]]
+max_load = 9
+term_min = { 261 = 9 }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = """
+1. B needs A in an earlier term, so the plan uses at least two terms.
+2. Then 261 is not the last term and must carry 9 credits: A, B and C, but B cannot be with A.
+"""
+
+[solve.without]
+term_min = { graduation = "262", S2 = 9 }

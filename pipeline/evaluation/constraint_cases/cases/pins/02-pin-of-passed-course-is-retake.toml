@@ -1,0 +1,20 @@
+rules = ["locked", "record", "retake"]
+claim = "A pin of a passed course is a requested retake in that term: load, no credits."
+base  = "two-chain"
+
+[instance]
+max_load = 3
+record   = { A = "completed" }
+locked   = { A = "262" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6, attempts = { A = 2, B = 1 } }
+because = """
+1. A is passed; pinning it in 262 asks for a retake there (facts.with_pinned_retakes), as retake/03.
+2. B (3 credits) goes in 261; the retake of A (3 credits) in 262, the pinned term.
+3. S2 counts every planned attempt: 3 + 3 = 6. The retake is A's second attempt.
+"""
+
+[solve.without]
+locked = { graduation = "261", S2 = 3 }   # degree/05: only B is left

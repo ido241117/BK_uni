@@ -1,0 +1,12 @@
+rules = ["graduate_by"]
+claim = "A course planned after the student's graduation deadline is rejected."
+base  = "two-chain"
+
+[instance]
+graduate_by = "261"
+
+[check]
+plan     = { 261 = ["A"], 262 = ["B"] }
+valid    = false
+violates = ["graduate_by"]
+because  = "The student wants to finish by 261; B is in 262."

@@ -1,0 +1,14 @@
+rules = ["level"]
+claim = "A level-3 course in study year 2 is rejected (level by the cohort year)."
+base  = "two-chain"
+
+[instance]
+courses      = { CO1001 = 3, CO3001 = 3 }  # level = first digit of the code
+required     = ["CO1001", "CO3001"]
+course_level = true                        # cohort 2025: 26x is year 2, 27x year 3
+
+[check]
+plan     = { 261 = ["CO1001", "CO3001"] }
+valid    = false
+violates = ["level"]
+because  = "261 is in year 2; a level-3 course needs year 3."

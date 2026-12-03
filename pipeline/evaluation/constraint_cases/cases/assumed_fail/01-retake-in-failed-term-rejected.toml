@@ -1,0 +1,12 @@
+rules = ["assumed_fail"]
+claim = "A course planned in or before the term of its assumed failure is rejected."
+base  = "two-chain"
+
+[instance]
+assumed_fail = { A = "261" }      # A is taken in 261 and failed
+
+[check]
+plan     = { 261 = ["A"], 262 = ["B"] }
+valid    = false
+violates = ["assumed_fail"]
+because  = "A fails in 261, so its passing attempt must come after 261."

@@ -14,7 +14,7 @@ import math
 import re
 from typing import Any
 
-from planner.model.facts import graduation_pairs
+from planner.model.facts import graduation_pairs, with_pinned_retakes
 from planner.model.normalize import normalize
 
 
@@ -28,6 +28,7 @@ def validate_plan(
     ``plan``: [{"semester_code": ..., "courses": [...]}, ...]
     """
     fixture = normalize(fixture)
+    scenario = with_pinned_retakes(fixture, scenario)
     errors: list[str] = []
     order = {code: i for i, code in enumerate(fixture["semesters"])}
     current = order[fixture["student"]["current_semester"]]
@@ -63,6 +64,7 @@ def validate_plan(
     # Mon -> ky trong lo trinh. A passed course may be planned again only on a retake request
     # (scenario.retakes); that attempt adds load but no credits (a passed course is credited once).
     requested_retakes = set(scenario.get("retakes") or [])
+    conditions = set(fixture.get("conditions") or [])  # HC
     when: dict[str, int] = {}
     for sem in plan:
         code_s = sem["semester_code"]
@@ -72,6 +74,8 @@ def validate_plan(
         for course in sem["courses"]:
             if course not in credits:
                 errors.append(f"{course}: ma mon khong ton tai")
+            elif course in conditions:
+                errors.append(f"{course}: condition course (external requirement), never planned")
             elif course in when:
                 errors.append(f"{course}: xep nhieu hon mot ky")
             elif course in passed and course not in requested_retakes:
@@ -114,6 +118,16 @@ def validate_plan(
         for course, t in when.items():
             if sem_of[t] == sem_code:
                 errors.append(f"{course}: term {sem_code} is skipped by the student")
+    locked_at = {(i["course_code"], i["semester_code"]) for i in scenario.get("locked", [])}
+    for sem_code in scenario.get("frozen_semesters") or []:  # HF: a frozen term keeps its pins only
+        for course, t in when.items():
+            if sem_of[t] == sem_code and (course, sem_code) not in locked_at:
+                errors.append(f"{course}: term {sem_code} is frozen (locked courses only)")
+    # HA: an assumed failure is an attempt in its term (load, no credits); the retake comes later
+    failed_at = {i["course_code"]: order[i["semester_code"]] for i in scenario.get("assumed_fail") or []}
+    for course, f in failed_at.items():
+        if course in when and when[course] <= f:
+            errors.append(f"{course}: retake must come after the assumed failure in {sem_of[f]}")
     if scenario.get("graduate_by"):
         limit = order[scenario["graduate_by"]]
         for course, t in when.items():
@@ -152,6 +166,7 @@ def validate_plan(
     internships = set(rules.get("summer_courses", []))
     opted = set(scenario.get("summer_opt_in") or [])
     history = fixture.get("summer_history")
+    reported = {(i["course_code"], i["semester_code"]) for i in scenario.get("offered") or []}  # W2
     for course, t in when.items():
         sem_code = sem_of[t]
         if not summer(sem_code) or course in internships:
@@ -163,7 +178,7 @@ def validate_plan(
         # 22/11: o tu chon tu do (FREE_) dien mon nao cung duoc nen khong xet lich su; Q9 (offering_soft) thi
         # lich su mo lop la uu tien mem cua bo giai, khong phai loi (truoc day validator coi la luat cung).
         elif (history is not None and course not in history and not course.startswith("FREE_")
-              and not (rules.get("offering_soft"))):
+              and not (rules.get("offering_soft")) and (course, sem_code) not in reported):
             errors.append(f"{course}: chua tung mo ky he, khong xep vao {sem_code}")
 
     # Mon tot nghiep (QD 285 Dieu 15.5): du TC tich luy den het ky hoc.
@@ -184,7 +199,7 @@ def validate_plan(
 
     # Tin chi moi ky.
     load: dict[int, int] = {}
-    for course, t in when.items():
+    for course, t in list(when.items()) + list(failed_at.items()):
         load[t] = load.get(t, 0) + credits[course]
     last = max(load) if load else None
     for t in range(current + 1, (last or current) + 1):

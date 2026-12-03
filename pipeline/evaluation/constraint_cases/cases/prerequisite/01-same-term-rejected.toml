@@ -1,0 +1,12 @@
+rules = ["prerequisite"]
+claim = "A course cannot share a term with its prerequisite."
+base  = "two-chain"
+
+[instance]
+prereq = [["B", "A"]]              # B needs A in an earlier term
+
+[check]                            # a given plan and its expected verdict
+plan    = { 261 = ["A", "B"] }
+valid   = false
+violates = ["prerequisite"]               # the rule the validator must name
+because = "B needs A credited before 261, but both are in 261."

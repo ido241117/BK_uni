@@ -1,0 +1,11 @@
+rules = ["free", "max_load"]
+claim = "Free-elective slots are planned like courses and take load."
+base  = "two-chain"
+
+[instance]
+free = { credits = 6, per = 3 }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 12 }
+because = "A, B and two 3-credit slots are 12 credits; a term holds 6, so two terms."

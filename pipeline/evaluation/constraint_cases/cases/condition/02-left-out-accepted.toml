@@ -1,0 +1,13 @@
+rules = ["condition"]
+claim = "A plan without the condition course is accepted: it is not a course requirement of the plan."
+base  = "two-chain"
+
+[instance]
+courses    = { A = 3, B = 3, PE = 0 }
+required   = ["A", "B", "PE"]
+conditions = ["PE"]
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = true
+because = "PE is listed in the required group but is a condition, so the plan needs only A and B."

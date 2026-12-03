@@ -1,0 +1,15 @@
+rules = ["specialization"]
+claim = "An elective from the declared specialization's list counts for the group: the plan is accepted."
+base  = "two-chain"
+
+[instance]
+courses         = { A = 3, B = 3, E1 = 3, E2 = 3 }
+required        = ["A", "B"]
+electives       = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
+specializations = [{ code = "X", parent = "E", credits = 3, members = ["E2"] }]
+specialization  = "X"
+
+[check]
+plan    = { 261 = ["A", "B"], 262 = ["E2"] }
+valid   = true
+because = "E2 is on X's list, so group E gets its 3 credits."

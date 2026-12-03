@@ -1,0 +1,12 @@
+rules = ["frozen", "locked"]
+claim = "A frozen term with only its locked course is accepted."
+base  = "two-chain"
+
+[instance]
+frozen = ["261"]
+locked = { A = "261" }
+
+[check]
+plan    = { 261 = ["A"], 262 = ["B"] }
+valid   = true
+because = "261 holds only A, its locked course."

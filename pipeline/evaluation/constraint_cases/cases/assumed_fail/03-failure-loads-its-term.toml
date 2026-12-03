@@ -1,0 +1,20 @@
+rules = ["assumed_fail", "max_load"]
+claim = "An assumed failure takes load in its term, is retaken later as attempt 2, and delays graduation."
+base  = "two-chain"
+
+[instance]
+courses      = { A = 3, B = 3, C = 3 }
+required     = ["A", "B", "C"]
+max_load     = 3
+assumed_fail = { A = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "272", S2 = 9, attempts = { A = 2 } }
+because = """
+1. 261 is full with the failed A (3 credits, the limit).
+2. A, B and C need one term each after it: 262, 271, 272.
+"""
+
+[solve.without]
+assumed_fail = { graduation = "271", S2 = 9 }

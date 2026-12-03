@@ -1,0 +1,1910 @@
+{
+ "settings": {
+  "pool_n": 200,
+  "pool_seed": 2026,
+  "case_seed": 2026,
+  "candidates_per_k": 8,
+  "time_limit": 30.0,
+  "synthetic_config_sha256": "90c9e2b00fd4e9bf",
+  "built": "2026-12-02 11:20"
+ },
+ "pool": {
+  "graduated": 157,
+  "withdrawn": 43
+ },
+ "cases": {
+  "R3-s129-cut2": {
+   "case": "s129-cut2",
+   "student": 129,
+   "k": 2,
+   "current": "232",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": false,
+    "interests": [
+     "software projects",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.402,
+     "value": [
+      6,
+      91,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.056,
+     "value": [
+      6,
+      91,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "R3-s114-cut4": {
+   "case": "s114-cut4",
+   "student": 114,
+   "k": 4,
+   "current": "242",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2039|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "software projects",
+     "software systems"
+    ],
+    "english_met": 8
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.302,
+     "value": [
+      5,
+      65,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.059,
+     "value": [
+      5,
+      65,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "R3-s197-cut5": {
+   "case": "s197-cut5",
+   "student": 197,
+   "k": 5,
+   "current": "251",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3093|CO3103|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "mobile system application",
+     "software application"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.222,
+     "value": [
+      3,
+      46,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.042,
+     "value": [
+      3,
+      46,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "R3-s067-cut6": {
+   "case": "s067-cut6",
+   "student": 67,
+   "k": 6,
+   "current": "252",
+   "skip": "253",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3127|CO3335|ELECTIVE_1|ELECTIVE_2|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1039",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": false,
+    "interests": [
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.155,
+     "value": [
+      3,
+      32,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.042,
+     "value": [
+      3,
+      32,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "R3-s110-cut7": {
+   "case": "s110-cut7",
+   "student": 110,
+   "k": 7,
+   "current": "261",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3103|CO3107|CO3115|CO3335|CO4029|CO4035|ELECTIVE_1|ELECTIVE_2|ELECTIVE_3|IM1023|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1037|SP1039",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": false,
+    "interests": [
+     "software application",
+     "software specification"
+    ],
+    "english_met": 8
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.074,
+     "value": [
+      1,
+      15,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.038,
+     "value": [
+      1,
+      15,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s124-cut0": {
+   "case": "s124-cut0",
+   "student": 124,
+   "k": 0,
+   "current": "223",
+   "skip": "",
+   "passed": "LA1003|LA1005|LA1007|LA1009",
+   "failed": "",
+   "record_type": "enrollment",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "businesses",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 1.497,
+     "value": [
+      8,
+      120,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.077,
+     "value": [
+      8,
+      120,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s086-cut0": {
+   "case": "s086-cut0",
+   "student": 86,
+   "k": 0,
+   "current": "223",
+   "skip": "",
+   "passed": "",
+   "failed": "",
+   "record_type": "enrollment",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "software application",
+     "software specification"
+    ],
+    "english_met": 5
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 1.147,
+     "value": [
+      8,
+      128,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.076,
+     "value": [
+      8,
+      128,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s187-cut0": {
+   "case": "s187-cut0",
+   "student": 187,
+   "k": 0,
+   "current": "223",
+   "skip": "",
+   "passed": "",
+   "failed": "",
+   "record_type": "enrollment",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "networking",
+     "software projects"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.631,
+     "value": [
+      8,
+      128,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.067,
+     "value": [
+      8,
+      128,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s069-cut0": {
+   "case": "s069-cut0",
+   "student": 69,
+   "k": 0,
+   "current": "223",
+   "skip": "",
+   "passed": "LA1003|LA1005|LA1007|LA1009",
+   "failed": "",
+   "record_type": "enrollment",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": false,
+    "interests": [
+     "businesses",
+     "data applications"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.566,
+     "value": [
+      8,
+      120,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.062,
+     "value": [
+      8,
+      120,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s025-cut0": {
+   "case": "s025-cut0",
+   "student": 25,
+   "k": 0,
+   "current": "223",
+   "skip": "",
+   "passed": "LA1003|LA1005|LA1007|LA1009",
+   "failed": "",
+   "record_type": "enrollment",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "MMANM",
+    "summer_opt_in": true,
+    "interests": [
+     "network systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.734,
+     "value": [
+      8,
+      120,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.077,
+     "value": [
+      8,
+      120,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s013-cut1": {
+   "case": "s013-cut1",
+   "student": 13,
+   "k": 1,
+   "current": "231",
+   "skip": "",
+   "passed": "CO1005|LA1003|LA1005|LA1007|LA1009|MT1003|PE1003|PH1003",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "practical database systems",
+     "software specification"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 1.291,
+     "value": [
+      7,
+      109,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.074,
+     "value": [
+      7,
+      109,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s147-cut1-one_fail": {
+   "case": "s147-cut1",
+   "student": 147,
+   "k": 1,
+   "current": "231",
+   "skip": "",
+   "passed": "CO1005|LA1003|MT1003|PE1003|PH1003",
+   "failed": "CO1023",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": false,
+    "interests": [
+     "businesses",
+     "security"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.55,
+     "value": [
+      7,
+      115,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.073,
+     "value": [
+      7,
+      115,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s031-cut1-several_fails": {
+   "case": "s031-cut1",
+   "student": 31,
+   "k": 1,
+   "current": "231",
+   "skip": "",
+   "passed": "LA1003|MT1003|PE1003|PH1003",
+   "failed": "CO1005|CO1023",
+   "record_type": "several_fails",
+   "failed_attempts": 2,
+   "student_traits": {
+    "specialization": "MMANM",
+    "summer_opt_in": false,
+    "interests": [
+     "networking"
+    ],
+    "english_met": 6
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.601,
+     "value": [
+      7,
+      118,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.062,
+     "value": [
+      7,
+      118,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s181-cut1-warned": {
+   "case": "s181-cut1",
+   "student": 181,
+   "k": 1,
+   "current": "231",
+   "skip": "",
+   "passed": "CO1005|LA1003|LA1005|LA1007|LA1009|MT1003|PE1003|PH1003",
+   "failed": "CO1023",
+   "record_type": "warned",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": false,
+    "interests": [
+     "mobile system application",
+     "networking",
+     "software projects"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.635,
+     "value": [
+      7,
+      109,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.067,
+     "value": [
+      7,
+      109,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s065-cut1": {
+   "case": "s065-cut1",
+   "student": 65,
+   "k": 1,
+   "current": "231",
+   "skip": "",
+   "passed": "CO1005|CO1023|LA1003|LA1005|LA1007|LA1009|MT1003|PE1003|PH1003",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": true,
+    "interests": [
+     "application architectures",
+     "project management approaches",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.887,
+     "value": [
+      7,
+      106,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.066,
+     "value": [
+      7,
+      106,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s133-cut2-one_fail": {
+   "case": "s133-cut2",
+   "student": 133,
+   "k": 2,
+   "current": "232",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|PE1003|PE1005|PH1003|PH1007",
+   "failed": "",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": false,
+    "interests": [
+     "software design",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.44,
+     "value": [
+      6,
+      94,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.057,
+     "value": [
+      6,
+      94,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s012-cut2-several_fails": {
+   "case": "s012-cut2",
+   "student": 12,
+   "k": 2,
+   "current": "232",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|LA1003|LA1005|LA1007|LA1009|MT1003|MT1007|PE1003|PE1005|PH1003|PH1007",
+   "failed": "MI1003|MT1005",
+   "record_type": "several_fails",
+   "failed_attempts": 2,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": true,
+    "interests": [
+     "artificial intelligence",
+     "networking",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.631,
+     "value": [
+      6,
+      95,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.064,
+     "value": [
+      6,
+      95,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s080-cut2-warned": {
+   "case": "s080-cut2",
+   "student": 80,
+   "k": 2,
+   "current": "232",
+   "skip": "",
+   "passed": "CO1007|CO1023|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007",
+   "failed": "CO1005|CO1027|MI1003",
+   "record_type": "warned",
+   "failed_attempts": 3,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "software application",
+     "software projects"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.407,
+     "value": [
+      6,
+      97,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.054,
+     "value": [
+      6,
+      97,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s017-cut2": {
+   "case": "s017-cut2",
+   "student": 17,
+   "k": 2,
+   "current": "232",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": true,
+    "interests": [
+     "deep learning networks",
+     "software application",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 3.12,
+     "value": [
+      6,
+      91,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.065,
+     "value": [
+      6,
+      91,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s087-cut2-one_fail": {
+   "case": "s087-cut2",
+   "student": 87,
+   "k": 2,
+   "current": "232",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007",
+   "failed": "CO1027",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": true,
+    "interests": [
+     "artificial neural network",
+     "iot application"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.807,
+     "value": [
+      6,
+      94,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.07,
+     "value": [
+      6,
+      94,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s195-cut3": {
+   "case": "s195-cut3",
+   "student": 195,
+   "k": 3,
+   "current": "241",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1027|CO2003|CO2007|CO2011|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": false,
+    "interests": [
+     "artificial intelligence"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.424,
+     "value": [
+      6,
+      80,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.069,
+     "value": [
+      6,
+      80,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s073-cut3-one_fail": {
+   "case": "s073-cut3",
+   "student": 73,
+   "k": 3,
+   "current": "241",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|LA1003|LA1005|LA1007|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031",
+   "failed": "MI1003",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": false,
+    "interests": [
+     "software application",
+     "software systems"
+    ],
+    "english_met": 7
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.389,
+     "value": [
+      6,
+      79,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.056,
+     "value": [
+      6,
+      79,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s182-cut3-several_fails": {
+   "case": "s182-cut3",
+   "student": 182,
+   "k": 3,
+   "current": "241",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031",
+   "failed": "",
+   "record_type": "several_fails",
+   "failed_attempts": 2,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": true,
+    "interests": [
+     "software application",
+     "software projects"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.867,
+     "value": [
+      4,
+      77,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.056,
+     "value": [
+      4,
+      77,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s102-cut3-warned": {
+   "case": "s102-cut3",
+   "student": 102,
+   "k": 3,
+   "current": "241",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1027|CO2003|CO2007|LA1003|LA1005|LA1007|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007",
+   "failed": "CO2011|SP1031",
+   "record_type": "warned",
+   "failed_attempts": 4,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": true,
+    "interests": [
+     "artificial intelligence"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.897,
+     "value": [
+      5,
+      88,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.063,
+     "value": [
+      5,
+      88,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s026-cut3": {
+   "case": "s026-cut3",
+   "student": 26,
+   "k": 3,
+   "current": "241",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|LA1003|LA1005|LA1007|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "TTNT",
+    "summer_opt_in": false,
+    "interests": [
+     "iot application",
+     "software projects",
+     "software systems"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.636,
+     "value": [
+      6,
+      79,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.066,
+     "value": [
+      6,
+      79,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s159-cut4-one_fail": {
+   "case": "s159-cut4",
+   "student": 159,
+   "k": 4,
+   "current": "242",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2017|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031",
+   "failed": "CO2039",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "software testing techniques"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.534,
+     "value": [
+      4,
+      67,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.055,
+     "value": [
+      4,
+      67,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s125-cut4-several_fails": {
+   "case": "s125-cut4",
+   "student": 125,
+   "k": 4,
+   "current": "242",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2017|CO2039|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031",
+   "failed": "MI1003|SP1033",
+   "record_type": "several_fails",
+   "failed_attempts": 4,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": true,
+    "interests": [
+     "application development",
+     "software application",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.422,
+     "value": [
+      4,
+      64,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.063,
+     "value": [
+      4,
+      64,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s054-cut4-warned": {
+   "case": "s054-cut4",
+   "student": 54,
+   "k": 4,
+   "current": "242",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2017|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033",
+   "failed": "CO2039",
+   "record_type": "warned",
+   "failed_attempts": 2,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "application development"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.297,
+     "value": [
+      5,
+      65,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.054,
+     "value": [
+      5,
+      65,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s126-cut4": {
+   "case": "s126-cut4",
+   "student": 126,
+   "k": 4,
+   "current": "242",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2017|CO2039|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "software projects"
+    ],
+    "english_met": 7
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.442,
+     "value": [
+      3,
+      62,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.058,
+     "value": [
+      3,
+      62,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s062-cut4-one_fail": {
+   "case": "s062-cut4",
+   "student": 62,
+   "k": 4,
+   "current": "242",
+   "skip": "",
+   "passed": "CO1005|CO1007|CO1027|CO2003|CO2011|CO2039|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033",
+   "failed": "CO2007",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": true,
+    "interests": [
+     "artificial neural network",
+     "software application"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.504,
+     "value": [
+      4,
+      72,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.053,
+     "value": [
+      4,
+      72,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s106-cut5-one_fail": {
+   "case": "s106-cut5",
+   "student": 106,
+   "k": 5,
+   "current": "251",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3093|CO3127|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035",
+   "failed": "",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": false,
+    "interests": [
+     "software systems"
+    ],
+    "english_met": 6
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.218,
+     "value": [
+      3,
+      46,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.044,
+     "value": [
+      3,
+      46,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s198-cut5-several_fails": {
+   "case": "s198-cut5",
+   "student": 198,
+   "k": 5,
+   "current": "251",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3093|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033",
+   "failed": "CO3105",
+   "record_type": "several_fails",
+   "failed_attempts": 3,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "artificial neural network"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.219,
+     "value": [
+      3,
+      49,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.044,
+     "value": [
+      3,
+      49,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s034-cut5-warned": {
+   "case": "s034-cut5",
+   "student": 34,
+   "k": 5,
+   "current": "251",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2013|CO2039|CO3001|CO3093|CO3103|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|PE1003|PE1005|PH1003|PH1007|SP1031|SP1035",
+   "failed": "CO2011|MT2013|SP1033",
+   "record_type": "warned",
+   "failed_attempts": 4,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": true,
+    "interests": [
+     "mobile system application",
+     "software application"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.382,
+     "value": [
+      4,
+      65,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.046,
+     "value": [
+      4,
+      65,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s117-cut5": {
+   "case": "s117-cut5",
+   "student": 117,
+   "k": 5,
+   "current": "251",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3093|CO3127|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": false,
+    "interests": [
+     "artificial intelligence",
+     "software design",
+     "software projects"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.209,
+     "value": [
+      3,
+      46,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.046,
+     "value": [
+      3,
+      46,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s044-cut5-one_fail": {
+   "case": "s044-cut5",
+   "student": 44,
+   "k": 5,
+   "current": "251",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033",
+   "failed": "",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": false,
+    "interests": [
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.224,
+     "value": [
+      4,
+      52,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.054,
+     "value": [
+      4,
+      52,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s132-cut6-one_fail": {
+   "case": "s132-cut6",
+   "student": 132,
+   "k": 6,
+   "current": "252",
+   "skip": "253",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2039|CO3001|CO3005|CO3093|CO3335|ELECTIVE_1|ELECTIVE_2|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1039",
+   "failed": "CO3119",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "businesses",
+     "data applications",
+     "security"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.901,
+     "value": [
+      3,
+      36,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.046,
+     "value": [
+      3,
+      36,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s008-cut6-several_fails": {
+   "case": "s008-cut6",
+   "student": 8,
+   "k": 6,
+   "current": "252",
+   "skip": "253",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3111|CO3127|CO3335|ELECTIVE_1|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035",
+   "failed": "CO2001",
+   "record_type": "several_fails",
+   "failed_attempts": 2,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": true,
+    "interests": [
+     "businesses",
+     "data applications",
+     "software systems"
+    ],
+    "english_met": 5
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.22,
+     "value": [
+      3,
+      39,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.044,
+     "value": [
+      3,
+      39,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s156-cut6-warned": {
+   "case": "s156-cut6",
+   "student": 156,
+   "k": 6,
+   "current": "252",
+   "skip": "253",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3111|CO3127|CO3335|ELECTIVE_1|ELECTIVE_2|LA1003|LA1005|LA1007|MI1003|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1039",
+   "failed": "SP1035",
+   "record_type": "warned",
+   "failed_attempts": 7,
+   "student_traits": {
+    "specialization": "CNDL",
+    "summer_opt_in": false,
+    "interests": [
+     "software systems"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.151,
+     "value": [
+      3,
+      39,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.043,
+     "value": [
+      3,
+      39,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s161-cut6": {
+   "case": "s161-cut6",
+   "student": 161,
+   "k": 6,
+   "current": "252",
+   "skip": "253",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3109|CO3335|ELECTIVE_1|ELECTIVE_2|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1039",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "MMANM",
+    "summer_opt_in": false,
+    "interests": [
+     "information system security"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.141,
+     "value": [
+      3,
+      32,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.043,
+     "value": [
+      3,
+      32,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s068-cut6-one_fail": {
+   "case": "s068-cut6",
+   "student": 68,
+   "k": 6,
+   "current": "252",
+   "skip": "253",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3335|ELECTIVE_1|ELECTIVE_2|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1039",
+   "failed": "",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "application development",
+     "software projects",
+     "software systems"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.148,
+     "value": [
+      3,
+      35,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.042,
+     "value": [
+      3,
+      35,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s104-cut7-one_fail": {
+   "case": "s104-cut7",
+   "student": 104,
+   "k": 7,
+   "current": "261",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3093|CO3127|CO3335|CO4029|ELECTIVE_1|ELECTIVE_2|ELECTIVE_3|IM1013|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1037|SP1039",
+   "failed": "CO3017",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": true,
+    "interests": [
+     "software design",
+     "software projects",
+     "software systems"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.146,
+     "value": [
+      2,
+      26,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.037,
+     "value": [
+      2,
+      26,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s020-cut7-several_fails": {
+   "case": "s020-cut7",
+   "student": 20,
+   "k": 7,
+   "current": "261",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3043|CO3049|CO3093|CO3127|CO3335|CO4029|ELECTIVE_1|ELECTIVE_2|ELECTIVE_3|IM1027|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1037|SP1039",
+   "failed": "",
+   "record_type": "several_fails",
+   "failed_attempts": 4,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": true,
+    "interests": [
+     "application development",
+     "software projects",
+     "software systems"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.093,
+     "value": [
+      1,
+      16,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.037,
+     "value": [
+      1,
+      16,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s131-cut7-warned": {
+   "case": "s131-cut7",
+   "student": 131,
+   "k": 7,
+   "current": "261",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3005|CO3011|CO3111|CO3127|CO3131|ELECTIVE_1|ELECTIVE_2|IM1013|LA1003|LA1005|LA1007|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031|SP1035|SP1037|SP1039",
+   "failed": "CO3001|CO3093|MI1003",
+   "record_type": "warned",
+   "failed_attempts": 7,
+   "student_traits": {
+    "specialization": "CNPM",
+    "summer_opt_in": false,
+    "interests": [
+     "software projects",
+     "software systems"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.104,
+     "value": [
+      3,
+      36,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.04,
+     "value": [
+      3,
+      36,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s134-cut7": {
+   "case": "s134-cut7",
+   "student": 134,
+   "k": 7,
+   "current": "261",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3069|CO3093|CO3119|CO3153|CO3335|CO4029|ELECTIVE_1|ELECTIVE_2|ELECTIVE_3|IM1025|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|MT2013|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1037|SP1039",
+   "failed": "",
+   "record_type": "clean",
+   "failed_attempts": 0,
+   "student_traits": {
+    "specialization": "MMANM",
+    "summer_opt_in": true,
+    "interests": [
+     "information system security",
+     "network systems",
+     "software application"
+    ],
+    "english_met": 0
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.098,
+     "value": [
+      1,
+      16,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.037,
+     "value": [
+      1,
+      16,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  },
+  "B-s010-cut7-one_fail": {
+   "case": "s010-cut7",
+   "student": 10,
+   "k": 7,
+   "current": "261",
+   "skip": "",
+   "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO2017|CO2039|CO3001|CO3005|CO3043|CO3049|CO3093|CO3335|CO4029|ELECTIVE_1|ELECTIVE_2|ELECTIVE_3|IM1025|LA1003|LA1005|LA1007|LA1009|MI1003|MT1003|MT1005|MT1007|PE1003|PE1005|PH1003|PH1007|SP1031|SP1033|SP1035|SP1037|SP1039",
+   "failed": "CO3107",
+   "record_type": "one_fail",
+   "failed_attempts": 1,
+   "student_traits": {
+    "specialization": "XLA",
+    "summer_opt_in": false,
+    "interests": [
+     "application development",
+     "networking",
+     "software projects"
+    ],
+    "english_met": null
+   },
+   "result": {
+    "cpsat": {
+     "status": "OPTIMAL",
+     "seconds": 0.081,
+     "value": [
+      1,
+      21,
+      0
+     ],
+     "invalid": []
+    },
+    "opt": {
+     "status": "OPTIMAL",
+     "seconds": 0.034,
+     "value": [
+      1,
+      21,
+      0
+     ],
+     "invalid": []
+    }
+   }
+  }
+ },
+ "discarded": [],
+ "kept_not_chosen": 19
+}

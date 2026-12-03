@@ -1,0 +1,11 @@
+rules = ["max_load"]
+claim = "A plan whose every term is within the maximum load is accepted."
+base  = "two-chain"
+
+[instance]
+max_load = 3
+
+[check]
+plan    = { 261 = ["A"], 262 = ["B"] }
+valid   = true
+because = "Each term carries 3 credits, the limit."

@@ -1,7 +1,10 @@
-"""CP-SAT on every solve row of the ASP case suite (evaluation/asp_ablation/cases), main and 'without'.
+"""CP-SAT on the constraint cases (evaluation/constraint_cases/cases): every solve row, main and
+'without', and every check case (a given plan to accept or reject).
 
 Expected answers are the hand answers in the case files (also checked there against the brute
 force). Goals are the study goals S1, S2, S11. Expected graduation "none" means no valid plan.
+How a check case fixes the given plan for CP-SAT: ``evaluation/constraint_cases/solvers.CpSat.check``.
+CP-SAT accepts the plan when it then finds a solution, and that solution must be the plan.
 """
 from __future__ import annotations
 
@@ -9,21 +12,21 @@ import copy
 
 import pytest
 
-from evaluation.asp_ablation.engines import study_goals
-from evaluation.asp_ablation.run_cases import CASES, WITHOUT, load, to_input
-from evaluation.validate import validate_plan
-from planner.model.normalize import normalize
-from planner.model.report import objective
-from planner.solvers.cpsat import solve_cpsat
+from evaluation.constraint_cases.case_input import WITHOUT, case_name, case_paths, load, to_input, validator_problems
+from evaluation.constraint_cases.solvers import CpSat
+
+CPSAT = CpSat()
+
+
+def _cases() -> list[tuple[str, dict]]:
+    return [(case_name(path), load(path)) for path in case_paths()]
 
 
 def _rows() -> list[tuple[str, dict, dict]]:
     out = []
-    for path in sorted(p for p in CASES.rglob("*.toml") if p.parent.name != "bases"):
-        case = load(path)
+    for name, case in _cases():
         if "solve" not in case:
             continue
-        name = path.relative_to(CASES).with_suffix("").as_posix()
         out.append((name, case["instance"], case["solve"]["expect"]))
         for rule, exp in case["solve"].get("without", {}).items():
             reduced = copy.deepcopy(case["instance"])
@@ -33,22 +36,29 @@ def _rows() -> list[tuple[str, dict, dict]]:
 
 
 ROWS = _rows()
+CHECKS = [(name, case["instance"], case["check"]) for name, case in _cases() if "check" in case]
 
 
 @pytest.mark.parametrize("name, inst, expect", ROWS, ids=[r[0] for r in ROWS])
 def test_cpsat_matches_case(name: str, inst: dict, expect: dict) -> None:
     fx, sc = to_input(inst)
-    with study_goals():
-        r = solve_cpsat(fx, sc, None, 30.0)
-        if expect["graduation"] == "none":
-            assert r["status"] == "UNSAT", r["status"]
-            assert r["semesters"] == []
-            return
-        assert r["status"] == "OPTIMAL", r["status"]
-        rows = [{"semester_code": s["semester_code"], "courses": s["courses"]} for s in r["semesters"]]
-        assert validate_plan(fx, sc, rows) == []
-        plan = {c: row["semester_code"] for row in rows for c in row["courses"]}
-        value = objective(normalize(fx), sc, plan)
-    assert r["graduation_semester"] == expect["graduation"]
+    run = CPSAT.solve(inst, fx, sc)
+    if expect["graduation"] == "none":
+        assert run["status"] == "UNSAT", run["status"]
+        assert run["semesters"] == []
+        return
+    assert run["status"] == "OPTIMAL", run["status"]
+    assert validator_problems(run["invalid"], []) == []
+    assert run["grad"] == expect["graduation"]
     if "S2" in expect:
-        assert value[1] == expect["S2"]
+        assert run["value"][1] == expect["S2"]
+
+
+@pytest.mark.parametrize("name, inst, chk", CHECKS, ids=[c[0] for c in CHECKS])
+def test_cpsat_check_case(name: str, inst: dict, chk: dict) -> None:
+    fx, sc = to_input(inst)
+    cells = {(c, str(s)) for s, cs in chk["plan"].items() for c in cs}
+    r = CPSAT.check(inst, fx, sc, cells)
+    assert r["accepted"] == chk["valid"], r["status"]
+    if r["accepted"]:
+        assert r["plan"] == cells, sorted(r["plan"] ^ cells)

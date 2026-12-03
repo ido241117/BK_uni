@@ -1,0 +1,14 @@
+rules = ["condition"]
+claim = "A plan that includes a condition course (0 credits, an external requirement) is rejected."
+base  = "two-chain"
+
+[instance]
+courses    = { A = 3, B = 3, PE = 0 }
+required   = ["A", "B", "PE"]
+conditions = ["PE"]
+
+[check]
+plan     = { 261 = ["A", "B", "PE"] }
+valid    = false
+violates = ["condition"]
+because  = "PE is an external requirement (physical education): never planned."

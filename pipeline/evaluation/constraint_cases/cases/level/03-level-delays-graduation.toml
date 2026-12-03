@@ -1,0 +1,16 @@
+rules = ["level"]
+claim = "The level rule moves a level-3 course to the first term of year 3."
+base  = "two-chain"
+
+[instance]
+courses      = { CO1001 = 3, CO3001 = 3 }
+required     = ["CO1001", "CO3001"]
+course_level = true
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 6 }
+because = "Both fit in 261, but CO3001 (level 3) cannot come before 271, the first term of year 3."
+
+[solve.without]
+level = { graduation = "261", S2 = 6 }

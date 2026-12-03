@@ -1,0 +1,14 @@
+rules = ["term_min"]
+claim = "A student's minimum for a term does not bind when the plan ends before that term."
+base  = "two-chain"
+
+[instance]
+term_min = { 262 = 6 }             # semester_limits: at least 6 credits in 262
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. A and B fit in 261 (6 credits), so 262 is after the last term and empty.
+2. The minimum binds only in terms before the last one (as the soft minimum), so it does not apply.
+"""

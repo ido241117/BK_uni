@@ -10,8 +10,6 @@
     * Replay after a fail (separate option): the plan is followed with a fixed repair
       rule (retakes, overdue, this term's courses) and real grades; reports extra
       semesters, extra cost and attrition.
-4.2 Solver on cut records, per cut: legality, status, solve time, remaining semesters
-    and cost against the official plan and the baseline from the same state.
 """
 
 from __future__ import annotations
@@ -23,10 +21,9 @@ from synthetic import grades as G
 from synthetic import regulations as R
 from synthetic.curriculum import FREE_PREFIX, Curriculum
 from synthetic.plans import (MAX_MAIN_CREDITS, MAX_SUMMER_CREDITS, allpass_plan, baseline_spec,
-                             canonical, elective_order, fit, internship_allowed, last_free_index,
+                             canonical, elective_order, entrance_passed, fit, internship_allowed,
                              official_spec,
                              plan_completes, plan_errors, slot_credits, spec_plan)
-from evaluation.cohort.solve import split
 
 PLANS = ("solver", "record", "official", "baseline")
 
@@ -34,7 +31,7 @@ PLANS = ("solver", "record", "official", "baseline")
 # --- plans of one student -------------------------------------------------------------
 
 def record_plan(tx: pd.DataFrame) -> dict[str, list[str]]:
-    """First attempts of the agent record, by term."""
+    """First attempts of the agent record, by term (transfer credits are not attempts)."""
     first = tx[tx["attempt"] == 1]
     return {s: sorted(g["course"]) for s, g in first.groupby("semester")}
 
@@ -43,10 +40,13 @@ def student_plans(ctx, student, official: dict, solver_result: dict | None,
                   tx: pd.DataFrame) -> dict[str, dict[str, list[str]]]:
     cur = ctx.cur
     order = elective_order(cur, student, ctx.seed)
+    entry = set(entrance_passed(cur, student))
+    official_plan = {s: [c for c in cs if c not in entry]
+                     for s, cs in spec_plan(cur, official_spec(cur, official, order)).items()}
     plans = {
         "record": record_plan(tx),
-        "official": spec_plan(cur, official_spec(cur, official, order)),
-        "baseline": allpass_plan(cur, student, baseline_spec(cur, student.specialization, order)),
+        "official": official_plan,
+        "baseline": allpass_plan(cur, student, baseline_spec(cur, student.specialization, order), entry),
     }
     if solver_result and solver_result.get("plan"):
         plans["solver"] = canonical(solver_result["plan"])
@@ -60,8 +60,14 @@ def main_index(cur: Curriculum, term: str) -> int:
     return sum(1 for s in cur.semesters[1:] if not cur.is_summer(s) and s <= term)
 
 
-def plan_metrics(ctx, student, plan: dict[str, list[str]]) -> dict:
+def plan_metrics(ctx, student, plan: dict[str, list[str]], passed=(), done=None, dated=None) -> dict:
+    """``passed``: courses passed at enrollment (entrance transfers); ``done``: every course
+    passed outside the plan (for the record also later transfers), default ``passed``;
+    ``dated``: {term: courses} passed outside the plan after enrollment (the record's later
+    transfers). They count for legality from their term on (credit milestones), and errors
+    about those courses themselves are ignored; they are not planned courses."""
     cur = ctx.cur
+    done = passed if done is None else done
     spec = student.specialization
     terms = sorted(s for s, cs in plan.items() if cs)
     credits = {s: sum(slot_credits(cur, spec, plan[s]).values()) for s in terms}
@@ -74,12 +80,21 @@ def plan_metrics(ctx, student, plan: dict[str, list[str]]) -> dict:
     planned_el = [c for s in terms for c in plan[s] if c in electives]
     liked = [c for c in planned_el if tags.get(c, frozenset()) & set(student.interests)]
     last = terms[-1] if terms else None
-    errs = plan_errors(cur, student, plan) if terms else ["empty plan"]
+    if not terms:
+        errs = ["empty plan"]
+    elif dated:
+        planned = {c for cs in plan.values() for c in cs}
+        extra = {t: [c for c in cs if c not in planned] for t, cs in dated.items()}
+        check = {t: list(plan.get(t, [])) + extra.get(t, []) for t in set(plan) | set(extra)}
+        skip = {c for cs in extra.values() for c in cs}
+        errs = [e for e in plan_errors(cur, student, check, passed) if e.split(":", 1)[0] not in skip]
+    else:
+        errs = plan_errors(cur, student, plan, passed)
     return {
         "legal": not errs,
         "n_errors": len(errs),
         "errors": "; ".join(errs),
-        "complete": plan_completes(cur, student, plan),
+        "complete": plan_completes(cur, student, plan, done),
         "grad_term": last,
         "grad_k": main_index(cur, last) if last else None,
         "credits": sum(credits.values()),
@@ -92,13 +107,15 @@ def plan_metrics(ctx, student, plan: dict[str, list[str]]) -> dict:
     }
 
 
-def first_attempt_grades(ctx, student, plan: dict[str, list[str]]) -> dict:
-    """Score every course of the plan once at its planned term (attempt 1)."""
+def first_attempt_grades(ctx, student, plan: dict[str, list[str]], passed=()) -> dict:
+    """Score every course of the plan once at its planned term (attempt 1). ``passed``
+    (entrance transfers) adds credits from the start, with no grade."""
     cur = ctx.cur
     p, _, diff = ctx.params(student)
     spec = student.specialization
     exp_failed = drawn_failed = pts = w = 0.0
-    passed_cr, outstanding, warned = 0, 0, 0
+    passed_cr = sum(slot_credits(cur, spec, passed).values())
+    outstanding, warned = 0, 0
     best: dict[str, tuple[float, int]] = {}
     by_k: dict[int, int] = {}
     first = True
@@ -195,12 +212,18 @@ def evaluate_full(ctx, students, official: dict, solver_full: dict, transcripts:
     for s in students:
         tx = tx_by.get(s.id, transcripts.iloc[0:0])
         plans = student_plans(ctx, s, official, solver_full.get(str(s.id)), tx)
+        entry = entrance_passed(ctx.cur, s)
+        moved_tx = tx[tx["transfer"]] if len(tx) else tx
+        moved = set(moved_tx["course"])
+        later = moved_tx[~moved_tx["course"].isin(entry)]
+        dated = {str(t): sorted(g["course"]) for t, g in later.groupby("semester")}
         for name in PLANS:
             plan = plans.get(name)
             row = {"student": s.id, "plan": name, "available": plan is not None}
             if plan is not None:
-                row.update(plan_metrics(ctx, s, plan))
-                row.update(first_attempt_grades(ctx, s, plan))
+                rec = name == "record"
+                row.update(plan_metrics(ctx, s, plan, entry, moved if rec else None, dated if rec else None))
+                row.update(first_attempt_grades(ctx, s, plan, entry))
                 if with_replay:
                     row.update(replay(ctx, s, plan))
             if name == "record":
@@ -212,67 +235,6 @@ def evaluate_full(ctx, students, official: dict, solver_full: dict, transcripts:
                 row.update(status=r["status"], stopped_by=r["stopped_by"], seconds=r["seconds"],
                            solver_violations=len(r["violations"]))
             rows.append(row)
-    return pd.DataFrame(rows)
-
-
-def required_of(cur: Curriculum, spec: str) -> set[str]:
-    return {c for g in cur.groups(spec) if g["kind"] == "required" and not g.get("_free_slots")
-            for c in g["members"]}
-
-
-# --- 4.2 cuts --------------------------------------------------------------------
-
-def evaluate_cuts(ctx, students, official: dict, cuts: pd.DataFrame, solver_cuts: dict) -> pd.DataFrame:
-    cur = ctx.cur
-    by_id = {s.id: s for s in students}
-    on_time_limit = cur.standing.max_main_terms
-    rows = []
-    for c in cuts.itertuples():
-        s = by_id[c.student]
-        passed, failed, current = split(c.passed), split(c.failed), str(c.current)
-        order = elective_order(cur, s, ctx.seed)
-        refs = {"official": official_spec(cur, official, order),
-                "baseline": baseline_spec(cur, s.specialization, order)}
-        row = {"cut": c.cut, "student": c.student, "k": c.k, "record_type": c.record_type,
-               "n_failed_open": len(failed)}
-        res = solver_cuts.get(c.cut)
-        plans = {}
-        if res is not None:
-            row.update(status=res["status"], stopped_by=res["stopped_by"], seconds=res["seconds"],
-                       solver_violations=len(res["violations"]))
-            if res["plan"]:
-                plans["solver"] = canonical(res["plan"], last_free_index(passed))
-        for name, ps in refs.items():
-            plans[name] = allpass_plan(cur, s, ps, passed, failed, current, int(c.k))
-        for name, plan in plans.items():
-            terms = sorted(t for t, cs in plan.items() if cs)
-            last = terms[-1] if terms else None
-            spec = s.specialization
-            row[f"{name}_complete"] = plan_completes(cur, s, plan, passed)
-            row[f"{name}_remaining"] = (main_index(cur, last) - main_index(cur, current)) if last else 0
-            row[f"{name}_grad_k"] = main_index(cur, last) if last else int(c.k)
-            row[f"{name}_cost"] = round(sum(cur.fee(sum(slot_credits(cur, spec, plan[t]).values()),
-                                                    cur.is_summer(t)) for t in terms), 3)
-            row[f"{name}_summers"] = sum(cur.is_summer(t) for t in terms)
-        if "solver" in plans:
-            plan = plans["solver"]
-            errs = plan_errors(cur, s, plan, passed, failed, current)
-            row["solver_legal"] = not errs
-            row["solver_errors"] = "; ".join(errs)
-            # Retakes: failed required courses (a failed elective may be swapped for another).
-            when = {x: t for t, cs in plan.items() for x in cs}
-            req_failed = [f for f in failed if f in required_of(cur, s.specialization)]
-            retakes = [when[f] for f in req_failed if f in when]
-            row["n_failed_required"] = len(req_failed)
-            row["retakes_scheduled"] = len(retakes)
-            row["retakes_all"] = len(retakes) == len(req_failed)
-            row["first_retake_in"] = (main_index(cur, min(retakes)) - main_index(cur, current)
-                                      if retakes else None)
-            row["solver_within_12"] = bool(row["solver_complete"]) and row["solver_grad_k"] <= on_time_limit
-            for ref in refs:
-                row[f"remaining_minus_{ref}"] = row["solver_remaining"] - row[f"{ref}_remaining"]
-                row[f"cost_minus_{ref}"] = round(row["solver_cost"] - row[f"{ref}_cost"], 3)
-        rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -322,28 +284,4 @@ def summarize_full(df: pd.DataFrame, n_boot: int, on_time: int) -> dict:
                                - pd.to_numeric(w[k][other], errors="coerce")).to_numpy(float), n_boot)
             for k in ("grad_k", "cost", "exp_failed_credits", "failed_credits", "gpa_first",
                       "load_dev", "interest_match")}
-    return out
-
-
-def summarize_cuts(df: pd.DataFrame, n_boot: int) -> dict:
-    if not len(df):
-        return {}
-    cols = [c for c in ("solver_legal", "solver_complete", "solver_within_12", "seconds",
-                        "solver_remaining", "official_remaining", "baseline_remaining",
-                        "remaining_minus_official", "remaining_minus_baseline",
-                        "cost_minus_official", "cost_minus_baseline", "retakes_all",
-                        "first_retake_in") if c in df]
-
-    def agg(g):
-        m = {c: float(pd.to_numeric(g[c], errors="coerce").mean()) for c in cols}
-        m["n"] = int(len(g))
-        if "status" in g:
-            m["optimal_share"] = float((g["status"] == "OPTIMAL").mean())
-        return m
-    out = {"all": agg(df),
-           "by_k": {int(k): agg(g) for k, g in df.groupby("k")},
-           "by_record_type": {t: agg(g) for t, g in df.groupby("record_type")}}
-    for c in ("remaining_minus_official", "remaining_minus_baseline"):
-        if c in df:
-            out[f"ci_{c}"] = bootstrap_mean(pd.to_numeric(df[c], errors="coerce").to_numpy(float), n_boot)
     return out

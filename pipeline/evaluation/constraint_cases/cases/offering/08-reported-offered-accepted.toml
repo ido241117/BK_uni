@@ -1,0 +1,14 @@
+rules = ["offered", "summer"]
+claim = "A course in an opened summer is accepted when the student reports it as offered there."
+base  = "two-chain"
+
+[instance]
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+summer_opt_in  = ["253"]
+summer_history = ["B"]
+offered        = { A = ["253"] }
+
+[check]
+plan    = { 253 = ["A"], 261 = ["B"] }
+valid   = true
+because = "A never ran in a summer, but the student reports it offered in 253."

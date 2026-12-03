@@ -1,4 +1,4 @@
-"""Mode cases (evaluation/modes/cases/*.toml): hand answer == brute-force reference == engine.lp.
+"""Mode cases (evaluation/mode_cases/cases/*.toml): hand answer == brute-force reference == planner.lp (check, repair, explain modes).
 
 Each case states its hand answer for any of check, repair, explain and draft repair. A family
 instance is written as a list: ["family", key] or ["family", key part 1, key part 2], e.g.
@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from evaluation.asp_ablation.run_cases import to_input
-from evaluation.modes import reference as ref
-from evaluation.modes.engine_modes import EngineModes
+from evaluation.constraint_cases.case_input import to_input
+from evaluation.mode_cases import reference as ref
+from evaluation.mode_cases.engine_modes import EngineModes
 
-CASES = Path(__file__).resolve().parents[1] / "modes" / "cases"
+CASES = Path(__file__).resolve().parents[1] / "mode_cases" / "cases"
 K = 50  # more than any case has
 
 

@@ -1,0 +1,12 @@
+rules = ["offering"]
+claim = "A course in a term where it is not offered is rejected."
+base  = "two-chain"
+
+[instance]
+not_offered = { A = ["261"] }
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = false
+violates = ["offering"]               # the rule the validator must name
+because = "A does not run in 261."

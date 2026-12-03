@@ -1,0 +1,11 @@
+rules = ["offering"]
+claim = "A course placed in a term where it is offered is accepted."
+base  = "two-chain"
+
+[instance]
+not_offered = { A = ["261"] }
+
+[check]
+plan    = { 261 = ["B"], 262 = ["A"] }
+valid   = true
+because = "A does not run in 261 but runs in 262."

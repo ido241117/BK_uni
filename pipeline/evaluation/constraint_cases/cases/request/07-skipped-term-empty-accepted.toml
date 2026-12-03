@@ -1,0 +1,11 @@
+rules = ["skip"]
+claim = "A plan that leaves the skipped term empty is accepted."
+base  = "two-chain"
+
+[instance]
+skip = ["261"]
+
+[check]
+plan    = { 262 = ["A", "B"] }
+valid   = true
+because = "261 stays empty; 262 carries both courses (6 credits, the limit)."
