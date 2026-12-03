@@ -33,3 +33,9 @@ Thumbs.db
 
 # Ban dump database (chua email, mat khau da bam): khong dua len git
 /backups/
+
+# Ghi chu ca nhan, viec de danh
+/local.md
+
+# Tai lieu van dap ca nhan (luyen tra loi khi cham)
+/van_dap/

@@ -12,6 +12,8 @@ const STUDENT_PAGES: PageResource[] = [
     PAGE_RESOURCES.CURRICULUM,
     PAGE_RESOURCES.REGULATIONS,
     PAGE_RESOURCES.RECOMMENDATIONS,
+    PAGE_RESOURCES.ANALYTICS,
+    PAGE_RESOURCES.SKILL_TREE,
     PAGE_RESOURCES.PROFILE,
 ];
 
@@ -76,6 +78,16 @@ export const routeAccessRules: RouteAccessRule[] = [
     {
         pathPrefix: '/recommendations',
         permission: { resource: PAGE_RESOURCES.RECOMMENDATIONS, action: 'view' },
+        roles: [ROLE.STUDENT],
+    },
+    {
+        pathPrefix: '/analytics',
+        permission: { resource: PAGE_RESOURCES.ANALYTICS, action: 'view' },
+        roles: [ROLE.STUDENT],
+    },
+    {
+        pathPrefix: '/skill-tree',
+        permission: { resource: PAGE_RESOURCES.SKILL_TREE, action: 'view' },
         roles: [ROLE.STUDENT],
     },
     {

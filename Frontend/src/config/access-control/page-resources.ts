@@ -6,6 +6,8 @@ export const PAGE_RESOURCES = {
     CURRICULUM: 'page.curriculum',
     REGULATIONS: 'page.regulation',
     RECOMMENDATIONS: 'page.recommendation',
+    ANALYTICS: 'page.analytics',
+    SKILL_TREE: 'page.skill-tree',
     PROFILE: 'page.profile',
     ADMIN_CURRICULA: 'page.admin.curriculum',
     ADMIN_COURSES: 'page.admin.course',

@@ -309,6 +309,73 @@
         overflow: hidden;
     }
 
+    /*
+     * Cây môn học (/skill-tree, 03/12). Nét và mũi tên dùng chung `chain-edge` / `chain-arrow` ở trên.
+     * Trạng thái luôn có icon + chữ trên card (không chỉ màu): đạt = brand, đang học / rớt = token --status-*,
+     * có thể học = viền thường + icon mở khóa, chưa đủ điều kiện = mờ.
+     */
+    .tree-viewport { display: flex; flex-direction: column; gap: 8px; }
+    .tree-zoom { align-self: flex-end; }
+    .tree-zoom-level { min-width: 56px; font-variant-numeric: tabular-nums; }
+    /* Cuộn hai chiều trong khung để phóng quanh con trỏ (Ctrl + lăn chuột) không kéo cả trang. */
+    .tree-scroll { cursor: default; overflow: auto; max-height: 75vh; }
+    .tree-zoom-box { margin-inline: auto; }
+    .tree-canvas { margin: 0; transform-origin: 0 0; }
+    .tree-col-head {
+        position: absolute; top: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 12px; font-weight: 600; color: var(--text-secondary);
+        background: var(--bg-subtle); border-radius: var(--radius-md);
+    }
+    .tree-band { position: absolute; left: -16px; border-radius: var(--radius-md); background: var(--bg-subtle); opacity: 0.45; }
+    .tree-card {
+        position: absolute; box-sizing: border-box;
+        display: flex; flex-direction: column; gap: 2px;
+        padding: 6px 10px; text-align: left; font: inherit; color: var(--text-primary);
+        background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+        box-shadow: var(--shadow-soft); cursor: pointer;
+        transition: opacity 0.15s, box-shadow 0.15s;
+    }
+    .tree-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .tree-card.is-selected { box-shadow: var(--focus-ring); }
+    .tree-card.is-inferred { border-style: dashed; }
+    .tree-card.is-completed { border-color: var(--brand); background: var(--brand-soft); }
+    .tree-card.is-in-progress { border-color: var(--status-doing-border); background: var(--status-doing-bg); }
+    .tree-card.is-failed { border-color: var(--status-failed-border); background: var(--status-failed-bg); }
+    .tree-card.is-locked { opacity: 0.72; }
+    .tree-card-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+    .tree-card-credits { font-size: 11px; color: var(--text-muted); }
+    .tree-card-warn { margin-left: auto; color: #d48806; flex: none; }
+    .tree-card-name { font-size: 12px; line-height: 1.35; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tree-card-state { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+    .tree-card.is-completed .tree-card-state { color: var(--brand); }
+    .tree-card.is-in-progress .tree-card-state { color: var(--status-doing-border); }
+    .tree-card.is-failed .tree-card-state { color: var(--status-failed-border); }
+    .tree-card.is-available .tree-card-state { color: var(--text-primary); }
+    .tree-dim { opacity: 0.18; }
+    .tree-card.tree-dim { opacity: 0.25; }
+
+    .tree-legend {
+        display: inline-flex; align-items: center; padding: 1px 8px; font-size: 12px;
+        border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-surface);
+    }
+    .tree-legend.is-completed { border-color: var(--brand); background: var(--brand-soft); }
+    .tree-legend.is-in-progress { border-color: var(--status-doing-border); background: var(--status-doing-bg); }
+    .tree-legend.is-failed { border-color: var(--status-failed-border); background: var(--status-failed-bg); }
+    .tree-legend.is-locked { opacity: 0.72; }
+
+    .tree-isolated { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tree-chip {
+        padding: 2px 8px; font-size: 12px; border-radius: 999px; color: var(--text-primary);
+        border: 1px solid var(--border-strong); background: var(--bg-surface);
+    }
+    .tree-chip.is-completed { border-color: var(--brand); background: var(--brand-soft); }
+    .tree-chip.is-completed::before { content: '✓ '; }
+    .tree-chip.is-in-progress { border-color: var(--status-doing-border); background: var(--status-doing-bg); }
+    .tree-chip.is-in-progress::before { content: '● '; }
+    .tree-chip.is-failed { border-color: var(--status-failed-border); background: var(--status-failed-bg); }
+    .tree-chip.is-failed::before { content: '✕ '; }
+
     @media (max-width: 640px) {
         .outline-session { grid-template-columns: 1fr; gap: 4px; }
         .outline-outcome { grid-template-columns: 64px 1fr; }

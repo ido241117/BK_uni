@@ -1,7 +1,9 @@
 import {
     LuBookOpen,
+    LuChartColumn,
     LuGraduationCap,
     LuLayoutGrid,
+    LuNetwork,
     LuScrollText,
     LuSparkles,
     LuUserRound,
@@ -52,6 +54,26 @@ export const sidebarMenu: NavItem[] = [
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
         permission: toPageViewPermission(PAGE_RESOURCES.RECOMMENDATIONS),
+    },
+    {
+        // Nhìn lại và hiện tại (GPA, tín chỉ, kỳ đang học); tương lai ở Gợi ý học phần.
+        key: 'student.analytics',
+        label: 'Phân tích học tập',
+        path: '/analytics',
+        icon: <LuChartColumn />,
+        group: 'HỌC TẬP',
+        roles: [ROLE.STUDENT],
+        permission: toPageViewPermission(PAGE_RESOURCES.ANALYTICS),
+    },
+    {
+        // Cây điều kiện môn của cả chương trình (03/12); tính năng lớn nên trang riêng.
+        key: 'student.skill-tree',
+        label: 'Cây môn học',
+        path: '/skill-tree',
+        icon: <LuNetwork />,
+        group: 'HỌC TẬP',
+        roles: [ROLE.STUDENT],
+        permission: toPageViewPermission(PAGE_RESOURCES.SKILL_TREE),
     },
     {
         key: 'account.profile',

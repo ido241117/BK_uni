@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { AuthModule } from './auth/auth.module';
 import { CourseModule } from './course/course.module';
 import { CurriculumModule } from './curriculum/curriculum.module';
@@ -41,6 +42,7 @@ import { entities } from './database/entities';
     StudentModule,
     OutlineModule,
     PlannerModule,
+    AnalyticsModule,
   ],
   providers: [],
 })

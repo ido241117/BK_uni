@@ -9,6 +9,8 @@ const CourseDetailPage = lazy(() => import('@/pages/courses/detail'));
 // Người duyệt 22/11: tạm tắt trang Quy định tốt nghiệp (điều kiện tốt nghiệp sửa ở Hiệu chỉnh, trang Môn học).
 // const RegulationsPage = lazy(() => import('@/pages/regulations'));
 const RecommendationsPage = lazy(() => import('@/pages/recommendations'));
+const AnalyticsPage = lazy(() => import('@/pages/analytics'));
+const SkillTreePage = lazy(() => import('@/pages/skill-tree'));
 const ProfilePage = lazy(() => import('@/pages/profile'));
 const CurriculumPage = lazy(() => import('@/pages/curriculum'));
 
@@ -58,6 +60,24 @@ export const studentRoutes: RouteObject[] = [
             />
         ),
         children: [{ path: 'recommendations', Component: RecommendationsPage }],
+    },
+    {
+        element: (
+            <RequireAccess
+                roles={[ROLE.STUDENT]}
+                permission={toPageViewPermission(PAGE_RESOURCES.ANALYTICS)}
+            />
+        ),
+        children: [{ path: 'analytics', Component: AnalyticsPage }],
+    },
+    {
+        element: (
+            <RequireAccess
+                roles={[ROLE.STUDENT]}
+                permission={toPageViewPermission(PAGE_RESOURCES.SKILL_TREE)}
+            />
+        ),
+        children: [{ path: 'skill-tree', Component: SkillTreePage }],
     },
     {
         element: (
