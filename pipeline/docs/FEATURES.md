@@ -98,7 +98,7 @@ the plan becomes a pin, and the solver re-plans the rest.
 | # | What-if | Hard / soft | Field | Solvers |
 |---|---|---|---|---|
 | E1 | In-progress course passes or fails; the block of a course | Hard | `in_progress_results`; `student.block_overrides` | both |
-| E2 | Pin a course to a term, including a retake of a passed course (improvement) | Hard (absolute with `rules.pins_absolute`) | `locked` | both; absolute pins and improvement retakes CP-SAT only |
+| E2 | Pin a course to a term, including a retake of a passed course (improvement) | Hard; every school rule applies (absolute pins removed 2026-12-02) | `locked` | both |
 | E3 | Credits wanted per term | Soft, highest (ST), ±2 | `semester_targets` | CP-SAT |
 | E4 | Which summers to study | Hard | `summer_opt_in` | both |
 | E5 | Skip a regular term | Hard; two consecutive skipped regular terms warn | `skip_semesters` | both |
@@ -127,8 +127,7 @@ KHMT 2023), number of warnings; plus the differing what-if settings and the cour
 with the solvers (only `normalize.py`). It checks future terms, unknown courses, double placement, re-planning a passed course, prerequisites, corequisites, offering,
 locks, deadline, course level (cohort or credits), summer rules, graduation thresholds, credits
 per term, free-elective slots, mandatory courses and elective groups. Any violation is returned
-in `violations`; the web shows it as a red warning (a non-empty list means a solver bug). With
-absolute pins, violations on pinned courses become warnings.
+in `violations`; the web shows it as a red warning (a non-empty list means a solver bug).
 
 <a id="f-07"></a>
 ### F-07. Why there is no plan, and why a target was missed

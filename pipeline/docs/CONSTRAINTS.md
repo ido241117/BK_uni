@@ -32,31 +32,30 @@ rule the team set where the regulation is silent or was overridden on purpose.
 
 ## 1. Hard constraints
 
-IDs H1–H15 are used in code, tests and warnings. ✓ = implemented.
+IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is the production engine (`planner/solvers/asp`); **ASP optimized** is the ASP planner `planner/solvers/asp_opt/planner.lp` (its own adapter; since 2026-12-03 one encoding with the generate, check, repair and explain modes; before, the study's `optimized.lp`, now in `evaluation/asp_speed_study/versions/`). Each constraint has accepted and rejected hand cases and most a solve case (`evaluation/constraint_cases/cases/PLAN.md`), run on the validator, every ASP version and CP-SAT. H6 has none: it is enforced as H4, and later cohorts no longer use it.
 
-| ID | Constraint | Source | CP-SAT | ASP | Validator |
-|---|---|---|---|---|---|
-| H1 | Each course is planned in at most one term | Obvious | ✓ | ✓ | ✓ |
-| H2 | Every mandatory course is completed (passed, in progress and assumed passed, or planned) | Curriculum | ✓ | ✓ | ✓ |
-| H3 | Each elective group reaches its credits and/or course count | Curriculum | ✓ | ✓ | ✓ |
-| H4 | Prerequisite: the related course is **passed** in an earlier term. An in-progress course assumed passed counts; a failed one does not | QĐ 285 Đ2.1, p.2 | ✓ | ✓ | ✓ |
-| H5 | Corequisite: the related course is passed earlier **or** taken in the same term. Same term is allowed with a warning: the course is only credited once the corequisite passes (reviewer, 19/11) | QĐ 285 Đ2.1, p.2 | ✓ | ✓ | ✓ |
-| H6 | Prior relation (học trước): an obsolete name of a prerequisite, enforced as H4 (`normalize` turns `prior` into `prerequisite`). The database has 50 such relations over 96 programs, 2 in KHMT 2023 (CO3031 after CO2003; PE1005 after PE1003, which no longer matters since PE courses are condition courses). Before 28/11 it was ignored (reviewer, 18/11) | Team, 28/11 | ✓ | ✓ | ✓ |
-| H7 | Credits per term within bounds (details in 1.1) | Team (11–25), QĐ 285 Đ15.3 says 14–21 | ✓ | ✓ | ✓ |
-| H8 | A course is not planned in a term where it is not offered (`offerings` records, request `not_offered`) | Request | ✓ | ✓ | ✓ |
-| H9 | A locked course is in its locked term (request `locked`) | Request | ✓ | ✓ | ✓ |
-| H10 | Everything is finished by a given term (request `graduate_by`) | Request | ✓ | ✓ (horizon) | ✓ |
-| H11 | Course level: level 1 for everyone, level 2 from study year 2, level 3 and above from study year 3. The level is the first digit of the course code. The study year is the cohort year (term `YYS` is year `YY − cohort mod 100 + 1`), or, with `planning.year_credit_thresholds`, the year reached by credits accumulated before the term (e.g. 28/56/84 for years 2/3/4). Active only with `planning.level_min_year` | QĐ 285 Đ15.4, p.12; PL1, p.27; Đ24, p.17 | ✓ | ✓ | ✓ |
-| H12 | Graduation courses: internship ≥ 65 %, specialized project ≥ 70 %, thesis ≥ 85 % of the program's total credits, counted **through the course's own term, the course itself excluded** (decided 23/11, applied to every solver 28/11). In-progress courses count as passed | QĐ 285 Đ15.5, p.12; PL7, p.36; PL9, p.40 | ✓ | ✓ | ✓ |
-| H13 | The free-elective block is planned as empty slots `FREE_k` of `slot_credits` (3) each, with no prerequisites | Curriculum | ✓ | ✓ | ✓ |
-| H14 | Summer terms (details in 1.2) | QĐ 285 Đ14.1, p.10; Đ5.2, p.4; team | ✓ | ✓ | ✓ |
-| H15 | Specialization: when the student declares a target major, electives of the parent group (e.g. elective group C) must come from that major's list; without a declared major the child lists are ignored | Curriculum (KHMT 2023 majors) | ✓ | ✓ | (normalize) |
-| HC | Condition courses are never planned: `kind: condition` and **every 0-credit course** (ENG_GC, SA4001, PE1003, PE1005, MI1003 in KHMT) are external requirements (section 4) | Team, 21/11 and 28/11 | ✓ | ✓ | — (synthetic records include PE and military classes) |
-| HS | Skipped terms (request `skip_semesters`) stay empty. Two consecutive skipped regular terms give a warning (leave of absence needs a request to the training office; at most 4 terms, QĐ 285 Đ32.1) | Request | ✓ | ✓ | — |
-| HF | Frozen terms (request `frozen_semesters`): no course except pinned ones | Request | ✓ | not implemented | — |
-| HA | Assumed failure (request `assumed_fail`): the course is taken in that term (its credits count in the term's load) but not passed, and must be retaken later; courses that need it move with it | Request (W1, 23/11) | ✓ | not implemented | — |
-| HP | Absolute pins (`rules.pins_absolute`, web only): a pinned course stays in its term even where it breaks another school rule (the validator and the request report flag it). Pinning an already passed course plans an improvement retake: it counts in the term's load, not in accumulated credits (Q20, 22/11) | Request (sprint 11) | ✓ | not implemented | — |
-| HM | A student-set minimum for a term (`semester_limits[term].min`) is hard | Request | ✓ | ✓ | ✓ |
+| ID | Constraint | Source | CP-SAT | ASP | ASP optimized | Validator |
+|---|---|---|---|---|---|---|
+| H1 | Each course is planned in at most one term | Obvious | ✓ | ✓ | ✓ | ✓ |
+| H2 | Every mandatory course is completed (passed, in progress and assumed passed, or planned) | Curriculum | ✓ | ✓ | ✓ | ✓ |
+| H3 | Each elective group reaches its credits and/or course count | Curriculum | ✓ | ✓ | ✓ | ✓ |
+| H4 | Prerequisite: the related course is **passed** in an earlier term. An in-progress course assumed passed counts; a failed one does not | QĐ 285 Đ2.1, p.2 | ✓ | ✓ | ✓ | ✓ |
+| H5 | Corequisite: the related course is passed earlier **or** taken in the same term. Same term is allowed with a warning: the course is only credited once the corequisite passes (reviewer, 19/11) | QĐ 285 Đ2.1, p.2 | ✓ | ✓ | ✓ | ✓ |
+| H6 | Prior relation (học trước): an obsolete name of a prerequisite, enforced as H4 (`normalize` turns `prior` into `prerequisite`). The database has 50 such relations over 96 programs, 2 in KHMT 2023 (CO3031 after CO2003; PE1005 after PE1003, which no longer matters since PE courses are condition courses). Before 28/11 it was ignored (reviewer, 18/11) | Team, 28/11 | ✓ | ✓ | via `normalize` (as H4) | ✓ |
+| H7 | Credits per term within bounds (details in 1.1) | Team (11–25), QĐ 285 Đ15.3 says 14–21 | ✓ | ✓ | ✓ | ✓ |
+| H8 | A course is not planned in a term where it is not offered (`offerings` records, request `not_offered`) | Request | ✓ | ✓ | ✓ | ✓ |
+| H9 | A locked course is in its locked term (request `locked`). Every school rule applies to a pin: a pin that breaks one gives no plan, and the UNSAT explanation names the rules it breaks (`cli._pin_breaks`). A pin of an already passed course is a requested retake there (`facts.with_pinned_retakes`): load, no credits (Q20, 22/11). Absolute pins (`rules.pins_absolute`, former HP: a pin kept against school rules, flagged by the validator) were removed on 2026-12-02 | Request | ✓ | ✓ | ✓ | ✓ |
+| H10 | Everything is finished by a given term (request `graduate_by`) | Request | ✓ | ✓ (horizon) | ✓ | ✓ |
+| H11 | Course level: level 1 for everyone, level 2 from study year 2, level 3 and above from study year 3. The level is the first digit of the course code. The study year is the cohort year (term `YYS` is year `YY − cohort mod 100 + 1`), or, with `planning.year_credit_thresholds`, the year reached by credits accumulated before the term (e.g. 28/56/84 for years 2/3/4). Active only with `planning.level_min_year` | QĐ 285 Đ15.4, p.12; PL1, p.27; Đ24, p.17 | ✓ | ✓ | ✓ | ✓ |
+| H12 | Graduation courses: internship ≥ 65 %, specialized project ≥ 70 %, thesis ≥ 85 % of the program's total credits, counted **through the course's own term, the course itself excluded** (decided 23/11, applied to every solver 28/11). In-progress courses count as passed | QĐ 285 Đ15.5, p.12; PL7, p.36; PL9, p.40 | ✓ | ✓ | ✓ | ✓ |
+| H13 | The free-elective block is planned as empty slots `FREE_k` of `slot_credits` (3) each, with no prerequisites | Curriculum | ✓ | ✓ | ✓ | ✓ |
+| H14 | Summer terms (details in 1.2) | QĐ 285 Đ14.1, p.10; Đ5.2, p.4; team | ✓ | ✓ | ✓ | ✓ |
+| H15 | Specialization: when the student declares a target major, electives of the parent group (e.g. elective group C) must come from that major's list; without a declared major the child lists are ignored | Curriculum (KHMT 2023 majors) | ✓ | ✓ | ✓ | (normalize) |
+| HC | Condition courses are never planned: `kind: condition` and **every 0-credit course** (ENG_GC, SA4001, PE1003, PE1005, MI1003 in KHMT) are external requirements (section 4) | Team, 21/11 and 28/11 | ✓ | ✓ | ✓ | ✓ (agent records never register them either, 2026-12-03) |
+| HS | Skipped terms (request `skip_semesters`) stay empty. Two consecutive skipped regular terms give a warning (leave of absence needs a request to the training office; at most 4 terms, QĐ 285 Đ32.1) | Request | ✓ | ✓ | ✓ | ✓ |
+| HF | Frozen terms (request `frozen_semesters`): no course except pinned ones | Request | ✓ | not implemented | ✓ | ✓ |
+| HA | Assumed failure (request `assumed_fail`): the course is taken in that term (its credits count in the term's load) but not passed, and must be retaken later; courses that need it move with it | Request (W1, 23/11) | ✓ | not implemented | ✓ | ✓ |
+| HM | A student-set minimum for a term (`semester_limits[term].min`) is hard | Request | ✓ | ✓ | ✓ | ✓ |
 
 ### 1.1 Credits per term (H7)
 
@@ -100,7 +99,7 @@ Goal ids are shared by every solver (`facts.py`). Definitions are those of `cpsa
 engine implements the same definitions in `core/optimize.lp`.
 
 | ID | Minimizes | Active | Reported back as | CP-SAT | ASP |
-|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|
 | ST | Deviation from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | — |
 | S1 | Index of the last used term (earliest graduation) | Always | Expected graduation term | ✓ | ✓ |
 | S6 | Number of recommended relations (`recommended`, KN) broken: the course is planned while the recommended course is neither passed nor planned earlier | Always | Broken pairs, "this plan does not follow recommendation X before Y" | ✓ | ✓ |

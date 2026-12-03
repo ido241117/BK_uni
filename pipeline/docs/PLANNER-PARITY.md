@@ -38,7 +38,6 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 | `assumed_fail` | ✓ | — | CP-SAT only (28/11) |
 | `frozen_semesters` | ✓ | — | CP-SAT only (28/11); removed from the web page |
 | `semester_targets` (goal ST) | ✓ | — | CP-SAT only (28/11) |
-| `rules.pins_absolute` | ✓ | — | Web only (28/11) |
 | `interests` (goal TA) | — | ✓ | ASP only |
 
 ### 2.2 Goals
@@ -53,7 +52,7 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 
 | Item | Only in | Status |
 |---|---|---|
-| Frozen terms, assumed failure, absolute pins (CONSTRAINTS.md HF, HA, HP) | CP-SAT | Kept CP-SAT only (decided) |
+| Frozen terms, assumed failure (CONSTRAINTS.md HF, HA) | CP-SAT | Kept CP-SAT only (decided). Absolute pins (former HP) removed from every solver on 2026-12-02 |
 | GPA, tuition, external requirements, majors (reports) | ASP | See 4 (recommendation for CP-SAT) |
 | Most courses counted in a group (`max_count`; knowledge_representation.pdf 2.5: \|C_H\| = 1 for groups A, B, D of CS-2023-KHMT) | ASP | Kept ASP only (decided 30/11). CP-SAT and the validator do not enforce it. ASP rejects a plan that needs a second course of such a group, e.g. two group-A courses pinned (CO3101, CO3103): ASP UNSAT, CP-SAT OPTIMAL. See P2, P3 |
 

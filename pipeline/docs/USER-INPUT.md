@@ -51,7 +51,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | Field | Meaning |
 |---|---|
 | `curriculum` | `code`, `name`, `cohort`, `duration_years`, `min_semester_credits`, `max_semester_credits`, optional `program` (selects the tuition rule) |
-| `rules` | Optional: `credits_min`, `credits_max` (override the curriculum bounds), `summer_credits_max` (default 12), `preferred_load` `[15, 18]` (S8), `summer_preferred_load` `[6, 9]` (S7), `summer_courses` (courses always allowed in summer: the external internship), `course_level` (H11 on), `year_by_credits` `[28, 56, 84]` (H11 by credits), `graduation_thresholds` `{"internship": 0.65, "specialized_project": 0.70, "thesis": 0.85}`, `offering_soft` (history is goal OH, not a rule), `pins_absolute` (web only) |
+| `rules` | Optional: `credits_min`, `credits_max` (override the curriculum bounds), `summer_credits_max` (default 12), `preferred_load` `[15, 18]` (S8), `summer_preferred_load` `[6, 9]` (S7), `summer_courses` (courses always allowed in summer: the external internship), `course_level` (H11 on), `year_by_credits` `[28, 56, 84]` (H11 by credits), `graduation_thresholds` `{"internship": 0.65, "specialized_project": 0.70, "thesis": 0.85}`, `offering_soft` (history is goal OH, not a rule) |
 | `semesters` | Every term of the horizon, in order |
 | `courses` | `{code, name, credits}` |
 | `curriculum_courses` | `{course_code, recommended_year, recommended_term}` (the official plan's term; not a rule) |

@@ -216,7 +216,7 @@ After any solver change:
 
 1. `python -m pytest planner planner/solvers/asp evaluation -q`
 2. `python -m evaluation.run_scenarios --solver clingo` and `--solver cpsat` (no new violations)
-3. `python -m evaluation.compare` (ASP vs CP-SAT on the toy requests)
+3. `python -m evaluation.solver_comparison.compare` (ASP vs CP-SAT on the toy requests)
 4. A small cohort run under a new `--label`, compared with the old label (section 3.3)
 
 ## 3. Evaluation methods
@@ -226,12 +226,12 @@ After any solver change:
 | Method | Status | How to run / where it lives |
 | --- | --- | --- |
 | Plan legality (independent validator) | exists | `evaluation/validate.py`; run on every plan by `run_scenarios`, `compare` and cohort step 4 (`legal`, `n_errors`) |
-| Solve time | exists | `seconds` in `solver_full.json` (timed by the pipeline); ASP also reports `engine_report.ground_and_solve_ms`; `evaluation.compare` times both solvers on the toy requests, `--benchmark` on random data |
+| Solve time | exists | `seconds` in `solver_full.json` (timed by the pipeline); ASP also reports `engine_report.ground_and_solve_ms`; `evaluation.solver_comparison.compare` times both solvers on the toy requests, `--benchmark` on random data |
 | How the solver stopped | exists | `stopped_by` and `status` in `solver_full.json` |
 | Search statistics (conflicts, choices, branches) | **not built** | Not recorded by either solver (section 3.4) |
 | Compare plans per student (solver, official, baseline, agent record) | exists | Cohort step 4, `eval_full.csv`; metrics defined in [../evaluation/cohort/EVALUATION.md](../evaluation/cohort/EVALUATION.md) |
 | Paired differences with bootstrap intervals | partial | Only "solver minus X" (`summarize_full` in `evaluate.py`) |
-| Plans from mid-program states (cuts) | exists | Cohort step 3b + 4, `eval_cuts.csv` |
+| Plans from mid-program states (cuts) | exists | `evaluation/partial_record_testset` (frozen test set; cohort step 3b removed 2026-12-03) |
 | Replay a plan after a fail | exists | `--replay` |
 | Sensitivity to model parameters | exists | Pool made with `--per-student-params`, then cohort step 5 |
 | Solver reproducibility | exists | `evaluation.cohort.run --pool P --resolve m` |
@@ -248,8 +248,7 @@ All plans use one shape, `{term: [courses]}`, and every metric is computed from 
 - **New metric**: add a key to `plan_metrics()` (plan structure) or `first_attempt_grades()`
   (grades). Define it in `EVALUATION.md`. Re-evaluating needs no solver call:
   `python -m evaluation.cohort.run --pool P --steps 4,viz`.
-- **Other pairs** (official minus baseline, solver A minus solver B): `summarize_full` (and the
-  `*_minus_*` columns in `evaluate_cuts`) hardcode `"solver"` as the left side. Generalize
+- **Other pairs** (official minus baseline, solver A minus solver B): `summarize_full` hardcodes `"solver"` as the left side. Generalize
   them to a list of pairs.
 
 ### 3.3 Cross-solver report (recipe; not built)
