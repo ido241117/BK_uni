@@ -14,12 +14,8 @@ order. Decisions behind it (user, 2026-12-03):
 - The drop chance grows with the course's fail risk.
 - No improvement retakes.
 
-Earlier agents, kept as history in §7:
-- the utility agent (23/11/2026 to 2026-12-03);
-- the plan follower on a plan mixed from the official plan and the real records (2026-12-03, morning).
-  It was dropped because it fed the anchors into the generator.
-
-The plan follower is still available, on the official plan only, as `mode = "official"`.
+`mode = "official"` follows the official plan instead (failed courses, the internship, overdue
+courses, then the semester's courses).
 
 ## 1. What the agent is for
 
@@ -87,6 +83,8 @@ Within 3 and 4, courses are ordered by `chain − level + rank_noise · taste`:
 **Internship window** (`plans.internship_allowed`): within semesters 1-8, only a main semester
 followed by a summer, in which it is carried out (that summer holds no course). Past semester 8, as
 the last course, or when nothing else can be registered, it is allowed in any term.
+The internship ranks right after the failed courses because its window comes once a year: missing it
+moves the specialized project and the thesis a year later.
 
 **Drop rule:**
 - `risk` is the student's probability of failing the course under the score model. It depends on the
@@ -132,32 +130,3 @@ real test.
 - No voluntary leave, dropping out by choice, or skipped terms by choice. Withdrawal comes only from
   the rules.
 - It does not look ahead beyond the current term.
-
-## 7. History
-
-**Plan follower on a combined plan (2026-12-03, morning).** Each course's semester was drawn from
-the official plan and the 4 real records. The agent registered failed courses, then the internship,
-then overdue courses, then the semester's courses, filled to 11 credits, and dropped its hardest
-course at a flat rate. It was withdrawn because it made the anchor check circular. Kept with the
-official plan only as `mode = "official"`. Its pilot (200 students, seed 1, before the project and
-semester-2 changes) gave:
-- first attempts in the anchor range: 80%;
-- within 8 semesters: 40%;
-- within 7: none.
-
-The plan-free pilot of the same seed gave 68% in range, 53% within 8 semesters and 22% within 7, also
-before those changes. One more fix came from that pilot: before the advised order, the whole SP
-series was taken in semesters 2-3.
-
-**Internship priority** (kept). Without it, in the plan follower, overdue courses filled the cap in
-semester 6, the internship missed its yearly window, and the specialized project and thesis moved
-to semester 9.
-
-**Utility agent (23/11/2026 to 2026-12-03).** Each term the agent scored candidate bundles (`plan`,
-`drop_hardest`, `plus_one`, `catch_up`, `all_left`; in summer `nothing`/`retakes`, later `ahead`) by
-`U = −w_load|cr − mid|/3 − w_cost·κ·fee/fee_ref − w_risk(1 + g·shock)E[failed]/3 + w_prog·e·cr/3 + Gumbel`
-and took the highest. It was replaced for two reasons:
-- The five weights were guesses that could not be measured, yet set the outcomes: `drop_hardest` in
-  about a quarter of the terms, and 21.5% within 8 semesters against 4 of 4 real records.
-- The load term measured summers against the main-semester load, so a summer option filled summers
-  to the 12-credit cap.

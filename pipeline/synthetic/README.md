@@ -11,7 +11,7 @@ Downstream users:
 |---|---|
 | `evaluation/cohort/` | Pools (steps 1-2): solves and evaluates full plans and cut records with any solver (default: the optimized ASP encoding) |
 | `evaluation/partial_record_testset/` | Pool `main`: the frozen test set of partial student records for all solvers (and an LLM next) |
-| `evaluation/benchmark/build.py` | Steps 1-3 in memory (built 2026-12-02 with the utility agent, not rebuilt): the frozen benchmark `evaluation/benchmark/synthetic.json` (realistic tier R3 and the 40 B cases of the ASP study) |
+| `evaluation/benchmark/build.py` | Steps 1-3 in memory (rebuilt 2026-12-04 with the plan-free agent): the frozen benchmark `evaluation/benchmark/synthetic.json` (realistic tier R3 and the 40 B cases of the ASP study) |
 
 **What it can claim:** the generator is built correctly (tests, checks, parameter recovery),
 applies the university's attrition rules as written (`docs/ATTRITION.md`), and states every
@@ -180,7 +180,7 @@ feature: a transferred course is simply a passed course in the student's state.
 | Cohort evaluation (`evaluation/results/main/`) | Solver plans graduate in semester 6, official and baseline in 8; solver minus official: cost -6.88 M VND, expected failed credits -0.23 [-0.32, -0.15]; all 400 solves proven optimal |
 | Prior predictive (`--n 2000`) | 3 of 4 targets pass; `course_means_in_range` fails as before (10th percentile of normal-course means 5.72, target ≥ 5.8; now computed without the project courses, whose mean is set). The targets are assumed ranges; they need expert input or data |
 | Parameter recovery (n = 500, seed 1; 2026-12-03, project courses at `project_mu`) | Discrimination 1.20 (true 1.2), noise 1.17 (1.2), retake effect 0.53 (0.5), year effect 0.036 (0), difficulty spread 0.57 (0.60 realized, project courses included), intercept 6.38 (6.3; the courses actually taken are easier on average) |
-| Benchmark build (`evaluation/benchmark/build.py`, 2026-12-02, utility agent; not rebuilt) | 64 candidates, all kept (both solvers proved the same optimum); 45 chosen |
+| Benchmark build (`evaluation/benchmark/build.py`, 2026-12-04, plan-free agent) | 64 candidates, all kept (both solvers proved the same optimum); 45 chosen |
 
 ## 6. Sensitivity (`sensitivity.py`, rerun 2026-12-03 with the plan-free agent)
 
@@ -198,8 +198,7 @@ Output: `data/analysis/free/` (`report.md`, `seeds.csv`, `oat.csv`, `global.csv`
 
 **Findings.**
 1. Seeds: at base values graduation ranges 0.82-0.88 (sd 0.020, about the binomial noise of 300
-   students) and on time 0.57-0.67. The plan follower's analysis had sd 0.071; most likely the
-   project courses' fixed mean removed the gateway courses that decided a pool (reasoning).
+   students) and on time 0.57-0.67.
 2. The score model decides graduation: year effect, intercept, discrimination, noise and difficulty
    spread move graduation, first fails or warnings beyond twice the seed sd (OAT high - low on
    graduation: year effect +0.27, intercept +0.21, discrimination -0.19).

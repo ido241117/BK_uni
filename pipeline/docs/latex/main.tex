@@ -1340,7 +1340,7 @@ The planner finds a best plan quickly on every realistic instance we tried; what
 \label{tab:patches}
 \end{table}
 
-\paragraph{Results} (\texttt{asp\_speed\_study/results/ablation.md}, runs of 2026-12-04). Over the 840 ASP runs the validator rejected no plan, and no plan had goal values better than CP-SAT's optimum, which CP-SAT proves in at most 0.44\,s per instance. Table~\ref{tab:ablation} gives the main rows.
+\paragraph{Results} (\texttt{asp\_speed\_study/results/ablation.md}, runs of 2026-12-04). Over the 840 ASP runs the validator rejected no plan, and no plan had goal values better than CP-SAT's optimum, which CP-SAT proves in at most 0.64\,s per instance. Table~\ref{tab:ablation} gives the main rows.
 
 \begin{table}[ht]
 \centering\small
@@ -1350,38 +1350,38 @@ The planner finds a best plan quickly on every realistic instance we tried; what
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 \textbf{Version} & \textbf{Proven} & \textbf{Proof (s)} & \textbf{Proven} & \textbf{Reached} & \textbf{Atoms} & \textbf{Rules}\\
 \midrule
-old                         & 21/21 & 0.48 & 15/21 & 21/21 & 52\,070 & 95\,355\\
-old + carry                 & 21/21 & 0.50 & 16/21 & 21/21 & 52\,106 & 90\,625\\
-old + once                  & 21/21 & 0.46 & 15/21 & 21/21 & 48\,664 & 90\,244\\
-old + offer                 & 21/21 & 0.48 & 15/21 & 21/21 & 50\,768 & 93\,495\\
-old + mile                  & 21/21 & 0.48 & 15/21 & 21/21 & 50\,115 & 93\,396\\
-old + sums                  & 21/21 & 0.81 & 15/21 & 21/21 & 65\,969 & 233\,570\\
-old + grad                  & 15/21 & 5.17 & 15/21 & 21/21 & 53\,041 & 99\,221\\
-old + carry, once, offer, mile & 21/21 & 0.48 & 15/21 & 21/21 & 44\,795 & 80\,608\\
-old + all patches           & 15/21 & 6.23 & 15/21 & 21/21 & 60\,293 & 221\,624\\
-all patches $-$ sums        & 15/21 & 3.36 & 15/21 & 21/21 & 46\,200 & 85\,161\\
-all patches $-$ grad        & 21/21 & 0.82 & 15/21 & 21/21 & 59\,322 & 217\,758\\
-new                         & 20/21 & 0.62 &  6/21 & 20/21 & 46\,112 & 74\,614\\
-new $-$ enf                 & 21/21 & 0.56 &  6/21 & 18/21 & 46\,112 & 74\,966\\
-new + elective classes      & 21/21 & 0.65 & 12/21 & 21/21 & 46\,892 & 77\,011\\
+old                         & 21/21 & 0.61 & 17/21 & 21/21 & 50\,560 & 92\,896\\
+old + carry                 & 20/21 & 0.60 & 17/21 & 21/21 & 50\,569 & 87\,276\\
+old + once                  & 20/21 & 0.53 & 17/21 & 21/21 & 46\,734 & 87\,354\\
+old + offer                 & 21/21 & 0.65 & 17/21 & 21/21 & 49\,199 & 90\,949\\
+old + mile                  & 21/21 & 0.66 & 17/21 & 21/21 & 48\,532 & 90\,856\\
+old + sums                  & 18/21 & 0.92 & 15/21 & 21/21 & 64\,698 & 228\,007\\
+old + grad                  & 18/21 & 0.75 & 17/21 & 21/21 & 51\,617 & 97\,396\\
+old + carry, once, offer, mile & 21/21 & 0.53 & 16/21 & 21/21 & 43\,354 & 77\,373\\
+old + all patches           & 15/21 & 0.79 & 15/21 & 21/21 & 58\,549 & 215\,210\\
+all patches $-$ sums        & 16/21 & 0.71 & 17/21 & 21/21 & 44\,411 & 81\,873\\
+all patches $-$ grad        & 18/21 & 0.80 & 15/21 & 21/21 & 57\,492 & 210\,710\\
+new                         & 18/21 & 0.70 &  9/21 & 20/21 & 46\,875 & 75\,859\\
+new $-$ enf                 & 18/21 & 0.64 &  9/21 & 18/21 & 46\,875 & 76\,216\\
+new + elective classes      & 21/21 & 0.67 & 12/21 & 21/21 & 47\,644 & 78\,168\\
 \bottomrule
 \end{tabular}
 \caption{Ablation, 7 instances $\times$ 3 seeds. \emph{Proven}: runs that proved optimality. \emph{Proof}: median total time of the proven runs. \emph{Reached}: runs whose best plan has CP-SAT's goal values. Atoms and rules: median size of the ground program for S1, S2, S11. The other leave-one-out rows are in \texttt{ablation.md}.}
 \label{tab:ablation}
 \end{table}
 
-\paragraph{S2 is proven only where the electives are few.} With all three goals, old proves the toy instance and the four synthetic students cut after 4 to 7 terms in every seed (15/21); no version proves KHMT or the student cut after 2 terms. All versions still find CP-SAT's optimum in 18 to 21 of 21 runs, so the time goes into the proof, not into finding the plan. The cause is S2. On KHMT, the implied credit bound says that the plan carries at least 41 credits, and the best plan has 41. To prove it, clasp must see that ``planned credits $\le 40$'', the bound optimization adds, contradicts ``planned credits $\ge 41$''. Both are weight constraints over the same atoms, and clasp propagates each on its own: it cannot add the two, so conflict learning has to refute choices of electives instead, and the choices grow with the open electives (57 on KHMT, which declares no specialization, and 29 for the student cut after 2 terms). Interchangeable electives multiply the combinations further. CP-SAT's linear relaxation sees the contradiction at once. No patch changes this, since none changes how S2 is stated or adds the elective classes.
+\paragraph{S2 is proven only where the electives are few.} With all three goals, old proves the toy instance and four of the five synthetic students in every seed and the student cut after 5 terms in two (17/21); no version proves KHMT. All versions still find CP-SAT's optimum in 18 to 21 of 21 runs, so the time goes into the proof, not into finding the plan. The cause is S2. On KHMT, the implied credit bound says that the plan carries at least 41 credits, and the best plan has 41. To prove it, clasp must see that ``planned credits $\le 40$'', the bound optimization adds, contradicts ``planned credits $\ge 41$''. Both are weight constraints over the same atoms, and clasp propagates each on its own: it cannot add the two, so conflict learning has to refute choices of electives instead, and the choices grow with the open electives (57 on KHMT, which declares no specialization). Interchangeable electives multiply the combinations further. CP-SAT's linear relaxation sees the contradiction at once. No patch changes this, since none changes how S2 is stated or adds the elective classes.
 
 \paragraph{Which patches matter.}
 \begin{itemize}
-\item \texttt{carry}, \texttt{once}, \texttt{offer} and \texttt{mile} are harmless: together they remove 14\% of the atoms and 15\% of the rules, and the median S1 proof stays at 0.48\,s.
-\item \texttt{sums} hurts: direct aggregates for term and plan credits multiply the rules by 2.4 (95k to 234k), raise grounding from 0.39 to 0.65\,s and the S1 proof from 0.48 to 0.81\,s. The old enumeration of values is the smaller ground program here.
-\item \texttt{grad} breaks the S1 proof: with it, old loses the proof on KHMT and on the student cut after 2 terms (15/21), although it finds the optimum in every run, and the proven runs take a median of 5.2 instead of 0.5\,s. Every version containing \texttt{grad} loses the same proofs, and removing it from the full set restores them. In this patch the graduation term is defined by negated aggregates over the requirements met by each term, so a smaller cost can only be refuted through sum reasoning; with the \texttt{\#max} over used terms, a smaller cost falsifies every assignment after it directly (our reading of the encodings, not isolated further).
-\item \texttt{noenf} changes nothing measurable: the switches cost no proof time (0.62 against 0.56\,s on S1).
+\item \texttt{carry}, \texttt{once}, \texttt{offer} and \texttt{mile} are harmless: together they remove 14\% of the atoms and 17\% of the rules, keep every S1 proof, and the median S1 proof goes from 0.61 to 0.53\,s. Alone, \texttt{carry} and \texttt{once} each lose one seed of the student cut after 5 terms, which their combination does not.
+\item \texttt{sums} hurts: direct aggregates for term and plan credits multiply the rules by 2.5 (93k to 228k), raise grounding from 0.40 to 0.65\,s and the S1 proof from 0.61 to 0.92\,s, and lose the S1 proof of the student cut after 5 terms in every seed (18/21). The old enumeration of values is the smaller ground program here.
+\item \texttt{grad} breaks the S1 proof: with it, old loses the proof on KHMT (18/21), although it finds the optimum in every run, and the proven runs take a median of 0.75 instead of 0.61\,s. Every version containing \texttt{grad} loses KHMT, and removing it from the full set restores it. In this patch the graduation term is defined by negated aggregates over the requirements met by each term, so a smaller cost can only be refuted through sum reasoning; with the \texttt{\#max} over used terms, a smaller cost falsifies every assignment after it directly (our reading of the encodings, not isolated further).
+\item \texttt{noenf} changes nothing measurable: the switches cost no proof time (0.70 against 0.64\,s on S1, the same 18 of 21 runs proven).
 \end{itemize}
 Differences of up to three runs in \emph{reached} between versions follow no pattern, which is what three seeds of a randomized search give.
 
-\paragraph{Old, patched, new.} The new encoding is smaller than old (46k atoms and 75k rules against 52k and 95k), but not faster on S1 (0.62 against 0.48\,s) and it proves S2 less often (6 against 15 of 21). Its size gain does not come from any single patch: old with all patches is larger than old. It comes from the flat predicates, which avoid the set layer altogether. With the elective classes derived from the facts, new proves S2 on 12 of 21. On the hard instances every version fails the same way: grounding size is not the bottleneck; the formulation of S2 and the symmetry between electives are.
+\paragraph{Old, patched, new.} The new encoding is smaller than old (47k atoms and 76k rules against 51k and 93k), but not faster on S1 (0.70 against 0.61\,s), it loses the S1 proof of the student cut after 5 terms (18 against 21 of 21), and it proves S2 less often (9 against 17 of 21). Its size gain does not come from any single patch: old with all patches is larger than old. It comes from the flat predicates, which avoid the set layer altogether. With the elective classes derived from the facts, new proves S1 on 21 and S2 on 12 of 21. On the hard instances every version fails the same way: grounding size is not the bottleneck; the formulation of S2 and the symmetry between electives are.
 
 \subsubsection{The Optimized Encoding}\label{sec:asp-opt-encoding}
 The ablation shows where the time goes: every version finds the best plan quickly, and on the instances with many open electives none proves it. The optimized encoding keeps what the ablation found harmless and attacks the proof with six ingredients, all kept in the planner.
@@ -1428,14 +1428,14 @@ The earliest-term pruning (O1) removes only cells that no valid plan uses: by in
 \toprule
 \textbf{Version} & \textbf{Proven (of 141)} & \textbf{Median (s)} & \textbf{Max (s)}\\
 \midrule
-optimized                          & 141 & 0.09 & 0.25\\
-\quad $-$ lower bound $LB$ (O4 for S2) & 141 & 0.10 & 0.22\\
-\quad $-$ symmetry breaking (O5)   & 141 & 0.10 & 0.27\\
-\quad $-$ $LB$ $-$ symmetry breaking & 138 & 0.16 & 30.05\\
-\quad $-$ capacity bound (O6)      & 129 & 0.11 & 30.04\\
-\quad $-$ thresholds (O4 for S1, S11) & 129 & 0.11 & 30.05\\
-\quad $-$ earliest-term pruning (O1) & 141 & 0.10 & 0.45\\
-\quad $-$ one choice per course (O2) & 141 & 0.10 & 0.33\\
+optimized                          & 141 & 0.09 & 0.18\\
+\quad $-$ lower bound $LB$ (O4 for S2) & 141 & 0.09 & 0.22\\
+\quad $-$ symmetry breaking (O5)   & 141 & 0.09 & 0.28\\
+\quad $-$ $LB$ $-$ symmetry breaking & 137 & 0.14 & 30.06\\
+\quad $-$ capacity bound (O6)      & 132 & 0.11 & 30.05\\
+\quad $-$ thresholds (O4 for S1, S11) & 132 & 0.11 & 30.04\\
+\quad $-$ earliest-term pruning (O1) & 141 & 0.09 & 0.18\\
+\quad $-$ one choice per course (O2) & 141 & 0.09 & 0.18\\
 \bottomrule
 \end{tabular}
 \caption{Ingredients of the optimized encoding: runs proven and end-to-end time per run.}
@@ -1443,8 +1443,8 @@ optimized                          & 141 & 0.09 & 0.25\\
 \end{table}
 
 \begin{itemize}
-\item \emph{S2 needs the lower bound or symmetry breaking.} Removing either one alone keeps every proof; removing both loses all three runs of KHMT, the instance with the most open electives. With the bound, the best plan costs 0 and nothing remains to refute; with symmetry breaking, few enough combinations of electives remain for the search.
-\item \emph{S1 needs the capacity bound on the threshold form.} Without O6, the four students cut after 3 terms lose their proof in every seed. O6 adds facts to \texttt{late/1}, which exists only in the threshold form of S1, so removing the threshold form makes O6 idle and loses the same 12 runs.
+\item \emph{S2 needs the lower bound or symmetry breaking.} Removing either one alone keeps every proof; removing both loses all three runs of KHMT, the instance with the most open electives, and one run of a student at enrollment. With the bound, the best plan costs 0 and nothing remains to refute; with symmetry breaking, few enough combinations of electives remain for the search.
+\item \emph{S1 needs the capacity bound on the threshold form.} Without O6, three students (two cut after 3 terms, one after 5) lose their proof in every seed. O6 adds facts to \texttt{late/1}, which exists only in the threshold form of S1, so removing the threshold form makes O6 idle and loses the same 9 runs.
 \item \emph{Pruning and one choice per course change nothing measurable} on this benchmark; they are kept because they shrink the ground program at no cost.
 \end{itemize}
 The answer to ``how to make the ASP encoding fast'' is therefore not grounding size, which the patches target, but reasoning that clasp does not do by itself: sums of credits against bounds (stated as the offset $LB$ and the bound O6) and symmetry between interchangeable courses.
@@ -1454,7 +1454,7 @@ The planner adds modes and every goal to the optimized encoding. Each step was m
 
 \paragraph{Speed-ups per mode.} O1 prunes by every rule in generate mode, by the hard rules only in repair mode, and not at all in check and explain mode, where any cell may be needed. O4 and O5 hold in generate and repair mode. O6 holds in generate mode, and in repair mode with the school's caps only (the student's cap is soft). These guards were found by the mode cases (Section~\ref{sec:eval-modes}): with the implied credit bound and symmetry breaking active in explain mode, an explanation could consist of a single load rule.
 
-\paragraph{F1: capacity of a closed term.} With the internship's summer exception, a summer the student did not open is usable for the internship, and O6 counted it with its full summer cap; the bound became too weak and 3 of the 47 benchmark instances (students cut after 3 terms) were not proven in 30\,s in any seed. F1 caps a closed term at the credits that can go there (its cells and fixed attempts), which is sound because in generate mode a course can only be taken in a cell. Measured on 47 instances $\times$ 3 seeds: the same optimum on all 47; unproven runs 9 $\to$ 0, the 3 instances proven in 0.05--0.07\,s; median time ratio 0.99.
+\paragraph{F1: capacity of a closed term.} With the internship's summer exception, a summer the student did not open is usable for the internship, and O6 counted it with its full summer cap; the bound became too weak and 3 of the 47 benchmark instances were not proven in 30\,s in any seed. F1 caps a closed term at the credits that can go there (its cells and fixed attempts), which is sound because in generate mode a course can only be taken in a cell. Measured on 47 instances $\times$ 3 seeds (goals S1, S2, S11, 30\,s): the same optimum on all 47; unproven runs 9 $\to$ 3; two of the three instances, students cut after 3 terms, are proven in 0.06--0.07\,s; median time ratio 1.00. The third, a warned student cut after 5 terms, stays unproven in every seed with and without F1: the planner finds CP-SAT's optimum at once (S1 $=6$) but does not prove it, and no further bound was added for it.
 
 \paragraph{F2: an implied bound that reads the switches.} In explain mode every rule may be off, so the implied bounds of generate mode are off too, and a check such as ``the compulsory requirement off, everything else on'' gave no answer in 20\,s on the KHMT student made infeasible by a deadline. F2 restates the capacity argument conditionally: if the total requirement is enforced, the planned credits (at least the total minus the record's credits) must fit in the terms, each holding at most its cap when its load rule is enforced and every plannable credit otherwise. That check became UNSAT in 0.01\,s, and two explanations went from more than 300\,s to 3.4\,s.
 
@@ -1468,28 +1468,28 @@ Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible 
 \centering\small
 \begin{tabular}{@{}rrrrl@{}}
 \toprule
-\textbf{Explanations} & \textbf{Time (s)} & \textbf{Solves} & \textbf{Checks timed out} & \textbf{Re-verified}\
+\textbf{Explanations} & \textbf{Time (s)} & \textbf{Solves} & \textbf{Checks timed out} & \textbf{Re-verified}\\
 \midrule
-1 & 1.1 & 220 & 0 & minimal\
-2 & 7.3 & 439 & 1 & both minimal (1 flagged)\
-3 & 24.0 & 660 & 4 & all minimal (1 flagged)\
-5 & 51.3 & 1\,096 & 9 & 4 minimal, 1 unknown at 60\,s (3 flagged)\
+1 & 1.1 & 220 & 0 & minimal\\
+2 & 7.3 & 439 & 1 & both minimal (1 flagged)\\
+3 & 24.0 & 660 & 4 & all minimal (1 flagged)\\
+5 & 51.3 & 1\,096 & 9 & 4 minimal, 1 unknown at 60\,s (3 flagged)\\
 \bottomrule
 \end{tabular}
 \caption{Explain mode on the KHMT student made infeasible by a deadline. Before F2, two explanations took more than 300\,s, and before F5 three did not finish in 300\,s.}
 \label{tab:explain}
 \end{table}
 
-\paragraph{The goals.} Three methods keep the extra goals cheap. (i) The load goals share the threshold atoms \texttt{ge(S,V)} (Section~\ref{sec:asp-goals}), so no load value is materialized. (ii) Symmetry breaking stays valid: a course an \emph{active} goal singles out (a wanted course, a recommended relation, a previous placement, an offering penalty, a level for S9 or LO, an interest score for TA) is not interchangeable. Guarding these exemptions by the goal matters: unguarded, the recommended relations of every KHMT input removed courses from symmetry breaking even when S6 was off, and one benchmark instance went from 0.06 to 6.6\,s under S1, S2, S11. (iii) An implied bound for S8: the $LB$ planned credits lie in the terms up to the last used one, a regular term holds at most the band's upper end plus its credits above the band, and another term at most its capacity. On the KHMT student this took the proof of S8 from no answer in 20\,s to 0.02\,s. The cost of the new rules when the goals are off is a fixed 5--10\,ms of grounding: under S1, S2, S11 the 47 instances keep their optima and proofs, with per-instance time ratios of at most 1.31 on runs of about 0.03\,s.
+\paragraph{The goals.} Three methods keep the extra goals cheap. (i) The load goals share the threshold atoms \texttt{ge(S,V)} (Section~\ref{sec:asp-goals}), so no load value is materialized. (ii) Symmetry breaking stays valid: a course an \emph{active} goal singles out (a wanted course, a recommended relation, a previous placement, an offering penalty, a level for S9 or LO, an interest score for TA) is not interchangeable. Guarding these exemptions by the goal keeps the courses with recommended relations in symmetry breaking when S6 is off; on the benchmark this changes no proof under S1, S2, S11 (the largest change of an instance's median time is 0.07 to 0.10\,s). (iii) An implied bound for S8: the $LB$ planned credits lie in the terms up to the last used one, a regular term holds at most the band's upper end plus its credits above the band, and another term at most its capacity. On the KHMT student this took the proof of S8 from no answer in 20\,s to 0.02\,s. Under S1, S2, S11 the planner, with every goal rule present, proves 46 of the 47 benchmark instances in every seed (median 0.06\,s per run); the exception is the instance F1 leaves unproven.
 
-\paragraph{Speed with every goal.} With the full goal order the planner finds plans as good as the reference solvers' but proves optimality less often (\texttt{solver\_comparison/results/all\_goals.md}). On the shared goals it proves 49 of 105 runs within 10\,s (median 0.14\,s when it does), CP-SAT 85; in the 41 runs CP-SAT proves and the planner does not, the planner's best plan already has CP-SAT's goal values in 27 and is better in 4. With RT, FEE, LO and TA added, the planner proves 9 of 21 instances in 20\,s and the legacy engine 10. What remains slow is the same kind of reasoning the ablation found for S2: a lower bound on S8 that needs the credit milestones and offerings of individual courses, and the weighted sums of RT, LO and FEE. Three attempts at further bounds for S8 (other clasp optimization strategies, a tighter summer capacity, milestone-based cell pruning) did not help and were not kept.
+\paragraph{Speed with every goal.} With the full goal order the planner finds plans as good as the reference solvers' but proves optimality less often (\texttt{solver\_comparison/results/all\_goals.md}). On the shared goals it proves 57 of 105 runs within 10\,s (median 0.08\,s when it does), CP-SAT 83; in the 35 runs CP-SAT proves and the planner does not, the planner's best plan already has CP-SAT's goal values in 28 and is better in 1. With RT, FEE, LO and TA added, the planner proves 11 of 21 instances in 20\,s and the legacy engine 13. What remains slow is the same kind of reasoning the ablation found for S2: a lower bound on S8 that needs the credit milestones and offerings of individual courses, and the weighted sums of RT, LO and FEE. Three attempts at further bounds for S8 (other clasp optimization strategies, a tighter summer capacity, milestone-based cell pruning) did not help and were not kept.
 
 
 %======================================================================
 \section{Synthetic Data}\label{sec:synthetic}\label{sec:synthetic-pipeline}
 %======================================================================
 
-The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only four real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/cohort}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}, built with the earlier agent). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
+The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only four real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/cohort}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
 
 \paragraph{What it can claim.} The generator is built correctly (tests, consistency checks, parameter recovery), it applies the attrition rules of the university as written, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. It does not show that the records match real students: no parameter is estimated from data.
 
@@ -1544,7 +1544,7 @@ rounded to 0.1, with $b_c=\sigma_b z_c$ and $z_c\sim N(0,1)$ shared by all stude
 
 \paragraph{No plan.} The official plan of the faculty is a recommendation, not a rule, and the synthetic student does not follow it, nor any other plan. The four per-term records of real KHMT 2023 students (\texttt{docs/REAL-STUDENT-RECORD.md}) are \emph{anchor students}: the generator never reads them, they are only compared with its output (\texttt{synthetic/anchors.py}) and serve as worked examples for an LLM prompt. An earlier version drew each course's semester from the official plan and these records; it was withdrawn because it made the comparison circular. The plan-following agent remains available on the official plan alone (\texttt{[agent] mode = "official"}).
 
-\paragraph{The agent.} The agent stands for the student; it has no utility function, no plan and calls no solver.
+\paragraph{The agent.} The agent stands for the student; it follows no plan and calls no solver.
 \begin{itemize}
 \item Main semester 1 is set by the university: CO1005, CO1023, MT1003 and PH1003 (14 credits), plus English~1 (LA1003) if the English requirement is not met at entrance (16 credits).
 \item In main semester $k>1$ it lists every still-needed course that is legal now: offered, prerequisites passed, corequisites met, course level and credit thresholds met, and the internship window open. Still needed are the required courses not passed, for each unfinished elective group its members in the student's preference order (more tags shared with the interests first) as far as the group still needs them, and the open free-elective slots. Two rules of the agent come on top of legality: a course is not taken while a still-needed required course that the curriculum advises before it is open (the ``recommended'' relations act as prerequisites, e.g.\ SP1031 $\to$ SP1033 $\to$ SP1035 $\to$ SP1039 $\to$ SP1037), and main semester 2 holds no SP course. The solvers do not have these two rules.
@@ -1809,7 +1809,7 @@ A solve case is checked in up to three layers: the solver must prove optimality;
 \subsection{Benchmark Instances}\label{sec:syn-cases}
 \textbf{Why.} The hand cases are tiny; speed and agreement need realistic inputs that do not change when the generator changes.
 
-\textbf{How.} \texttt{evaluation/benchmark} has two tiers. The \emph{realistic} tier R1--R3 (7 instances): the toy curriculum, the real computer science curriculum with its demo student (KHMT, 57 open elective candidates), and five synthetic students cut after 2, 4, 5, 6 and 7 terms. The \emph{B} tier: 40 synthetic students, 5 cut after each of 0 to 7 finished main semesters. All synthetic states come from cases of Section~\ref{sec:syn-cuts} (a pool of 200 students, seed 2026, 8 candidates per $k$). Each candidate was solved by CP-SAT and by the optimized ASP encoding (goals S1, S2, S11, one thread, 30\,s) and kept only if both proved optimality with the same goal values and the validator accepted both plans; all 64 candidates were kept. The states and the solver results are frozen in \texttt{benchmark/synthetic.json}, so the benchmark does not change with the generator; it was built on 2026-12-02 with the earlier utility-based agent and is deliberately not rebuilt, since that would change the inputs of the results of Section~\ref{sec:results}. Among the 45 synthetic cases, 5 are at enrollment, 14 are clean records, 12 have one failed attempt, 7 several and 7 are warned; 20 have a failed course still open, 6 state a skipped term, and 20 students opted into summers. Every instance is feasible.
+\textbf{How.} \texttt{evaluation/benchmark} has two tiers. The \emph{realistic} tier R1--R3 (7 instances): the toy curriculum, the real computer science curriculum with its demo student (KHMT, 57 open elective candidates), and five synthetic students cut after 2, 4, 5, 6 and 7 terms. The \emph{B} tier: 40 synthetic students, 5 cut after each of 0 to 7 finished main semesters. All synthetic states come from cases of Section~\ref{sec:syn-cuts} (a pool of 200 students, seed 2026, 8 candidates per $k$). Each candidate was solved by CP-SAT and by the optimized ASP encoding (goals S1, S2, S11, one thread, 30\,s) and kept only if both proved optimality with the same goal values and the validator accepted both plans; all 64 candidates were kept. The states and the solver results are frozen in \texttt{benchmark/synthetic.json} (built on 2026-12-04 from the agent of Section~\ref{sec:synthetic}), so the results do not change when the generator does until the benchmark is rebuilt. Among the 45 synthetic cases, 5 are at enrollment, 14 are clean records, 13 have one failed attempt, 6 several and 7 are warned; 17 have a failed course still open, 6 state a skipped term, and 22 students opted into summers. Every instance is feasible.
 
 \subsection{Speed Study of the ASP Encodings}
 How the ASP encodings were made fast is part of the encoding and is described with its results in Section~\ref{sec:asp-opt}: an ablation of old, patched and new encodings on the realistic tier, the ingredients of the optimized encoding, and the speed fixes of the planner. A version is \emph{correct} on an instance when the validator accepts its plan and its goal values equal CP-SAT's optimum; plans may differ, since several can tie.
@@ -1896,18 +1896,18 @@ The results below were produced on 2026-12-04 by the commands of \texttt{evaluat
 \toprule
 \textbf{Engine} & \textbf{Runs} & \textbf{Proven} & \textbf{Agrees} & \textbf{Median (s)} & \textbf{Max (s)} & \textbf{Ratio}\\
 \midrule
-CP-SAT                         & 47  & 47  & 47  & 0.66 & 5.01 & 1.00\\
-optimized ASP                  & 141 & 141 & 141 & 0.09 & 0.25 & 0.17\\
-old ASP                        & 47  & 37  & 47  & 5.70 & 30.30 & 7.83\\
-new ASP                        & 47  & 7   & 40  & 30.30 & 30.81 & 30.30\\
-new ASP + elective classes     & 47  & 17  & 45  & 30.30 & 30.54 & 13.91\\
+CP-SAT                         & 47  & 47  & 47  & 0.67 & 2.92 & 1.00\\
+optimized ASP                  & 141 & 141 & 141 & 0.09 & 0.18 & 0.18\\
+old ASP                        & 47  & 36  & 47  & 5.03 & 30.39 & 7.89\\
+new ASP                        & 47  & 12  & 38  & 30.30 & 30.54 & 22.64\\
+new ASP + elective classes     & 47  & 17  & 47  & 30.32 & 30.67 & 14.83\\
 \bottomrule
 \end{tabular}
 \caption{ASP encodings against CP-SAT on 47 instances, goals S1, S2, S11. \emph{Agrees}: the plan has CP-SAT's goal values. Median and max: end-to-end seconds per run. \emph{Ratio}: geometric mean over runs of the end-to-end time divided by CP-SAT's on the same instance. No plan of any engine is rejected by the validator or better than CP-SAT's.}
 \label{tab:versus}
 \end{table}
 
-The optimized encoding proves the optimum of all 47 instances in all three seeds, with CP-SAT's goal values, in at most 0.25\,s end to end. It is faster than CP-SAT on 46 of the 47 instances; the exception is the toy instance (0.04 against 0.02\,s). Per instance CP-SAT takes 0.4 to 41.5 times as long (median 6.8). The gap is largest early in the program: at enrollment CP-SAT needs 0.9 to 2.4\,s and the optimized encoding 0.11 to 0.14\,s, and CP-SAT's slowest instance, a student cut after 2 terms, takes 5.0\,s. The optimized ground program has a median of 9.3k atoms and 10.6k rules, against 58k and 111k for old and 60k and 102k for new on the same instances, and grounds in a median of 0.06\,s. In the same 30\,s old proves 37 of the 47 instances (all of them with CP-SAT's optimum) and new 7. In absolute terms the optimized encoding saves at most 4.9\,s per instance, more than 1\,s on 10 instances.
+The optimized encoding proves the optimum of all 47 instances in all three seeds, with CP-SAT's goal values, in at most 0.18\,s end to end. It is faster than CP-SAT on 46 of the 47 instances; the exception is the toy instance (0.03 against 0.02\,s). Per instance CP-SAT takes 0.5 to 27.5 times as long (median 5.8). The gap is largest early in the program: at enrollment CP-SAT needs 0.9 to 2.9\,s and the optimized encoding 0.10 to 0.14\,s, and CP-SAT's slowest instance is a student at enrollment (2.9\,s). The optimized ground program has a median of 9.2k atoms. In the same 30\,s old proves 36 of the 47 instances and new 12; old's plans all have CP-SAT's goal values, new's in 38. In absolute terms the optimized encoding saves at most 2.8\,s per instance, more than 1\,s on 11 instances.
 
 \paragraph{Threats to validity of the core comparison.} The comparison covers goals S1, S2, S11 and the core rules; the benchmark instances contain no frozen terms, assumed failures or requested retakes. One curriculum and 40 synthetic students from one generator configuration. The instances were kept only if both solvers proved the same optimum (none of 64 was dropped), which would hide any instance where both fail; none is infeasible. Four runs shared the machine; differences below about 0.1\,s are noise. The lemmas of Section~\ref{sec:asp-opt-encoding} show that the optimized encoding keeps an optimal plan; the agreement with CP-SAT on every run is evidence for the implementation, not a proof.
 
@@ -1917,15 +1917,15 @@ The optimized encoding proves the optimum of all 47 instances in all three seeds
 \centering\small
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
-\textbf{Variant} & \textbf{Runs} & \textbf{Agree} & \textbf{Planner better} & \textbf{Rule gap} & \textbf{Not found in time} & \textbf{No CP-SAT plan} & \textbf{Planner proven}\
+\textbf{Variant} & \textbf{Runs} & \textbf{Agree} & \textbf{Planner better} & \textbf{Rule gap} & \textbf{Not found in time} & \textbf{No CP-SAT plan} & \textbf{Planner proven}\\
 \midrule
-as given              & 21 & 18 & 2 & 0 & 1 & 0  & 9\
-S5, S4, summers       & 21 & 9  & 0 & 2 & 0 & 10 & 11\
-credit targets (ST)   & 21 & 14 & 0 & 3 & 0 & 4  & 9\
-recommendations first, OH & 21 & 18 & 2 & 1 & 0 & 0 & 9\
-previous plan (S3)    & 21 & 6  & 0 & 9 & 2 & 4  & 11\
+as given              & 21 & 19 & 1 & 1 & 0 & 0  & 11\\
+S5, S4, summers       & 21 & 8  & 0 & 4 & 0 & 9  & 14\\
+credit targets (ST)   & 21 & 10 & 1 & 7 & 0 & 3  & 9\\
+recommendations first, OH & 21 & 20 & 0 & 1 & 0 & 0 & 11\\
+previous plan (S3)    & 21 & 8  & 0 & 9 & 0 & 4  & 12\\
 \midrule
-all                   & 105 & 65 & 4 & 15 & 3 & 18 & 49\
+all                   & 105 & 65 & 2 & 22 & 0 & 16 & 57\\
 \bottomrule
 \end{tabular}
 \caption{The ASP planner against CP-SAT with every shared goal, 21 instances $\times$ 5 goal variants, 10\,s per run. \emph{Rule gap}: CP-SAT's plan scores better but a hard rule of the planner rejects it. \emph{Not found in time}: the planner accepts CP-SAT's better plan but did not reach it before the limit (a goal mismatch in the report's terms). No plan of either solver is rejected by the validator.}
@@ -1933,12 +1933,12 @@ all                   & 105 & 65 & 4 & 15 & 3 & 18 & 49\
 \end{table}
 
 \begin{itemize}
-\item \emph{No goal is defined differently.} Where both solvers prove optimality (44 runs), they agree in 37, and the other 7 are all rule gaps. The 3 runs where the planner accepts CP-SAT's better plan are runs it did not finish; its rules and goals admit the better plan, only the search ran out.
-\item \emph{The rule gap is one rule.} 13 of the 15 gaps are rejected by the planner's surplus or graduation rule: CP-SAT lets an elective group's excess credits fill the free-elective slots, and with ST above S2 it even plans curriculum courses outside every group to reach a credit target, which the planner cannot represent (the other 2 gaps). CP-SAT treats surplus as a soft cost through S2, the planner forbids it; \texttt{docs/CONSTRAINTS.md} states the planner's rule, the validator accepts both. The gaps concentrate in the variants where S2 is not decisive: a previous plan from CP-SAT contains such courses (9 of 21), and credit targets reward them.
-\item \emph{CP-SAT fails on long goal orders.} In 18 runs CP-SAT returns no plan within 0.1\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out). In 4 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For one of them (\texttt{B-s025-cut0}, as given) the planner's plan was pinned into CP-SAT: CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow.
+\item \emph{No goal is defined differently.} Where both solvers prove optimality (48 runs), they agree in 37; of the other 11, 10 are rule gaps and 1 is a run where the planner beats CP-SAT's proven optimum (below). No run is a goal mismatch: whenever CP-SAT's plan scores better, a hard rule of the planner rejects it.
+\item \emph{The rule gap is one rule.} 15 of the 22 gaps are rejected by the planner's surplus or graduation rule: CP-SAT lets an elective group's excess credits fill the free-elective slots, and with ST above S2 it even plans curriculum courses outside every group to reach a credit target, which the planner cannot represent (the other 7 gaps, all with credit targets). CP-SAT treats surplus as a soft cost through S2, the planner forbids it; \texttt{docs/CONSTRAINTS.md} states the planner's rule, the validator accepts both. The gaps concentrate in the variants where S2 is not decisive: a previous plan from CP-SAT contains such courses (9 of 21), and credit targets reward them (7 of 21).
+\item \emph{CP-SAT fails on long goal orders.} In 12 runs CP-SAT returns no plan within 0.12\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out); in 4 more it finds no plan within the 10\,s limit. In 2 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For both (\texttt{R3-s097-cut2} as given, \texttt{B-s120-cut3-warned} with credit targets) the planner's plan was pinned into CP-SAT: CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow.
 \end{itemize}
 
-Part 2 compares the planner with the legacy engine under the full order with RT, FEE, LO and TA. Both prove optimality on 9 of the 21 instances, and on all 9 their 14 goal values are equal. Where neither proves it in 20\,s, the planner's best plan is better in 10 instances and the legacy engine's in 1. No plan of either is rejected by the validator.
+Part 2 compares the planner with the legacy engine under the full order with RT, FEE, LO and TA. Both prove optimality on 11 of the 21 instances, and on all 11 their 14 goal values are equal. On the other 10 the planner does not prove optimality in 20\,s (the legacy engine does on 2); its best plan is better than the legacy engine's in 8 and equal in 2. No plan of either is rejected by the validator.
 
 \subsection{The Test Set of Partial Records}\label{sec:res-testset}
 (\texttt{partial\_record\_testset/frozen/testset.json}, built on 2026-12-03 and frozen.) The pool \texttt{main} gives 1\,261 cut states. Of the 120 drawn combinations, 99 are kept and 21 discarded: 19 as not proven within 30\,s, all by the optimized ASP encoding while CP-SAT proved the optimum, and 2 because no unused student had a matching state. No case is discarded for a disagreement or a validator rejection. The final set has 60 test cases (20 per tier), 10 development cases and 10 infeasible cases; the 60 test cases still cover every pair of factor levels. On the kept cases CP-SAT needs at most 7.0\,s and the optimized ASP encoding a median of 0.06 to 0.12\,s per tier (at most 4.7\,s). A prompt has about 3\,500 characters.
@@ -1975,7 +1975,7 @@ Warned semesters & 1.35 [1.06, 1.65] & 1.91 [1.50, 2.33] & 1.86 [1.46, 2.27] & 1
 \subsection{What the Results Say}\label{sec:res-discussion}
 \begin{enumerate}
 \item \emph{Correctness is checked from several independent sides and holds.} The hand cases, the brute-force optima, the mode reference, the independent validator and the independent goal scorer agree with the ASP planner wherever they apply. Every difference to CP-SAT is explained: a hard-rule difference about surplus credits, CP-SAT's own overflow, or a time limit.
-\item \emph{Speed is about proofs, not plans.} On the core goals the ASP planner proves every benchmark instance faster than CP-SAT. With the full goal order it finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy engine has the same limitation.
+\item \emph{Speed is about proofs, not plans.} On the core goals the optimized encoding proves every benchmark instance, faster than CP-SAT on all but the toy instance; the planner, which adds the internship's summer exception, proves 46 of the 47. With the full goal order it finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy engine has the same limitation.
 \item \emph{The models of the two production solvers still differ in one rule.} CP-SAT treats surplus credits as a soft cost (S2) and lets an elective group's excess fill the free-elective slots; the ASP planner forbids surplus. The validator accepts both. Which rule is intended has to be decided before the two can be called equivalent.
 \item \emph{The cohort results describe the generator.} Earlier graduation at the same first-attempt failure rate is what the synthetic students give; whether real students would see it needs grades by study year.
 \end{enumerate}

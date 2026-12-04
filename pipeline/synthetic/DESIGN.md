@@ -1,6 +1,6 @@
 # Synthetic pipeline: design (open loop)
 
-**Status (2026-12-03, revised):** the agent follows no plan. It ranks the legal courses each term (`AGENT-MODEL.md`). The real per-term records are anchor students, used for the check in `anchors.py` and as few-shot examples, never as generator input. The morning's plan follower used a plan combined from the official plan and the records, and was withdrawn for that reason. the test set of partial student records for all solvers (and an LLM next) follows Part B of `docs/test-case-construction-plan.md` and lives in `evaluation/partial_record_testset/` (`REDESIGN.md` compares the two pipelines). Earlier status (2026-12-02): steps 0–2 and the checks live here; steps 3–5 (solve, evaluate, sensitivity) moved to `evaluation/cohort/` (`README.md` lists the users). A new step 3 here cuts planning cases from the records (`cases.py`). Changes of 2026-12-02: the internship no longer blocks the next term (B1), the attrition rules follow `docs/ATTRITION.md` (B6), the English transfer credit (`README.md` section 4). The closed-loop prototype was removed earlier. Part B records the approved choices, the choices made during implementation (B6), and what is still open. Open items are config options with a stated default (`config.toml`).
+**Status (2026-12-03, revised):** the agent follows no plan. It ranks the legal courses each term (`AGENT-MODEL.md`). The real per-term records are anchor students, used for the check in `anchors.py` and as few-shot examples, never as generator input. The test set of partial student records for all solvers (and an LLM next) follows Part B of `docs/test-case-construction-plan.md` and lives in `evaluation/partial_record_testset/`. Earlier status (2026-12-02): steps 0–2 and the checks live here; steps 3–5 (solve, evaluate, sensitivity) moved to `evaluation/cohort/` (`README.md` lists the users). A new step 3 here cuts planning cases from the records (`cases.py`). Changes of 2026-12-02: the internship no longer blocks the next term (B1), the attrition rules follow `docs/ATTRITION.md` (B6), the English transfer credit (`README.md` section 4). The closed-loop prototype was removed earlier. Part B records the approved choices, the choices made during implementation (B6), and what is still open. Open items are config options with a stated default (`config.toml`).
 
 **Idea:** synthesize students once, call the solver once per evaluated case, then evaluate from stored data. There is no simulation with the solver in the loop.
 
@@ -167,7 +167,7 @@ For each student, every course that appears in any of the four plans gets a scor
 
 ### B5. Agent model
 
-The agent is only used in step 2, to produce the records. Since 2026-12-03 it follows no plan and ranks the legal courses each term (`AGENT-MODEL.md`). The utility agent of 23/11/2026 and the plan follower of the morning of 2026-12-03 are described there as history. The real records are anchors (`anchors.py`), not inputs.
+The agent is only used in step 2, to produce the records. Since 2026-12-03 it follows no plan and ranks the legal courses each term (`AGENT-MODEL.md`). The real records are anchors (`anchors.py`), not inputs.
 
 ---
 
@@ -175,8 +175,8 @@ The agent is only used in step 2, to produce the records. Since 2026-12-03 it fo
 
 | Choice | Where |
 |---|---|
-| Step 2 reference plan: the official plan until 2026-12-03; none since (plan-free agent; `mode = "official"` keeps the official plan). The baseline rule is one of the four plans in step 4 | `agent.py`, `plans.py` |
-| Agent (until 2026-12-03): option set `plan`, `drop_hardest`, `plus_one`, `catch_up`, `all_left`; summer `nothing` / `retakes`. Now: plan-free ranking (`AGENT-MODEL.md` §3) | `agent.py` |
+| Step 2 reference plan: none (plan-free agent; `mode = "official"` follows the official plan). The baseline rule is one of the four plans in step 4 | `agent.py`, `plans.py` |
+| Agent: plan-free ranking (`AGENT-MODEL.md` §3) | `agent.py` |
 | Minimum load: the plan-free agent registers every legal course up to its cap, so a semester under 11 credits means nothing more was legal; a drop never goes under 11 | `agent.py` |
 | Suspension exemption: only a semester that completes the degree (team decision 28/11). `[rules] forced_underload_exempt` (a sub-11 semester holding every still-needed registrable course) is off since 2026-12-02: not in the text (`docs/ATTRITION.md` section 2) | `simulate.py` |
 | Internship placement (agent, baseline, replay): within semesters 1–8 only in a term followed by a summer; past semester 8, or as the last course, in any term; also when nothing else can be registered | `plans.internship_allowed` |

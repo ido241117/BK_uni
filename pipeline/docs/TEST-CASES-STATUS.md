@@ -40,8 +40,7 @@ prerequisite, so the prerequisite cases cover it, and later cohorts no longer us
   not exercise this.
 
 **A2. Anchor students: used as the anchor check, never as generator input (2026-12-03).** The
-generator does not read them (user, 2026-12-03; a morning version did, which made the check
-circular). `synthetic/anchors.py` compares a pool with them, writing `data/<pool>/anchors.md`. On pool
+generator does not read them (user, 2026-12-03), so the check is not circular. `synthetic/anchors.py` compares a pool with them, writing `data/<pool>/anchors.md`. On pool
 `main`, 77% of first attempts fall within the records' range (30 courses), loads are 15-18 against
 13-19, and 61% graduate within 8 semesters, 28% within 7. They are also the worked examples for the
 few-shot ablation, never a scored case. `docs/REAL-STUDENT-RECORD.md`
@@ -87,7 +86,7 @@ anchors.
 ### Part B: synthetic pipeline (test set built 2026-12-03, `evaluation/partial_record_testset/`)
 
 Goal (user, 2026-12-03): partial student records that every solver gets as the same input, the
-ASP versions and CP-SAT now, an LLM next. Design: `synthetic/REDESIGN.md`; results:
+ASP versions and CP-SAT now, an LLM next. Design and results:
 `evaluation/partial_record_testset/README.md`.
 
 | Step | Status |
@@ -156,18 +155,18 @@ flips the sign of the solver-minus-official expected failed credits (-1.98 to +0
 
 ### Decide or supply (needs you)
 - [ ] CP-SAT allows a locked course in a skipped term; the validator and ASP do not (HS). Align CP-SAT, or change HS
-- [ ] Optional: rerun `python -m evaluation.solver_comparison.versus_cpsat run` then `... report` (~45 min) so the published timings come from the extended optimized encoding (a single re-solve gave the same answers, faster)
 - [x] A2: real student records supplied (`docs/REAL-STUDENT-RECORD.md`, 4 students, 2026-12-03)
 - [x] Record errors under A2 confirmed and fixed (2026-12-03)
-- [x] Official plan is a recommendation only (2026-12-03): the agent follows no plan (afternoon; the morning's combined plan is withdrawn)
+- [x] Official plan is a recommendation only (2026-12-03): the agent follows no plan
 - [x] Retakes: the highest grade counts (2026-12-03; the generator's GPA already does this)
 - [x] Free electives: keep placeholders (2026-12-03)
 - [x] PE/military: graduation requirements, never registered (2026-12-03, implemented)
-- [x] Combine per course; summer new courses under the registration rules (user, 2026-12-03; implemented). Improvement retakes: implemented, then dropped (user, 2026-12-03)
+- [x] Summer new courses under the registration rules (user, 2026-12-03; implemented). Improvement retakes: implemented, then dropped (user, 2026-12-03)
 - [x] Summer intensity: solved by the new agent (summer users register within their own 2-6 credit summer load)
-- [x] Redesign against Part B approved and implemented (2026-12-03): plan follower with rates; LLM-ready test set; load 14 / preferred / 25; horizon none / exact / minimum + 1
+- [x] Part B approved and implemented (2026-12-03): LLM-ready test set; load 14 / preferred / 25; horizon none / exact / minimum + 1
 - [ ] Agent rates `p_drop`, `p_drop_shock`, `p_summer`, summer load are placeholders: confirm or give targets
-- [ ] Rebuild the ASP study's frozen benchmark (`evaluation/benchmark/synthetic.json`) with the new agent? It changes the inputs, and so the published results, of `ablation.py` and `versus_cpsat.py`; not done
+- [x] ASP study's frozen benchmark (`evaluation/benchmark/synthetic.json`) rebuilt with the plan-free agent (user, 2026-12-04); ablation, `versus_cpsat` and `all_goals` rerun on it
+- [ ] The ASP planner does not prove `B-s043-cut5-warned` (rebuilt benchmark) within 30 s under S1, S2, S11, with or without F1; it finds the optimum. Leave it (no bound per stalling check) or look into it
 - [ ] Fix the optimized ASP's proof with the internship's summer exception (biases the test set against non-summer students), then rebuild the test set
 - [ ] Range of the year effect (`[grades] year_effect`, now −0.3 to 0.3 per year): narrow it or give a source; it decides more than any other parameter
 - [ ] Course difficulties: keep random per seed, or fix them (difficulty tiers from the faculty, or pass rates); random draws are the largest source of variation
@@ -181,11 +180,9 @@ flips the sign of the solver-minus-official expected failed credits (-1.98 to +0
 - [x] A2: compare the ABM records with the 4 real records (`synthetic/anchors.py`, 2026-12-03)
 - [ ] A2: encode the 4 real records as student instances and run them through `evaluation.validate`
 - [x] Real records removed from the generator; plan-free agent (2026-12-03, afternoon; 65 synthetic tests pass)
-- [x] Generator: semester 1 fixed to the official plan; condition courses never registered (2026-12-03; 52 synthetic tests, 453 evaluation/planner tests pass; 200-student pilot: 157 graduate, 22% within 8 semesters, was 158 and 21.5%)
-- [x] Generator: combined plan, summer `ahead` (2026-12-03; 56 synthetic tests pass after removing improvement retakes)
+- [x] Generator: semester 1 fixed to the official plan; condition courses never registered (2026-12-03)
 - [ ] Use `docs/DB-STUDENT-RECORDS.md` as a check: credits (106-118) and GPA (3.0-3.6) at semester 261 against synthetic students of similar ability
 - [x] Rerun the sensitivity analyses with the plan-free agent (2026-12-03, `synthetic/data/analysis/free/`)
-- [x] Generator (morning, superseded by the plan-free agent): plan-following agent, internship priority (2026-12-03; 59 synthetic tests pass; pool `main`: 146 of 200 graduate, 46% within 8 semesters)
 - [x] Cohort evaluation on pool `main` and solver part on pool `sens-free` (2026-12-03, plan-free agent, `evaluation/results/`)
 - [ ] Calibration of the generator against real records, if any become available
 - [x] B2-B12: test set of 60 test, 10 dev, 10 infeasible cases (2026-12-03)

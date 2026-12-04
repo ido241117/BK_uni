@@ -4,7 +4,6 @@ Part B of `docs/test-case-construction-plan.md`, built from the synthetic record
 (`synthetic/`, plan-free agent). Each case is a **partial student record**: a record cut
 after k finished main semesters plus the settings the student states. It is the single source of
 the CP-SAT data, the ASP facts and the LLM prompt, so every solver answers the same question.
-Design and the comparison with the old pipeline: `synthetic/REDESIGN.md`.
 
 ```
 cd pipeline
@@ -66,8 +65,6 @@ least 35 states.
 | Pairwise coverage | Every pair of factor levels appears among the 60 test cases |
 | Solve times (kept) | CP-SAT at most 7.0 s; optimized ASP median 0.06-0.12 s per tier, at most 4.7 s |
 | Prompt | About 3.5k characters per case |
-
-The morning build (plan follower on the combined plan) is replaced: 92 kept, 28 discarded.
 
 **Known bias.** All 19 proof failures are students who do not use summers. For them the only summer
 course is the internship (its summer exception), and the optimized ASP finds the optimum at once but

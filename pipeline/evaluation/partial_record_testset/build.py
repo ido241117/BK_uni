@@ -3,7 +3,7 @@
     cd pipeline
     python -m evaluation.partial_record_testset.build --pool main          # synthetic/data/main (200 students)
 
-Steps (synthetic/REDESIGN.md section 3; the records come from synthetic steps 1-2):
+Steps (README.md beside this file; the records come from synthetic steps 1-2):
 
 3  State pool    every cut of every record after k = 1..7 finished main semesters, while the student
                  is still enrolled, labelled with its natural factors (factors.py)

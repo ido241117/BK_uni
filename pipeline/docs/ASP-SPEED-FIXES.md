@@ -13,7 +13,7 @@ and satisfiable with any one instance removed.
 
 | Problem | Cause | Fix | Result |
 |---|---|---|---|
-| P1. 3 of 47 benchmark instances not proven optimal in 30 s (generate) | The capacity bound O6 counts a closed summer with its full load cap | F1. A term's capacity is at most the credits that can be placed there | 9 unproven runs -> 0; same optima; no slowdown |
+| P1. 3 of 47 benchmark instances not proven optimal in 30 s (generate) | The capacity bound O6 counts a closed summer with its full load cap | F1. A term's capacity is at most the credits that can be placed there | 9 unproven runs -> 3; same optima; no slowdown; 1 instance still unproven |
 | P2a. Explain stalls on single checks | The implied bounds of generate are off in explain mode, so search must prove counting arguments | F2. A capacity bound that reads the rule switches | The stalling check: no answer in 20 s -> 0.01 s |
 | P2b. Explain needs one solve per rule instance to shrink, and some checks stay hard | clasp's unsat cores are not reduced; hard counting checks remain | F3. Switches only for instances some plan can break; F5. time limits | 3 explanations: > 300 s -> 24.1 s |
 
@@ -35,10 +35,9 @@ off there; that is correct, but it also removes the reasoning that made the prob
 
 ## F1: the capacity bound in generate mode
 
-**Problem.** On the 47 benchmark instances (seeds 1-3, `--rand-freq=0.01`, 30 s), 3 instances
-cut after 3 terms (`B-s026-cut3`, `B-s073-cut3-one_fail`, `B-s195-cut3`) timed out in every run,
-with `planner.lp` and with the study's `optimized.lp` alike. The best plan (S1 = 6) was found but
-not proven.
+**Problem.** On the 47 benchmark instances (seeds 1-3, `--rand-freq=0.01`, 30 s, goals S1, S2,
+S11), 3 instances (`B-s016-cut3`, `B-s136-cut3-several_fails`, `B-s043-cut5-warned`) timed out in
+every run without F1. The best plan (S1 = 6) was found but not proven.
 
 **Cause.** O6 proves "some course must come after term T" when the load caps of the terms up to
 T sum to less than LB, the credits the plan needs. The planner's adapter passes the internship's
@@ -59,16 +58,18 @@ closed_cr(S,Y) :- gen, usable(S), closed(S),
 cell(C,S) } 1`), so a closed term's load is at most the credits of its cells plus its fixed
 (assumed-failure) attempts. The bound only drops values no plan can reach.
 
-**Measured** (47 instances x 3 seeds, 30 s, before vs after):
+**Measured** (47 instances x 3 seeds, 30 s, without vs with F1, benchmark of 2026-12-04):
 
-| | Before | After |
+| | Without F1 | With F1 |
 |---|---|---|
 | Instances with a different optimum | | 0 |
-| Unproven runs | 9 (the 3 instances above, every seed) | 0 |
-| The 3 instances | 30 s, not proven | 0.05-0.07 s, proven |
-| Median per-instance time ratio after/before | | 0.99 |
+| Unproven runs | 9 (the 3 instances above, every seed) | 3 (`B-s043-cut5-warned`, every seed) |
+| `B-s016-cut3`, `B-s136-cut3-several_fails` | 30 s, not proven | 0.06-0.07 s, proven |
+| Median per-instance time ratio with/without | | 1.00 |
 
-The largest ratios (up to 1.58) were on runs of 0.02-0.08 s and equal on rerun: noise.
+The largest ratios (up to 1.51) were on runs of about 0.06 s: noise. `B-s043-cut5-warned` (a warned
+student cut after 5 terms) is not proven with F1 either; the optimum is found at once. No further
+bound was added for it (decision of 2026-12-04: no implied bound per stalling check).
 
 ## F2: a switch-aware capacity bound in explain mode
 

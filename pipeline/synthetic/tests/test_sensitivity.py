@@ -23,7 +23,7 @@ def hand_records():
         "student": [0, 0, 0, 1, 3, 3],
         "semester": ["231", "232", "233", "231", "231", "232"],
         "event": ["studied", "studied", "studied", "studied", "studied", "suspended"],
-        "source": ["plan", "drop_hardest", "retakes", "plan", "catch_up", None]})
+        "source": ["ranked", "drop_hardest", "summer", "ranked", "all_left", None]})
     t = pd.DataFrame({
         "student": [0, 0, 0, 1, 2, 2, 0],
         "attempt": [1, 1, 2, 1, 1, 1, 0],
