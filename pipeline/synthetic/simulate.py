@@ -48,6 +48,7 @@ class Context:
         p = {**self.grades, **{k: v for k, v in student.params.items() if k in self.grades}}
         a = {**self.agent, **{k: v for k, v in student.params.items() if k in self.agent}}
         diff = {c: p["difficulty_sd"] * z for c, z in self.z_difficulty.items()}
+        diff.update({c: G.project_difficulty(p) for c in self.cur.projects})
         return p, a, diff
 
     def year(self, semester: str) -> int:
@@ -79,19 +80,31 @@ def run_student(ctx: Context, student, policy, registrable=None):
     state, standing = State(current=cur.start), R.Standing(cur.standing)
     sem_rows, tx_rows = [], []
     status, reason, cost = "active", "", 0.0
-    on_internship = False      # the previous term registered the internship (fills_next)
+    on_internship = False      # the previous term registered the internship and this is its summer
+    english_due = student.english_met   # main semesters finished when met (None: never)
 
     for sem_index, semester in enumerate(cur.semesters[1:], start=1):
         summer = cur.is_summer(semester)
+        if english_due is not None and standing.main_semesters >= english_due:
+            # Transfer credit (README section 3): dated with the last finished term
+            # (cur.start = at entrance), so a cut at that term already holds it.
+            english_due = None
+            for c in cur.english_courses:
+                if c in state.passed:
+                    continue
+                state.passed.add(c)
+                state.failed_open.discard(c)
+                tx_rows.append({"semester": state.current, "course": c, "credits": credits[c],
+                                "attempt": 0, "score": None, "passed": True, "year": None,
+                                "transfer": True})
+            if cur.graduated(spec, state.passed):
+                status = "graduated"
+                break
         if on_internship:
+            # The internship is carried out in the summer after its term: nothing else there.
             on_internship = False
             sem_rows.append({"semester": semester, "event": "internship"})
             state.current = semester
-            if not summer:
-                reason = standing.internship_semester()
-                if reason:
-                    status = "withdrawn"
-                    break
             continue
         if not summer and standing.suspended_next:
             reason = standing.serve_suspension()
@@ -145,9 +158,11 @@ def run_student(ctx: Context, student, policy, registrable=None):
                 pts += cur.scale.points(s) * credits[c]
                 w += credits[c]
             tx_rows.append({"semester": semester, "course": c, "credits": credits[c],
-                            "attempt": att, "score": s, "passed": ok, "year": year})
+                            "attempt": att, "score": s, "passed": ok, "year": year,
+                            "transfer": False})
         state.current = semester
-        on_internship = bool(set(bundle) & cur.internships)
+        nxt = cur.next_term(semester)
+        on_internship = bool(set(bundle) & cur.internships) and nxt is not None and cur.is_summer(nxt)
         row = {"semester": semester, "event": "studied", "k": k, "credits": reg,
                "fee": round(fee, 3), "failed_credits": failed_cr, "source": source}
 

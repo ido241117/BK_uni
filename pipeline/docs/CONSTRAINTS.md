@@ -96,27 +96,29 @@ allowed under the conditions of article 15.3."
 ## 2. Soft goals
 
 Goal ids are shared by every solver (`facts.py`). Definitions are those of `cpsat.py`; the ASP
-engine implements the same definitions in `core/optimize.lp`.
+engine implements the same definitions in `core/optimize.lp`, and the ASP planner
+(`planner/solvers/asp_opt/planner.lp`, since 2026-12-04) every goal of both, RT, FEE, LO and TA with the
+legacy engine's definitions.
 
-| ID | Minimizes | Active | Reported back as | CP-SAT | ASP |
-|---|---|---|---|---|---|---|
-| ST | Deviation from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | — |
-| S1 | Index of the last used term (earliest graduation) | Always | Expected graduation term | ✓ | ✓ |
-| S6 | Number of recommended relations (`recommended`, KN) broken: the course is planned while the recommended course is neither passed nor planned earlier | Always | Broken pairs, "this plan does not follow recommendation X before Y" | ✓ | ✓ |
-| S4 | Wanted courses (`preferences.wanted_courses`, not passed) left out | When wanted courses are given | Met / not met per course | ✓ | ✓ |
-| S9 | Credits of level-3+ courses (not the internship) planned in summer: summer prefers general and foundation courses | With a summer opt-in | Level-3+ courses placed in summer | ✓ | ✓ |
-| S7 | Per summer with study: credits outside the 6–9 band (`summer_preferred_load`; internship excluded) | With a summer opt-in | Credits of each summer and the deviation | ✓ | ✓ |
-| S2 | Total planned credits (no surplus electives) | Always (may be disabled) | Total credits | ✓ | ✓ |
-| S11 | Shortfall below 11 credits in regular terms before the last used one (an empty term counts fully) | Always | Total missing credits vs 11 | ✓ | ✓ |
-| S8 | Regular-term credits above 15–18 (`preferred_load`), and below it except in the last term | When the curriculum or request has a band (may be disabled) | Total deviation | ✓ | ✓ |
-| S5 | Load of the heaviest term (balanced load) | `preferences.balanced_load` | Heaviest and lightest term | ✓ | ✓ |
-| S3 | Courses moved compared with the previous plan (`previous_plan`) | In what-if runs | Moved courses | ✓ | ✓ |
-| S10 | Summer credits (internship excluded): regular terms before summers | With a summer opt-in | Total summer credits | ✓ | ✓ |
-| OH | Placements in a term part where the course has not run in the recorded history (`offered_terms`), except pinned or reported-offered pairs | Only with `rules.offering_soft` | Warning per placement, with an "it is offered" confirm button | ✓ | ✓ |
-| RT | Retakes of failed courses as early as possible; no unneeded retakes | Always | — | — | ✓ |
-| FEE | Total future tuition | When the tuition policy is in the input | Fee per term | — | ✓ |
-| LO | Term index of planned level-1/2 courses (lower levels first) | Always | — | — | ✓ |
-| TA | Minus the interest score of planned electives (`interests`, course tags) | When interests are given | Planned courses per interest | — | ✓ |
+| ID | Minimizes | Active | Reported back as | CP-SAT | ASP | ASP planner |
+|---|---|---|---|---|---|---|---|
+| ST | Deviation from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | — | ✓ |
+| S1 | Index of the last used term (earliest graduation) | Always | Expected graduation term | ✓ | ✓ | ✓ |
+| S6 | Number of recommended relations (`recommended`, KN) broken: the course is planned while the recommended course is neither passed nor planned earlier | Always | Broken pairs, "this plan does not follow recommendation X before Y" | ✓ | ✓ | ✓ |
+| S4 | Wanted courses (`preferences.wanted_courses`, not passed) left out | When wanted courses are given | Met / not met per course | ✓ | ✓ | ✓ |
+| S9 | Credits of level-3+ courses (not the internship) planned in summer: summer prefers general and foundation courses | With a summer opt-in | Level-3+ courses placed in summer | ✓ | ✓ | ✓ |
+| S7 | Per summer with study: credits outside the 6–9 band (`summer_preferred_load`; internship excluded) | With a summer opt-in | Credits of each summer and the deviation | ✓ | ✓ | ✓ |
+| S2 | Total planned credits (no surplus electives) | Always (may be disabled) | Total credits | ✓ | ✓ | ✓ |
+| S11 | Shortfall below 11 credits in regular terms before the last used one (an empty term counts fully) | Always | Total missing credits vs 11 | ✓ | ✓ | ✓ |
+| S8 | Regular-term credits above 15–18 (`preferred_load`), and below it except in the last term | When the curriculum or request has a band (may be disabled) | Total deviation | ✓ | ✓ | ✓ |
+| S5 | Load of the heaviest term (balanced load) | `preferences.balanced_load` | Heaviest and lightest term | ✓ | ✓ | ✓ |
+| S3 | Courses moved compared with the previous plan (`previous_plan`) | In what-if runs | Moved courses | ✓ | ✓ | ✓ |
+| S10 | Summer credits (internship excluded): regular terms before summers | With a summer opt-in | Total summer credits | ✓ | ✓ | ✓ |
+| OH | Placements in a term part where the course has not run in the recorded history (`offered_terms`), except pinned or reported-offered pairs | Only with `rules.offering_soft` | Warning per placement, with an "it is offered" confirm button | ✓ | ✓ | ✓ |
+| RT | Retakes of failed courses as early as possible; no unneeded retakes | Always | — | — | ✓ | ✓ |
+| FEE | Total future tuition | When the tuition policy is in the input | Fee per term | — | ✓ | ✓ |
+| LO | Term index of planned level-1/2 courses (lower levels first) | Always | — | — | ✓ | ✓ |
+| TA | Minus the interest score of planned electives (`interests`, course tags) | When interests are given | Planned courses per interest | — | ✓ | ✓ |
 
 ### 2.1 Order
 

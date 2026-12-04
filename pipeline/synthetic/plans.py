@@ -35,6 +35,12 @@ class PlanSpec:
     free: tuple[int, ...]        # main-semester index of each free-elective slot
 
 
+def entrance_passed(cur: Curriculum, student) -> tuple[str, ...]:
+    """Courses passed at enrollment: the English courses when the requirement is met at
+    entrance (transfer credit, README section 3)."""
+    return cur.english_courses if student.english_met == 0 else ()
+
+
 def load_official(cfg) -> dict:
     """The official plan through the instance loader: the file's elective slots plus the required
     courses of each semester, which are the curriculum's recommended terms."""
@@ -60,7 +66,7 @@ def elective_order(cur: Curriculum, student, seed: int) -> dict[str, list[str]]:
 
 def _spec_from_slots(cur: Curriculum, required: dict[str, int], slots: dict[str, list[int]],
                      order: dict[str, list[str]]) -> PlanSpec:
-    sem = dict(required)
+    sem = {c: k for c, k in required.items() if c not in cur.conditions}
     for key, idx in slots.items():
         if key == cur.free_group:
             continue
@@ -118,9 +124,10 @@ def due(cur: Curriculum, ps: PlanSpec, state, student, k: int, semester: str,
 
 def internship_allowed(cur: Curriculum, semester: str, remaining, k: int) -> bool:
     """Assumption: within the official plan's 8 semesters, students register the
-    internship only in a term followed by a summer (it fills the next term, DESIGN.md
-    B1). Past semester 8, or when it is the last course they need, in any term (the
-    thesis needs it, so waiting would only delay graduation further)."""
+    internship only in a term followed by a summer, in which it is carried out (that
+    summer then holds no course, DESIGN.md B1). Past semester 8, or when it is the last
+    course they need, in any term (the thesis needs it, so waiting would only delay
+    graduation further); the next term is then not blocked."""
     nxt = cur.next_term(semester)
     return (nxt is None or cur.is_summer(nxt) or k > OFFICIAL_SEMESTERS
             or set(remaining) <= cur.internships)
@@ -227,7 +234,7 @@ def to_slots(cur: Curriculum, spec: str, plan: dict[str, list[str]], passed=()) 
 
 def plan_errors(cur: Curriculum, student, plan: dict[str, list[str]], passed=(), failed=(),
                 current: str | None = None) -> list[str]:
-    """Validator errors (completeness ignored) + the internship fills_next rule."""
+    """Validator errors (completeness ignored)."""
     from evaluation.validate import validate_plan
     spec = student.specialization
     current = current or cur.start
@@ -235,7 +242,7 @@ def plan_errors(cur: Curriculum, student, plan: dict[str, list[str]], passed=(),
     fx = cur.state_fixture(spec, passed, failed, current)
     rows = [{"semester_code": s, "courses": cs} for s, cs in to_slots(cur, spec, plan, passed).items()]
     errs = [e for e in validate_plan(fx, cur.scenario(opt_in), rows) if not e.startswith(_COMPLETENESS)]
-    return errs + cur.fills_next_errors(plan)
+    return errs
 
 
 def plan_completes(cur: Curriculum, student, plan: dict[str, list[str]], passed=()) -> bool:
@@ -254,14 +261,11 @@ def allpass_plan(cur: Curriculum, student, ps: PlanSpec, passed=(), failed=(),
     state = SimpleNamespace(passed=set(passed), failed_open=set(failed) - set(passed), current=current)
     n_free = last_free_index(state.passed)
     plan: dict[str, list[str]] = {}
-    k, on_internship = k0, False
+    k = k0
     for sem in cur.semesters[cur.semesters.index(current) + 1:]:
         if cur.graduated(student.specialization, state.passed):
             break
-        summer = cur.is_summer(sem)
-        if on_internship or summer:
-            on_internship = False
-            k += not summer
+        if cur.is_summer(sem):
             state.current = sem
             continue
         k += 1
@@ -278,5 +282,4 @@ def allpass_plan(cur: Curriculum, student, ps: PlanSpec, passed=(), failed=(),
         state.passed |= set(names)
         state.failed_open -= set(names)
         state.current = sem
-        on_internship = bool(set(bundle) & cur.internships)
     return plan

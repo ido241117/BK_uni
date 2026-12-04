@@ -1,222 +1,229 @@
-# Synthetic students (CS K2023): open-loop pipeline
+# Synthetic students (CS K2023)
 
 Generates synthetic students for one curriculum (`instances/hcmut/curricula/CS-2023-KHMT/curriculum.json`,
-through `instances.loader`), runs each through the program once with a student agent (no solver),
-solves once per case with a planner solver, and evaluates the solver's plans against
-the official plan, a curriculum baseline and the students' own records.
+through `instances.loader`): their traits, one record per student (what they registered each
+term, their grades, warnings, suspensions, graduation or withdrawal), and planning cases cut from
+those records. No solver runs here.
 
-**Solver-agnostic** (`planner/solvers/registry.py`): the solver is `[solver] name` or `--solver`: `asp`
-(default, `planner.solvers.asp.adapter`), `cpsat` (`planner.solvers.cpsat`), or any
-`package.module:factory` returning an adapter. Each solver's results live in their own
-folder and cache, so a modified solver can be compared with the old one on the same
-students. Metric definitions: [EVALUATION.md](../evaluation/cohort/EVALUATION.md).
+Downstream users:
 
-**Status (23/11/2026):** implemented per [DESIGN.md](DESIGN.md) (steps 0–6). The
-closed-loop prototype (planner called every semester) was removed. Agent model:
-[AGENT-MODEL.md](AGENT-MODEL.md). Runs so far are pilots (20 students end to end,
-200 students for steps 1–2, 100 for step 5); no result below is a finding about
-the planner yet.
+| User | What it takes |
+|---|---|
+| `evaluation/cohort/` | Pools (steps 1-2): solves and evaluates full plans and cut records with any solver (default: the optimized ASP encoding) |
+| `evaluation/partial_record_testset/` | Pool `main`: the frozen test set of partial student records for all solvers (and an LLM next) |
+| `evaluation/benchmark/build.py` | Steps 1-3 in memory (built 2026-12-02 with the utility agent, not rebuilt): the frozen benchmark `evaluation/benchmark/synthetic.json` (realistic tier R3 and the 40 B cases of the ASP study) |
 
-**What it can claim:** the generator is built correctly (tests, checks, recovery),
-states its assumptions (`config.toml`, this file, DESIGN.md B6), and its conclusions
-can be checked across the stated parameter ranges. It does not show that the data
-match real students.
+**What it can claim:** the generator is built correctly (tests, checks, parameter recovery),
+applies the university's attrition rules as written (`docs/ATTRITION.md`), and states every
+other assumption (`config.toml`, this file, `DESIGN.md`). It does not show that the records match
+real students: no parameter is estimated from data.
 
 ## 1. Pipeline
 
 ```
-Step 0  official_plan.json (from 2023_MT_KHMT.pdf), checked by official_plan.py
-Step 1  population.py   traits, interests, optional per-student parameters
-Step 2  agent.py + simulate.py   one record per student, no solver -> transcripts
-Step 3  solve.py        3a: solver plan per student from enrollment
-                        3b: solver plan per cut record (truncated after k semesters)
-                        cached in data/cache/<solver>/ by solver input + fingerprint
-Step 4  evaluate.py     4.1 solver vs record vs official vs baseline (per student)
-                        4.2 solver on cuts vs official/baseline from the same state
-Step 5  sensitivity.py  from a pool with per-student parameter draws
-Step 6  checks.py       legality, determinism, common random numbers, prior predictive
-        recovery.py     parameter recovery of the score model
-viz     visualize.py    figures + report.md from stored data
+Step 0  official_plan.py   the official plan (instances/.../official_plan.json) checked against the curriculum
+Step 1  population.py      traits, interests, English requirement, optional per-student parameters
+Step 2  agent.py           one record per student: the agent ranks the legal courses each term, no plan, no solver;
+        simulate.py        grades, transfer credits, internship summer, attrition rules
+Step 3  cases.py           planning cases: records cut after k = 0..7 finished main semesters
+Checks  checks.py          legality of every registration, determinism, common random numbers,
+                           prior predictive check of the score model
+        recovery.py        parameter recovery of the score model
+        sensitivity.py     how the records move with the parameters: seed variability, one at a
+                           time (paired runs), global (per-student Latin hypercube)
+        anchors.py         the records against the real anchor students (docs/REAL-STUDENT-RECORD.md)
 ```
 
 | File | Role |
 |---|---|
 | `config.toml` | Every parameter, with base/low/high (the sensitivity range) |
-| `official_plan.json`, `official_plan.py` | Official plan transcribed from the PDF; check against the fixture |
-| `regulations.py` | Attrition rules with their sources (section 3) |
-| `curriculum.py` | Planner input through `instances.loader` (curriculum view, policy), grade scale and fees (`instances/hcmut/policy/grading.json`, `tuition.json`), academic standing (`policy/regulation.json`), tags; legality and graduation via `evaluation.validate` |
-| `population.py` | Traits, interests, Latin-hypercube parameter draws |
-| `grades.py` | Score model, pass marks, keyed noise |
+| `regulations.py` | Attrition rules, numbers from `instances/hcmut/policy/regulation.json` (`docs/ATTRITION.md`) |
+| `curriculum.py` | Planner input through `instances.loader`, grade scale, fees, standing rules, tags; legality and graduation through `evaluation.validate` |
+| `population.py` | Traits, interests, English requirement, Latin-hypercube parameter draws |
+| `grades.py` | Score model, pass marks, keyed noise, the project courses' mean |
 | `plans.py` | Official and baseline plan specs, plan following, internship placement, plan legality |
-| `agent.py`, `simulate.py` | Agent options and utility; semester loop with grading and attrition |
-| `planner/solvers/registry.py` | Solver adapters (`asp`, `cpsat`, plug-ins), common result and status |
-| `solve.py` | Solves through the adapter, disk cache, cut selection |
-| `evaluate.py` | Plan metrics, first-attempt grades, replay after a fail, cut metrics, summaries |
-| `sensitivity.py` | Standardized regression coefficients or SALib delta |
-| `visualize.py` | Figures (`figures/*.png`) and `report.md` with the numbers behind them |
-| `run.py` | Driver; writes `data/<pool>/` |
-| `EVALUATION.md` | Every evaluation technique and metric, defined |
+| `agent.py`, `simulate.py` | The plan-free agent (`AGENT-MODEL.md`; the official-plan follower as `mode = "official"`); the term loop |
+| `anchors.py` | Anchor check: the pool against the real per-term records, which the generator never reads |
+| `cases.py` | Cut states, skipped terms, planner input of a state (`state_input`), case selection |
+| `run.py` | Driver of steps 1-2; writes `data/<pool>/` |
+| `sensitivity.py` | Sensitivity of the records to the parameters (section 6); writes `data/analysis/<name>/` |
 
-## 2. How to run
+## 2. How to run (from `pipeline/`)
 
 ```
-cd pipeline
-.venv/Scripts/python -m pip install -r synthetic/requirements.txt
-.venv/Scripts/python -m pytest synthetic/tests -q
-.venv/Scripts/python -m synthetic.official_plan                     # step 0 check
-.venv/Scripts/python -m synthetic.run --pool base --n 200 --seed 1 --workers 8 [--replay]
-.venv/Scripts/python -m synthetic.run --pool base --steps 4,viz --replay  # re-evaluate, redraw
-.venv/Scripts/python -m synthetic.run --pool base --steps 3a,3b,4,viz --solver cpsat --workers 8
-.venv/Scripts/python -m synthetic.visualize --pool base --solver asp
-.venv/Scripts/python -m synthetic.run --pool sens --n 1000 --seed 2 --workers 8 --per-student-params
-.venv/Scripts/python -m synthetic.checks pool --pool base --resolve 5
-.venv/Scripts/python -m synthetic.checks predictive --n 2000
-.venv/Scripts/python -m synthetic.recovery --n 500 --seed 1 --workers 8 --set noise_sd=0.9
+python -m pytest synthetic/tests -q
+python -m synthetic.official_plan                                  # step 0 check
+python -m synthetic.run --pool base --n 200 --seed 1 --workers 4   # steps 1-2
+python -m synthetic.cases --pool base --per-k 8 --seed 2026        # step 3 -> data/base/cases.csv
+python -m synthetic.checks pool --pool base
+python -m synthetic.checks predictive --n 2000
+python -m synthetic.anchors --pool base                            # -> data/base/anchors.md
+python -m synthetic.recovery --n 500 --seed 1 --workers 4
+python -m synthetic.run --pool sens --n 1000 --seed 2 --workers 8 --per-student-params   # ~6 min
+python -m synthetic.sensitivity global --name main --pool sens                         # ~1 min
+python -m synthetic.sensitivity seeds  --name main --n 300 --seeds 1-10 --workers 8     # ~18 min
+python -m synthetic.sensitivity oat    --name main --n 300 --seeds 1-3  --workers 8     # long, see below
+python -m synthetic.sensitivity report --name main
 ```
 
-`--steps` takes any of `1,2,3a,3b,4,5,viz` (default `1,2,3a,3b,4,viz`). Step 1 refuses an
-existing pool. Steps 1–2 use the config stored in `pool.json`; later steps read
-`[baseline]`, `[solver]`, `[cuts]`, `[evaluation]` and `[sensitivity]` from the current
-`config.toml`. Outputs go to `synthetic/data/` (ignored by git).
-
-**Pool layout:**
+Step 1 refuses an existing pool. A pool keeps the config it was made with (`pool.json`).
+Outputs go to `synthetic/data/` (ignored by git):
 
 ```
-data/<pool>/                pool.json, students.csv, outcomes.csv, semesters.csv,
-                            transcripts.csv (steps 1-2), cuts.csv (3b)   solver-independent
-data/<pool>/solver-<label>/ solver_full.json, solver_cuts.json (3), eval_full.csv (one row
-                            per student and plan), eval_cuts.csv, summary.json (4),
-                            sensitivity.csv (5), figures/*.png, report.md (viz)
-data/cache/<solver>/        one JSON per solved input
+data/<pool>/  pool.json, students.csv, outcomes.csv, semesters.csv, transcripts.csv, cases.csv
 ```
 
-**Adding a solver.** Write an object with `name`, `settings(cfg_section)`,
-`fingerprint()`, `solve(fixture, scenario, settings)` (returning a planner result as
-`planner.result.make_result` builds it) and `stopped_by(result, settings)`; pass
-`--solver package.module:factory` (settings from `[solver.<name>]`). Input is the planner
-JSON contract. Every metric is computed by the pipeline from the returned plan, so
-solvers are compared on equal terms.
+`transcripts.csv` has one row per graded attempt (`attempt` ≥ 1, `score`) and one per transfer
+credit (`transfer` = true, `attempt` 0, no score). `semesters.csv` has one row per term with an
+event: `studied`, `suspended`, or `internship` (the summer the internship is carried out in).
 
-**Cost** (development laptop, 4 cores, 8 workers): steps 1–2 for 200 students in about
-25 s; ASP at 20 000 conflicts about 6 s per case alone, 127 s for 20 full plans and
-about 420 s for 112 cuts in parallel. A 200-student pool with 200 cuts is therefore
-about 20 + 15 minutes of solving, once; reruns hit the cache.
+Cost (4 cores, 4 workers): steps 1-2 for 200 students in about 20 s.
 
-## 3. Attrition rules and sources
+## 3. Model
 
-Sources are the two PDFs in the repo root:
-- **[QD285]**: "Quy định về học vụ và đào tạo - Phiên bản hợp nhất", 285/ĐHBK-ĐT, 28/7/2022 (scanned; page images read).
-- **[QD1260]**: "1260 QĐ điều chỉnh_HVu Đại học_2933_2026" (2026). It amends Quy định 2933/QĐ-ĐHBK ("HVu_ĐH"). QD285's Điều 37 comes from HVu_ĐH Điều 14.
+**Attrition: `docs/ATTRITION.md` is the ground truth.** Warning at the end of each main semester
+(failed share > 50%, outstanding failed credits > 24, semester GPA, cumulative GPA by year
+level); a main semester under 11 credits is a **forced suspension** of the next main semester
+(not a warning); withdrawal after more than 2 consecutive warnings or suspensions, past 12 main
+semesters, or with no registration in a main semester. Only exception kept beyond the text: a
+semester that completes the degree may be light (team decision 28/11/2026).
+`[rules] forced_underload_exempt` (a light semester forced by prerequisites) is off.
 
-| Rule (as modelled) | Source |
-|---|---|
-| **Academic warning** at the end of each main semester if any of: failed credits > 50% of registered credits; outstanding failed credits since the start > 24; semester GPA < 0.8 (first semester) or < 1.0 (later); CPA < 1.2 / 1.4 / 1.6 / 1.8 for year level 1 / 2 / 3 / ≥4 | QD285 Điều 37.1, p.24 |
-| **Year level** N from accumulated credits: year k if 33(k−1) ≤ credits < 33k (M = 33, "Kế hoạch" column; 28 is only for course registration) | QD285 Điều 24, p.17 |
-| **Forced suspension** for one main semester if a main semester is registered below the minimum (11 credits for regular students) | QD285 Điều 37.2, p.24; minimum from QD1260 Điều 1.2b, p.3 |
-| **Forced withdrawal** if: warned in more than 2 consecutive main semesters; suspended for more than 2 consecutive main semesters; past the maximum duration; no registration in a main semester | QD1260 Điều 1.7, p.5 (new text of HVu_ĐH 14.3) |
-| **Maximum duration** of a regular program: 12 main semesters | QD1260 Điều 1.1, p.2 |
-| **Internship threshold** (65% of program credits): counted as credits before its term plus the other courses of that term, the internship excluded (decided 23/11/2026, same for the specialized project and thesis thresholds; also in the ASP engine and `planner.validate`) | QD285 Điều 15.5, p.12 |
+**Scores.** `score = clip(mu + a(θ − b_c) + year_effect·(year−1) + retake_effect·[attempt>1] + ε, 0, 10)`,
+rounded to 0.1; θ ~ N(0,1); b_c = difficulty_sd · z_c, z_c ~ N(0,1) shared by all students;
+ε ~ N(0, noise_sd), drawn from a generator keyed on (seed, student, course, attempt), so the same
+attempt gets the same draw everywhere (common random numbers). Pass marks: 4.0, and 5.5 for the
+graduation courses (internship, specialized project, thesis).
 
-Other rules the simulator needs but that were not re-extracted: pass marks (D = 4.0; C = 5.5 for graduation courses, from `docs/CONSTRAINTS.md` section 5.2, the grade scale and fees (`policy/grading.json`, `policy/tuition.json`), and everything `evaluation.validate` checks.
+**Project courses** (user, 2026-12-03: special courses toward graduation, not normal courses).
+The programming integration projects (group A, with the computer networks project), the
+multidisciplinary projects (group B), the internship, the specialized project and the capstone
+(`[run] project_courses`) have b_c set so that an average student expects `project_mu` = 8.0
+(`[grades]`). At the 5.5 mark about 7% of all students would fail a first attempt of the internship,
+far fewer of those who reach it (target: under 10%, user 2026-12-02). On pool `main`, 2.3% of the
+899 first attempts at project courses fail.
 
-**Simplifications (assumptions, not rules):**
-- Year level ignores the foreign-language and GDQP/GDTC conditions of Điều 24.
-- "Outstanding failed credits" = courses whose latest attempt failed and that were never passed. A failed free elective is not owed, because the student takes another one.
-- GPA: a failed attempt counts as 0 until the course is passed; the best attempt counts. The retake rules (Điều 22) are not modelled.
-- Suspension is not triggered when a sub-11-credit main semester completes the degree or holds every still-needed course that can be registered (`[rules] forced_underload_exempt`; the prototype had only the first exemption).
-- Suspended semesters, and main semesters kept empty by the internship, count toward the 12-semester limit. An internship semester leaves the warning streak unchanged.
-- Not modelled: discipline, voluntary leave, the rector's deferral, extensions, the GPA ≥ 2.0 condition for graduation courses (QD1260 Điều 1.2c), the graduation CPA condition, language and other non-course conditions (assumed met).
+**Internship.** Placement (assumption): within the official plan's 8
+semesters only in a main semester followed by a summer; past semester 8, as the last course, or
+when nothing else can be registered, in any term. **The summer after the internship's term holds
+no course: the student is doing the internship.** No main semester is ever blocked (the solvers'
+old "fills the next term" rule is gone). For a cut right before that summer, the planner input
+lists the summer in `skip_semesters`: the student states it, the solvers have no internship rule
+for it. (QD1260 opens the internship only in summer, `docs/ATTRITION.md` section 6; the model
+keeps the official plan's placement in semester 6.)
 
-## 4. Model
+**Students** (step 1). θ; one of the 5 group-C specializations (uniform); preferred load
+`[max−3, max]` with max ~ N(18, 1.5) clipped to [14, 22] (the load cap); summer user with
+probability `p_summer` = 0.5, with a summer load uniform on 2-6 credits; 1-3 interest tags, weighted
+by the specialization's group-C courses; the English requirement (section 4). Traits are independent.
+With `--per-student-params`, every ranged parameter of `[grades]`, `[population]` and `[agent]`
+is drawn per student by Latin hypercube; the random draws behind the traits stay the same.
 
-**Scores.** `score = clip(mu + a(θ − b_c) + year_effect·(year−1) + retake_effect·[attempt>1] + ε, 0, 10)`, rounded to 0.1.
-- θ ~ N(0,1); b_c = difficulty_sd · z_c with z_c ~ N(0,1) shared by all students; ε ~ N(0, noise_sd).
-- The noise for (student, course, attempt) comes from a generator keyed on those ids, so the same attempt gets the same draw in a record and in every evaluated plan (common random numbers).
+**Records** (step 2; `AGENT-MODEL.md` §3). The student follows no plan (user, 2026-12-03). Each
+main semester the agent takes every still-needed course that is legal now, ranks them, and registers
+them greedily within its load cap.
+- **Ranking:** failed courses, then the internship when its window is open, then required courses,
+  then electives. Within a group, courses go by `chain − level + rank_noise · taste`, where `chain`
+  is the longest chain of courses that need it.
+- **Agent rules beyond legality:** the curriculum's "recommended" relations act as prerequisites
+  (SP1031 → SP1033 → ...), and main semester 2 holds no SP course. The validator and the solvers do
+  not enforce either rule.
+- **Drop:** the riskiest course is dropped with probability `min(1, p_drop · risk / 0.15)`, where
+  `risk` is the student's fail probability under the score model and `p_drop` is 0.05 (0.25 after a
+  fail or warning). It applies only if 11 credits remain.
+- **Summers:** summer users register failed and then ranked courses within their summer load, under
+  the usual registration rules (offered in summer, level, prerequisites). Others register nothing in
+  summer.
+- **Main semester 1** is set by the university: CO1005, CO1023, MT1003 and PH1003, plus LA1003 when
+  the English requirement is not met at entrance (14 or 16 credits).
 
-**Students** (step 1). θ; one of the 5 group-C specializations (uniform); preferred load `[max−3, max]` with max ~ N(18, 1.5) clipped to [14, 22]; early-finish preference U(0,1); cost sensitivity U(0,1); summer opt-in if early preference > 0.5; 1–3 interest tags drawn with weight = number of the specialization's group-C courses carrying the tag (`instances/hcmut/course-tags.json`, CS-KHMT family). With `--per-student-params`, every ranged parameter of `[grades]`, `[population]` and `[agent]` is drawn per student by Latin hypercube; the random draws behind the traits stay the same.
+The real per-term records are anchors only (`anchors.py`); the generator never reads them. Condition courses (PE1003, PE1005,
+MI1003, ENG_GC, SA4001) are graduation requirements met outside the plan and are never registered
+(user, 2026-12-03); the validator rejects them in records as in plans.
 
-**Official plan** (step 0). The PDF's required courses by semester, plus slots: free electives in semesters 4, 6, 7; group A in 5, B in 6, C 2 in 7 and 3 in 8, D in 7. A student's electives fill the slots in their preference order (interest matches first). The check script confirms the required set, every course's semester against the fixture, the semester totals (16, 17, 16, 17, 16, 15, 16, 15 = 128) and full legality for all five specializations.
+**Cases** (step 3): see `cases.py`. A case is a state (passed and failed courses, current term,
+stated skips) plus the student's traits; `state_input` turns it into the planner input.
 
-**Records** (step 2): the agent in [AGENT-MODEL.md](AGENT-MODEL.md) §7 picks one of `plan`, `drop_hardest`, `plus_one`, `catch_up`, `all_left` (summer: `nothing` / `retakes`) by utility plus Gumbel noise. The internship fills the next term.
+## 4. Transfer credit: the English requirement
 
-**Baseline** ("follow the curriculum"): required courses at their recommended semester, electives at the semester in the group name (A 5, B 6, C 7,7,7,8,8, D 7), free electives in 6, 7, 8; retakes and overdue courses first; load cap max(preferred max, on-schedule credits) ≤ 25; internship at semester 6, no summer courses. In step 4 it is the all-passed plan from enrollment.
+The one transfer credit the model has, used to make records realistic. It is not a planner
+feature: a transferred course is simply a passed course in the student's state.
 
-**Internship placement** (agent, baseline, replay; assumption): within semesters 1–8 only in a term followed by a summer; past semester 8, as the last course, or when nothing else can be registered, in any term.
+- **Rule** (user decision, 2026-12-02): once a student meets the English requirement, the four
+  English courses still not passed, LA1003, LA1005, LA1007, LA1009 (English 1-4, 2 credits each,
+  `[run] english_courses`), count as passed at once, with no grade: up to 8 credits.
+- **When** (`[population]`, placeholders, not estimated from data): met at entrance with
+  probability `english_at_entry` = 0.5; otherwise met later with probability `english_later` =
+  0.5, after a main semester drawn uniformly from `english_later_after` = [1, 8]; otherwise never
+  (the student takes the courses). The trait is `english_met` (finished main semesters when met;
+  0 = at entrance; empty = never). Drawn on its own random stream.
+- **In the record**: rows with `transfer` = true, dated with the last finished term (the term
+  before enrollment for an entrance transfer), so a cut at that term holds them. English courses
+  are never attempted after the transfer.
+- **Effects**: transferred credits count as accumulated credits (year level, graduation
+  thresholds, completion) and cost no fee; they are not in any GPA. A student who met the
+  requirement at entrance starts every plan with the four courses passed (the official and
+  baseline plans of `evaluation/cohort` drop them).
+- **Not modelled**: the graded exemptions by TOEIC level (`docs/CONSTRAINTS.md` 5.7: 400 exempts
+  basic English, ... 600 English 4), certificate validity, and the duration reduction for exempted
+  credits (QD1260 Điều 1.1: ⌊8 × 8 / 128⌋ = 0 semesters here).
 
-**Solver** (step 3). Any adapter in `planner/solvers/registry.py` receives the planner JSON: specialization, summer opt-in (every summer from the cut on), interests and the state; for a cut followed by a suspension in the record, that semester as `skip_semesters`. ASP (default) stopping rule (`[solver.asp]`, open): 1 thread with 20 000 conflicts (reproducible); `mode = "time"` uses threads and a wall-clock limit. CP-SAT: `[solver.cpsat] time_limit`, 1 worker.
-
-**Evaluation** (step 4).
-- 4.1, per student and plan: legality (`planner.validate` + fills_next), completeness, graduation main semester, credits, cost, summers, load deviation from the preferred middle and share of main semesters in the band, share of planned electives matching an interest; first-attempt grades (expected and drawn failed credits, GPA, semesters that would be warned, credits passed by semester 4 and 8). Paired solver-minus-other differences with bootstrap 95% CIs.
-- Replay after a fail (`--replay`, reported apart): each plan is followed with real grades (retakes, overdue, this term's courses; the rest pushed later); graduation share, withdrawal share, extra semesters and cost among replays that graduate.
-- 4.2, per cut: solver status, time, legality, completeness, remaining semesters and cost against the official plan and the baseline followed from the same state (all passed), retakes of failed required courses, graduation within 12 semesters; by k and by record type (clean, one fail, several fails, warned).
-
-**Sensitivity** (step 5). Outputs per student (record graduated, record semesters and cost, solver graduation semester, solver-minus-official and solver-minus-record differences) against the per-student parameters, by standardized regression coefficients (default) or SALib delta.
-
-## 5. Checks run (23/11/2026)
+## 5. Checks run (2026-12-03, plan-free agent)
 
 | Check | Result |
 |---|---|
-| Tests (`synthetic/tests`, 44) | Pass: rule thresholds, standing counters, score model, fees, official plan check (and that it catches a moved course), interests, Latin hypercube, utility known answer, option set, internship rule, record determinism, legality of every registration (and that an illegal one is caught), fills_next in records, common random numbers (and that a changed score is caught), plan naming, official/baseline plans legal in 8 semesters, cut mix, solver cache and reproducibility, SRC known answer, recovery on known data |
-| Planner tests (`planner/tests`) | 129 pass, 7 xfail, 1 xpass, including the 2 new graduation-threshold tests; `test_khmt_real_size_is_optimal_and_valid` still fails as before (ASP-ADAPTER §8) |
+| Tests (`synthetic/tests`) | 65 pass: rule thresholds, standing counters, score model, project courses' mean, internship fail rate, fees, official plan (and that it catches a moved course), graduation needs every requirement, interests, English draws and transfers, Latin hypercube, plan-free agent (semester 1 with English 1 only when needed, chain lengths, legal ranking with failed courses first and required before electives, advised order, no SP course in semester 2, internship first in its window, summer load), drop probability and riskiest course dropped, official-plan follower, anchor parsing, condition courses never registered, internship placement and its summer, records deterministic and legal (and an illegal one caught), common random numbers, plan naming, cases, skipped terms, recovery on known data |
 | `official_plan.py` | No problems |
-| `checks pool` on the 20-student pilot | No legality or CRN problems; records reproducible; 3/3 solver cases re-solved without the cache gave the same plan |
-| Solver adapter (23/11/2026) | Tests: a plugged-in stub solver runs through steps 3–4 with the known answer; statuses mapped. The 200-student ASP cache was reused unchanged after the refactor (161/161 hits, identical plans). CP-SAT ran through steps 3a, 4, viz on the 20-student pilot: 20/20 proven optimal, about 11 s each; every plan breaks the internship `fills_next` rule, which CP-SAT does not model (ASP-ADAPTER §7), so `legal` is 0 |
-| Prior predictive, parameter recovery | Not rerun on the new records; prototype results: README of 22/11 (prior predictive fails the course-mean target, needs expert input) |
+| `checks pool --pool main` | No legality or CRN problems; records reproducible |
+| Pool `main` (200, seed 1) | 159 graduate, 41 withdraw (40 after 3 consecutive warnings, 1 at 12 semesters); 10 suspended semesters; 61% graduate within 8 semesters (91% of θ ≥ 0, 32% of θ < 0), 28% within 7; by ability tercile 39%, 100%, 100% graduate; 7.2% of first attempts fail (project courses 2.3%); 30.5% ever warned; a drop in 14.1% of main semesters 2+ (weakest third 32%, strongest 0.2%); 101 summer users study 2.16 summers each, 1-6 credits; median 104 credits after 6 main semesters; 119 students get the English transfer (96 at entrance) |
+| Anchor check (`anchors.py`, `data/main/anchors.md`) | 77% of first attempts within the 4 records' range (30 courses); loads 15-18 vs 13-19; largest gap SP1007 (median semester 3, real 3-7) |
+| Cohort evaluation (`evaluation/results/main/`) | Solver plans graduate in semester 6, official and baseline in 8; solver minus official: cost -6.88 M VND, expected failed credits -0.23 [-0.32, -0.15]; all 400 solves proven optimal |
+| Prior predictive (`--n 2000`) | 3 of 4 targets pass; `course_means_in_range` fails as before (10th percentile of normal-course means 5.72, target ≥ 5.8; now computed without the project courses, whose mean is set). The targets are assumed ranges; they need expert input or data |
+| Parameter recovery (n = 500, seed 1; 2026-12-03, project courses at `project_mu`) | Discrimination 1.20 (true 1.2), noise 1.17 (1.2), retake effect 0.53 (0.5), year effect 0.036 (0), difficulty spread 0.57 (0.60 realized, project courses included), intercept 6.38 (6.3; the courses actually taken are easier on average) |
+| Benchmark build (`evaluation/benchmark/build.py`, 2026-12-02, utility agent; not rebuilt) | 64 candidates, all kept (both solvers proved the same optimum); 45 chosen |
 
-## 6. Pilot results (not findings)
+## 6. Sensitivity (`sensitivity.py`, rerun 2026-12-03 with the plan-free agent)
 
-**ASP stopping rule** (DESIGN.md B2; two fresh students, TTNT with summer and CNPM without):
+How much the records move with the 14 ranged parameters (`config.toml` low/high, assumptions).
+Output: `data/analysis/free/` (`report.md`, `seeds.csv`, `oat.csv`, `global.csv`, `tornado.png`,
+`global_src.png`); solver part: `evaluation/results/sens-free/solver-asp_opt/`. Write-up with tables:
+`docs/latex/main.tex`, section "Synthetic Data", subsection "Sensitivity Analysis".
 
-| Setting | Time (s) | Proven | Graduation | Cost (TTNT / CNPM, thousand VND) |
-|---|---|---|---|---|
-| 4 threads, 30 s | 31 / 31 | no | 261 / 261 | 105 645 / 100 275 |
-| 1 thread, 2 000 conflicts | 2.9 / 2.1 | no | 261 / 261 | 116 238 / 103 495 |
-| 1 thread, 10 000 conflicts | 7.1 / 4.9 | no | 261 / 261 | 110 830 / 102 690 |
-| 1 thread, 50 000 conflicts | 53 / 19 | no | 261 / 261 | 109 000 / 102 690 |
+| Analysis | Design | Status |
+|---|---|---|
+| `seeds` | Base values, 10 seeds x 300 students | Run (7 min) |
+| `oat` | Each parameter at low and high, others at base, seeds 1-3 x 300 students, paired by seed (84 runs) | Run (35 min on 4 workers) |
+| `global` | Pool `sens-free`: 1000 students (seed 2), every parameter drawn per student by Latin hypercube; SRC and SRRC with ability as a control, 500 bootstrap resamples | Run |
+| Solver part | `evaluation.cohort.run --pool sens-free`: optimized ASP plans from enrollment against the official plan, regressed on the parameters | Run (5 min) |
 
-No setting proved optimality. All reach the top objective (graduation term). The reproducible setting costs 0.6–3% more than 4 threads × 30 s at 10k–50k conflicts. The default (20 000) is a placeholder; choosing the rule is still open.
+**Findings.**
+1. Seeds: at base values graduation ranges 0.82-0.88 (sd 0.020, about the binomial noise of 300
+   students) and on time 0.57-0.67. The plan follower's analysis had sd 0.071; most likely the
+   project courses' fixed mean removed the gateway courses that decided a pool (reasoning).
+2. The score model decides graduation: year effect, intercept, discrimination, noise and difficulty
+   spread move graduation, first fails or warnings beyond twice the seed sd (OAT high - low on
+   graduation: year effect +0.27, intercept +0.21, discrimination -0.19).
+3. The load cap decides timing: the mean preferred load moves on time by +0.33, the semesters of
+   graduates by -1.2 and their tuition by -10.9 M VND, graduation not at all (global SRC on on time
+   0.19). The plan-free agent fills every term to its cap.
+4. The agent's own parameters hardly matter: `rank_noise` changes nothing beyond the yardstick;
+   `p_drop` 0 -> 0.2 changes on time by -0.06 and graduation by 0.00; their global SRC intervals
+   include 0 for graduation, on time, semesters, first fails and warnings. `p_summer` drives
+   summers studied (SRC 0.28) and slightly on time (OAT +0.08).
+5. Solver part: the solver plan graduates in semester 6 for every student; its expected failed
+   credits minus the official plan's have SRC 0.62 on the year effect (R^2 0.41; all others < 0.09)
+   and change sign with it: -1.98 (year effect -0.3 to -0.15), -0.97, +0.09, +0.68 (0.15 to 0.3);
+   -0.54 overall. Whether faster plans cost more failures needs grades by study year.
 
-**Steps 1–2, 200 students (seed 1):** 72.5% graduate, 27.5% withdraw (46 warnings > 2 consecutive, 9 max duration, 0 suspensions); graduates take 8–12 main semesters (8: 39, 9: 63, 10: 21, 11: 14, 12: 8), 19.5% of all students graduate within 8; graduation by ability tercile 0.19 / 0.98 / 1.00; 40% are warned at least once. Option picks: plan 563, drop_hardest 417, plus_one 301, catch_up 245, all_left 170, retakes 44. The prototype's baseline arm (40 students) had 80% graduating and 47.5% on time.
+## 7. Known limits
 
-**Full pipeline, 20 students (seed 1), means:**
-
-| Plan | Legal | Grad. semester | Credits | Cost (M VND) | Summers | Interest match | Exp. failed credits (1st attempts) | Replay: graduated |
-|---|---|---|---|---|---|---|---|---|
-| Solver | 0.85 | 7.0 | 134.4 | 106.5 | 0.9 | 0.51 | 18.4 | 0.65 |
-| Official | 1.00 | 8.0 | 128.0 | 110.0 | 0 | 0.71 | 18.0 | 0.75 |
-| Baseline | 1.00 | 8.0 | 128.0 | 110.8 | 0 | 0.71 | 18.0 | 0.75 |
-| Record (first attempts) | 1.00 | 8.1 | 116.6 | 106.5 | 0 | 0.74 | 11.7 | 0.65 |
-
-Cuts (112 of 200 wanted: too few eligible students at n = 20): solver legal 0.79, complete 1.00, every failed required course rescheduled, 9.8% proven optimal, mean 28 s per solve; remaining main semesters solver minus official −0.60 (by k: −0.40, −1.00, −0.83, −0.83, −0.28, −0.22).
-
-## 7. Known issues
-
-Listed here, not in the pipeline README (synthetic is a separate pipeline, to be completed later).
-
-Found 2026-11-28:
-
-- **`synthetic.checks pool` crashes on all 3 pools.** Each `pool.json` stores
-  `policy = planner/solvers/asp/policy.lp`; the config now says `instances/hcmut/policy`.
-  Since 2026-11-30 `Curriculum` loads the instance folder above the policy path
-  (`instances.loader.load_university`), which fails for the stored path. Options: regenerate
-  the pools, fix `pool.json`, or override the path at load time (weakens the reproducibility
-  check).
-- **Prior predictive check fails one target.** `checks predictive --n 500`:
-  `course_means_in_range` is false; the other 3 targets pass. Recalibrate `[grades]` or revisit
-  `[targets]`.
-- **The agent still applies the internship `fills_next` rule** (`curriculum.fills_next_errors`,
-  `plans.plan_errors`, `simulate.py`, `regulations.py`): the term after the internship holds no
-  course. The solvers dropped this rule on 2026-11-28 (docs/PLANNER-PARITY.md).
-- **The items below predate the solver-parity work of 2026-11-28** (one input and rule set
-  for both solvers, no `policy.lp`, ASP summer rules and S2/S8 as in CP-SAT, PE and MI1003
-  as conditions). The first three may be resolved; recheck them on the next pool run.
-
-Earlier:
-
-- **ASP plans break the summer rules of `planner.validate`.** With summer opt-in, the engine opens every course in summer (`extra_sem`, ASP-ADAPTER §7), so it places courses with no summer history and project courses in summer. 3 of 20 full plans and 24 of 112 cut plans are illegal for this reason only. Reported as `legal = False`; not fixed here.
-- **ASP plans carry surplus credits** (pilot mean 134 of 128): extra electives in groups B and D. The regular fee is flat for 13–18 credits and no objective penalises extra credits.
-- **The solver graduates in 7 semesters**: `policy.lp` allows 14–21 credits per main semester, and the preferred load is not passed to ASP (`load_mapping = "none"`); the deviation from the preferred middle load is 2.5 credits per main semester larger than for the official plan.
-- **Records graduate late** (19.5% within 8 semesters): the agent picks `drop_hardest` in about a quarter of the terms. This follows from the guessed utility weights (AGENT-MODEL.md flaw 6) and is not calibrated.
-- **Cut states put every passed course at the current term** (adapter rule), so a passed internship makes ASP keep the summer right after the cut empty.
-- **Step 5 at n = 100**: R² of the linear fit is 0.09–0.12, because ability θ (not a parameter) dominates each student's outcome. Larger pools are needed before reading the coefficients.
-- **Agent flaws 1–3, 5** (AGENT-MODEL.md §5) still apply; the section 6 changes are not implemented.
+- **Improvement retakes** of passed courses are not generated (user, 2026-12-03), though two real
+  records have them; the GPA counts each course's highest grade.
+- **Not calibrated.** The agent's rates (`rank_noise`, `p_drop`, `p_drop_shock`, `p_summer`, summer
+  load) are placeholders, because four per-term records cannot estimate them. The anchor check
+  (`data/main/anchors.md`) is a comparison, not a fit. A heavier semester does not lower grades.
+- **Course difficulties** are random and redrawn with each seed, not taken from real courses.
+- **Free electives** are placeholder codes `ELECTIVE_j`, not real courses.
+- **Rules not modelled** (`docs/ATTRITION.md`): discipline, voluntary leave, deferrals, the GPA ≥ 2.0 condition for graduation courses, the graduation CPA
+  condition, language and other non-course conditions.
+- **One curriculum, one cohort.** Infeasible cases are made by mutation in `evaluation/partial_record_testset`.

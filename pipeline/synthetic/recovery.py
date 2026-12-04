@@ -24,7 +24,7 @@ from synthetic.curriculum import base_values, load_config
 
 
 def fit(tx: pd.DataFrame, iters: int = 200, tol: float = 1e-8) -> dict:
-    tx = tx[tx["credits"] > 0]
+    tx = tx[(tx["credits"] > 0) & tx["score"].notna()]   # transfer credits have no score
     si = tx["student"].astype("category").cat.codes.to_numpy()
     ci = tx["course"].astype("category").cat.codes.to_numpy()
     y = tx["score"].to_numpy(float)
@@ -73,9 +73,10 @@ def recover(cfg, n: int, seed: int, overrides: dict | None = None, workers: int 
     true = {k: v for k, v in base_values(cfg["grades"]).items() if k != "round_to"}
     # Finite-sample values of the random effects actually drawn (what the fit can see).
     ctx = Context(cfg, cur, seed)
-    seen = tx.loc[tx["credits"] > 0, "course"].unique()
+    seen = tx.loc[(tx["credits"] > 0) & tx["score"].notna(), "course"].unique()
     realized = {"theta_sd": float(np.std([s.theta for s in students])),
-                "difficulty_sd": float(np.std([true["difficulty_sd"] * ctx.z_difficulty[c] for c in seen]))}
+                # b_c actually used, project courses at their fixed difficulty included
+                "difficulty_sd": float(np.std([ctx.params(students[0])[2][c] for c in seen]))}
     return {"true": true, "realized": realized, "estimate": fit(tx)}
 
 

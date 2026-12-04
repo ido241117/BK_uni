@@ -11,8 +11,8 @@ Run every command from `pipeline/`.
 | `constraint_cases/` | Does each solver get the hand answer on small cases, one rule per case? | `cases/<rule>/*.toml` | `results/report.md` |
 | `mode_cases/` | Are the ASP engine's check, repair and explain answers right? | `cases/*.toml`, brute-force reference | pytest |
 | `benchmark/` | (shared data) Realistic instances: toy, HCMUT demo student, frozen synthetic students | `synthetic/` records | `synthetic.json` |
-| `asp_speed_study/` | Which encoding changes make ASP fast? (old vs patched vs new ASP) | `benchmark/`, `constraint_cases/` | `results/ablation.md`, `results/version_grid.md` |
-| `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? | `benchmark/` | `results/versus_cpsat.md` |
+| `asp_speed_study/` | Which encoding changes make ASP fast? (old vs patched vs new ASP); how fast is explain mode? | `benchmark/`, `constraint_cases/` | `results/ablation.md`, `results/version_grid.md`, `results/explain_speed.md` |
+| `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? The ASP planner with every goal vs CP-SAT and legacy ASP: same optimum? | `benchmark/` | `results/versus_cpsat.md`, `results/all_goals.md` |
 | `partial_record_testset/` | The frozen test set: partial student records that every solver (and later the LLM) answers | `synthetic/` records | `frozen/testset.json` |
 | `cohort/` | Over a simulated cohort, how do solver plans from enrollment compare with the agent's record and the official plan? Sensitivity to the synthetic parameters | `synthetic/data/<pool>/` | `results/<pool>/`, `cache/` |
 | `tests/` | pytest for all of the above | | |
@@ -49,8 +49,33 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `cohort` 
 | `python -m evaluation.asp_speed_study.version_grid` | every ASP version on the cases, ~2.5 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `report` | ~1 h |
 | `python -m evaluation.solver_comparison.versus_cpsat run` then `report` | ~45 min |
+| `python -m evaluation.solver_comparison.all_goals run` then `report` | ~40 min |
+| `python -m evaluation.asp_speed_study.explain_speed` | ~2 min |
+| `python -m evaluation.cohort.run --pool main --workers 4` (and `--pool sens-free`) | ~1 min, ~5 min |
 | `python -m evaluation.benchmark.build` | ~1 min |
 | `python -m evaluation.partial_record_testset.build --pool main` | ~14 min |
-| `python -m evaluation.cohort.run --pool main --solver cpsat` | see `cohort/run.py` |
 
 `results/` and `cache/` folders are ignored by git (`.gitignore`); rerun the commands to regenerate them.
+
+## Where each result is
+
+Every result below is written by one command and only by it. Committed files are frozen inputs; the
+rest is regenerated. The write-up of all results is `docs/latex/main.tex` (sections "Encoding in Answer
+Set Programming", "Evaluation" and "Evaluation Results").
+
+| Result | File(s) | Written by | In git |
+|---|---|---|---|
+| Hand cases on CP-SAT, ASP planner, legacy ASP | `constraint_cases/results/report.md` | `constraint_cases.run_cases` | no |
+| Ablation old / patched / new ASP | `asp_speed_study/results/ablation_runs.json`, `ablation.md` | `asp_speed_study.ablation run`, `report` | no |
+| Every study ASP version on the hand cases | `asp_speed_study/results/version_grid.md` | `asp_speed_study.version_grid` | no |
+| Explain mode on an infeasible input | `asp_speed_study/results/explain_speed.md` | `asp_speed_study.explain_speed` | no |
+| Optimized ASP (study encoding) vs CP-SAT, goals S1, S2, S11 | `solver_comparison/results/versus_cpsat_runs.json`, `versus_cpsat.md` | `solver_comparison.versus_cpsat run`, `report` | no |
+| ASP planner with every goal vs CP-SAT and legacy ASP | `solver_comparison/results/all_goals_runs.json`, `all_goals.md` | `solver_comparison.all_goals run`, `report` | no |
+| Cohort: solver plans vs official plan, baseline, agent record | `results/main/solver-asp_opt/` (`solver_full.json`, `eval_full.csv`, `summary.json`, `figures/`, `report.md`) | `cohort.run --pool main` | no |
+| Solver part of the sensitivity analysis | `results/sens-free/solver-asp_opt/` (the same files plus `sensitivity.csv`) | `cohort.run --pool sens-free` | no |
+| Solver cache of the cohort runs | `cache/asp_opt/` (key: solver input and source fingerprint) | `cohort.run` | no |
+| Frozen benchmark instances and their solver results | `benchmark/synthetic.json` | `benchmark.build` (do not rerun: frozen input) | yes |
+| Frozen test set of partial records | `partial_record_testset/frozen/testset.json`, `review.md` | `partial_record_testset.build` (do not rerun: frozen input) | yes |
+| Synthetic pools and the sensitivity analysis of the records | `synthetic/data/main/`, `synthetic/data/sens-free/`, `synthetic/data/analysis/free/` | `synthetic.run`, `synthetic.sensitivity` (see `synthetic/README.md`) | no |
+
+The tests (`python -m pytest evaluation/tests planner/tests -q`) print their result and write no file.

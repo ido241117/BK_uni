@@ -97,7 +97,12 @@ class Curriculum:
         self.curriculum_code = self.raw["curriculum"]["code"]
         rules = self.raw["rules"]
         self.internships = set(rules.get("summer_courses", []))
+        self.english_courses = tuple(run["english_courses"])   # transfer credit, README section 3
+        self.projects = set(run["project_courses"]) | self.internships   # graded with project_mu
         self.graduation_courses = set(self.raw.get("graduation_courses", {}).values())
+        # PE, military education etc.: graduation requirements met outside the plan, never registered
+        # (user decision, 2026-12-03); normalize() drops them from the program.
+        self.conditions = frozenset(self.raw.get("conditions", []))
         # A taken free-elective slot becomes a distinct course outside the curriculum,
         # which normalize() counts toward the free-elective group.
         free = next(g for g in self.raw["course_groups"] if g.get("pool_scope") == "any")
@@ -211,15 +216,6 @@ class Curriculum:
     def next_term(self, semester: str) -> str | None:
         i = self.semesters.index(semester) + 1
         return self.semesters[i] if i < len(self.semesters) else None
-
-    def fills_next_errors(self, plan: dict[str, list[str]]) -> list[str]:
-        """DESIGN.md B1: the term after an internship holds no other course."""
-        errs = []
-        for sem, courses in plan.items():
-            nxt = self.next_term(sem)
-            if nxt and set(courses) & self.internships and plan.get(nxt):
-                errs.append(f"ky {nxt}: phai trong (thuc tap dang ky ky {sem})")
-        return errs
 
     def registration_errors(self, spec, passed, failed, current, semester, courses,
                             summer_opt_in=None) -> list[str]:

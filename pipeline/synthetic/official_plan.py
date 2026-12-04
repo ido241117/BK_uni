@@ -8,8 +8,7 @@ Checks:
 * the elective slots cover each group's requirement (count and credits);
 * each semester's credits equal the PDF total, and the totals add to ``total_credits``;
 * for every specialization (first members of each group as electives), the whole plan
-  passes ``evaluation.validate`` from enrollment, completes the degree and respects the
-  internship's fills_next rule.
+  passes ``evaluation.validate`` from enrollment and completes the degree.
 """
 
 from __future__ import annotations
@@ -76,7 +75,7 @@ def check(cfg=None) -> list[str]:
                     problems.append(f"semester {s['semester']}: {got} credits, PDF {s['credits']}")
             if sum(s["credits"] for s in off["semesters"]) != off["total_credits"]:
                 problems.append("semester totals do not add to total_credits")
-        stu = Student(0, 0.0, spec, (15, 18), 0.0, 0.0, False)
+        stu = Student(0, 0.0, spec, (15, 18), False, 0)
         problems += [f"{spec}: {e}" for e in plan_errors(cur, stu, plan)]
         if not plan_completes(cur, stu, plan):
             problems.append(f"{spec}: plan does not complete the degree")

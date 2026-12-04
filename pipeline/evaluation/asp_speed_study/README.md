@@ -21,6 +21,7 @@ so they all see the same data. Study scope: the shared core rules, goals S1, S2,
 | Command | Output | Time |
 |---|---|---|
 | `python -m evaluation.asp_speed_study.version_grid` | `results/version_grid.md`: every version on the constraint cases (`n/a` where a version lacks a rule) | ~2.5 min |
+| `python -m evaluation.asp_speed_study.explain_speed` | `results/explain_speed.md`: the ASP planner's explain mode on an infeasible input, time to 1, 2, 3, 5 explanations, each re-verified (`docs/ASP-SPEED-FIXES.md`) | ~2 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `... report` | `results/ablation_runs.json`, `results/ablation.md` | ~1 h (4 processes) |
 
 Set `PYTHONPATH` to `pipeline/` if the module is not found. `results/` is ignored by git: rerun
@@ -33,6 +34,7 @@ the commands to regenerate it.
 | `versions/` | the frozen new and optimized encodings and the bridge from the old adapter's facts (the production encoding grew out of `optimized.lp`: `planner/solvers/asp_opt/planner.lp`) |
 | `engines/` | runs any version on the adapter facts; the patches; the edits of new and optimized |
 | `version_grid.py` | correctness: every version on `evaluation/constraint_cases` |
+| `explain_speed.py` | explain mode of the ASP planner (`planner/solvers/asp_opt`), not of a study version |
 | `ablation.py` | speed: every version on the realistic tier (`evaluation/benchmark/realistic.py`), against CP-SAT |
 
 `engines/` also runs the legacy ASP for the rest of `evaluation/` (`constraint_cases/solvers.py`,

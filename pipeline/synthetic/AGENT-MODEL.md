@@ -1,144 +1,163 @@
 # Student agent model
 
-**Status (23/11/2026):**
-- Sections 1–4: the agent of the closed-loop prototype (planner arm), **removed** on 23/11/2026 with the prototype. Kept because sections 5–7 refer to it; `trust` and the planner candidates no longer exist in the code.
-- Section 5: known flaws, with the decision on each (reviewed 22/11/2026).
-- Section 6: the agreed changes. Accepted in principle, **not implemented**.
-- Section 7: the agent of the open-loop pipeline, **implemented** (`agent.py`), with the section-3 utility minus `trust` and without the section-6 changes.
+**Status (2026-12-03, second revision):** the agent follows **no plan** (`agent.py`, `[agent] mode =
+"free"`). Each main semester it ranks the courses it may legally take and registers them in that
+order. Decisions behind it (user, 2026-12-03):
+- The real per-term records (`docs/REAL-STUDENT-RECORD.md`) are **anchor students**
+  (`docs/test-case-construction-plan.md` A2). They are used to check the output and as few-shot
+  examples, never as generator input. The check is `anchors.py`.
+- The official plan is a recommendation only. The student does not follow it. The university does
+  set semester 1.
+- English 1 goes into semester 1 only when the English requirement is not met at entrance.
+- No SP course is taken in main semester 2.
+- The curriculum's "recommended" relations act as prerequisites for the agent.
+- The drop chance grows with the course's fail risk.
+- No improvement retakes.
+
+Earlier agents, kept as history in §7:
+- the utility agent (23/11/2026 to 2026-12-03);
+- the plan follower on a plan mixed from the official plan and the real records (2026-12-03, morning).
+  It was dropped because it fed the anchors into the generator.
+
+The plan follower is still available, on the official plan only, as `mode = "official"`.
 
 ## 1. What the agent is for
 
-The planner only suggests a plan; a real student may not follow it. The agent stands in for that student. Each semester it decides which courses to register, given:
-- the planner's suggestion for this semester;
-- its own traits;
-- its recent experience.
-
-What the agent produces:
-- the courses actually registered, which then get graded;
-- adherence: the share of semesters in which the planner's suggestion was taken unchanged.
+The agent produces the student records of step 2. Its one job is to make a record realistic up to
+any cut: which courses are passed or failed by semester k, at plausible loads, with summers used the
+way real students use them. The records are cut into partial student records that every solver gets
+as the same input (`evaluation/partial_record_testset`, `evaluation/cohort`). No solver runs inside the agent.
 
 ## 2. Student traits
 
-Each trait is drawn once per student and stays fixed. The sampler uses its own random stream, so changing an agent parameter does not change the students.
+Each trait is drawn once per student (`population.py`), each kind of draw on its own random stream.
 
 | Trait | Distribution | Used for |
 |---|---|---|
-| Ability θ | N(0, 1) | Grades; the agent's own fail-risk estimate |
-| Specialization | Uniform over CNDL, CNPM, MMANM, TTNT, XLA | Group-C electives, planner input |
-| Preferred load `[max−3, max]` | max ~ N(18, 1.5), rounded, clipped to [14, 22]; the mean is ranged 16–20 | Planner input; load term of the utility |
-| Early-finish preference | U(0, 1) | Summer opt-in; progress term |
-| Cost sensitivity | U(0, 1) | Cost term |
-| Summer opt-in | early-finish preference > `summer_threshold` (0.5; ranged 0.3–0.7) | Planner may schedule summer courses only for opted-in students |
+| Ability θ | N(0, 1) | Grades; fail risk in the drop rule |
+| Specialization | Uniform over CNDL, CNPM, MMANM, TTNT, XLA | Group-C electives; planner input |
+| Interests | 1-3 tags, weighted by the specialization's group-C courses | Elective order; planner input |
+| Load cap | Preferred load `[max−3, max]`, max ~ N(18, 1.5) rounded, clipped to [14, 22] | Most credits registered in a main semester; planner input |
+| Summer user | Bernoulli(`p_summer` = 0.5) | Registers courses in summers; planner input (summer opt-in) |
+| Summer load | Uniform on {2, ..., 6} credits | Most credits registered in a summer |
+| Taste | One N(0, 1) draw per (student, course), times `rank_noise` | The course ranking |
+| English requirement | `README.md` section 4 | Transfer credit; English 1 in semester 1 |
 
 The traits are independent of each other and of ability.
 
-## 3. The decision each semester
+## 3. The decision each term
 
-**3.1 Planner input.** CP-SAT plans from the student's real state: passed courses, failed courses, current semester, preferred load, and the summers from now on (only if opted in). It replans only after a deviation, a fail, a fallback or a suspension (`replan = "on_deviation"`); otherwise it keeps the previous plan. If CP-SAT returns no plan, or an empty main semester, the student falls back to the baseline's courses for that semester. That semester counts as no decision.
-
-**3.2 Candidate bundles.** The agent chooses among at most three:
-
-| Candidate | Courses | When offered |
+| Term | Courses registered | Source |
 |---|---|---|
-| `planner` | The planner's courses for this semester, after the legality repair | Always |
-| `drop_hardest` | The same, minus the course with the highest difficulty b_c | If the planner's bundle has 2 or more courses and the reduced bundle is still legal |
-| `curriculum` | What the baseline policy would register (in summer: the internship or nothing) | If it differs from the planner's bundle |
+| Main semester 1 | Set by the university: CO1005, CO1023, MT1003, PH1003 (14 credits), plus LA1003 when the English requirement is not met at entrance (16) | `semester1` |
+| Main semester k | Every still-needed course that is legal now, ranked (below), registered greedily within the load cap (at most 25) | `ranked` |
+| ... deviation | The riskiest course is dropped with probability `min(1, p · risk / 0.15)`, if the rest is legal and still reaches 11 credits | `drop_hardest` |
+| ... nothing legal | Retried with the internship allowed in any term | `all_left` |
+| Summer, summer user | Failed courses, then the other ranked courses legal in that summer (internship excluded), within the summer load | `summer` |
+| Summer, others | Nothing | – |
 
-**3.3 Utility.** For a candidate with `cr` credits:
+**Still needed:**
+- required courses not yet passed (PE and military are graduation conditions, never registered);
+- for each elective group not yet complete, its members in the student's preference order (more tags
+  shared with the interests first). Only as many legal members as the group still needs are kept;
+- the open free-elective slots.
 
-```
-U = trust * [candidate is the planner's]
-  - w_load     * |cr - preferred_mid| / 3
-  - w_cost     * cost_sensitivity * fee(cr, summer) / fee_ref
-  - w_risk     * (1 + panic_gain * shock) * expected_failed_credits / 3
-  + w_progress * early_pref * cr / 3
-  + Gumbel noise
-```
+**Legal now:** offered this term, prerequisites passed, corequisites met, course level and credit
+thresholds met, internship window (below). The agent adds three rules of its own:
+- A course is not taken while a still-needed required course that the curriculum advises before it is
+  open. This uses the "recommended" relations as prerequisites, e.g. SP1031 → SP1033 → SP1035 →
+  SP1039 → SP1037, MT1003 → MT1005.
+- Main semester 2 holds no SP course (`closed_in_semester2`), so SP courses start in year 2.
+- The internship window is set by the plans (below).
 
-The candidate with the highest U is registered. With Gumbel noise this is a multinomial logit choice: a candidate is picked with probability ∝ exp(U without noise). The noise is keyed on (seed, student, semester), so a rerun makes the same choices.
+The validator and the solvers do not enforce the advised order or the semester-2 rule: they shape
+the records only.
 
-| Term | Meaning | Base (range) |
+**Ranking:**
+1. Failed courses.
+2. The internship, when its window is open.
+3. Required courses.
+4. Electives and free electives.
+
+Within 3 and 4, courses are ordered by `chain − level + rank_noise · taste`:
+- `chain` is the length of the longest chain of courses that need this one (prerequisite,
+  corequisite, recommended), so blocking courses come first (SP1031: 4, LA1003: 3, CO3335: 2);
+- `level` is the first digit of the code.
+
+**Internship window** (`plans.internship_allowed`): within semesters 1-8, only a main semester
+followed by a summer, in which it is carried out (that summer holds no course). Past semester 8, as
+the last course, or when nothing else can be registered, it is allowed in any term.
+
+**Drop rule:**
+- `risk` is the student's probability of failing the course under the score model. It depends on the
+  course difficulty, ability, the year and the retake bonus.
+- `p` is `p_drop` = 0.05, or `p_drop_shock` = 0.25 after a main semester with a fail or a warning.
+- A course with a 15% fail risk is dropped at the base rate. A risk of 30% doubles the chance.
+- On pool `main`: drops in 32% of the main semesters of the weakest third of students, 4.5% of the
+  middle third, 0.2% of the strongest; 12% overall.
+
+The draws are keyed on (seed, student[, term]), so a rerun makes the same choices. The score model
+grades the registered courses and the attrition rules apply (`README.md` section 3).
+
+## 4. Parameters
+
+| Parameter | Base (range) | Meaning |
 |---|---|---|
-| `trust` | Bonus for following the planner | 1.0 (0–2) |
-| `w_load` | Penalty per 3 credits away from the middle of the preferred load band (about 16.5 at base) | 0.5 (0–1) |
-| `w_cost` | Penalty per regular-semester fee (`fee_ref` = 13.75 M VND), scaled by cost sensitivity | 0.5 (0–1) |
-| `w_risk` | Penalty per 3 expected failed credits | 1.0 (0.5–2) |
-| `panic_gain` | Extra risk aversion after a bad semester | 1.0 (0–3) |
-| `w_progress` | Reward per 3 credits, scaled by early-finish preference | 0.5 (0–1) |
+| `rank_noise` | 1.0 (0-2) | sd of the taste term in the ranking; 0 makes every student rank alike |
+| `p_drop` | 0.05 (0-0.2) | Drop chance at a 15% fail risk |
+| `p_drop_shock` | 0.25 (0-0.5) | Same, after a main semester with a fail or a warning |
+| `drop_risk_ref` | 0.15 (fixed) | The fail risk at which the drop chance equals `p`; 0.10 before (user: lower the rate) |
+| `p_summer` | 0.5 (0.25-0.75) | Share of summer users |
+| Summer load | U{2..6} | Credits a summer user takes in a summer |
 
-- **Fee:** from `instances/hcmut/policy/tuition.json`. A main semester of 13–18 credits costs 13.75 M VND, plus 0.805 M per credit above 18. Summer costs 1.23 M per credit.
-- **Expected failed credits:** Σ credits × P(fail), with P(fail) from the score model, using the student's true θ, the course's true difficulty, the year and the attempt number. The pass mark is 5.5 for graduation courses and 4.0 for the others.
-- **Shock:** 1 if the last main semester had a failed course or an academic warning, else 0.
+All of these are placeholders. Four records cannot estimate a rate.
 
-The `/3` scales the terms so one 3-credit course is about one utility unit.
+## 5. Anchor check (`anchors.py`, pool `main`, 200 students, seed 1)
 
-**3.4 After the choice.** The registered courses are graded, then the attrition rules are applied (warning, suspension, withdrawal; README section 3). If the student took the planner's bundle and passed everything, the plan is kept for the next semester; otherwise the next semester triggers a replan.
+Written to `data/main/anchors.md`. The generator does not read the records, so the comparison is a
+real test.
+- **First attempts:** on average 77% of the synthetic first attempts fall within the 4 records' range,
+  over the 30 required courses every record places. SP1007 is the largest gap: median semester 3,
+  real 3-7.
+- **Credits per main semester 2-7:** median 15-18, real 13-19.
+- **Duration:** 61% of all students graduate within 8 main semesters (91% of those with θ ≥ 0) and
+  28% within 7. All 4 records are on track for 8 semesters or fewer, one for 7.
+- **Semester 1:** 16 credits for the students without the English transfer. The 4 real records all
+  had the transfer, so 14.
 
-## 4. What the agent does not do
+## 6. What the agent does not do
 
-- It looks at one semester only. It does not compare whole plans or think about graduation timing, except through the planner and the progress term.
-- It never invents its own course set: the only options are the three candidates.
-- It does not learn. Trust does not change after following the planner went well or badly; the only memory is `shock`.
-- It never takes leave, drops out by choice, or skips a semester by choice. Withdrawal comes only from the rules.
+- No improvement retakes (user, 2026-12-03), though two real records have them.
+- No cost reasoning. Fees are computed for the cohort evaluation but do not steer choices.
+- No voluntary leave, dropping out by choice, or skipped terms by choice. Withdrawal comes only from
+  the rules.
+- It does not look ahead beyond the current term.
 
-## 5. Known flaws and decisions (reviewed 22/11/2026)
+## 7. History
 
-| # | Flaw | Decision |
-|---|---|---|
-| 1 | **The summer opt-in ignores cost.** It depends on the early-finish preference alone. In the 40-student pilot, the 24 opted-in students took about 2.1 summer terms with courses other than the internship; students with high cost sensitivity took slightly more (2.3) than those with low (1.9), not fewer | **Critical, must fix** |
-| 2 | **The load term applies to summer.** Summer is measured against the main-semester preferred load (about 16.5 credits), so an empty summer is penalised by about 2.75 units, more than a 6-credit summer (about 1.75). This pushes students into summer courses | **Critical, must fix.** Ignoring optional summer altogether is the fallback if the fix proves too complicated |
-| 3 | **The cost term is weak against that push.** A 6-credit summer (7.4 M VND) costs at most 0.27 units, while flaw 2 and the progress term each favour it by up to about 1 unit. Summer's higher price per credit (1.23 M against 0.76–1.06 M in a main semester) has almost no deterrent effect | **Modify the utility function** |
-| 4 | **The agent knows its true ability and the true course difficulties** | **Not a problem:** the score noise already covers the uncertainty. No change |
-| 5 | **A heavier semester does not lower grades** (a score-model assumption). Combined with the progress term, this favours heavy loads | **Medium:** fix, but after 1–3 |
-| 6 | **The parameter values are guesses.** For example, the 0.63 adherence in the pilot comes mostly from the chosen `trust` | **Acceptable**, but each part should follow an established probability or behavioural model where one exists (as θ ~ N(0,1) does) |
+**Plan follower on a combined plan (2026-12-03, morning).** Each course's semester was drawn from
+the official plan and the 4 real records. The agent registered failed courses, then the internship,
+then overdue courses, then the semester's courses, filled to 11 credits, and dropped its hardest
+course at a flat rate. It was withdrawn because it made the anchor check circular. Kept with the
+official plan only as `mode = "official"`. Its pilot (200 students, seed 1, before the project and
+semester-2 changes) gave:
+- first attempts in the anchor range: 80%;
+- within 8 semesters: 40%;
+- within 7: none.
 
-Flaws 1–3 inflate summer use in the prototype's planner arm, and with it part of the planner's apparent advantage in time to completion. Prototype runs made before a fix should be read with this in mind.
+The plan-free pilot of the same seed gave 68% in range, 53% within 8 semesters and 22% within 7, also
+before those changes. One more fix came from that pilot: before the advised order, the whole SP
+series was taken in semesters 2-3.
 
-## 6. Agreed changes (not implemented)
+**Internship priority** (kept). Without it, in the plan follower, overdue courses filled the cap in
+semester 6, the internship missed its yearly window, and the specialized project and thesis moved
+to semester 9.
 
-| Change | Fixes | Model |
-|---|---|---|
-| Probabilistic, cost-aware summer opt-in | 1 | Binary logit: P(opt in) = logistic(α + β₁·early-finish preference − β₂·cost sensitivity), coefficients ranged |
-| No load term in summer | 2 | The load term applies to main semesters only. A summer option is scored by progress minus cost minus risk. Fallback: no optional summer courses in any plan or record |
-| Money-based utility | 3 | Random utility in money terms (mixed logit): U = −λᵢ·fee + value of finishing earlier − risk penalty + …, with the student's cost coefficient λᵢ log-normal (keeps the sign, allows a tail of very budget-constrained students). The ratio of the time and money terms is a value of time in real units. After the change, a pilot must show that more cost-sensitive students take fewer summers |
-| Load effect on grades | 5 | Score shift −γ·max(0, credits − c₀), c₀ near the official plan's 15–17 credits, γ ranged from 0 (evidence on load and grades is mixed: stronger students choose heavier loads) |
-| Grounded parameters | 6 | θ ~ N(0,1) and course difficulty ~ N(0, σ) as a crossed random-effects (IRT-style) model, estimable from real grades if they ever become available; preferred load centred on the official plan's 15–17 credits; choices as multinomial logit (random utility); summer opt-in as binary logit; cost coefficient log-normal |
-| Trust set by an adherence target | 6 | In any setting where the agent receives a planner suggestion, choose `trust` so adherence hits a stated level (e.g. 0.5 / 0.7 / 0.9). Not needed in step 2 of the open-loop pipeline, which has no planner |
-
-Each change ships with a pilot and an update to this file.
-
-## 7. The agent in the open-loop pipeline (`DESIGN.md`, implemented 23/11/2026)
-
-In the open-loop design the agent only produces the student records (step 2). It runs once per student, with **no solver** (`agent.py`, `simulate.py`):
-- It starts from the official plan (`official_plan.json`), with electives filled from the student's own order: courses sharing more tags with the student's interests first, ties in a fixed random order.
-- Each term it picks one option by utility plus Gumbel noise (multinomial logit), the noise keyed on (seed, student, term).
-- The score model grades the chosen courses, and the attrition rules apply.
-- The internship fills the next term (`DESIGN.md` B1).
-
-**Options** (main semester `k`; backlog = retakes first, then courses of the plan's earlier semesters):
-
-| Option | Courses | Offered |
-|---|---|---|
-| `plan` | The plan's courses for semester `k` (legal part) | If non-empty |
-| `drop_hardest` | `plan` minus its course with the highest difficulty b_c | If `plan` has 2+ courses and the rest is legal |
-| `plus_one` | `plan` plus the first legal backlog course | If there is a backlog |
-| `catch_up` | Backlog then `plan`, greedily within max(preferred max, plan credits), at most 25 | If there is a backlog |
-| `all_left` | Every still-needed course that can be registered | Only when no option above reaches 11 credits |
-| `nothing` / `retakes` | Summer, opted-in students only: nothing, or open retakes (internship excluded) within 12 credits | Summer |
-
-Rules on the option set:
-- Empty options are never offered in a main semester; identical bundles are offered once.
-- **Minimum load** (QĐ1260 Điều 1.2b): options under 11 credits are dropped when another option reaches 11. Without this, the cost term (per-credit fee below 13 credits) and the risk term made the agent pick 2–3 credit bundles, which trigger suspension (n = 200 pilot: 52 suspensions, 19 withdrawals at the 12-semester limit; after the rule: 0 and 9).
-- **Internship placement:** within semesters 1–8 only in a term followed by a summer; past semester 8, as the last course, or when nothing else can be registered, in any term. Without it the agent registered the internship in semester 7 and lost semester 8 to it.
-
-**Utility:** section 3 without `trust`:
-
-```
-U = - w_load     * |cr - preferred_mid| / 3
-    - w_cost     * cost_sensitivity * fee(cr, summer) / fee_ref
-    - w_risk     * (1 + panic_gain * shock) * expected_failed_credits / 3
-    + w_progress * early_pref * cr / 3
-    + Gumbel noise
-```
-
-Flaws 1–3 (summer) and 5 still apply; the summer options are limited to retakes, which limits flaw 2's effect (n = 200: opted-in students used 0.41 summers on average). Flaw 6 shows in the records: the agent picks `drop_hardest` in about a quarter of the terms, so only about 20% graduate within 8 semesters (`README.md` §6).
+**Utility agent (23/11/2026 to 2026-12-03).** Each term the agent scored candidate bundles (`plan`,
+`drop_hardest`, `plus_one`, `catch_up`, `all_left`; in summer `nothing`/`retakes`, later `ahead`) by
+`U = −w_load|cr − mid|/3 − w_cost·κ·fee/fee_ref − w_risk(1 + g·shock)E[failed]/3 + w_prog·e·cr/3 + Gumbel`
+and took the highest. It was replaced for two reasons:
+- The five weights were guesses that could not be measured, yet set the outcomes: `drop_hardest` in
+  about a quarter of the terms, and 21.5% within 8 semesters against 4 of 4 real records.
+- The load term measured summers against the main-semester load, so a summer option filled summers
+  to the 12-credit cap.

@@ -152,7 +152,7 @@ flips the sign of the solver-minus-official expected failed credits (-1.98 to +0
 
 ### Run
 - [x] Sensitivity analyses rerun and written up (2026-12-03; `docs/latex/main.tex`)
-- [ ] Delete stale pools in `synthetic/data/`: `pilot-*`, `audit-2026-12-02*`, `cache/`, `analysis/pilot/` (git-ignored; deletion was blocked from the session)
+- [x] Stale pools, analyses and results deleted (2026-12-04): `synthetic/data/` keeps `main`, `sens-free`, `analysis/free`; `evaluation/results/` keeps `main`, `sens-free`
 
 ### Decide or supply (needs you)
 - [ ] CP-SAT allows a locked course in a skipped term; the validator and ASP do not (HS). Align CP-SAT, or change HS

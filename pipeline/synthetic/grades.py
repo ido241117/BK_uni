@@ -4,7 +4,8 @@
                  + retake_effect*[attempt > 1] + eps, 0, 10),  eps ~ N(0, noise_sd)
 
 theta ~ N(0, 1) fixes the yardstick; b_c ~ N(0, difficulty_sd) is the same for
-every student. The noise for (student, course, attempt) comes from a generator
+every student, except the project courses (the internship among them), whose b_c is set so that
+mu - a*b_c = project_mu (``project_difficulty``). The noise for (student, course, attempt) comes from a generator
 keyed on those ids, so both arms of a paired run see the same draw for the same
 attempt (common random numbers).
 """
@@ -26,6 +27,11 @@ _STREAM_SCORE = 1
 def course_difficulties(codes: tuple[str, ...], sd: float, seed: int) -> dict[str, float]:
     z = np.random.default_rng([seed, 0]).standard_normal(len(codes))
     return {c: float(sd * v) for c, v in zip(codes, z)}
+
+
+def project_difficulty(p: dict) -> float:
+    """The b that makes mu + a*(theta - b) = project_mu + a*theta (config.toml [grades])."""
+    return (p["mu"] - p["project_mu"]) / p["discrimination"]
 
 
 def expected_score(p: dict, theta: float, b: float, year: int, attempt: int) -> float:

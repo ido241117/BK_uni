@@ -15,7 +15,8 @@ Simplifications (each is an assumption of the synthetic model, not a rule):
 * "Outstanding failed credits" = credits of courses whose latest attempt failed and
   that were never passed.
 * GPA counts failed attempts as 0 until the course is passed again; the best
-  attempt of a course counts (retake rules not modelled).
+  attempt of a course counts (highest grade counts: user, 2026-12-03). Improvement
+  retakes of passed courses are not generated.
 * A main term below the minimum load is exempt when it contains everything the
   student still needs (final term exemption).
 * Discipline, voluntary leave and deferrals are not modelled.
@@ -133,16 +134,6 @@ class Standing:
         self.suspended_next = False
         if self.consecutive_suspensions > self.rules.max_consecutive_suspensions:
             return f"suspended>{self.rules.max_consecutive_suspensions}_consecutive"
-        return self._duration_check()
-
-    def internship_semester(self) -> str | None:
-        """A main semester kept empty by the internship (fills_next, DESIGN.md B1).
-
-        Not "no registration" (the student is on the internship) and not a suspension.
-        Assumption: it counts toward the duration and leaves the warning streak unchanged.
-        """
-        self.main_semesters += 1
-        self.consecutive_suspensions = 0
         return self._duration_check()
 
     def _duration_check(self) -> str | None:

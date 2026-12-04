@@ -13,7 +13,9 @@ The modes check, repair and explain are in ``driver.py``.
 """
 from __future__ import annotations
 
+import json
 import time
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any
 
@@ -26,11 +28,15 @@ from planner.model.facts import (FixtureError, assumed_fails, base_credit_limits
                                  offering_soft, pinned, plan_semesters, preferences, preferred_load,
                                  required_year, semester_year, summer_courses, summer_preferred_load,
                                  summer_specialized, validate_input, with_pinned_retakes, year_thresholds)
+from instances.policy import fee_tiers
 from planner.model.normalize import normalize
 from planner.model.result import make_result
 
 ENCODING = Path(__file__).with_name("planner.lp")
-GOALS = ("ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH")  # implemented
+GOALS = ("ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
+         "RT", "FEE", "LO", "TA")  # implemented
+# course tags for goal TA (written by pipeline/tag_classifier; read as the legacy ASP adapter reads them)
+TAGS_FILE = Path(__file__).resolve().parents[3] / "instances" / "hcmut" / "course-tags.json"
 
 
 def _q(value: str) -> str:
@@ -203,9 +209,67 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
             out += [f"oh({_q(c)},{i})." for s, i in sorted(plan_index.items(), key=lambda kv: kv[1])
                     if s[-1] not in terms and pins.get(c) != s and (c, s) not in ok]
 
+    # -- solver-specific goals (definitions of the legacy ASP engine) ---------------------------
+    out += [f"low_c({_q(c)})." for c in sorted(members) if (course_level(c) or 99) <= 2]   # LO
+    out += _score_facts(fixture, scenario, members)                                        # TA
+    out += _fee_facts(fixture, scenario, plan_index)                                       # FEE
+
     ctx = {"calendar": cal, "t": t, "n": n, "plan": plan, "plan_index": plan_index, "goals": goals,
            "fixture": fixture, "scenario": scenario}
     return "\n".join(out) + "\n", ctx
+
+
+def _score_facts(fixture: dict[str, Any], scenario: dict[str, Any], members: set[str]) -> list[str]:
+    """score(C,X): number of the student's interests among the tags of elective C (C's own code is
+    one of its tags, as in the legacy engine)."""
+    interests = scenario.get("interests") or []
+    if not isinstance(interests, list) or not all(isinstance(x, str) and x for x in interests):
+        raise FixtureError("scenario.interests: expected a list of tag names")
+    if not interests:
+        return []
+    data = json.loads(TAGS_FILE.read_text(encoding="utf-8")) if TAGS_FILE.exists() else {}
+    family = (data.get("families") or {}).get(fixture["curriculum"].get("code"))
+    by_tag = (data.get("by_family") or {}).get(family) if family else None
+    if by_tag is None:
+        by_tag = data.get("tags") or {}
+    tags: dict[str, set[str]] = {}
+    for tag, codes in by_tag.items():
+        for code in codes:
+            tags.setdefault(code, set()).add(tag)
+    electives = {c for g in fixture["course_groups"] if g["kind"] != "required" for c in g["members"]}
+    wanted = set(interests)
+    out = []
+    for c in sorted(electives & members):
+        x = len((tags.get(c, set()) | {c}) & wanted)
+        if x:
+            out.append(f"score({_q(c)},{x}).")
+    return out
+
+
+def _fee_facts(fixture: dict[str, Any], scenario: dict[str, Any], plan_index: dict[str, int]) -> list[str]:
+    """fee_tier(Type,K,Lo,Hi,Base,Rate,Over), money in thousandths of the policy's unit (as the legacy
+    engine). Every load a term may take must fall in a tier."""
+    tuition = (fixture.get("policy") or {}).get("tuition")
+    program = fixture["curriculum"].get("program")
+    if not tuition or not program:
+        return []
+
+    def money(v: Any) -> int:
+        return int(Decimal(str(v)).scaleb(3).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    out = []
+    limits = credit_limits(fixture, scenario)
+    targets = scenario.get("semester_targets") or {}
+    for ty, tiers in sorted(fee_tiers(tuition, program).items()):
+        for k, (lo, hi, base, rate, over) in enumerate(tiers, start=1):
+            out.append(f"fee_tier({ty},{k},{max(lo, 1)},{hi},{money(base)},{money(rate)},{over}).")
+        for sem in plan_index:
+            if ("summer" if is_summer(sem) else "regular") != ty:
+                continue
+            cap = max(limits[sem][1], targets.get(sem, 0) + 2)
+            gap = next((x for x in range(1, cap + 1) if not any(lo <= x <= hi for lo, hi, *_ in tiers)), None)
+            if gap is not None:
+                raise FixtureError(f"policy.tuition: no {ty} tier for a load of {gap} credits")
+    return out
 
 
 def prepare(fixture: dict[str, Any], scenario: dict[str, Any],

@@ -9,7 +9,8 @@ course's recommended semester. No policy is involved.
 
 ``pool``: on a stored pool,
 * every registration of every record is legal (``evaluation.validate``, replayed from the
-  record's own states) and the term after an internship holds no course (fills_next);
+  record's own states) and the summer after an internship's term holds no course; transfer
+  credits (English) are part of the state, not registrations;
 * graduation status agrees with the validator's completeness check;
 * first-attempt scores in step 4 equal the record's scores (common random numbers);
 * rerunning step 2 for the first students gives identical records.
@@ -25,7 +26,7 @@ import json
 import numpy as np
 
 from synthetic.curriculum import FREE_PREFIX, Curriculum, base_values, load_config
-from synthetic.grades import PASS_SCORE, course_difficulties
+from synthetic.grades import PASS_SCORE, course_difficulties, project_difficulty
 
 
 def predictive_summary(cfg, n: int, seed: int, overrides: dict | None = None) -> dict:
@@ -35,6 +36,7 @@ def predictive_summary(cfg, n: int, seed: int, overrides: dict | None = None) ->
     rec = cur.recommended(spec)
     codes = [c for c in cur.all_codes() if cur.credits(spec).get(c, 0) > 0]
     diff = course_difficulties(cur.all_codes(), p["difficulty_sd"], seed)
+    diff.update({c: project_difficulty(p) for c in cur.projects})
     b = np.array([diff[c] for c in codes])
     year = np.array([(rec.get(c, 7) + 1) // 2 for c in codes])
     rng = np.random.default_rng([seed, 99])
@@ -42,7 +44,9 @@ def predictive_summary(cfg, n: int, seed: int, overrides: dict | None = None) ->
     raw = (p["mu"] + p["discrimination"] * (theta - b) + p["year_effect"] * (year - 1)
            + p["noise_sd"] * rng.standard_normal((n, len(codes))))
     clipped = np.clip(raw, 0, 10)
-    course_means = clipped.mean(axis=0)
+    # [targets] course_mean is for normal courses; project courses expect project_mu by construction.
+    normal = np.array([c not in cur.projects for c in codes])
+    course_means = clipped[:, normal].mean(axis=0)
     return {
         "score_mean": float(clipped.mean()),
         "score_sd": float(clipped.std()),
@@ -77,18 +81,28 @@ def record_problems(cur: Curriculum, students, outcomes, transcripts) -> list[st
         spec, passed, failed, current = st.specialization, set(), set(), cur.start
         terms = sorted(g["semester"].unique())
         for sem, rows in g.groupby("semester", sort=True):
+            # A transfer is dated with the last finished term: it follows that term's registrations.
+            moved = set(rows.loc[rows["transfer"], "course"])
+            rows = rows[~rows["transfer"]]
+            if rows.empty:
+                passed |= moved
+                failed -= moved
+                continue
             opt_in = cur.summers_from(cur.start) if st.summer_opt_in else []
             reg = list(to_slots(cur, spec, {sem: list(rows["course"])}, passed)[sem])
             errs = cur.registration_errors(spec, passed, failed, current, sem, reg, opt_in)
             problems += [f"student {sid} {sem}: {e}" for e in errs]
-            if set(rows["course"]) & cur.internships and cur.next_term(sem) in terms:
-                problems.append(f"student {sid}: courses in {cur.next_term(sem)} after the internship")
+            nxt = cur.next_term(sem)
+            if set(rows["course"]) & cur.internships and nxt in terms and cur.is_summer(nxt):
+                problems.append(f"student {sid}: courses in {nxt} after the internship")
             for r in rows.itertuples():
                 if r.passed:
                     passed.add(r.course)
                     failed.discard(r.course)
                 elif not r.course.startswith(FREE_PREFIX):
                     failed.add(r.course)
+            passed |= moved
+            failed -= moved
             current = sem
         if cur.graduated(spec, passed) != (status[sid] == "graduated"):
             problems.append(f"student {sid}: graduation status disagrees with the validator")

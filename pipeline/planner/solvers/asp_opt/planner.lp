@@ -243,9 +243,9 @@ related(A) :- pre(_,_,A).  related(A) :- co(_,_,A).
 related(C) :- need_before(C,_).  related(C) :- need_upto(C,_).
 related(C) :- pin(C,_).  related(C) :- offer_x(C,_,_).  related(C) :- hist(C,_,_).
 related(C) :- afail(C,_).  related(C) :- summer_course(C).  related(C) :- draft(C,_).
-% a course a goal singles out is not interchangeable
-related(C) :- wanted(C).   related(C) :- rcm(C,_).   related(A) :- rcm(_,A).
-related(C) :- prev(C,_).   related(C) :- oh(C,_).
+% a course an active goal singles out is not interchangeable
+related(C) :- wanted(C), goal(s4,_).   related(C) :- rcm(C,_), goal(s6,_).   related(A) :- rcm(_,A), goal(s6,_).
+related(C) :- prev(C,_), goal(s3,_).   related(C) :- oh(C,_), goal(oh,_).
 symc(C) :- opt, open_c(C), elective(G), in_group(G,C), not comp(C), not related(C).
 differ(A,B) :- symc(A), symc(B), A != B, credits(A,X), credits(B,Y), X != Y.
 differ(A,B) :- symc(A), symc(B), A != B, in_group(G,A), not in_group(G,B).
@@ -256,6 +256,10 @@ differ(A,B) :- symc(A), symc(B), A != B, cell(A,S), not cell(B,S).
 differ(A,B) :- symc(A), symc(B), A != B, cell(B,S), not cell(A,S).
 differ(A,B) :- symc(A), symc(B), A != B, goal(s9,_), heavy_c(A), not heavy_c(B).   % S9 tells them apart
 differ(A,B) :- symc(A), symc(B), A != B, goal(s9,_), heavy_c(B), not heavy_c(A).
+differ(A,B) :- symc(A), symc(B), A != B, goal(lo,_), low_c(A), not low_c(B).       % LO
+differ(A,B) :- symc(A), symc(B), A != B, goal(lo,_), low_c(B), not low_c(A).
+differ(A,B) :- symc(A), symc(B), A != B, goal(ta,_), score(A,X), not score(B,X).   % TA
+differ(A,B) :- symc(A), symc(B), A != B, goal(ta,_), score(B,X), not score(A,X).
 same(A,B) :- symc(A), symc(B), A < B, not differ(A,B).
 next(A,B) :- same(A,B), not between(A,B).
 between(A,B) :- same(A,X), same(X,B).
@@ -363,6 +367,28 @@ kn(C,A) :- opt, goal(s6,_), take(C,S), rcm(C,A), not rec(A), not by(A,S-1).
 % OH offering history: placements in a term part where the course has not run (adapter: oh/2).
 #minimize{ 1@P,C,S : take(C,S), oh(C,S), goal(oh,P) }.
 
+% ---------- solver-specific goals (definitions of planner/solvers/asp/core/optimize.lp) --------
+% RT retakes: a compulsory failed course or a requested retake as early as possible; no retake of
+% a failed course that is neither.
+failed_c(C) :- hist(C,_,0), not rec(C).
+must_rt(C)  :- failed_c(C), comp(C).
+must_rt(C)  :- must_retake(C).
+#minimize{ S@P,C,r : take(C,S), must_rt(C), goal(rt,P) }.
+#minimize{ 1@P,C,v : take(C,S), failed_c(C), not must_rt(C), goal(rt,P) }.
+
+% LO lower-level (1xxx, 2xxx) courses in earlier terms: the sum of their term indices.
+#minimize{ S@P,C,l : take(C,S), low_c(C), goal(lo,P) }.
+
+% TA interests: the summed interest score of the planned electives (adapter: score/2).
+#minimize{ -X@P,C : planned(C), score(C,X), goal(ta,P) }.
+
+% FEE tuition: a term with load in a tier's range [Lo,Hi] costs Base + Rate per credit above
+% Over (adapter: fee_tier(Type,K,Lo,Hi,Base,Rate,Over), Lo >= 1; an empty term costs nothing).
+ldg :- goal(fee,_).
+in_tier(S,K) :- goal(fee,_), plan(S), type(S,Ty), fee_tier(Ty,K,Lo,Hi,_,_,_), ge(S,Lo), not ge(S,Hi+1).
+#minimize{ B@P,S,b : in_tier(S,K), type(S,Ty), fee_tier(Ty,K,_,_,B,_,_), goal(fee,P) }.
+#minimize{ R@P,S,X,r : in_tier(S,K), type(S,Ty), fee_tier(Ty,K,_,_,_,R,O), ge(S,X), X > O, goal(fee,P) }.
+
 % ---------- mode objectives ---------------------------------------------------------------
 #minimize{ 1@20,F,K : viol(F,K,X), soft(F), rep }.   % repair: decisions given up
 #maximize{ 1@21,C : counted(C), chk }.              % check: every course counts that can (all,
@@ -380,5 +406,6 @@ kn(C,A) :- opt, goal(s6,_), take(C,S), rcm(C,A), not rec(A), not by(A,S-1).
 #defined draft/2. #defined mode/1.
 #defined wl_raise/2. #defined band/2. #defined sband/2. #defined target/2. #defined heavy_c/1.
 #defined wanted/1. #defined rcm/2. #defined prev/2. #defined oh/2.
+#defined low_c/1. #defined score/2. #defined fee_tier/7.
 
 #show take/2. #show attempt/3. #show viol/3. #show relaxed/2. #show diff/2. #show eta/2.

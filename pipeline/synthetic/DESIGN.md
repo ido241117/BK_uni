@@ -1,6 +1,6 @@
 # Synthetic pipeline: design (open loop)
 
-**Status (23/11/2026):** implemented (steps 0–6, `README.md`); the closed-loop prototype was removed. Part B records the approved choices, the choices made during implementation (B6), and what is still open. Open items are config options with a stated default (`config.toml`).
+**Status (2026-12-03, revised):** the agent follows no plan. It ranks the legal courses each term (`AGENT-MODEL.md`). The real per-term records are anchor students, used for the check in `anchors.py` and as few-shot examples, never as generator input. The morning's plan follower used a plan combined from the official plan and the records, and was withdrawn for that reason. the test set of partial student records for all solvers (and an LLM next) follows Part B of `docs/test-case-construction-plan.md` and lives in `evaluation/partial_record_testset/` (`REDESIGN.md` compares the two pipelines). Earlier status (2026-12-02): steps 0–2 and the checks live here; steps 3–5 (solve, evaluate, sensitivity) moved to `evaluation/cohort/` (`README.md` lists the users). A new step 3 here cuts planning cases from the records (`cases.py`). Changes of 2026-12-02: the internship no longer blocks the next term (B1), the attrition rules follow `docs/ATTRITION.md` (B6), the English transfer credit (`README.md` section 4). The closed-loop prototype was removed earlier. Part B records the approved choices, the choices made during implementation (B6), and what is still open. Open items are config options with a stated default (`config.toml`).
 
 **Idea:** synthesize students once, call the solver once per evaluated case, then evaluate from stored data. There is no simulation with the solver in the loop.
 
@@ -15,10 +15,8 @@ Step 0  Inputs        curriculum, official plan, rules, fees, grade scale
 Step 1  Population    student traits (and, optionally, per-student model parameters)
 Step 2  Records       one run of each student through the program, NO solver -> transcripts
 Step 3  Solve once    3a: one full plan per student from enrollment
-                      3b: one remaining plan per cut record (a record truncated after k semesters)
                       results cached on disk by input
 Step 4  Evaluate      4.1 full plans: solver vs agent record vs official plan vs baseline
-                      4.2 solver on cut records
 Step 5  Sensitivity   computed afterwards from the stored pool, with no new solves
 Step 6  Checks        legality, determinism, score-model checks, recovery
 ```
@@ -49,10 +47,10 @@ Each student goes through the program once. Each semester the agent picks course
 
 | Item | To choose |
 |---|---|
-| Agent | Choice set and utility (`AGENT-MODEL.md`; redesign pending) |
-| Reference plan the agent starts from | Official plan, or the current baseline rule |
+| Agent | Plan-free: ranks the legal courses each term, drop chance by fail risk (`AGENT-MODEL.md`, 2026-12-03) |
+| Reference plan the agent starts from | None. Semester 1 is set by the university; `mode = "official"` follows the official plan |
 | Score model | As now, plus possibly a load effect |
-| Summer | Whether the agent can use summer, and under what rules |
+| Summer | Summer users (trait) register failed and ranked courses within their summer load, under the ordinary rules (2026-12-03) |
 
 ### Step 3. Solve once
 
@@ -62,7 +60,6 @@ Each student goes through the program once. Each semester the agent picks course
 | Stopping rule | Time limit, or a reproducible limit; threads |
 | Traits → scenario | Which traits the solver sees (load, summer opt-in, interests) |
 | 3a cases | One per student, or one per distinct scenario |
-| 3b cases | Which cut points (k = semesters finished) and in what mix |
 | Cache | Key by solver input; reuse across reruns |
 
 ### Step 4. Evaluate
@@ -108,12 +105,12 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
 |---|---|---|
 | Approach | Open loop: synthesize once, solve once per case, evaluate from stored data; two evaluations (4.1 full plans, 4.2 solver on cut records) | Approved |
 | B1 | Official plan from the PDF as a reference plan; the current baseline kept | Approved |
-| B1 | Internship: ordinary course, usually semester 6; ASP `fills_next` | Approved |
-| B2 | ASP only (the default); the pipeline itself is solver-agnostic (`solvers.py`, 23/11/2026), so CP-SAT or a modified solver can be evaluated on the same pool | Approved |
+| B1 | Internship: ordinary course, usually semester 6; the summer after its term is empty (2026-12-02; was `fills_next`) | Approved |
+| B2 | Solver-agnostic (`planner/solvers/registry.py`); default since 2026-12-02 the optimized ASP encoding (`evaluation/cohort/asp_opt.py`) | Approved |
 | B2 | ASP stopping rule; mapping the preferred load to ASP | Open (pilot first) |
 | B3 | Cut-point mix | Approved |
 | B4 | First attempts only as the main evaluation; replay after a fail as a separate option | Approved |
-| B5 | Agent model changes | Accepted in principle, after the pipeline (`AGENT-MODEL.md` section 6) |
+| B5 | Agent model | Plan-free agent (2026-12-03, `AGENT-MODEL.md`) |
 | B2 | Stopping rule default: 1 thread, 20 000 conflicts (`[solver]`); preferred load not passed (`load_mapping = "none"`). Pilot in `README.md` §6 | Open (default set) |
 | – | Interests: 1–3 tags, weighted by the specialization's group-C courses (23/11/2026) | Approved |
 | – | Population traits as in the prototype (`AGENT-MODEL.md` §2) | Kept |
@@ -129,7 +126,7 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
 - **Internship CO3335:** may go in any semester once its prerequisites and the accumulated-credit threshold are met. Semester 6 is the usual place (soft, not a rule); the official plan puts it there, with the internship carried out in the summer after.
   - **Credit threshold (65%, decided 23/11/2026):** counted as credits before the internship's term plus the other courses of that term, the internship excluded, since it is carried out after that term. The official plan as written has 82 credits before semester 6 (< 84) and 95 counting semester 6. The same counting applies to the specialized project and thesis thresholds. Implemented in the ASP engine (`milestone`) and `planner.validate`; CP-SAT is unchanged (stricter).
   - **ASP:** the adapter marks it `fills_next` (22/11/2026). Its credits and fee count in the term where it is placed, and the following term is kept empty. No placement restriction. Side effect: proving optimality got much slower on the fixture scenario (measured then; the rule was removed on 2026-11-28, see docs/PLANNER-PARITY.md section 6).
-  - **This pipeline:** the same rule for every plan and record, so they are comparable with ASP's plans. Credits and fee count in the term where it is registered, and the next term takes no other courses. A main semester kept empty this way is not "no registration" (QĐ 1260 withdrawal rule); the student is on the internship.
+  - **This pipeline (2026-12-02, user):** credits and fee count in the term where it is registered; the internship is carried out in the summer after that term, which holds no other course. No main semester is blocked. A cut right before that summer gives the solver the summer as `skip_semesters` (the student states it). Before 2026-12-02 the next term was always kept empty, as the solvers' old `fills_next`.
 
 ### B2. Solver (step 3): ASP only, for now
 
@@ -142,7 +139,11 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
 - **What ASP does not see:** resolved on 2026-11-28. ASP has the preferred load band (goal S8, as CP-SAT) and the input's load bounds (11–25 credits per main semester, `policy/regulation.json`); before, its loads came from a hand-kept `policy.lp` (14–21).
 - **Stopping rule (open):** measured 22/11/2026 with 4 threads on a fresh KHMT student with summer opt-in: not proven optimal within 30 s with the adapter before `fills_next`, nor within 120 s with an earlier internship rule (since removed). Not yet measured with the current adapter; the pilot will do that. A wall-clock limit with several threads gives run-to-run differences. Candidate: 1 thread with a conflict limit (clasp `--solve-limit`), which is reproducible, and parallelism across cases instead of inside a solve. To be measured in a pilot before choosing.
 
-### B3. Cut points (step 3b)
+### B3. Cut points (former step 3b)
+
+**Removed 2026-12-03:** the cohort no longer solves cut records; plans from partial records
+are the job of the test set (`evaluation/partial_record_testset`), which selects cuts by factor
+combinations instead of this mix. Kept as a record of the earlier design.
 
 A cut after k finished main semesters (k counts semesters of study, not credits). Mix of cuts, from the proposal of 22/11/2026:
 
@@ -166,7 +167,7 @@ For each student, every course that appears in any of the four plans gets a scor
 
 ### B5. Agent model
 
-The agent is only used in step 2, to produce the records. Its changes were accepted in principle and come after the pipeline (`AGENT-MODEL.md`, sections 5–7). Step 2 uses the section-3 utility without `trust` and without the section-6 changes (decided 23/11/2026).
+The agent is only used in step 2, to produce the records. Since 2026-12-03 it follows no plan and ranks the legal courses each term (`AGENT-MODEL.md`). The utility agent of 23/11/2026 and the plan follower of the morning of 2026-12-03 are described there as history. The real records are anchors (`anchors.py`), not inputs.
 
 ---
 
@@ -174,13 +175,12 @@ The agent is only used in step 2, to produce the records. Its changes were accep
 
 | Choice | Where |
 |---|---|
-| Step 2 reference plan: the official plan (`AGENT-MODEL.md` §7). The baseline rule is one of the four plans in step 4 | `agent.py`, `plans.py` |
-| Agent option set: `plan`, `drop_hardest`, `plus_one`, `catch_up`, `all_left`; summer: `nothing` / `retakes` | `agent.py`, `AGENT-MODEL.md` §7 |
-| Minimum load: options under 11 credits are dropped when another reaches 11; otherwise only "everything still registrable" is offered | `agent.py` |
-| Suspension exemption: a sub-11 main semester is not a suspension reason when it holds every still-needed course that can be registered (`[rules] forced_underload_exempt`). The prototype exempted only the final semester | `simulate.py` |
+| Step 2 reference plan: the official plan until 2026-12-03; none since (plan-free agent; `mode = "official"` keeps the official plan). The baseline rule is one of the four plans in step 4 | `agent.py`, `plans.py` |
+| Agent (until 2026-12-03): option set `plan`, `drop_hardest`, `plus_one`, `catch_up`, `all_left`; summer `nothing` / `retakes`. Now: plan-free ranking (`AGENT-MODEL.md` §3) | `agent.py` |
+| Minimum load: the plan-free agent registers every legal course up to its cap, so a semester under 11 credits means nothing more was legal; a drop never goes under 11 | `agent.py` |
+| Suspension exemption: only a semester that completes the degree (team decision 28/11). `[rules] forced_underload_exempt` (a sub-11 semester holding every still-needed registrable course) is off since 2026-12-02: not in the text (`docs/ATTRITION.md` section 2) | `simulate.py` |
 | Internship placement (agent, baseline, replay): within semesters 1–8 only in a term followed by a summer; past semester 8, or as the last course, in any term; also when nothing else can be registered | `plans.internship_allowed` |
-| A main semester kept empty by the internship counts toward the 12-semester limit and leaves the warning streak unchanged | `regulations.Standing.internship_semester` |
-| Cuts: if the record's next main semester is a suspension, ASP gets it as `skip_semesters` | `solve.py` |
+| Cuts: the record's next main semester when it is a suspension, and the summer right after the cut when the record spends it on the internship, go to the solver as `skip_semesters` | `cases.skip_after` |
 | Free electives in plans are named `ELECTIVE_j` (j-th in term order), the name of the j-th free-elective attempt in a record, so they share score draws | `plans.canonical` |
 
 ## Changes made to the existing code
@@ -188,4 +188,14 @@ The agent is only used in step 2, to produce the records. Its changes were accep
 | Kept | Replaced or removed |
 |---|---|
 | `regulations.py`, `curriculum.py`, `grades.py`, `population.py`, `checks.py`, `recovery.py`, legality via `planner.validate` | Closed-loop planner arm (`PlannerPolicy`, plan reuse), `policies.py`, `outputs.py`, OAT/Morris drivers |
-| Baseline rule (as one of the four plans) | Baseline internship: registered at semester 6 with the `fills_next` rule, no longer forced into the summer |
+| Baseline rule (as one of the four plans) | Baseline internship: registered at semester 6, carried out in the summer after it |
+
+## Test set of partial student records (2026-12-03)
+
+Part B of `docs/test-case-construction-plan.md`, implemented in `evaluation/partial_record_testset/` (`README.md`
+there): state pool of every cut, factor combinations with pairwise coverage, the set factors
+(`graduate_by`, `max_credits`, `interests`), both solvers with the same optimum, binding deadlines,
+features, tiers by remaining required courses, dev/test split, infeasible mutations, review sheet,
+prompt template, freeze. Natural factors (progress, open failed courses, English transfer) are
+selected from the records, not injected: every progress × fails cell of a 200-student pool has at
+least 35 cut states.

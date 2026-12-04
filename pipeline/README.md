@@ -70,7 +70,7 @@ All packages are run from `pipeline/` as `python -m <package>...`.
 | --- | --- | --- | --- | --- |
 | `instances/` | Canonical data format (schema 3), loader, HCMUT importers | `python -m instances.loader instances/<uni>` | its own JSON | nothing (importers write `instances/hcmut/`) |
 | `planner/` | Plan model and solvers (ASP, CP-SAT) behind one adapter registry | `planner.cli` (JSON stdin to stdout) | planner input built from `instances/` | plan JSON |
-| `evaluation/` | Independent validator, solver comparison, cohort evaluation | `evaluation.run_scenarios`, `evaluation.compare`, `evaluation.cohort.run` | `instances/`, `synthetic/data/<pool>/` | `evaluation/results/<pool>/`, `evaluation/cache/<solver>/` |
+| `evaluation/` | Independent validator, solver comparison, cohort evaluation | `evaluation.run_scenarios`, `evaluation.solver_comparison.compare`, `evaluation.cohort.run` | `instances/`, `synthetic/data/<pool>/` | `evaluation/results/<pool>/`, `evaluation/cache/<solver>/` |
 | `synthetic/` | Synthetic cohort: population, agent records, checks, parameter recovery | `synthetic.run`, `synthetic.checks`, `synthetic.official_plan` | `instances/hcmut/` curriculum and policy | `synthetic/data/<pool>/` (git-ignored) |
 | `profiling/` | Metrics and automatic remarks for one university instance | `python -m profiling instances/<uni>` | `instances/<uni>/` | `profiling/reports/<uni>/profile.json`, `report.md` |
 | `tag_classifier/` | Course tags from syllabi (NLI scoring, review workbooks) | `tag_classifier.extract` ... `export` (6 steps) | web database (read-only) | `data/`, `reports/`, `review/*.xlsx`, `instances/hcmut/course-tags.json` |
@@ -216,8 +216,7 @@ yet a finding about the planner.
 | Step | Module | Output in `evaluation/results/<pool>/solver-<label>/` |
 | --- | --- | --- |
 | 3a | `solve.py` | `solver_full.json`: one full plan per student, from enrollment |
-| 3b | `solve.py` | `cuts.csv` (solver-independent) and `solver_cuts.json`: plans from records cut after k semesters |
-| 4 | `evaluate.py` | `eval_full.csv`, `eval_cuts.csv`, `summary.json` |
+| 4 | `evaluate.py` | `eval_full.csv`, `summary.json` |
 | 5 | `sensitivity.py` | `sensitivity.csv` (standardized regression coefficients or SALib delta); needs a pool with per-student parameters |
 | viz | `visualize.py` | `figures/*.png`, `report.md` |
 
@@ -235,9 +234,10 @@ Every course is scored once as a first attempt. Common random numbers give the s
 the same (student, course, attempt) in every plan. Paired differences come with 2,000-sample
 bootstrap intervals. An optional replay re-runs a plan after a fail.
 
-**Results so far.** Only `results/pilot-split/solver-cpsat/` exists, on 12 students. Example:
-the solver plan graduates in 6.00 terms vs 8.00 for the official plan, with interest match
-0.45 vs 0.79. At n = 12 this is a pipeline check, not a finding.
+**Results** (2026-12-04, `evaluation/results/main/solver-asp_opt/report.md`, the ASP planner with goals
+S1, S2, S11 on pool `main`, 200 students): every solver plan graduates in main semester 6, the official
+plan and the baseline in 8; solver minus official plan: tuition −7.3 M VND [−7.9, −6.7], expected
+failed credits −0.26 [−0.34, −0.18]. The write-up is `docs/latex/main.tex`, section "Evaluation Results".
 
 ## profiling/
 
@@ -300,7 +300,7 @@ python -m instances.loader instances/hcmut                    # validate an inst
 python -m profiling instances/hcmut                           # profile it
 python -m planner.cli --solver cpsat < case.json              # solve one case (JSON in, JSON out)
 python -m evaluation.run_scenarios                            # all toy requests, validated
-python -m evaluation.compare                                  # ASP vs CP-SAT
+python -m evaluation.solver_comparison.compare                                  # ASP vs CP-SAT
 python -m synthetic.official_plan                             # step 0
 python -m synthetic.run --pool base --n 200 --seed 1 --workers 8          # steps 1-2
 python -m evaluation.cohort.run --pool base --solver cpsat --workers 8    # steps 3-5, figures
