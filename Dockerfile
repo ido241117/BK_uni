@@ -13,8 +13,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY Pods/backend/requirements.txt /tmp/pods-requirements.txt
-# Lõi: ortools (CP-SAT), clingo (cli.py import sẵn adapter ASP), pymupdf + openpyxl (đọc PDF/Excel myBK).
-RUN pip install -r /tmp/pods-requirements.txt "clingo>=5.7" "pymupdf>=1.24.3" "openpyxl>=3.1"
+# Gồm cả phụ thuộc của lõi pipeline/planner (xem requirements.txt).
+RUN pip install -r /tmp/pods-requirements.txt
 
 COPY pipeline/ /app/pipeline/
 COPY Pods/ /app/Pods/

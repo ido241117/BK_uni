@@ -30,7 +30,7 @@ from .group_rules_preview import compare_source_group_rules
 from .problem_builder import build_experimental_problem
 from .solver_input import build_solver_input
 from .session_planning import solve_session_experiment
-from . import settings
+from . import core, settings
 from .settings import db_connect
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,6 +61,45 @@ class ExperimentRequest(BaseModel):
     terms: list[ExperimentTerm] = Field(min_length=1, max_length=18)
     assumptions: dict[str, str] = Field(default_factory=dict, max_length=200)
     free_allocations: list[str] = Field(default_factory=list, max_length=200)
+
+
+SEM3 = r"^[0-9]{2}[123]$"
+COURSE = r"^[A-Z0-9_]{1,32}$"
+
+
+class CourseAtSemester(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    course_code: str = Field(pattern=COURSE)
+    semester_code: str = Field(pattern=SEM3)
+
+
+class CorePlanRequest(BaseModel):
+    """Kịch bản gửi lõi BK_uni: cùng tên trường với SolvePlanDto của backend BK_uni (mã kỳ 3 số, vd 261)."""
+    model_config = ConfigDict(extra="forbid")
+    in_progress_results: dict[str, str] = Field(default_factory=dict, max_length=100)
+    max_credits: StrictInt | None = Field(default=None, ge=0, le=40)
+    semester_limits: dict[str, dict[str, int]] | None = Field(default=None, max_length=30)
+    graduate_by: str | None = Field(default=None, pattern=SEM3)
+    locked: list[CourseAtSemester] | None = Field(default=None, max_length=100)
+    not_offered: list[CourseAtSemester] | None = Field(default=None, max_length=200)
+    summer_opt_in: list[str] | None = Field(default=None, max_length=10)
+    skip_semesters: list[str] | None = Field(default=None, max_length=10)
+    frozen_semesters: list[str] | None = Field(default=None, max_length=10)
+    semester_targets: dict[str, int] | None = Field(default=None, max_length=30)
+    assumed_fail: list[CourseAtSemester] | None = Field(default=None, max_length=100)
+    offered: list[CourseAtSemester] | None = Field(default=None, max_length=200)
+    preferences: dict[str, Any] | None = None
+    previous_plan: dict[str, str] | None = Field(default=None, max_length=300)
+
+
+def core_student(context: dict[str, Any]) -> dict[str, Any]:
+    """Tiến độ đưa vào lõi: từ dán/PDF (G2, `context["core_student"]`) hoặc từ phiên SSO."""
+    if context.get("core_student"):
+        return context["core_student"]
+    academic = context.get("academic") or {}
+    rows, unknown = core.student_courses_from_sso(academic)
+    return {"curriculum_code": context.get("curriculum_code"), "student_courses": rows, "unknown_codes": unknown,
+            "current_semester": core.short_semester(academic.get("current_semester"))}
 
 
 class Sessions:
@@ -384,6 +423,27 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                 return {"status": "data_needs_review"}
         finally:
             solving_slot.release()
+
+    @app.post("/api/core-plan")
+    def core_plan(payload: CorePlanRequest, request: Request) -> dict[str, Any]:
+        """G1: lộ trình từ lõi BK_uni (CP-SAT), cùng kết quả như trang Gợi ý của BK_uni."""
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
+        student = core_student(context)
+        if not student.get("curriculum_code"):
+            return {"status": "curriculum_missing"}
+        try:
+            built = core.build_input(student["curriculum_code"], student["student_courses"],
+                                     payload.model_dump(exclude_none=True), student.get("current_semester"))
+        except ValueError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        try:
+            result = core.solve(built)
+        except core.CoreBusy:
+            raise HTTPException(status_code=429, detail="Máy chủ đang tính cho nhiều bạn. Thử lại sau ít giây nhé.") from None
+        return {"status": "ok", "result": result, "unknown_codes": student.get("unknown_codes", []),
+                "curriculum_code": student["curriculum_code"], "current_semester": built["student"]["current_semester"]}
 
     @app.post("/api/connect")
     def connect_mybk(payload: Credentials, request: Request, response: Response) -> dict[str, Any]:
