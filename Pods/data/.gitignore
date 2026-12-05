@@ -1,0 +1,9 @@
+# Dữ liệu nguồn thô và bản snapshot có kích thước lớn; tạo lại bằng công cụ.
+# 05/12 deploy: bản chụp CTĐT BK_uni (không có dữ liệu sinh viên) đi vào Git, trừ đề cương 99 MB.
+bkuni-hoc-vu/course_outlines.json
+bkuni-hoc-vu/course_outline_prerequisites.json
+mybk-curricula-catalog.json
+mybk-daihoc-chinhquy.json
+mybk-chi-tiet/
+mybk-danh-muc-de-cuong.json
+bkuni-quan-he-tham-khao/

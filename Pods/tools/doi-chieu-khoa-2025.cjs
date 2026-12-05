@@ -1,0 +1,11 @@
+// Tìm ứng viên đối chiếu theo danh mục trường; KHÔNG tự kết luận K25 áp dụng K24.
+const fs=require('fs'),path=require('path');const root=path.resolve(__dirname,'..');
+const list=JSON.parse(fs.readFileSync(path.join(root,'data/mybk-daihoc-chinhquy.json'),'utf8')).items;
+const eligible=list.filter(x=>x.program?.code==='CQ'&&x.major?.type==='NG'&&(x.applyForYear===2024||x.applyForYear===2025));
+function key(x){const major=x.major?.sevenDigitCode,faculty=x.department?.code,program=x.program?.code;if(!major||!faculty||!program)return null;return [faculty,program,major,x.trainingLevel?.code,x.trainingType?.code].join('|')}
+const current=new Map();for(const x of eligible.filter(x=>x.applyForYear===2025)){const k=key(x);if(k)current.set(k,[...(current.get(k)||[]),x]);}
+const old=eligible.filter(x=>x.applyForYear===2024);const lines=['# Đối chiếu ứng viên CTĐT 2024–2025 từ danh mục myBK','','Phạm vi tạm thời: bậc đại học, hình thức chính quy, program CQ, loại ngành NG. Ghép theo mã khoa, loại chương trình, mã ngành bảy ký tự, bậc và hình thức. Đây chỉ là chỉ mục tìm ứng viên, không phải bằng chứng một khóa áp dụng CTĐT nào.','','| Mã CTĐT 2024 | Ngành | Mã ngành | Số ứng viên 2025 | Mã ứng viên 2025 |','| --- | --- | --- | ---: | --- |'];
+let matches=0,missing=0,unknown=0;for(const x of old){const k=key(x),a=k?(current.get(k)||[]):[];if(!k)unknown++;else if(a.length)matches++;else missing++;lines.push(`| ${x.code||'—'} | ${(x.major?.nameVi||x.nameVi||'—').replace(/\|/g,'/')} | ${x.major?.sevenDigitCode||'—'} | ${k?a.length:'chưa đủ khóa ghép'} | ${a.map(z=>z.code).join(', ')||'—'} |`)}
+lines.splice(4,0,`- Bản ngành CQ 2024: ${old.length}; có ứng viên 2025 theo khóa ghép: ${matches}; không tìm thấy theo khóa ghép: ${missing}; thiếu trường để ghép: ${unknown}.`, '');
+lines.push('','Quan trọng: tên mã, thay đổi khoa/ngành hoặc bản nhiều phiên bản có thể làm ghép thiếu/thừa. Không có ứng viên 2025 không chứng minh K25 dùng bản 2024. Cần mã CTĐT trong hồ sơ sinh viên hoặc nguồn áp dụng chính thức và đánh dấu mức tin cậy.');
+fs.writeFileSync(path.join(root,'docs/doi-chieu-khoa-2025.md'),lines.join('\n')+'\n','utf8');console.log(`2024: ${old.length}; có ứng viên 2025: ${matches}; chưa thấy: ${missing}; không đủ trường: ${unknown}.`);

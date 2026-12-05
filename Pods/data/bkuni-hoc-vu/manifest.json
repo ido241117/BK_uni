@@ -1,0 +1,190 @@
+{
+  "source": "BK_uni shared PostgreSQL snapshot; not direct myBK API",
+  "source_schema": "bk_uni",
+  "captured_at": "2026-11-24T19:32:30.980Z",
+  "contains_student_records": false,
+  "tables": {
+    "curricula": {
+      "rows": 132,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "code",
+        "name",
+        "major",
+        "faculty",
+        "cohort",
+        "duration_years",
+        "min_semester_credits",
+        "max_semester_credits",
+        "description",
+        "total_credits",
+        "specialization_required",
+        "source_system",
+        "source_code",
+        "source_id",
+        "source_version",
+        "name_en",
+        "profile",
+        "profile_source_code",
+        "source_synced_at"
+      ]
+    },
+    "courses": {
+      "rows": 5675,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "code",
+        "name",
+        "credits",
+        "description"
+      ]
+    },
+    "curriculum_courses": {
+      "rows": 8766,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "course_id",
+        "recommended_year",
+        "recommended_term"
+      ]
+    },
+    "course_groups": {
+      "rows": 584,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "name",
+        "kind",
+        "required_count",
+        "required_credits",
+        "pool_scope",
+        "pool_course_credits",
+        "specialization_id",
+        "parent_group_id",
+        "recommended_year",
+        "recommended_term"
+      ]
+    },
+    "course_group_members": {
+      "rows": 3552,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "group_id",
+        "course_id"
+      ]
+    },
+    "curriculum_specializations": {
+      "rows": 79,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "code",
+        "name",
+        "description"
+      ]
+    },
+    "course_categories": {
+      "rows": 1898,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "name"
+      ]
+    },
+    "course_category_members": {
+      "rows": 9060,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "category_id",
+        "course_id"
+      ]
+    },
+    "course_relations": {
+      "rows": 5474,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "course_id",
+        "related_course_id",
+        "type"
+      ]
+    },
+    "curriculum_regulations": {
+      "rows": 526,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "curriculum_id",
+        "name",
+        "detail"
+      ]
+    },
+    "course_opened_semesters": {
+      "rows": 27347,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "course_id",
+        "semester_code"
+      ]
+    },
+    "course_outlines": {
+      "rows": 2742,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "course_code",
+        "version",
+        "applies_from",
+        "source_id",
+        "source_code",
+        "source_updated_at",
+        "name_vi",
+        "name_en",
+        "credits",
+        "level_code",
+        "course_type_code",
+        "faculty_code",
+        "content",
+        "content_hash",
+        "import_id"
+      ]
+    },
+    "course_outline_prerequisites": {
+      "rows": 1935,
+      "columns": [
+        "id",
+        "created_at",
+        "updated_at",
+        "outline_id",
+        "type",
+        "type_raw",
+        "related_course_code"
+      ]
+    }
+  }
+}

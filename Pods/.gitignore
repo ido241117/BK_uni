@@ -1,0 +1,6 @@
+# PostgreSQL dùng để phát triển trên máy; không đưa dữ liệu và mật khẩu vào Git.
+.runtime/
+.venv/
+__pycache__/
+.pytest_cache/
+.pytest-*/

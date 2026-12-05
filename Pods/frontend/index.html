@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pods · Tổng quan học tập</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="local-banner">Pods đang chạy trên máy của bạn <span>✦</span> Bản đầu tiên đang được hoàn thiện</div>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <a class="brand" href="/" aria-label="Pods trang chủ"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 18C4 12 8 5 15 6c7 0 11 5 10 12-1 6-7 10-13 8-2 0-4 0-6 2l1-5C6 21 6 19 6 18Z"/><path d="M11 15h.1m8 0h.1m-6 4c2 2 4 2 6 0"/></svg></span>pods</a>
+      <div class="side-caption">KHÔNG GIAN CỦA BẠN</div>
+      <a class="side-link active" href="/" aria-current="page"><span class="side-icon">✧</span> Tổng quan</a>
+      <a class="side-link" href="/roadmap"><span class="side-icon">♡</span> Lộ trình học tập</a>
+      <div class="side-note"><span>✿</span><p>Từng bước một,<br>mình sẽ tới đích.</p></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <span class="mobile-brand">pods <span>✿</span></span>
+        <div class="top-label">Không gian học tập <span>/</span> Tổng quan</div>
+        <div class="header-actions"><a id="roadmap-link" class="header-roadmap" href="/roadmap" hidden>Lộ trình <span>✦</span></a><button id="theme" class="icon-button" type="button" aria-label="Đổi chế độ sáng tối">☾</button><button id="disconnect" class="quiet-button" type="button" hidden>Ngắt kết nối</button><div class="avatar" aria-hidden="true">P</div></div>
+      </header>
+      <main class="content">
+        <section class="welcome">
+          <div><p class="eyebrow">MỘT CHÚT MỖI NGÀY ✧</p><h1 id="welcome-title">Tổng quan học tập<span class="heading-dot">.</span></h1><p class="subheading" id="welcome-subtitle">Mọi thông tin học tập của bạn, gọn gàng trong một nơi.</p></div>
+          <div class="welcome-sparkle" aria-hidden="true">✳</div>
+        </section>
+
+        <section id="connect-section" class="connect-layout">
+          <div class="connect-card">
+            <div class="card-kicker"><span class="small-star">✳</span> BẮT ĐẦU TỪ ĐÂY</div>
+            <h2>Gặp nhau ở myBK nhé!</h2>
+            <p>Kết nối để Pods đọc chương trình đào tạo, tiến độ, bảng điểm và thời khóa biểu của bạn.</p>
+            <form id="connect-form" novalidate>
+              <label for="username">Tài khoản SSO</label>
+              <input id="username" name="username" autocomplete="username" required maxlength="256" placeholder="Tài khoản BKNetID">
+              <label for="password">Mật khẩu SSO</label>
+              <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024" placeholder="Mật khẩu của bạn"><button id="show-password" type="button" aria-label="Hiện mật khẩu">Hiện</button></div>
+              <details class="semester-choice"><summary>Muốn xem kỳ khác?</summary>
+                <label for="semester">Mã học kỳ</label>
+                <input id="semester" name="semester" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" placeholder="Ví dụ: 20261" aria-describedby="semester-help">
+                <p class="field-help" id="semester-help">Để trống để lấy học kỳ hiện hành từ myBK; nhập mã nếu bạn muốn xem một kỳ khác.</p>
+              </details>
+              <button class="primary-button" id="connect-button" type="submit">Kết nối myBK <span>✦</span></button>
+              <p class="form-message" id="connect-message" role="status" aria-live="polite"></p>
+            </form>
+            <div class="privacy-note"><span>⌁</span><p>Mật khẩu chỉ dùng để kết nối với SSO của trường, không được lưu trong Pods. Phiên xem dữ liệu trên máy này tự kết thúc sau 30 phút.</p></div>
+          </div>
+          <div class="hello-card"><div class="hello-orbit orbit-one"></div><div class="hello-orbit orbit-two"></div><div class="hello-bubble" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M20 53C15 33 30 17 49 18c22 0 35 16 32 34-3 19-21 28-38 25-8-1-15 1-20 6l2-14c-4-5-5-10-5-16Z"/><path d="M37 47h.1m25 0h.1M42 59c5 5 12 5 17 0"/></svg></div><span class="hello-spark one">✷</span><span class="hello-spark two">✦</span><p class="hello-caption">Mọi hành trình đều bắt đầu<br>từ một bước nhỏ.</p></div>
+        </section>
+
+        <section id="dashboard" hidden>
+          <div class="overview-card compact-overview"><div class="overview-copy"><p class="eyebrow">CHƯƠNG TRÌNH CỦA BẠN ✳</p><h2 id="curriculum-name">Chương trình của bạn</h2><p id="curriculum-detail"></p><div class="profile-inline"><span><small>Sinh viên</small><strong id="profile-name">—</strong></span><span><small>Ngành học</small><strong id="profile-major">—</strong></span><span><small>Lớp</small><strong id="profile-class">—</strong></span><span><small>Khóa</small><strong id="profile-cohort">—</strong></span><span><small>Đơn vị đào tạo</small><strong id="profile-department">—</strong></span></div><div class="data-hint" id="catalog-hint"></div></div><div class="overview-decoration" aria-hidden="true"><span>✦</span><span>✿</span><span>✧</span></div></div>
+          <div id="source-warning" class="source-warning" role="status" hidden></div>
+          <div class="stats-row dashboard-stats">
+            <div class="stat"><span>Tín chỉ tích lũy</span><strong id="credit-total">—</strong><small>Theo tiến độ myBK</small></div>
+            <div class="stat"><span>Điểm tích lũy · hệ 10</span><strong id="gpa-ten">—</strong><small>Điểm trung bình</small></div>
+            <div class="stat"><span>Điểm tích lũy · hệ 4</span><strong id="gpa-four">—</strong><small>Điểm trung bình</small></div>
+            <div class="stat"><span>Học kỳ đang xem</span><strong id="semester-stat">—</strong><small id="schedule-semester"></small></div>
+          </div>
+          <div class="full-dashboard">
+            <div class="dashboard-tabs" role="group" aria-label="Xem thông tin học tập"><button class="dashboard-tab" type="button" data-panel="schedule" aria-pressed="true">Kỳ hiện tại ✦</button><button class="dashboard-tab" type="button" data-panel="courses" aria-pressed="false">Môn &amp; khối</button><button class="dashboard-tab" type="button" data-panel="grades" aria-pressed="false">Bảng điểm</button></div>
+            <section class="section-block" id="panel-schedule"><div class="section-heading"><div><h2>Trên thời khóa biểu <span id="schedule-count" class="heading-count"></span></h2><p>Lịch có thể gồm cả hoạt động, bạn kiểm tra lại nhé.</p></div></div><div class="data-table-wrap" tabindex="0" aria-label="Bảng thời khóa biểu, có thể cuộn ngang"><table class="data-table schedule-table"><thead><tr><th scope="col">Mã môn</th><th scope="col">Môn học / hoạt động</th><th scope="col">Tín chỉ</th><th scope="col">Nguồn</th></tr></thead><tbody id="schedule-list"></tbody></table></div><div class="table-footer"><span id="schedule-meta"></span><button class="text-action" id="schedule-more" type="button" hidden>Xem tất cả</button></div></section>
+            <section class="section-block" id="panel-courses" hidden><div class="section-heading"><div><h2>Môn học &amp; khối <span id="group-count" class="heading-count"></span></h2><p>Chọn một khối để xem các môn bên trong.</p></div></div><div class="table-toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm khối hoặc môn học</span><input id="course-search" type="search" placeholder="Tìm khối, tên hoặc mã môn..."></label></div><div id="course-groups" class="course-groups"></div><p id="course-meta" class="table-footnote" aria-live="polite"></p><p class="table-footnote">Một môn có thể xuất hiện trong nhiều khối theo myBK.</p></section>
+            <section class="section-block" id="panel-grades" hidden><div class="section-heading"><div><h2>Bảng điểm <span id="grade-count" class="heading-count"></span></h2><p>Chọn học kỳ rồi chọn môn để xem điểm.</p></div></div><div class="table-toolbar"><label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm mã môn hoặc học kỳ</span><input id="grade-search" type="search" placeholder="Tìm mã môn hoặc học kỳ..."></label></div><div id="attempts-list" class="course-groups"></div><p id="grade-meta" class="table-footnote" aria-live="polite"></p></section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-title">
+    <div class="history-dialog-heading"><div><p class="eyebrow">LỊCH SỬ MỞ MÔN ✧</p><h2 id="history-title"></h2></div><button id="history-close" class="icon-button" type="button" aria-label="Đóng">✕</button></div>
+    <p class="section-description" id="history-caption"></p>
+    <div id="history-content" class="history-content" role="status"></div>
+    <p class="history-note">Dữ liệu lịch sử để tham khảo; chưa xác nhận lịch mở trong tương lai.</p>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,430 @@
+"""Bản web local để kết nối myBK và kiểm tra tiến độ; chưa dùng cho production."""
+from __future__ import annotations
+
+import secrets
+import threading
+import time
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Callable
+
+import psycopg
+from fastapi import FastAPI, HTTPException, Request, Response, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool, StrictInt
+
+from .mybk_client import MyBKSourceError
+from .mybk_sso import MyBKSSOError, login_and_read_mybk
+from .progress import normalize_progress
+from .remaining import summarize_group_progress
+from .student_snapshot import prepare_student_snapshot
+from .special_conditions import extract_special_conditions
+from .offering_history import history_for_course
+from .academic import normalize_mybk_academic_responses
+from .catalog_reader import read_catalog, read_public_curriculum
+from .group_rules_preview import compare_source_group_rules
+from .problem_builder import build_experimental_problem
+from .solver_input import build_solver_input
+from .session_planning import solve_session_experiment
+from . import settings
+from .settings import db_connect
+
+ROOT = Path(__file__).resolve().parents[2]
+FRONTEND = ROOT / "frontend"
+COOKIE = "pods_local_session"
+TTL_SECONDS = 30 * 60
+# Local: như cũ. Deploy (PODS_PUBLIC_ORIGIN): đúng một origin/host công khai (settings.py).
+ORIGINS = settings.allowed_origins()
+HOSTS = settings.allowed_hosts()
+PUBLIC = settings.is_public()
+
+
+class Credentials(BaseModel):
+    username: str = Field(min_length=1, max_length=256)
+    password: SecretStr
+    semester: str | None = Field(default=None, pattern=r"^[0-9]{5}$")
+
+
+class ExperimentTerm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(pattern=r"^[0-9]{4}[123]$")
+    enabled: StrictBool
+    max_credits: StrictInt | None = Field(default=None, ge=0, le=40)
+
+
+class ExperimentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    terms: list[ExperimentTerm] = Field(min_length=1, max_length=18)
+    assumptions: dict[str, str] = Field(default_factory=dict, max_length=200)
+    free_allocations: list[str] = Field(default_factory=list, max_length=200)
+
+
+class Sessions:
+    def __init__(self) -> None:
+        self._items: dict[str, tuple[float, dict[str, Any], threading.Timer, dict[str, Any] | None]] = {}
+        self._lock = threading.Lock()
+
+    def put(self, view: dict[str, Any], previous: str | None, context: dict[str, Any] | None = None) -> str:
+        key = secrets.token_urlsafe(32)
+        now = time.monotonic()
+        timer = threading.Timer(TTL_SECONDS, self.delete, args=(key,))
+        timer.daemon = True
+        with self._lock:
+            stale = [k for k, v in self._items.items() if v[0] <= now or k == previous]
+            for old_key in stale:
+                self._items.pop(old_key)[2].cancel()
+            self._items[key] = (now + TTL_SECONDS, view, timer, context)
+            timer.start()
+        return key
+
+    def get(self, key: str | None) -> dict[str, Any] | None:
+        if not key:
+            return None
+        now = time.monotonic()
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                return None
+            if item[0] <= now:
+                self._items.pop(key)[2].cancel()
+                return None
+            return item[1]
+
+    def delete(self, key: str | None) -> None:
+        if key:
+            with self._lock:
+                item = self._items.pop(key, None)
+                if item:
+                    item[2].cancel()
+
+    def get_context(self, key: str | None) -> dict[str, Any] | None:
+        if not key:
+            return None
+        with self._lock:
+            item = self._items.get(key)
+            if item is None:
+                return None
+            if item[0] <= time.monotonic():
+                self._items.pop(key)[2].cancel()
+                return None
+            return item[3]
+
+
+def make_planning_context(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Keep only the source fields needed for planning, in this local session."""
+    prepared = prepare_student_snapshot(snapshot)
+    sources = snapshot["sources"]
+    progress_response = sources["progress"].get("response")
+    progress = normalize_progress(progress_response) if progress_response is not None else None
+    if progress is not None:
+        rows = [row for group in progress["groups"] for row in group["rows"]] + progress["rows_without_group_id"]
+        for row in rows:
+            row["course"].pop("diemso", None)
+            row["course"].pop("diemchu", None)
+    academic = normalize_mybk_academic_responses(sources["grades"].get("response"),
+                                                   sources["schedule"].get("response"), snapshot["semester"])
+    for course in academic["courses"]:
+        for attempt in course["attempts"]:
+            attempt.pop("numeric_grade", None)
+            attempt.pop("letter_grade", None)
+    identity = snapshot["identity_field_check"]
+    identity_safe = {"scope": identity["scope"], "authentication_verified": False,
+                     "curriculum_code": identity.get("curriculum_code"),
+                     **{name: {"status": identity[name]["status"]} for name in ("grades", "schedule", "progress")}}
+    return {"curriculum_code": prepared["source_curriculum_code"], "progress": progress,
+            "academic": academic, "identity": identity_safe}
+
+
+def planning_readiness(context: dict[str, Any], catalog: dict[str, Any], public: dict[str, Any]) -> dict[str, Any]:
+    """Connect real session data to the experimental input; do not claim a plan."""
+    code, progress, academic = context["curriculum_code"], context["progress"], context["academic"]
+    missing = [name for name, available in (("progress", progress is not None),
+               ("grades", academic["source_availability"]["grades"]),
+               ("schedule", academic["source_availability"]["schedule"])) if not available]
+    if missing:
+        return {"status": "missing_sources", "missing": missing}
+    comparison = compare_source_group_rules(progress, public, code)
+    draft = build_solver_input(catalog, progress, code, academic, {"terms": []}, identity_report=context["identity"])
+    problem = build_experimental_problem(draft, comparison)
+    group_names = {group["source_group_id"]: (group["rows"][0]["group"].get("tenkhoikienthuc") or "Khối chưa có tên")
+                   for group in progress["groups"] if group["rows"]}
+    blockers = [{"code": item["code"], "group_name": group_names.get(item.get("group_id"))}
+                for item in problem["blockers"]]
+    return {"status": problem["status"], "blockers": blockers,
+            "candidate_group_count": sum(g["status"] == "candidate" for g in comparison["groups"]),
+            "scope": "input_check_not_a_graduation_plan"}
+
+
+def lookup_catalog(code: str | None) -> dict[str, Any]:
+    if not code:
+        return {"status": "unknown"}
+    try:
+        with db_connect() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("""SELECT v.name,v.cohort,v.verification_status
+                    FROM pods_catalog.curriculum c JOIN pods_catalog.curriculum_version v ON v.curriculum_id=c.id
+                    WHERE c.source_code=%s""", (code,))
+                rows = cursor.fetchall()
+    except (OSError, psycopg.Error):
+        return {"status": "unavailable"}
+    if not rows:
+        return {"status": "not_found"}
+    if len(rows) != 1:
+        return {"status": "multiple_versions"}
+    name, cohort, verification = rows[0]
+    return {"status": "matched", "name": name, "cohort": cohort, "verification": verification}
+
+
+@lru_cache(maxsize=1)
+def _load_history_snapshot() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    root = ROOT / "data" / "bkuni-hoc-vu"
+    courses = json.loads((root / "courses.json").read_text(encoding="utf-8"))
+    history = json.loads((root / "course_opened_semesters.json").read_text(encoding="utf-8"))
+    if not isinstance(courses, list) or not isinstance(history, list):
+        raise ValueError("Dữ liệu lịch sử không hợp lệ")
+    return courses, history
+
+
+def lookup_course_history(code: str, target_term: str) -> dict[str, Any]:
+    courses, records = _load_history_snapshot()
+    return history_for_course(code, target_term, courses, records)
+
+
+def make_view(snapshot: dict[str, Any], catalog_lookup: Callable[[str | None], dict[str, Any]]) -> dict[str, Any]:
+    prepared = prepare_student_snapshot(snapshot)
+    info = snapshot["sources"]["student_info"]["response"]["data"]
+
+    def safe_text(value: Any, limit: int = 120) -> str | None:
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            return None
+        text = str(value).strip()
+        return text if text and len(text) <= limit else None
+
+    major = info.get("major") if isinstance(info.get("major"), dict) else {}
+    department = info.get("teachingDep") if isinstance(info.get("teachingDep"), dict) else {}
+    first, last = safe_text(info.get("firstName")), safe_text(info.get("lastName"))
+    profile = {"first_name": first, "name": " ".join(x for x in (last, first) if x) or None,
+               "class_code": safe_text(info.get("classCode")), "major": safe_text(major.get("nameVi")),
+               "department": safe_text(department.get("nameVi")), "cohort": safe_text(info.get("applyForYear"))}
+    summary_source = snapshot["sources"].get("curriculum_summary", {})
+    summary_response = summary_source.get("response") if summary_source.get("status") == "success" else None
+    summary_data = summary_response.get("data", {}) if isinstance(summary_response, dict) else {}
+    if not isinstance(summary_data, dict):
+        summary_data = {}
+    academic_summary = {"credits": safe_text(summary_data.get("sotctl"), 40),
+                        "gpa_10": safe_text(summary_data.get("tbtlhe10"), 40),
+                        "gpa_4": safe_text(summary_data.get("tbtlhe4"), 40),
+                        "status": summary_source.get("status", "not_requested")}
+    progress_response = snapshot["sources"]["progress"]["response"]
+    summaries = {}
+    if progress_response is not None:
+        normalized = normalize_progress(progress_response)
+        summaries = {g["source_group_id"]: g for g in summarize_group_progress(normalized)["groups"]}
+    groups = []
+    for group in prepared["progress_groups"]:
+        rows = group["rows"]
+        summary = summaries.get(group["source_group_id"], {}) if group["source_group_id"] is not None else {}
+        groups.append({
+            "name": rows[0]["source_group_name"] if rows else None,
+            "type": rows[0]["source_group_type"] if rows else None,
+            "required": summary.get("reported_required_credits"),
+            "earned": summary.get("reported_earned_credits"),
+            "remaining": summary.get("reported_remaining_credits"),
+            "required_courses": summary.get("reported_required_courses"),
+            "earned_courses": summary.get("reported_earned_courses"),
+            "remaining_courses": summary.get("reported_remaining_courses"),
+            "courses": [{"code": row["course_code"], "name": row["course_name"], "credits": row["source_credits"],
+                         "source_pass_flag": row["source_pass_flag"]} for row in rows if row["course_code"]],
+        })
+    return {"semester": prepared["current_semester"], "semester_source": snapshot.get("semester_source", "user_selected"),
+            "curriculum_code": prepared["source_curriculum_code"],
+            "catalog": catalog_lookup(prepared["source_curriculum_code"]), "profile": profile,
+            "academic_summary": academic_summary,
+            "source_status": prepared["source_status"], "groups": groups,
+            "special_conditions": extract_special_conditions(prepared),
+            "schedule": prepared["schedule_course_candidates"],
+            "attempts": [{"code": row["course_code"], "semester": row["semester_code"],
+                          "grade": row["source_grade_number"], "letter": row["source_grade_letter"],
+                          "result": row["interpreted_result"]} for row in prepared["course_attempts"]],
+            "needs_review": bool(prepared["issues"]), "plan_available": False}
+
+
+def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
+               catalog_lookup: Callable[[str | None], dict[str, Any]] = lookup_catalog,
+               history_lookup: Callable[[str, str], dict[str, Any]] = lookup_course_history,
+               planning_catalog: Callable[[str], dict[str, Any]] = read_catalog,
+               public_curriculum: Callable[[str], dict[str, Any]] = read_public_curriculum,
+               allow_test_client: bool = False) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    sessions = Sessions()
+    connection_slots = threading.BoundedSemaphore(2)
+    solving_slot = threading.BoundedSemaphore(1)
+    app.mount("/assets", StaticFiles(directory=FRONTEND), name="assets")
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_request: Request, _exc: RequestValidationError) -> JSONResponse:
+        # Never echo submitted credentials in validation error responses.
+        return JSONResponse({"detail": "Vui lòng kiểm tra thông tin đã nhập."}, status_code=422)
+
+    @app.middleware("http")
+    async def local_guard(request: Request, call_next: Any) -> Response:
+        host = request.headers.get("host", "")
+        client_host = request.client.host if request.client else ""
+        if request.url.path == "/healthz":
+            return await call_next(request)
+        # Deploy: máy chủ đứng sau proxy HTTPS nên IP client không phải 127.0.0.1; chỉ kiểm host.
+        local_client = PUBLIC or client_host in {"127.0.0.1", "::1"}
+        if not (allow_test_client and host == "testserver") and (host not in HOSTS or not local_client):
+            return JSONResponse({"detail": "Ứng dụng này chỉ chạy trên máy của bạn."}, status_code=403)
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            origin = request.headers.get("origin")
+            if origin not in ORIGINS and not (allow_test_client and origin == "http://testserver"):
+                return JSONResponse({"detail": "Nguồn yêu cầu không hợp lệ."}, status_code=403)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        return response
+
+    @app.get("/healthz")
+    def healthz() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/api/config")
+    def config() -> dict[str, bool]:
+        """Giao diện đọc để ẩn ô đăng nhập SSO khi máy chủ tắt SSO."""
+        return {"sso_enabled": settings.sso_enabled()}
+
+    @app.get("/")
+    def index() -> FileResponse:
+        return FileResponse(FRONTEND / "index.html")
+
+    @app.get("/roadmap")
+    def roadmap() -> FileResponse:
+        return FileResponse(FRONTEND / "roadmap.html")
+
+    @app.get("/api/session")
+    def get_session(request: Request) -> dict[str, Any]:
+        view = sessions.get(request.cookies.get(COOKIE))
+        if view is None:
+            return {"connected": False}
+        return {"connected": True, "data": view}
+
+    @app.get("/api/course-history/{course_code}")
+    def course_history(course_code: str, request: Request, target_term: str = Query(pattern=r"^(?:[0-9]{3}|[0-9]{5})$")) -> dict[str, Any]:
+        if sessions.get(request.cookies.get(COOKIE)) is None:
+            raise HTTPException(status_code=401, detail="Hãy kết nối myBK trước nhé.")
+        code = course_code.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9_]{1,32}", code):
+            raise HTTPException(status_code=422, detail="Mã môn không hợp lệ.")
+        try:
+            return history_lookup(code, target_term)
+        except (OSError, json.JSONDecodeError):
+            raise HTTPException(status_code=503, detail="Chưa đọc được lịch sử mở môn.") from None
+        except ValueError:
+            raise HTTPException(status_code=422, detail="Mã học kỳ hoặc dữ liệu lịch sử không hợp lệ.") from None
+
+    @app.get("/api/planning-readiness")
+    def get_planning_readiness(request: Request) -> dict[str, Any]:
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy kết nối myBK trước nhé.")
+        code = context["curriculum_code"]
+        if not code:
+            return {"status": "curriculum_missing"}
+        try:
+            return planning_readiness(context, planning_catalog(code), public_curriculum(code))
+        except (OSError, psycopg.Error):
+            return {"status": "catalog_unavailable"}
+        except (ValueError, KeyError, TypeError):
+            return {"status": "data_needs_review"}
+
+    @app.get("/api/free-allocation-options")
+    def free_allocation_options(request: Request) -> dict[str, Any]:
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy kết nối myBK trước nhé.")
+        code, progress = context["curriculum_code"], context["progress"]
+        if not code or progress is None:
+            return {"courses": []}
+        try:
+            catalog, public = planning_catalog(code), public_curriculum(code)
+            comparison = compare_source_group_rules(progress, public, code)
+            free = [r for r in comparison["groups"] if r.get("status") == "candidate" and r.get("candidate_rule") == "free_credits_only"]
+            selectable = {r["source_group_id"] for r in comparison["groups"] if r.get("status") == "candidate" and r.get("candidate_rule") == "select_from_list"}
+            draft = build_solver_input(catalog, progress, code, context["academic"], {"terms": []}, identity_report=context["identity"])
+            preview = draft["student"].get("conditional_progress_preview") or {}
+            courses = [c["course_code"] for c in preview.get("course_checks", []) if c.get("status") == "conditional_credit_candidate" and c.get("source_group_id") in selectable]
+            return {"courses": courses if len(free) == 1 else []}
+        except (OSError, psycopg.Error, ValueError, KeyError, TypeError):
+            return {"courses": []}
+
+    @app.post("/api/experimental-plan")
+    def experimental_plan(payload: ExperimentRequest, request: Request) -> dict[str, Any]:
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy kết nối myBK trước nhé.")
+        if not solving_slot.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="Một lượt tính đang chạy. Hãy thử lại sau nhé.")
+        try:
+            code = context["curriculum_code"]
+            if not code:
+                return {"status": "curriculum_missing"}
+            try:
+                return solve_session_experiment(context, planning_catalog(code), public_curriculum(code),
+                    [term.model_dump() for term in payload.terms], payload.assumptions, payload.free_allocations)
+            except (OSError, psycopg.Error):
+                return {"status": "catalog_unavailable"}
+            except (ValueError, KeyError, TypeError):
+                return {"status": "data_needs_review"}
+        finally:
+            solving_slot.release()
+
+    @app.post("/api/connect")
+    def connect_mybk(payload: Credentials, request: Request, response: Response) -> dict[str, Any]:
+        if not settings.sso_enabled():
+            raise HTTPException(status_code=403, detail="Máy chủ đang tắt đồng bộ SSO. Bạn dùng cách dán nội dung hoặc tải PDF myBK nhé.")
+        if not connection_slots.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="Có một lượt kết nối khác đang chạy. Thử lại sau nhé.")
+        try:
+            password = payload.password.get_secret_value()
+            if not password or len(password) > 1024:
+                raise HTTPException(status_code=422, detail="Vui lòng kiểm tra tài khoản và mật khẩu.")
+            try:
+                snapshot = connect(payload.username, password, payload.semester)
+                del password
+                view = make_view(snapshot, catalog_lookup)
+                context = make_planning_context(snapshot)
+                del snapshot
+            except MyBKSourceError as error:
+                if error.reason == "current_semester_unavailable":
+                    raise HTTPException(status_code=422, detail="myBK chưa xác định được học kỳ hiện tại. Bạn có thể mở phần chọn kỳ khác và nhập mã kỳ nhé.") from None
+                raise HTTPException(status_code=502, detail="Không kết nối được myBK. Hãy kiểm tra thông tin và thử lại.") from None
+            except MyBKSSOError:
+                raise HTTPException(status_code=502, detail="Không kết nối được myBK. Hãy kiểm tra thông tin và thử lại.") from None
+            except ValueError:
+                raise HTTPException(status_code=422, detail="Dữ liệu myBK chưa thể đọc an toàn. Vui lòng thử lại sau.") from None
+            except Exception:
+                raise HTTPException(status_code=502, detail="Chưa thể kết nối myBK lúc này. Vui lòng thử lại sau.") from None
+            key = sessions.put(view, request.cookies.get(COOKIE), context)
+            response.set_cookie(COOKIE, key, httponly=True, samesite="strict", max_age=TTL_SECONDS, path="/",
+                                secure=PUBLIC)
+            return {"connected": True, "data": view}
+        finally:
+            connection_slots.release()
+
+    @app.post("/api/disconnect")
+    def disconnect(request: Request, response: Response) -> dict[str, bool]:
+        sessions.delete(request.cookies.get(COOKIE))
+        response.delete_cookie(COOKIE, path="/", samesite="strict")
+        return {"connected": False}
+
+    return app
+
+
+app = create_app()
