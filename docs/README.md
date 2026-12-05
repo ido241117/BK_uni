@@ -18,6 +18,9 @@ Script `pipeline/check_baseline.py` kiểm tự động phần lớn sự thật
 
 ---
 
+> **05/12/2026:** mục tiêu đổi sang deploy Pods chạy lõi BK_uni (hạn 08/12), xem `CLAUDE.md` P1–P5 và mục
+> "ĐANG Ở ĐÂU — phiên 5/12" của `pipeline/docs/nhap-plan-bao-ve-solver.md`. Bảng dưới là trạng thái web BK_uni, chưa đổi.
+
 ## Đang ở đâu (28/11)
 
 | Giai đoạn | Nội dung | Trạng thái |

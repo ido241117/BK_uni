@@ -7,6 +7,8 @@ Biến môi trường (để trống = chạy local như trước 05/12):
   "https://bk-pods.onrender.com". Có giá trị thì bật chế độ deploy:
   nhận yêu cầu từ Internet đúng host đó, cookie chỉ gửi qua HTTPS.
 - PODS_SSO_ENABLED: "0" để tắt đồng bộ SSO myBK (không nhận mật khẩu). Mặc định bật.
+- PODS_STORE_URL: Postgres lưu tài khoản/tiến độ/phương án (Supabase riêng của Pods, store.py). Trống thì tắt đăng nhập.
+- PODS_GOOGLE_CLIENT_ID, PODS_SESSION_SECRET: đăng nhập Google và khóa ký cookie (auth.py).
 """
 from __future__ import annotations
 
