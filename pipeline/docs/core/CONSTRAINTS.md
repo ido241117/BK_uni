@@ -43,19 +43,21 @@ IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is
 | H5 | Corequisite: the related course is passed earlier **or** taken in the same term. Same term is allowed with a warning: the course is only credited once the corequisite passes (reviewer, 19/11) | QĐ 285 Đ2.1, p.2 | ✓ | ✓ | ✓ | ✓ |
 | H6 | Prior relation (học trước): an obsolete name of a prerequisite, enforced as H4 (`normalize` turns `prior` into `prerequisite`). The database has 50 such relations over 96 programs, 2 in KHMT 2023 (CO3031 after CO2003; PE1005 after PE1003, which no longer matters since PE courses are condition courses). Before 28/11 it was ignored (reviewer, 18/11) | Team, 28/11 | ✓ | ✓ | via `normalize` (as H4) | ✓ |
 | H7 | Credits per term within bounds (details in 1.1) | Team (11–25), QĐ 285 Đ15.3 says 14–21 | ✓ | ✓ | ✓ | ✓ |
-| H8 | A course is not planned in a term where it is not offered (`offerings` records, request `not_offered`) | Request | ✓ | ✓ | ✓ | ✓ |
-| H9 | A locked course is in its locked term (request `locked`). Every school rule applies to a pin: a pin that breaks one gives no plan, and the UNSAT explanation names the rules it breaks (`cli._pin_breaks`). A pin of an already passed course is a requested retake there (`facts.with_pinned_retakes`): load, no credits (Q20, 22/11). Absolute pins (`rules.pins_absolute`, former HP: a pin kept against school rules, flagged by the validator) were removed on 2026-12-02 | Request | ✓ | ✓ | ✓ | ✓ |
-| H10 | Everything is finished by a given term (request `graduate_by`) | Request | ✓ | ✓ (horizon) | ✓ | ✓ |
+| H8 | A course is not planned in a term where it is not offered (details in 1.3) | Offering data, request | ✓ | ✓ | ✓ | ✓ |
+| H9 | A pinned course is in the term the student pinned it to (request `locked`); details in 1.4 | Request | ✓ | ✓ | ✓ | ✓ |
+| H10 | Everything is finished by a given term (request `graduate_by`). Without one, the horizon is at most 12 regular terms from enrollment; a skip that pushes past it gives UNSAT with the fix "do not skip term X" (no dedicated message) | Request; QĐ 285 Đ5.2 | ✓ | ✓ (horizon) | ✓ | ✓ |
 | H11 | Course level: level 1 for everyone, level 2 from study year 2, level 3 and above from study year 3. The level is the first digit of the course code. The study year is the cohort year (term `YYS` is year `YY − cohort mod 100 + 1`), or, with `planning.year_credit_thresholds`, the year reached by credits accumulated before the term (e.g. 28/56/84 for years 2/3/4). Active only with `planning.level_min_year` | QĐ 285 Đ15.4, p.12; PL1, p.27; Đ24, p.17 | ✓ | ✓ | ✓ | ✓ |
 | H12 | Graduation courses: internship ≥ 65 %, specialized project ≥ 70 %, thesis ≥ 85 % of the program's total credits, counted **through the course's own term, the course itself excluded** (decided 23/11, applied to every solver 28/11). In-progress courses count as passed | QĐ 285 Đ15.5, p.12; PL7, p.36; PL9, p.40 | ✓ | ✓ | ✓ | ✓ |
 | H13 | The free-elective block is planned as empty slots `FREE_k` of `slot_credits` (3) each, with no prerequisites | Curriculum | ✓ | ✓ | ✓ | ✓ |
-| H14 | Summer terms (details in 1.2) | QĐ 285 Đ14.1, p.10; Đ5.2, p.4; team | ✓ | ✓ | ✓ | ✓ |
+| H14 | A summer term holds courses only if the student opted into it (details in 1.2) | QĐ 285 Đ14.1, p.10; team | ✓ | ✓ | ✓ | ✓ |
 | H15 | Specialization: when the student declares a target major, electives of the parent group (e.g. elective group C) must come from that major's list; without a declared major the child lists are ignored | Curriculum (KHMT 2023 majors) | ✓ | ✓ | ✓ | (normalize) |
 | HC | Condition courses are never planned: `kind: condition` and **every 0-credit course** (ENG_GC, SA4001, PE1003, PE1005, MI1003 in KHMT) are external requirements (section 4) | Team, 21/11 and 28/11 | ✓ | ✓ | ✓ | ✓ (agent records never register them either, 2026-12-03) |
 | HS | Skipped terms (request `skip_semesters`) stay empty. Two consecutive skipped regular terms give a warning (leave of absence needs a request to the training office; at most 4 terms, QĐ 285 Đ32.1) | Request | ✓ | ✓ | ✓ | ✓ |
 | HF | Frozen terms (request `frozen_semesters`): no course except pinned ones | Request | ✓ | not implemented | ✓ | ✓ |
 | HA | Assumed failure (request `assumed_fail`): the course is taken in that term (its credits count in the term's load) but not passed, and must be retaken later; courses that need it move with it | Request (W1, 23/11) | ✓ | not implemented | ✓ | ✓ |
 | HM | A student-set minimum for a term (`semester_limits[term].min`) is hard | Request | ✓ | ✓ | ✓ | ✓ |
+| HI | Improvement retake (học cải thiện): a passed course is planned again only when the student requests it (request `retakes`); the solver chooses its term. It is then planned exactly once and treated as an open course: every per-term rule applies, it adds load (and tuition) but no credits. A requested retake that is also pinned has the student's term instead (H9) | Request | ✓ | ✓ | ✓ | ✓ |
+
 
 ### 1.1 Credits per term (H7)
 
@@ -80,16 +82,73 @@ allowed under the conditions of article 15.3."
 
 ### 1.2 Summer terms (H14)
 
-- A summer term is used only if the student opted into it (`summer_opt_in`, a list of terms;
-  reviewer, 19/11). Before 19/11 only the external internship could go in summer.
-- In an opted-in summer, only courses that ran in a summer before (`offered_in_summer`
-  history), unless the history is soft (`rules.offering_soft`, Q9, 22/11) or the student
-  reports the course as offered that summer (`offered`, W2, CP-SAT only).
-- The external internship (CO3335; `policy/regulation.json` `summer_always_allowed_kinds`) may always go in summer.
-- Projects never go in summer (`allowed_terms` without 3; courses with "đồ án" in the name:
-  CO3101–CO3111, CO3119, CO3127, CO4029, CO4337; reviewer, 19/11).
-- At most 12 regular terms from enrollment (QĐ 285 Đ5.2): the planning horizon. A skip that
-  pushes past it gives UNSAT with the fix "do not skip term X"; a dedicated message is not done.
+- A summer term holds courses only if the student opted into it (`summer_opt_in`, a list of
+  terms; reviewer, 19/11). Load: at most 12 credits, no minimum (1.1).
+- Which courses run in a summer is offering input (H8), not a summer rule.
+- The external internship (CO3335) is a normal course: in summer only when the student opted
+  in and it is offered, and its credits count in S7, S9 and S10 like any other (team,
+  2026-12-06). Implemented in the ASP planner, the validator, the report and the request
+  checks. **CP-SAT and the legacy ASP engine keep the old rule** (the internship may use any
+  summer and is left out of S7, S9, S10), through `rules.summer_courses` and the
+  `internship_exempt` default of `facts.summer_allowed` / `facts.summer_specialized`; their
+  KHMT plans that put CO3335 in a summer the student did not open are now rejected by the
+  validator. `summer_always_allowed_kinds` stays in `policy/regulation.json` because the
+  synthetic generator reads it (students do take the internship in summer).
+
+### 1.3 Offering (H8)
+
+**Input.** A year has three term types, the last digit of the term code (`201` is type 1, `202`
+type 2, `203` the summer). The offering input is therefore per course and per term type, plus
+exceptions for named terms:
+
+- `offered_terms` of each course in the curriculum: the term types it is offered in; omitted =
+  every type. Built from the offering history by `python -m instances.importers.hcmut.offerings`.
+- `allowed_terms`: a rule, not offering data. Projects never go in summer (`[1, 2]`: the "đồ án"
+  courses CO3101–CO3111, CO3119, CO3127, CO4029, CO4337; reviewer, 19/11).
+- `offerings.records`: a named term is `not-offered` or `confirmed`.
+- Request `not_offered` / `offered` (W2): the student reports a named term closed or open.
+
+**From history to `offered_terms`** (team, 2026-12-06). Only the two latest academic years
+count: 2024–25 and 2025–26 (terms 241–243, 251–253). A course offered there gets the term types it
+ran in; a course with no offering there (never recorded, or not since) is assumed offered in every
+type. Human reviews in `instances/hcmut/offering-reviews.json` then replace the window's answer
+for their course (the builder warns when the window behind a review changes). Figures:
+`profiling/reports/hcmut/offerings.md`. In KHMT, 84 courses are offered in every type, 6 are
+restricted (CO3129 and CO3153: type 2; CO3133 and CO3135: types 2 and 3; SA4001: type 1;
+CO3335, the internship: types 1 and 2 by review, 2026-12-06, where the window gave 1 and 3) and 6
+are assumed offered.
+
+The synthetic students read the same input: registration legality goes through the validator,
+and the official and baseline plans give each elective slot the most preferred elective offered
+in that term (`synthetic/plans._spec_from_slots`).
+
+> **Warning: summer 243.** It lists 1084 courses, far more than any other summer (82–243) and
+> more than any regular term; 719 courses ran in no other summer. It looks like a catalogue
+> import rather than real classes, but is used as recorded (team, 2026-12-06). Inside the window,
+> a course whose only offering is in 243 counts as offered in summer, and of the 30 courses in the
+> database offered only in summer inside the window (none in KHMT), 7 ran only in 243 and 22
+> in 243 and 253.
+
+**Rule** (`facts.is_offered`, used by the ASP planner and the validator; first match wins):
+
+1. a rule forbids the term type (`allowed_terms`, as `summer_excluded`) → not offered;
+2. the student reports the term not offered → not offered; reported offered → offered;
+3. an offering record for the term: `not-offered` → not offered, `confirmed` → offered;
+4. otherwise offered when the term type is in `offered_terms`.
+
+A free-elective slot (`FREE_k`) is any course, so no history applies to it. With
+`rules.offering_soft` the history is not a rule but the soft goal OH. Whether a summer holds
+courses at all is H14 (opt-in). **CP-SAT keeps its own reading**: summer history hard, the
+regular term types only through OH; the loader still gives it `summer_history` (derived from
+`offered_terms`) and `summer_excluded`.
+
+### 1.4 Pins (H9)
+
+The student may pin any course to any planned term (request `locked`). The pin is hard and
+every school rule still applies to it: when a pin breaks one, the solver returns no plan and
+the UNSAT explanation names the hard constraints the pin violates (`cli._pin_breaks`), so the
+student can move or drop the pin. A pin of an already passed course is a requested retake in
+that term (`facts.with_pinned_retakes`; HI, Q20, 22/11).
 
 ---
 
@@ -101,19 +160,19 @@ engine implements the same definitions in `core/optimize.lp`, and the ASP planne
 legacy engine's definitions.
 
 | ID | Minimizes | Active | Reported back as | CP-SAT | ASP | ASP planner |
-|---|---|---|---|---|---|---|---|
-| ST | Deviation from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | — | ✓ |
+|---|---|---|---|---|---|---|
+| ST | Deviation (+-2) from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | — | ✓ |
 | S1 | Index of the last used term (earliest graduation) | Always | Expected graduation term | ✓ | ✓ | ✓ |
 | S6 | Number of recommended relations (`recommended`, KN) broken: the course is planned while the recommended course is neither passed nor planned earlier | Always | Broken pairs, "this plan does not follow recommendation X before Y" | ✓ | ✓ | ✓ |
 | S4 | Wanted courses (`preferences.wanted_courses`, not passed) left out | When wanted courses are given | Met / not met per course | ✓ | ✓ | ✓ |
-| S9 | Credits of level-3+ courses (not the internship) planned in summer: summer prefers general and foundation courses | With a summer opt-in | Level-3+ courses placed in summer | ✓ | ✓ | ✓ |
-| S7 | Per summer with study: credits outside the 6–9 band (`summer_preferred_load`; internship excluded) | With a summer opt-in | Credits of each summer and the deviation | ✓ | ✓ | ✓ |
+| S9 | Credits of level-3+ courses planned in summer (CP-SAT: the internship excluded): summer prefers general and foundation courses. To become offering input (H8; a not-offered pair can be reported offered), once the offering file exists | With a summer opt-in | Level-3+ courses placed in summer | ✓ | ✓ | ✓ |
+| S7 | Per summer with study: credits outside the 6–9 band (`summer_preferred_load`; CP-SAT: internship excluded) | With a summer opt-in | Credits of each summer and the deviation | ✓ | ✓ | ✓ |
 | S2 | Total planned credits (no surplus electives) | Always (may be disabled) | Total credits | ✓ | ✓ | ✓ |
-| S11 | Shortfall below 11 credits in regular terms before the last used one (an empty term counts fully) | Always | Total missing credits vs 11 | ✓ | ✓ | ✓ |
+| S11 | Shortfall below 11 credits in regular terms before the last used one (an empty term counts fully). Every such credit also counts in S8's shortfall below 15; ranking S11 above S8 makes the solver close gaps below 11 first, so it prefers terms of 11 + 11 over 10 + 15 (S8 alone picks the second). S11 also stays on when S8 is disabled | Always | Total missing credits vs 11 | ✓ | ✓ | ✓ |
 | S8 | Regular-term credits above 15–18 (`preferred_load`), and below it except in the last term | When the curriculum or request has a band (may be disabled) | Total deviation | ✓ | ✓ | ✓ |
 | S5 | Load of the heaviest term (balanced load) | `preferences.balanced_load` | Heaviest and lightest term | ✓ | ✓ | ✓ |
 | S3 | Courses moved compared with the previous plan (`previous_plan`) | In what-if runs | Moved courses | ✓ | ✓ | ✓ |
-| S10 | Summer credits (internship excluded): regular terms before summers | With a summer opt-in | Total summer credits | ✓ | ✓ | ✓ |
+| S10 | Minimize total summer credits (CP-SAT: internship excluded): planned courses preferably go into regular terms before summers. | With a summer opt-in | Total summer credits | ✓ | ✓ | ✓ |
 | OH | Placements in a term part where the course has not run in the recorded history (`offered_terms`), except pinned or reported-offered pairs | Only with `rules.offering_soft` | Warning per placement, with an "it is offered" confirm button | ✓ | ✓ | ✓ |
 | RT | Retakes of failed courses as early as possible; no unneeded retakes | Always | — | — | ✓ | ✓ |
 | FEE | Total future tuition | When the tuition policy is in the input | Fee per term | — | ✓ | ✓ |
@@ -122,21 +181,48 @@ legacy engine's definitions.
 
 ### 2.1 Order
 
-- **Default** (reviewer 18/11, S7–S11 added 19/11, S9 above S7 on 19/11):
-  S1 > S6 > S4 > S9 > S7 > S2 > S11 > S8 > S5 > S3 > S10. Graduate earliest first; among
-  those plans, break the fewest recommendations. With `rules.offering_soft`, OH sits just above S2.
-- **Recommendations first** (`preferences.recommendations_first: true`): S6 > S1 > … The
+Goals are compared one at a time, from the top: a plan is better if it wins on the first goal
+where the two plans differ, whatever the goals below say.
+
+**Decided default order** (2026-12-06; to be implemented together with the S7 + S8 merge and
+the move of S9 into the offering input, not yet in code):
+
+| Rank | Goal | Why it sits here |
+|---|---|---|
+| 1 | S1 earliest graduation | The student's main aim (reviewer, 18/11) |
+| 2 | S6 recommendations kept | Advice only, so never worth a later graduation (unless "recommendations first") |
+| 3 | S4 wanted courses | An explicit student wish |
+| 4 | S2 no surplus credits | Above every load goal, so no term (summer included) is padded with extra electives just to reach a band |
+| 5 | S11 regular terms reach 11 | Above S8, so gaps below 11 are closed first: it prefers terms of 11 + 11 over 10 + 15 |
+| 6 | S8 preferred load (merged S7 + S8) | Every open term in its band: regular 15–18, summer 6–9; shortfall not counted in the last used term or an empty summer |
+| 7 | S5 balanced load | Only when asked (`preferences.balanced_load`) |
+| 8 | S3 few moves from the previous plan | Only in what-if runs; a tie-breaker among otherwise equal plans |
+| 9 | S10 few summer credits | Last: among equal plans, regular terms before summers |
+
+Changes from the current order: S9 leaves (offering input, H8); S7 is merged into S8 and so
+moves below S2, which stops the solver adding surplus credits to bring a summer up to 6; a
+credit outside the band now weighs the same in a summer and in a regular term.
+
+**Current code order** (`facts.DEFAULT_ORDER`): S1 > S6 > S4 > S9 > S7 > S2 > S11 > S8 > S5 >
+S3 > S10 (reviewer 18/11; S7–S11 added 19/11).
+
+**Variants of the order** (apply to either list):
+
+- **Targets**: ST is always first when the student sets `semester_targets`.
+- **Offering soft**: with `rules.offering_soft`, OH sits just above S2.
+- **Recommendations first** (`preferences.recommendations_first: true`): S6 moves above S1. The
   solver accepts a later graduation to keep recommendations; the result states the graduation
   term before and after ("keeping every recommendation finishes in 272, one term later").
-- **Student order** (`preferences.order`, sprint 11 and stage 12): the student ranks the goals of
-  `USER_PRIORITIES` (S1, S6, S4, S5, S10, OH, S3, S2, S8); the internal goals S9, S7, S2, S11, S8
-  keep a fixed place after them; S2 and S8 are on by default and can be turned off with
-  `preferences.disabled`. ST is always first when targets are set. The web page shows three
-  goals (S1 graduate early, S8 15–18 credits, S2 no surplus), then sends the hidden ones in a fixed
-  order (S6, S4, OH, S3, then S9, S7, S11); their final order (W12) is not decided.
-- **Solver-specific goals** RT, FEE, LO, TA come after every shared goal, in that order; a request
-  may move or disable them too.
-- Each result lists the goals that ranked the plan ("Goals used by …, highest priority first").
+- **Student order** (`preferences.order`): the student ranks the goals of `USER_PRIORITIES`
+  (S1, S6, S4, S5, S10, OH, S3, S2, S8); the internal goals (now S9, S7, S2, S11, S8) keep a
+  fixed place after them. S2 and S8 are on by default and can be turned off with
+  `preferences.disabled`. The web page shows three goals (S1 graduate early, S8 15–18 credits,
+  S2 no surplus), then sends the hidden ones in a fixed order (S6, S4, OH, S3, then S9, S7,
+  S11); their final order (W12) is not decided.
+- **Solver-specific goals** RT, FEE, LO, TA come after every shared goal, in that order; a
+  request may move or disable them too.
+
+Each result lists the goals that ranked the plan ("Goals used by …, highest priority first").
 
 Earlier orders, for the record: S1 > S4 > S2 > S5 > S3 (proposal, 18/11); S1 > S6 > S4 > S7 >
 S9 > S2 > S8 > S5 > S3 (proposal, 19/11).
@@ -159,8 +245,8 @@ has 18 recommended relations.
 - With course levels on: the study year is the cohort year (or accumulated credits, H11); the
   level is the first digit of the course code. Levels 3, 4 and 5 are allowed from year 3
   (Đ15.4, followed where PL1 says level 4 from year 4; team, 28/11).
-- Summers: only opted-in summers, only courses with a summer history, no projects, at most 12
-  credits; without an opt-in, no regular course goes in summer.
+- Summers: only opted-in summers, only courses offered there (H8), at most 12 credits; without
+  an opt-in, no course goes in summer, the internship included.
 - Language standard, MOS, military and physical education not declared by the student are
   assumed met for warnings (the thesis warnings use `student.flags`).
 - The last regular term may hold fewer credits than the minimum (university practice; team,
@@ -210,8 +296,8 @@ has 18 recommended relations.
 |---|---|---|
 | Two regular terms (15 weeks of classes, 2–3 of exams) and one summer term (6–13 weeks) a year | Đ6.1, p.5 | Input: term list |
 | Term code `HKYYS`: 211, 212 are terms 1, 2 of 2021–2022; 213 is its summer | Đ6.1, p.5 | Input |
-| Regular classes run in regular terms; the **external internship usually runs in summer**; summer classes are mostly audit classes | Đ14.1, p.10; Đ29.1, p.19; PL13, p.52 | H14 |
-| Full-time: 8 planned terms, **at most 12 regular terms**; PFIEV 10 (max 14); part-time max 16 | Đ5.2, p.4 | Horizon |
+| Regular classes run in regular terms; the **external internship usually runs in summer**; summer classes are mostly audit classes | Đ14.1, p.10; Đ29.1, p.19; PL13, p.52 | H14; the internship is planned as a normal course (1.2) |
+| Full-time: 8 planned terms, **at most 12 regular terms**; PFIEV 10 (max 14); part-time max 16 | Đ5.2, p.4 | Horizon (H10) |
 | One extra term for priority students or by special decision | Đ5.3, pp.4–5 | Outside |
 | Leave of absence: at most 4 terms, counted in the study time | Đ32.1, p.21 | Skip terms; warning for 2 consecutive regular terms |
 
@@ -291,6 +377,6 @@ does not derive language standards; it reads what the student declares.
 | The last term may fall below the minimum | Not in the current text (only the expired transition rules), but **allowed in practice** (team, 28/11) | Đ15.3; PL14, p.54; Đ37.2 |
 | Course level from the first digit of the code | **Confirmed** | PL1, p.27 |
 | Study year from the cohort | **Rejected** by the text (credits plus language standard); chosen for simplicity on 18/11, replaced by credits on 22/11 in the web planner | Đ24, p.17 |
-| No regular courses in summer | Kept for regular courses (18/11), replaced by the student's summer opt-in (19/11); the external internship usually runs in summer; no summer credit limit in the text | Đ14.1; Đ29.1 |
+| No regular courses in summer | Kept for regular courses (18/11), replaced by the student's summer opt-in (19/11), which since 2026-12-06 also governs the internship; no summer credit limit in the text | Đ14.1; Đ29.1 |
 | H6 "prior" | Undefined in the text; an obsolete name of a prerequisite (team, 28/11) | Đ2, p.2; PL14, p.55 |
 | H12 thresholds plus English | **Confirmed and extended**: the denominator is the total program credits; the thesis also needs 70 % of the training program and MOS (cohort ≥ 2021), and only Listening–Reading | Đ15.5; PL7, p.36; PL9, p.40 |

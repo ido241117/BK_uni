@@ -215,7 +215,7 @@ Transfer credits (finished at before 231): LA1003, LA1005, LA1007, LA1009. This 
 | CO3117 | 3 | 8.8 - A - 4.0 | Improvement retake (elective) |
  
 
- ### Exempted / Transferred Courses (Môn học chuyển điểm/miễn điểm)
+### Exempted / Transferred Courses (Môn học chuyển điểm/miễn điểm)
 | Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
 |---|---|---|---|
 | ENG_GC | 0 | 21 - DT - N/A | |
@@ -301,7 +301,7 @@ Transfer credits (finished at before 231): LA1003, LA1005, LA1007, LA1009. This 
 | CO3027 | 3 | Pass | |
 
 ### Term 252
-**Term Credits:** 17 | **Term GPA:** -- | **Cumulative Credits:** 115  | **Cumulative GPA:**  --
+**Term Credits:** 18 | **Term GPA:** -- | **Cumulative Credits:** 116  | **Cumulative GPA:**  --
 
 | Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
 |---|---|---|---|
@@ -311,9 +311,10 @@ Transfer credits (finished at before 231): LA1003, LA1005, LA1007, LA1009. This 
 | CO4029 | 2 | Pass | |
 | CO3043 | 3 | Pass | |
 | GE1013 | 4 | Pass | Free elective (Earth Science) |
+| CO3109 | 1 | Pass | |
 
 ### Term 261
-**Term Credits:** 13 | **Term GPA:** -- | **Cumulative Credits:** 128  | **Cumulative GPA:**  --
+**Term Credits:** 13 | **Term GPA:** -- | **Cumulative Credits:** 129  | **Cumulative GPA:**  --
 
 | Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
 |---|---|---|---|
@@ -324,7 +325,7 @@ Transfer credits (finished at before 231): LA1003, LA1005, LA1007, LA1009. This 
 
 
 
- ### Exempted / Transferred Courses (Môn học chuyển điểm/miễn điểm)
+### Exempted / Transferred Courses (Môn học chuyển điểm/miễn điểm)
 | Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
 |---|---|---|---|
 | ENG_GC | 0 | 21 - DT - N/A | |
@@ -430,6 +431,130 @@ Transfer credits (finished at before 231): LA1003, LA1005, LA1007, LA1009. This 
 | CO3137 | 3 | Pass | |
 | CO3021 | 3 | Pass | |
 | CO4031 | 3 | Pass | |
+
+### Exempted / Transferred Courses (Môn học chuyển điểm/miễn điểm)
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| ENG_GC | 0 | 21 - DT - N/A | |
+| ENG_GE_2 | 0 | 21 - DT - N/A | |
+| LA1007 | 2 | 12 - MT - N/A | |
+| LA1003 | 2 | 12 - MT - N/A | |
+| CCGDTC | 0 | 21 - DT - N/A | |
+| SA4001 | 0 | 21 - DT - N/A | |
+| LA1009 | 2 | 12 - MT - N/A | |
+| LA1005 | 2 | 12 - MT - N/A | |
+
+
+## Student 5
+
+### Term 231
+**Term Credits:** 16 | **Term GPA:** 2.2 | **Cumulative Credits:** 22 | **Cumulative GPA:** 2.2
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| CO1005 | 3 | 7.1 - B  - 3.0 | |
+| CO1023 | 3 | 5.5 - C  - 2.0 | |
+| PH1003 | 4 | 6.5 - C+ - 2.5 | |
+| MT1003 | 4 | 4.9 - D  - 1.5 | |
+| LA1007 | 2 | 7.9 - B  - 3.0 | |
+
+### Term 232
+**Term Credits:** 18 | **Term GPA:** 1.7 | **Cumulative Credits:** 40 | **Cumulative GPA:** 2.0
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| CO1007 | 4 | 5.9 - C  - 2.0 | |
+| MT1005 | 4 | 5.8 - C  - 2.0 | |
+| CO1027 | 3 | 4.6 - D  - 1.5 | |
+| PH1007 | 1 | 6.5 - C+ - 2.5 | |
+| CH1003 | 3 | 6.3 - C  - 2.0 | |
+| MT1007 | 3 | 6.2 - C  - 2.0 | |
+
+### Term 241
+**Term Credits:** 18 | **Term GPA:** 3.0 | **Cumulative Credits:** 58 | **Cumulative GPA:** 2.4
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| CO2007 | 4 | 6.6 - C+ - 2.5 | |
+| CO2003 | 4 | 6.7 - C+ - 2.5 | |
+| SP1031 | 3 | 7.8 - B  - 3.0 | |
+| CO2011 | 3 | 7.5 - B  - 3.0 | |
+| MT2013 | 4 | 8.5 - A  - 4.0 | |
+
+### Term 242
+**Term Credits:** 17 | **Term GPA:** 3.1 | **Cumulative Credits:** 70 | **Cumulative GPA:** 2.6
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| LA1009 | 2 | 8.2 - B+ - 3.5 | |
+| SP1033 | 2 | 7.4 - B  - 3.0 | |
+| CO2039 | 3 | 7.7 - B  - 3.0 | |
+| CO1027 | 3 | 8.1 - B+ - 3.5 | |
+| CO2017 | 3 | 7.2 - B  - 3.0 | |
+| CO2013 | 4 | 7.6 - B  - 3.0 | |
+
+### Term 243
+**Term Credits:** 9 | **Term GPA:** 2.9 | **Cumulative Credits:** 72 | **Cumulative GPA:** 2.8
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| SP1035 | 2 | 8.0 - B+ - 3.5 | |
+| MT1007 | 3 | 7.5 - B  - 3.0 | |
+| MT1003 | 4 | 6.9 - C+ - 2.5 | |
+
+### Term 251
+**Term Credits:** 17 | **Term GPA:** 3.4 | **Cumulative Credits:** 89 | **Cumulative GPA:** 2.9
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| IM1025 | 3 | 7.8 - B  - 3.0 | |
+| CO2001 | 3 | 9.5 - A+ - 4.0 | |
+| CO3045 | 3 | 9.3 - A  - 4.0 | |
+| CO3101 | 1 | 9.5 - A+ - 4.0 | |
+| CO3005 | 4 | 5.6 - C  - 2.0 | |
+| CO3001 | 3 | 8.5 - A  - 4.0 | |
+
+### Term 252
+**Term Credits:** 22 | **Term GPA:** 3.7 | **Cumulative Credits:** 111 | **Cumulative GPA:** 3.1
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| CO3117 | 3 | 7.2 - B  - 3.0 | |
+| CO3107 | 1 | 9.5 - A+ - 4.0 | |
+| SP1039 | 2 | 7.5 - B  - 3.0 | |
+| CO3093 | 3 | 8.1 - B+ - 3.5 | |
+| CO3335 | 2 | 10  - A+ - 4.0 | |
+| SP1007 | 2 | 8.2 - B+ - 3.5 | |
+| CO3061 | 3 | 9.4 - A  - 4.0 | |
+| CO3043 | 3 | 8.8 - A  - 4.0 | |
+| IM3047 | 3 | 9.3 - A  - 4.0 | |
+
+### Term 253
+**Term Credits:** 4 | **Term GPA:** 2.0 | **Cumulative Credits:** 111 | **Cumulative GPA:** 3.1
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| PH1003 | 4 | 6.1 - C  - 2.0 | |
+
+### Term 261
+**Term Credits:** 14 | **Term GPA:** 3.8 | **Cumulative Credits:** 121 | **Cumulative GPA:** 3.5
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| CO4029 | 2 | 9.0 - A - 4.0 | |
+| SP1037 | 2 | 8.0 - B+ - 3.5 | |
+| CO3133 | 3 | 8.8 - A - 4.0 | |
+| CO1007 | 4 | 8.0 - B+ - 3.5 | |
+| CO3135 | 3 | 8.8 - A - 4.0 | |
+
+### Term 262
+**Term Credits:** 10 | **Term GPA:** -- | **Cumulative Credits:** 131 | **Cumulative GPA:** --
+
+| Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
+|---|---|---|---|
+| CO4337 | 4 | Pass | |
+| CO4031 | 3 | Pass | |
+| CO3131 | 3 | Pass | |
 
 ### Exempted / Transferred Courses (Môn học chuyển điểm/miễn điểm)
 | Courses (code) | Credits taken | GPA: (10-letter-4) | Note |
