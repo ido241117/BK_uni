@@ -137,5 +137,63 @@ class CorePlanApiTest(unittest.TestCase):
         self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json={}).status_code, 422)
 
 
+def fake_khmt_paste() -> str:
+    """Chữ dán giả đúng định dạng trang Tiến độ myBK (như test của bộ đọc), tên và MSSV bịa."""
+    done = [sc["course"] for sc in fake_khmt_student() if sc["status"] == "completed"]
+    lines = ["myBk/app", "Tiến độ hoàn thành chương trình đào tạo", "Khoa Bịa",
+             f"Ngành: Khoa học Máy tính - {KHMT}", "Áp dụng từ năm: 2023", "Họ và tên: SINH VIEN BIA",
+             "Mã sinh viên: 2399999", "Mã lớp: XX23", f"Số tín chỉ tích lũy: {sum(c['credits'] for c in done)}/128",
+             "Cập nhật cuối: 14/11/2026 21:00",
+             "Stt\tMã môn học\tTên môn học\tĐiểm số\tĐiểm chữ\tTín chỉ\tĐạt\tGhi chú",
+             "Khối bịa\t0/0\t\tKhối kiến thức Bắt buộc"]
+    lines += [f"{i}\t{c['code']}\tMôn\t8\tB+\t{c['credits']}\t\t" for i, c in enumerate(done, 1)]
+    lines.append(f"{len(done) + 1}\tCO3001\tMôn chưa học\t--\t--\t3\t\t")
+    return "\n".join(lines)
+
+
+class ImportApiTest(unittest.TestCase):
+    """G2: dán/PDF → phiên → lõi."""
+    def setUp(self):
+        from fastapi.testclient import TestClient
+        from pods.local_web import create_app
+        self.client = TestClient(create_app(allow_test_client=True))
+        self.origin = {"origin": "http://testserver"}
+
+    def test_paste_then_plan(self):
+        response = self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        self.assertEqual(response.status_code, 200, response.text)
+        view = response.json()["data"]
+        self.assertEqual((view["source"], view["curriculum_code"], view["admission_year"]), ("import", KHMT, 2023))
+        self.assertNotIn("SINH VIEN BIA", response.text)
+        self.assertNotIn("2399999", response.text)
+        student = self.client.get("/api/core-student").json()
+        self.assertIn("CO3001", [c["code"] for c in student["remaining"]])
+        self.assertNotIn("CO1005", [c["code"] for c in student["remaining"]])
+        upd = self.client.put("/api/core-student", headers=self.origin,
+                              json={"in_progress": ["CO3001", "CO1005"], "current_semester": "251"}).json()
+        self.assertEqual((upd["in_progress"], upd["skipped"], upd["current_semester"]), (["CO3001"], ["CO1005"], "251"))
+        plan = self.client.post("/api/core-plan", headers=self.origin, json={"in_progress_results": {"CO3001": "fail"}})
+        self.assertEqual(plan.status_code, 200, plan.text)
+        result = plan.json()["result"]
+        self.assertEqual(result["status"], "OPTIMAL")
+        self.assertIn("CO3001", {c["code"] for s in result["semesters"] for c in s["courses"]})
+
+    def test_rejects_bad_input(self):
+        cases = [{}, {"text": "a", "pdf_base64": "a"}, {"text": "khong phai trang myBK"},
+                 {"pdf_base64": "%%%"}, {"pdf_base64": "aGVsbG8="}, {"text": "x", "extra": 1}]
+        for body in cases:
+            self.assertEqual(self.client.post("/api/import", headers=self.origin, json=body).status_code, 422, body)
+
+    def test_unknown_program_is_422(self):
+        text = fake_khmt_paste().replace(KHMT, "DH_CQ_XX_BIA_2023")
+        response = self.client.post("/api/import", headers=self.origin, json={"text": text})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("DH_CQ_XX_BIA_2023", response.json()["detail"])
+
+    def test_core_student_requires_session(self):
+        self.assertEqual(self.client.get("/api/core-student").status_code, 401)
+        self.assertEqual(self.client.put("/api/core-student", headers=self.origin, json={}).status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main()

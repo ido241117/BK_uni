@@ -59,6 +59,59 @@ def student_courses_from_import(parsed: dict[str, Any]) -> tuple[list[dict[str, 
     return out, sorted(unknown)
 
 
+@lru_cache(maxsize=1)
+def _program_map() -> dict[str, str]:
+    path = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-program-map.json"
+    try:
+        import json
+        return json.loads(path.read_text(encoding="utf-8")).get("programs", {})
+    except OSError:
+        return {}
+
+
+def student_from_import(parsed: dict[str, Any]) -> dict[str, Any]:
+    """Kết quả bộ đọc myBK → tiến độ cho lõi (`context["core_student"]`).
+
+    Chỉ giữ mã CTĐT, khóa (suy từ MSSV, không giữ MSSV), trạng thái môn. Không giữ họ tên, MSSV, lớp, GPA.
+    Mã CTĐT myBK = `curricula.source_code`; không khớp thì tra `mybk-program-map.json` như backend BK_uni.
+    """
+    program = parsed.get("official_program_code") or ""
+    curriculum = ci.find_curriculum(program) or ci.find_curriculum(_program_map().get(program, ""))
+    if curriculum is None:
+        raise ValueError(f"Pods chưa có dữ liệu chương trình {program or '(file không ghi mã chương trình)'}.")
+    rows, unknown = student_courses_from_import(parsed)
+    return {"curriculum_code": curriculum.get("source_code") or curriculum["code"],
+            "curriculum_name": curriculum["name"], "admission_year": parsed.get("cohort_hint"),
+            "imported_courses": rows, "student_courses": rows, "in_progress": [],
+            "unknown_codes": unknown, "current_semester": ci.current_semester()}
+
+
+def remaining_courses(student: dict[str, Any]) -> list[dict[str, Any]]:
+    """Môn trong CTĐT chưa đạt, theo năm/kỳ khuyến nghị: để sinh viên đánh dấu môn đang học kỳ này."""
+    curriculum = ci.find_curriculum(student["curriculum_code"])
+    done = {sc["course"]["code"] for sc in student["imported_courses"] if sc["status"] == "completed"}
+    items = ci.load_source(curriculum, [], {})["items"] if curriculum else []
+    items = sorted(items, key=lambda it: (it["recommended_year"] or 99, it["recommended_term"] or 9, it["course"]["code"]))
+    return [{"code": it["course"]["code"], "name": it["course"]["name"], "credits": it["course"]["credits"],
+             "recommended_year": it["recommended_year"], "recommended_term": it["recommended_term"]}
+            for it in items if it["course"]["code"] not in done]
+
+
+def set_in_progress(student: dict[str, Any], codes: list[str]) -> list[str]:
+    """Đánh dấu môn đang học kỳ hiện tại (dán/PDF không có thông tin này). Trả mã bị bỏ qua."""
+    done = {sc["course"]["code"] for sc in student["imported_courses"] if sc["status"] == "completed"}
+    extra, skipped = [], []
+    for code in dict.fromkeys(codes):
+        course = ci.course_by_code(code)
+        if course is None or code in done:
+            skipped.append(code)
+        else:
+            extra.append({"course": course, "status": "in-progress", "passed_before": False})
+    student["student_courses"] = student["imported_courses"] + extra
+    student["in_progress"] = [r["course"]["code"] for r in extra]
+    return skipped
+
+
 def short_semester(code: str | None) -> str | None:
     """Mã kỳ myBK 5 số (20261) → mã kỳ của lõi (261)."""
     code = (code or "").strip()

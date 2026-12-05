@@ -1,6 +1,8 @@
 """Bản web local để kết nối myBK và kiểm tra tiến độ; chưa dùng cho production."""
 from __future__ import annotations
 
+import base64
+import binascii
 import secrets
 import threading
 import time
@@ -90,6 +92,31 @@ class CorePlanRequest(BaseModel):
     offered: list[CourseAtSemester] | None = Field(default=None, max_length=200)
     preferences: dict[str, Any] | None = None
     previous_plan: dict[str, str] | None = Field(default=None, max_length=300)
+
+
+class ImportRequest(BaseModel):
+    """Tiến độ myBK: chữ dán (Ctrl+A, Ctrl+V trang Tiến độ) hoặc file PDF (base64). Đúng một trong hai."""
+    model_config = ConfigDict(extra="forbid")
+    text: str | None = Field(default=None, max_length=500_000)
+    pdf_base64: str | None = Field(default=None, max_length=7_000_000)  # ~5 MB, giới hạn của bộ đọc
+
+
+class CoreStudentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    in_progress: list[str] = Field(default_factory=list, max_length=20)
+    current_semester: str | None = Field(default=None, pattern=SEM3)
+
+
+def import_view(student: dict[str, Any], parsed: dict[str, Any]) -> dict[str, Any]:
+    """Phần hiển thị của phiên dán/PDF: không có họ tên, MSSV, lớp, GPA."""
+    return {"source": "import", "format": parsed.get("format"), "curriculum_code": student["curriculum_code"],
+            "curriculum_name": student["curriculum_name"], "admission_year": student["admission_year"],
+            "updated_at": parsed.get("updated_at"), "total_earned": parsed.get("total_earned"),
+            "total_required": parsed.get("total_required"),
+            "passed_count": sum(1 for r in student["imported_courses"] if r["status"] == "completed"),
+            "unknown_codes": student["unknown_codes"],
+            "blocks": [{"name": b.get("name"), "required_credits": b.get("required_credits"),
+                        "earned_credits": b.get("earned_credits")} for b in parsed.get("blocks") or []]}
 
 
 def core_student(context: dict[str, Any]) -> dict[str, Any]:
@@ -435,15 +462,85 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             return {"status": "curriculum_missing"}
         try:
             built = core.build_input(student["curriculum_code"], student["student_courses"],
-                                     payload.model_dump(exclude_none=True), student.get("current_semester"))
+                                     payload.model_dump(exclude_none=True), student.get("current_semester"),
+                                     student.get("admission_year"))
         except ValueError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         try:
             result = core.solve(built)
         except core.CoreBusy:
             raise HTTPException(status_code=429, detail="Máy chủ đang tính cho nhiều bạn. Thử lại sau ít giây nhé.") from None
+        current = built["student"]["current_semester"]
         return {"status": "ok", "result": result, "unknown_codes": student.get("unknown_codes", []),
-                "curriculum_code": student["curriculum_code"], "current_semester": built["student"]["current_semester"]}
+                "curriculum_code": student["curriculum_code"], "current_semester": current,
+                "horizon": [s for s in built["semesters"] if s > current],
+                "in_progress": [r["course"]["code"] for r in student["student_courses"] if r["status"] == "in-progress"],
+                "names": {c["code"]: c["name"] for c in built["courses"]}}
+
+    @app.post("/api/import")
+    def import_progress(payload: ImportRequest, request: Request, response: Response) -> dict[str, Any]:
+        """G2: dán trang Tiến độ myBK hoặc tải PDF, đọc bằng bộ đọc của BK_uni (pipeline/instances/importers)."""
+        from instances.importers.hcmut.mybk import MybkError, parse_bytes
+        if (payload.text is None) == (payload.pdf_base64 is None):
+            raise HTTPException(status_code=422, detail="Gửi nội dung dán hoặc file PDF, một trong hai.")
+        if payload.text is not None:
+            data = payload.text.encode("utf-8")
+        else:
+            try:
+                data = base64.b64decode(payload.pdf_base64, validate=True)
+            except (binascii.Error, ValueError):
+                raise HTTPException(status_code=422, detail="File PDF gửi lên bị hỏng. Chọn lại file nhé.") from None
+            if not data.startswith(b"%PDF-"):
+                raise HTTPException(status_code=422, detail="Chỉ nhận file PDF tiến độ tải từ myBK.")
+        try:
+            parsed = parse_bytes(data)
+            student = core.student_from_import(parsed)
+        except (MybkError, ValueError) as error:
+            # Thông báo của bộ đọc chỉ nói về định dạng/mã môn, không chứa điểm hay họ tên.
+            raise HTTPException(status_code=422, detail=str(error)) from None
+        except Exception:
+            raise HTTPException(status_code=422, detail="Chưa đọc được nội dung này. Hãy copy cả trang Tiến độ myBK (Ctrl+A) rồi dán lại.") from None
+        finally:
+            del data
+        view = import_view(student, parsed)
+        del parsed
+        context = {"core_student": student, "curriculum_code": student["curriculum_code"], "progress": None,
+                   "academic": {}, "identity": None}
+        key = sessions.put(view, request.cookies.get(COOKIE), context)
+        response.set_cookie(COOKIE, key, httponly=True, samesite="strict", max_age=TTL_SECONDS, path="/",
+                            secure=PUBLIC)
+        return {"connected": True, "data": view}
+
+    @app.get("/api/core-student")
+    def get_core_student(request: Request) -> dict[str, Any]:
+        """Tiến độ lõi đang dùng + các môn chưa đạt để sinh viên đánh dấu đang học."""
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
+        student = core_student(context)
+        if "imported_courses" not in student:  # phiên SSO: môn đang học đã lấy từ thời khóa biểu
+            return {"source": "sso", "curriculum_code": student.get("curriculum_code"),
+                    "current_semester": student.get("current_semester"), "remaining": [],
+                    "in_progress": [r["course"]["code"] for r in student["student_courses"] if r["status"] == "in-progress"]}
+        return {"source": "import", "curriculum_code": student["curriculum_code"],
+                "current_semester": student["current_semester"], "in_progress": student["in_progress"],
+                "remaining": core.remaining_courses(student)}
+
+    @app.put("/api/core-student")
+    def update_core_student(payload: CoreStudentUpdate, request: Request) -> dict[str, Any]:
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
+        student = context.get("core_student")
+        if not student:
+            raise HTTPException(status_code=409, detail="Phiên SSO đã lấy môn đang học từ thời khóa biểu.")
+        if any(not re.fullmatch(COURSE, code) for code in payload.in_progress):
+            raise HTTPException(status_code=422, detail="Mã môn không hợp lệ.")
+        skipped = core.set_in_progress(student, payload.in_progress)
+        if payload.current_semester:
+            student["current_semester"] = payload.current_semester
+        return {"in_progress": student["in_progress"], "skipped": skipped,
+                "current_semester": student["current_semester"]}
 
     @app.post("/api/connect")
     def connect_mybk(payload: Credentials, request: Request, response: Response) -> dict[str, Any]:

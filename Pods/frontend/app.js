@@ -209,7 +209,25 @@ function drawGrades() {
   $("grade-meta").textContent = query && sections.length ? `${sections.length} học kỳ phù hợp` : "";
 }
 $("grade-search").addEventListener("input", drawGrades);
+function renderImport(data) {
+  $("connect-section").hidden = true;
+  $("dashboard").hidden = true;
+  $("import-summary").hidden = false;
+  $("disconnect").hidden = false;
+  $("roadmap-link").hidden = false;
+  $("welcome-title").textContent = "Tổng quan học tập.";
+  $("import-curriculum").textContent = data.curriculum_name || data.curriculum_code;
+  const when = data.updated_at ? ` · myBK cập nhật ${data.updated_at.split("-").reverse().join("/")}` : "";
+  $("import-detail").textContent = `Mã CTĐT ${data.curriculum_code} · đọc từ ${data.format === "pdf" ? "file PDF" : "nội dung dán"}${when}.`;
+  $("import-credits").textContent = data.total_earned != null ? `${data.total_earned} / ${data.total_required}` : "—";
+  $("import-passed").textContent = data.passed_count;
+  $("import-cohort").textContent = data.admission_year || "—";
+  const unknown = data.unknown_codes || [];
+  $("import-unknown").textContent = unknown.length ? `Pods chưa có các mã này trong danh mục nên bỏ qua: ${unknown.join(", ")}.` : "";
+}
 function render(data) {
+  if (data.source === "import") { renderImport(data); return; }
+  $("import-summary").hidden = true;
   $("connect-section").hidden = true;
   $("dashboard").hidden = false;
   $("disconnect").hidden = false;
@@ -255,6 +273,10 @@ function render(data) {
 }
 function showDisconnected() {
   $("connect-section").hidden = false;
+  $("import-summary").hidden = true;
+  $("paste").value = "";
+  $("pdf").value = "";
+  $("import-message").textContent = "";
   $("dashboard").hidden = true;
   $("disconnect").hidden = true;
   $("roadmap-link").hidden = true;
@@ -272,7 +294,7 @@ async function loadSession() {
     if (result.connected) render(result.data); else showDisconnected();
   } catch (_) {
     showDisconnected();
-    $("connect-message").textContent = "Chưa kết nối được với Pods trên máy này. Hãy tải lại trang nhé.";
+    $("import-message").textContent = "Chưa kết nối được với máy chủ Pods. Hãy tải lại trang nhé.";
   }
 }
 $("connect-form").addEventListener("submit", async (event) => {
@@ -307,4 +329,40 @@ $("disconnect").addEventListener("click", async () => {
     $("source-warning").textContent = "Chưa ngắt được kết nối. Vui lòng thử lại.";
   }
 });
+function readAsBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] || "");
+    reader.onerror = () => reject(new Error("Chưa đọc được file trên máy bạn."));
+    reader.readAsDataURL(file);
+  });
+}
+$("import-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const text = $("paste").value.trim(), file = $("pdf").files[0];
+  if (!text && !file) { $("import-message").textContent = "Dán nội dung trang Tiến độ hoặc chọn file PDF trước nhé."; return; }
+  if (file && file.size > 5 * 1024 * 1024) { $("import-message").textContent = "File quá lớn (tối đa 5 MB)."; return; }
+  $("import-button").disabled = true;
+  $("import-message").textContent = "Pods đang đọc tiến độ…";
+  try {
+    const body = file ? {pdf_base64: await readAsBase64(file)} : {text};
+    const response = await fetch("/api/import", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Chưa đọc được tiến độ.");
+    $("paste").value = "";
+    $("import-message").textContent = "";
+    render(result.data);
+  } catch (error) {
+    $("import-message").textContent = error.message || "Chưa đọc được tiến độ. Thử lại sau nhé.";
+  } finally {
+    $("import-button").disabled = false;
+  }
+});
+async function loadConfig() {
+  try {
+    const response = await fetch("/api/config", {cache: "no-store"});
+    if (response.ok && (await response.json()).sso_enabled) $("sso-choice").hidden = false;
+  } catch (_) { /* SSO giữ ẩn */ }
+}
+loadConfig();
 loadSession();

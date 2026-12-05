@@ -1,6 +1,6 @@
 "use strict";
+// Trang Lộ trình: gọi lõi gợi ý BK_uni qua POST /api/core-plan (G2, 05/12).
 const $ = (id) => document.getElementById(id);
-let sessionData = null;
 let theme = localStorage.getItem("pods-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
 function applyTheme() {
   document.documentElement.dataset.theme = theme;
@@ -13,245 +13,299 @@ $("theme").addEventListener("click", () => {
   localStorage.setItem("pods-theme", theme);
   applyTheme();
 });
-function addCell(row, value) {
-  const cell = document.createElement("td");
-  cell.textContent = value;
-  row.appendChild(cell);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
-function numeric(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+function semesterLabel(code) {
+  const yy = Number(code.slice(0, 2)), t = code[2];
+  const year = `${2000 + yy}–${2001 + yy}`;
+  return t === "3" ? `Hè ${year}` : `HK${t} ${year}`;
 }
-function renderRequirements(data) {
-  const body = $("requirement-rows");
-  body.replaceChildren();
-  if (data.source_status?.progress !== "success") {
-    $("requirements-note").textContent = "Chưa lấy được tiến độ myBK, nên chưa thể hiển thị các khối cần xem tiếp.";
-    return;
-  }
-  const groups = Array.isArray(data.groups) ? data.groups : [];
-  const pending = groups.filter((group) => {
-    if (group.type === "NGOAICTDT") return false;
-    const credits = numeric(group.remaining);
-    const courses = numeric(group.remaining_courses);
-    return credits === null || credits > 0 || courses === null || courses > 0;
-  });
-  for (const group of pending) {
-    const row = document.createElement("tr");
-    const name = group.name || "Khối chưa có tên";
-    addCell(row, name);
-    const earned = numeric(group.earned), required = numeric(group.required);
-    addCell(row, earned === null || required === null ? "Chưa rõ" : `${earned} / ${required} TC`);
-    const remaining = numeric(group.remaining), remainingCourses = numeric(group.remaining_courses);
-    addCell(row, remaining === null ? "Chưa rõ" : `${remaining} TC`);
-    addCell(row, remainingCourses === null ? "Chưa rõ" : `${remainingCourses} môn`);
-    body.appendChild(row);
-  }
-  if (!pending.length) {
-    const row = document.createElement("tr"), cell = document.createElement("td");
-    cell.colSpan = 4;
-    cell.className = "table-empty";
-    cell.textContent = "myBK chưa báo khối nào còn thiếu hoặc chưa rõ trong dữ liệu này.";
-    row.appendChild(cell);
-    body.appendChild(row);
-  }
-  $("requirements-note").textContent = "Danh sách này không xác nhận bạn đã đủ điều kiện tốt nghiệp.";
+
+// Kịch bản what-if: cùng tên trường với SolvePlanDto của BK_uni.
+const scenario = {in_progress_results: {}, summer_opt_in: [], skip_semesters: [], graduate_by: null,
+  max_credits: null, locked: [], not_offered: []};
+let names = {}, horizon = [], inProgress = [], previousPlan = null, lastGraduation = null, remaining = [];
+let source = null, marked = [];
+
+function toggle(list, value) {
+  const i = list.indexOf(value);
+  if (i >= 0) list.splice(i, 1); else list.push(value);
 }
-function renderSpecialConditions(data) {
-  const body = $("special-condition-rows");
-  body.replaceChildren();
-  const items = Array.isArray(data.special_conditions) ? data.special_conditions : [];
-  const labels = {reported_pass: "myBK báo đạt", not_reported_pass: "myBK chưa báo đạt", unknown: "Chưa rõ"};
-  for (const item of items) {
-    const row = document.createElement("tr");
-    addCell(row, item.name || item.code || "Chưa có tên");
-    addCell(row, item.group_name || "Chưa rõ");
-    addCell(row, labels[item.source_status] || labels.unknown);
-    body.appendChild(row);
-  }
-  if (!items.length) {
-    const row = document.createElement("tr"), cell = document.createElement("td");
-    cell.colSpan = 3;
-    cell.className = "table-empty";
-    cell.textContent = data.source_status?.progress === "success"
-      ? "Chưa thấy các mục này trong dữ liệu myBK đã lấy." : "Chưa lấy được tiến độ myBK.";
-    row.appendChild(cell);
-    body.appendChild(row);
-  }
+function sameItem(a, b) { return a.course_code === b.course_code && a.semester_code === b.semester_code; }
+function toggleItem(list, item) {
+  const i = list.findIndex((x) => sameItem(x, item));
+  if (i >= 0) list.splice(i, 1); else list.push(item);
 }
-async function loadPlanningReadiness() {
-  const status = $("planning-readiness"), list = $("planning-blockers");
-  try {
-    const response = await fetch("/api/planning-readiness", {cache: "no-store"});
-    if (!response.ok) throw new Error();
-    const result = await response.json();
-    const messages = {
-      ready_for_experiment: "Sẵn sàng tạo bản nháp đầu tiên ✨",
-      blocked: "Một số phần cần được đối chiếu thêm trước khi tạo phương án thử:",
-      missing_sources: "Chưa lấy đủ tiến độ, điểm hoặc thời khóa biểu từ myBK để chuẩn bị phương án.",
-      curriculum_missing: "Chưa xác định được mã chương trình từ myBK.",
-      catalog_unavailable: "Chưa đọc được dữ liệu chương trình trên máy. Hãy kiểm tra cơ sở dữ liệu local.",
-      data_needs_review: "Dữ liệu chương trình hoặc tiến độ cần được kiểm tra thêm trước khi giải."
-    };
-    status.textContent = messages[result.status] || messages.data_needs_review;
-    $("experiment-form").hidden = result.status !== "ready_for_experiment";
-    list.replaceChildren();
-    const reasons = {group_rule_unresolved: "Chưa đối chiếu được quy tắc khối",
-      group_input_unresolved: "Chưa đủ dữ liệu để tính khối", free_requirement_unresolved: "Chưa rõ yêu cầu tín chỉ tự chọn tự do",
-      multiple_free_groups_require_review: "Có nhiều khối tự chọn tự do cần kiểm tra", progress_courses_without_group: "Có môn chưa xác định được khối",
-      progress_group_values_need_review: "Số liệu tiến độ của khối cần kiểm tra", group_rule_unsupported: "Quy tắc khối chưa được hỗ trợ"};
-    for (const blocker of result.blockers || []) {
-      const item = document.createElement("li");
-      item.textContent = `${reasons[blocker.code] || "Dữ liệu cần kiểm tra thêm"}${blocker.group_name ? `: ${blocker.group_name}` : ""}`;
-      list.appendChild(item);
+
+function chip(label, active, onClick) {
+  const button = el("button", "chip" + (active ? " active" : ""), label);
+  button.type = "button";
+  button.setAttribute("aria-pressed", String(active));
+  button.addEventListener("click", onClick);
+  return button;
+}
+function drawScenario() {
+  const results = $("result-options");
+  results.replaceChildren();
+  if (inProgress.length) {
+    results.appendChild(el("h3", "", "Môn đang học: giả định đậu hay rớt?"));
+    const row = el("div", "chip-row");
+    for (const code of inProgress) {
+      const fail = scenario.in_progress_results[code] === "fail";
+      row.appendChild(chip(`${code} · ${fail ? "rớt" : "đậu"}`, fail, () => {
+        if (fail) delete scenario.in_progress_results[code]; else scenario.in_progress_results[code] = "fail";
+        drawScenario();
+      }));
     }
-    list.hidden = !list.childElementCount;
-  } catch (_) {
-    status.textContent = "Chưa kiểm tra được dữ liệu để chuẩn bị phương án. Hãy tải lại trang nhé.";
+    results.appendChild(row);
   }
-}
-function nextTerm(code) {
-  let year = Number(code.slice(0, 4)), term = Number(code[4]);
-  if (term === 3) { year += 1; term = 1; } else term += 1;
-  return `${year}${term}`;
-}
-function prepareTerms() {
-  const root = $("experiment-terms");
-  root.replaceChildren();
-  const current = sessionData?.semester;
-  if (!/^\d{4}[123]$/.test(current || "")) {
-    $("experiment-message").textContent = "Chưa xác định được kỳ hiện tại để tạo danh sách kỳ tiếp theo.";
-    $("experiment-form").hidden = true;
-    return;
+  const summers = horizon.filter((s) => s.endsWith("3")).slice(0, 4);
+  $("summer-options").replaceChildren(...summers.map((s) => chip(semesterLabel(s), scenario.summer_opt_in.includes(s),
+    () => { toggle(scenario.summer_opt_in, s); drawScenario(); })));
+  const mains = horizon.filter((s) => !s.endsWith("3")).slice(0, 6);
+  $("skip-options").replaceChildren(...mains.map((s) => chip(semesterLabel(s), scenario.skip_semesters.includes(s),
+    () => { toggle(scenario.skip_semesters, s); drawScenario(); })));
+  const select = $("graduate-by");
+  const current = scenario.graduate_by || "";
+  select.replaceChildren(el("option", "", "Không đặt"));
+  select.firstChild.value = "";
+  for (const s of horizon.filter((x) => !x.endsWith("3"))) {
+    const option = el("option", "", semesterLabel(s));
+    option.value = s;
+    select.appendChild(option);
   }
-  let term = current, mainCount = 0;
-  const target = Number($("main-term-count").value);
-  while (mainCount < target) {
-    term = nextTerm(term);
-    const summer = term.endsWith("3");
-    if (!summer) mainCount++;
-    const row = document.createElement("div"); row.className = "experiment-term";
-    const label = document.createElement("label");
-    const enabled = document.createElement("input"); enabled.type = "checkbox"; enabled.checked = !summer;
-    if (!summer) enabled.disabled = true;
-    label.append(enabled, document.createTextNode(` ${summer ? "Kỳ hè" : "Kỳ chính"} ${term}`));
-    const cap = document.createElement("input"); cap.type = "number"; cap.min = "0"; cap.max = "40"; cap.step = "1";
-    cap.placeholder = "Tối đa TC"; cap.setAttribute("aria-label", `Tín chỉ tối đa kỳ ${term}`);
-    cap.disabled = summer;
-    enabled.addEventListener("change", () => { cap.disabled = !enabled.checked; });
-    row.dataset.code = term; row.append(label, cap); root.appendChild(row);
-  }
-}
-function prepareAssumptions(data) {
-  const root = $("current-assumptions"); root.replaceChildren();
-  const courses = Array.isArray(data.schedule) ? data.schedule : [];
-  if (!courses.length) return;
-  const heading = document.createElement("p");
-  heading.textContent = "Với các môn trong thời khóa biểu hiện tại, bạn muốn giả định kết quả nào?";
-  root.appendChild(heading);
-  for (const course of courses) {
-    if (!course.course_code) continue;
-    const label = document.createElement("label"); label.className = "experiment-assumption";
-    label.append(document.createTextNode(`${course.course_code} · ${course.source_course_name || "Môn đang học"} `));
-    const select = document.createElement("select"); select.dataset.course = course.course_code;
-    for (const [value, text] of [["pass", "Giả định đạt"], ["fail", "Giả định chưa đạt"]]) {
-      const option = document.createElement("option"); option.value = value; option.textContent = text; select.appendChild(option);
+  select.value = current;
+  const pins = $("pin-list");
+  pins.replaceChildren();
+  const items = [...scenario.locked.map((x) => ["locked", x]), ...scenario.not_offered.map((x) => ["not_offered", x])];
+  if (items.length) {
+    pins.appendChild(el("h3", "", "Môn đã ghim / kỳ không mở"));
+    const row = el("div", "chip-row");
+    for (const [kind, item] of items) {
+      const label = `${item.course_code} ${kind === "locked" ? "ghim" : "không mở"} ${semesterLabel(item.semester_code)} ✕`;
+      row.appendChild(chip(label, true, () => { toggleItem(scenario[kind], item); drawScenario(); }));
     }
-    label.appendChild(select); root.appendChild(label);
+    pins.appendChild(row);
   }
 }
-async function prepareFreeAllocationOptions() {
-  try {
-    const response = await fetch("/api/free-allocation-options", {cache: "no-store"});
-    if (!response.ok) return;
-    const data = await response.json(), eligible = new Set(data.courses || []);
-    for (const select of $("current-assumptions").querySelectorAll("select[data-course]")) {
-      if (!eligible.has(select.dataset.course)) continue;
-      const row = select.parentElement, allocation = document.createElement("select");
-      allocation.dataset.freeCourse = select.dataset.course;
-      allocation.setAttribute("aria-label", `Khối giả định cho ${select.dataset.course}`);
-      for (const [value, text] of [["source", "Khối hiện tại"], ["free", "Tự chọn tự do"]]) {
-        const option = document.createElement("option"); option.value = value; option.textContent = text; allocation.appendChild(option);
-      }
-      select.addEventListener("change", () => { allocation.disabled = select.value !== "pass"; if (allocation.disabled) allocation.value = "source"; });
-      row.appendChild(allocation);
-    }
-  } catch (_) { /* Allocation options remain unavailable when source data cannot be checked. */ }
-}
-$("main-term-count").addEventListener("change", prepareTerms);
-$("experiment-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const terms = [...$("experiment-terms").children].map((row) => {
-    const enabled = row.querySelector('input[type="checkbox"]').checked;
-    const value = row.querySelector('input[type="number"]').value;
-    return {code: row.dataset.code, enabled, max_credits: enabled && value !== "" ? Number(value) : null};
-  });
-  const assumptions = Object.fromEntries([...$("current-assumptions").querySelectorAll("select[data-course]")].map((select) => [select.dataset.course, select.value]));
-  const free_allocations = [...$("current-assumptions").querySelectorAll("select[data-free-course]")].filter(select => select.value === "free").map(select => select.dataset.freeCourse);
-  const message = $("experiment-message"), resultRoot = $("experiment-result"), button = event.currentTarget.querySelector('button[type="submit"]');
-  resultRoot.replaceChildren(); message.textContent = "Đang thử sắp xếp…"; button.disabled = true;
-  try {
-    const response = await fetch("/api/experimental-plan", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({terms, assumptions, free_allocations})});
-    if (!response.ok) throw new Error();
-    const result = await response.json();
-    if (result.status === "experimental_solution") {
-      message.textContent = "Bản nháp đầu tiên của bạn ✨";
-      if (result.free_allocation?.courses?.length) {
-        const allocation = result.free_allocation;
-        message.textContent += ` Đã giả định tính ${allocation.applied_credits} TC từ môn đang học vào tự chọn tự do.`;
-        if (allocation.excess_credits) message.textContent += ` ${allocation.excess_credits} TC vượt phần còn thiếu.`;
-      }
-      let last = result.terms.length - 1;
-      while (last > 0 && !result.terms[last].courses.length && !result.terms[last].free_credits) last--;
-      for (const term of result.terms.slice(0, last + 1)) {
-        const section = document.createElement("section"), heading = document.createElement("h3"), list = document.createElement("ul");
-        section.className = "plan-term";
-        const termKind = term.code.endsWith("3") ? "Kỳ hè" : `Học kỳ ${term.code.slice(-1)}`;
-        heading.append(document.createTextNode(termKind));
-        const termCode = document.createElement("small"); termCode.textContent = term.code; heading.appendChild(termCode);
-        for (const course of term.courses) {
-          const item = document.createElement("li");
-          const name = document.createElement("span"); name.className = "plan-course-name"; name.textContent = course.name || course.code;
-          const meta = document.createElement("small"); meta.textContent = `${course.code} · ${course.credits} TC`;
-          item.append(name, meta); list.appendChild(item);
-        }
-        if (term.free_credits) { const item = document.createElement("li"); item.textContent = `Tín chỉ tự chọn tự do: ${term.free_credits} TC`; list.appendChild(item); }
-        if (!list.childElementCount) { const item = document.createElement("li"); item.textContent = "Không có môn được xếp"; list.appendChild(item); }
-        section.append(heading, list); resultRoot.appendChild(section);
-      }
-    } else {
-      const messages = {no_validated_solution: "Chưa tìm được phương án hợp lệ trong các kỳ và giới hạn tín chỉ đã chọn. Hãy thử điều chỉnh; Pods chưa xác định đủ mọi nguyên nhân.",
-        relations_or_inputs_need_review: "Có quan hệ môn hoặc dữ liệu đầu vào cần được kiểm tra thêm trước khi giải.", input_blocked: "Một số khối cần được kiểm tra thêm trước khi giải.",
-        missing_sources: "Chưa lấy đủ tiến độ, điểm và thời khóa biểu.", catalog_unavailable: "Chưa đọc được database chương trình trên máy.", data_needs_review: "Dữ liệu hoặc lựa chọn cần được kiểm tra thêm."};
-      message.textContent = messages[result.status] || "Chưa thể tạo phương án thử lúc này.";
-    }
-  } catch (_) { message.textContent = "Chưa tạo được phương án thử. Hãy kiểm tra kết nối và thử lại nhé."; }
-  finally { button.disabled = false; }
+$("graduate-by").addEventListener("change", (event) => { scenario.graduate_by = event.target.value || null; });
+$("max-credits").addEventListener("change", (event) => {
+  const value = Number(event.target.value);
+  scenario.max_credits = event.target.value && Number.isInteger(value) ? value : null;
 });
+
+// Cách gỡ khi vô nghiệm: lõi trả `infeasible_fixes` (pipeline/planner/cli.py), áp thẳng vào kịch bản.
+function applyFix(fix) {
+  const byCourse = (list) => list.filter((x) => !(x.course_code === fix.course && x.semester_code === fix.semester));
+  switch (fix.kind) {
+    case "unpin": scenario.locked = byCourse(scenario.locked); break;
+    case "remove_not_offered": scenario.not_offered = byCourse(scenario.not_offered); break;
+    case "unskip": scenario.skip_semesters = scenario.skip_semesters.filter((s) => s !== fix.semester); break;
+    case "assume_pass": case "remove_assumed_fail": delete scenario.in_progress_results[fix.course]; break;
+    case "enable_summer": if (!scenario.summer_opt_in.includes(fix.semester)) scenario.summer_opt_in.push(fix.semester); break;
+    case "remove_graduate_by": scenario.graduate_by = null; break;
+    case "remove_max_credits": scenario.max_credits = null; $("max-credits").value = ""; break;
+    default: return false;
+  }
+  drawScenario();
+  runPlan();
+  return true;
+}
+
+function list(title, items, className) {
+  const box = el("div", className || "plan-notes");
+  box.appendChild(el("h3", "", title));
+  const ul = el("ul");
+  for (const item of items) ul.appendChild(el("li", "", item));
+  box.appendChild(ul);
+  return box;
+}
+function courseRow(course, semester) {
+  const row = el("tr");
+  const code = el("td", "", course.code + (course.locked ? " 📌" : ""));
+  row.append(code, el("td", "", names[course.code] || ""), el("td", "", String(course.credits)), el("td", "", course.block || (course.reason === "required" ? "Bắt buộc" : "")));
+  const actions = el("td", "plan-actions");
+  const item = {course_code: course.code, semester_code: semester};
+  const pinned = scenario.locked.some((x) => sameItem(x, item));
+  const pin = el("button", "text-action", pinned ? "Bỏ ghim" : "Ghim");
+  pin.type = "button";
+  pin.title = "Giữ môn này ở kỳ này khi tính lại";
+  pin.addEventListener("click", () => { toggleItem(scenario.locked, item); drawScenario(); runPlan(); });
+  const closed = el("button", "text-action", "Kỳ này không mở");
+  closed.type = "button";
+  closed.title = "Thử nếu trường không mở môn này ở kỳ này";
+  closed.addEventListener("click", () => {
+    scenario.locked = scenario.locked.filter((x) => !sameItem(x, item));
+    toggleItem(scenario.not_offered, item); drawScenario(); runPlan();
+  });
+  if (!course.locked || pinned) actions.append(pin, closed);
+  row.appendChild(actions);
+  return row;
+}
+function renderResult(body) {
+  const out = $("plan-result");
+  out.replaceChildren();
+  const r = body.result;
+  const ok = r.status === "OPTIMAL" || r.status === "FEASIBLE";
+  if (!ok) {
+    const box = el("div", "plan-problem");
+    const titles = {UNSAT: "Không có lộ trình nào thỏa kịch bản này.", INFEASIBLE: "Không có lộ trình nào thỏa kịch bản này.",
+      INPUT_ERROR: "Dữ liệu kịch bản chưa hợp lệ.", UNKNOWN: "Chưa tìm được lộ trình trong thời gian cho phép."};
+    box.appendChild(el("h3", "", titles[r.status] || `Lõi trả trạng thái ${r.status}.`));
+    if (r.infeasible_reason) box.appendChild(el("p", "", r.infeasible_reason));
+    if (r.error) box.appendChild(el("p", "", r.error));
+    const fixes = r.infeasible_fixes || [];
+    if (fixes.length) {
+      box.appendChild(el("p", "", "Thử một trong các cách sau:"));
+      const row = el("div", "chip-row");
+      for (const fix of fixes) row.appendChild(chip(fix.label, false, () => applyFix(fix)));
+      box.appendChild(row);
+    }
+    out.appendChild(box);
+    return;
+  }
+  const grad = r.graduation_semester;
+  let headline = grad ? `Dự kiến xong chương trình: ${semesterLabel(grad)}` : "Chưa xác định kỳ tốt nghiệp";
+  if (lastGraduation && grad && lastGraduation !== grad) headline += ` (bản trước: ${semesterLabel(lastGraduation)})`;
+  out.appendChild(el("h3", "plan-headline", headline));
+  if ((r.diff_vs_previous || []).length) out.appendChild(list("Thay đổi so với bản trước", r.diff_vs_previous, "plan-notes diff"));
+  for (const semester of r.semesters) {
+    if (!semester.courses.length) continue;
+    const card = el("section", "plan-semester");
+    card.appendChild(el("h3", "", `${semesterLabel(semester.semester_code)} · ${semester.credits} TC`));
+    const table = el("table", "data-table");
+    const head = el("tr");
+    for (const h of ["Mã", "Môn", "TC", "Khối", ""]) head.appendChild(el("th", "", h));
+    const thead = el("thead"); thead.appendChild(head);
+    const tbody = el("tbody");
+    for (const course of semester.courses) tbody.appendChild(courseRow(course, semester.semester_code));
+    table.append(thead, tbody);
+    const wrap = el("div", "data-table-wrap"); wrap.appendChild(table);
+    card.appendChild(wrap);
+    out.appendChild(card);
+  }
+  if ((r.violations || []).length) out.appendChild(list("Lõi tự kiểm thấy vi phạm (báo nhóm phát triển)", r.violations.map((v) => typeof v === "string" ? v : JSON.stringify(v)), "plan-problem"));
+  if ((r.warnings || []).length) out.appendChild(list("Cần lưu ý", r.warnings));
+  const details = el("details", "plan-notes");
+  details.appendChild(el("summary", "", "Pods đã giả định gì?"));
+  const ul = el("ul");
+  for (const a of r.assumptions || []) ul.appendChild(el("li", "", a));
+  details.appendChild(ul);
+  out.appendChild(details);
+  if ((body.unknown_codes || []).length) out.appendChild(el("p", "table-footnote", `Bỏ qua mã chưa có trong danh mục: ${body.unknown_codes.join(", ")}.`));
+  // Bản này thành "bản trước" của lần tính sau: lõi giữ ổn định và liệt kê thay đổi (S3, diff_vs_previous).
+  previousPlan = {};
+  for (const s of r.semesters) for (const c of s.courses) previousPlan[c.code] = s.semester_code;
+  lastGraduation = grad;
+}
+
+let running = false;
+async function runPlan() {
+  if (running) return;
+  running = true;
+  $("run-plan").disabled = true;
+  $("plan-message").textContent = "Lõi đang tính, có thể mất tới 20 giây…";
+  const body = {};
+  for (const [key, value] of Object.entries(scenario)) {
+    if (value === null || (Array.isArray(value) && !value.length)) continue;
+    body[key] = value;
+  }
+  if (previousPlan) body.previous_plan = previousPlan;
+  try {
+    const response = await fetch("/api/core-plan", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
+    const result = await response.json();
+    if (response.status === 401) { showDisconnected(); return; }
+    if (!response.ok) throw new Error(result.detail || "Chưa tính được lộ trình.");
+    if (result.status === "curriculum_missing") throw new Error("Chưa xác định được chương trình đào tạo của bạn.");
+    names = result.names || {};
+    horizon = result.horizon || [];
+    inProgress = result.in_progress || [];
+    $("roadmap-source").textContent = `${result.curriculum_code} · kỳ hiện tại ${semesterLabel(result.current_semester)} · tính trong ${Math.round((result.result.solve_ms || 0) / 100) / 10} giây.`;
+    drawScenario();
+    renderResult(result);
+    $("plan-message").textContent = "";
+  } catch (error) {
+    $("plan-message").textContent = error.message || "Chưa tính được lộ trình. Thử lại sau nhé.";
+  } finally {
+    running = false;
+    $("run-plan").disabled = false;
+  }
+}
+$("run-plan").addEventListener("click", runPlan);
+
+// Điểm xuất phát cho phiên dán/PDF: đánh dấu môn đang học, đổi kỳ hiện tại.
+function drawRemaining() {
+  const query = $("remaining-search").value.trim().toLowerCase();
+  const box = $("remaining-list");
+  box.replaceChildren();
+  const picked = new Set(marked);
+  const shown = remaining.filter((c) => !query || c.code.toLowerCase().includes(query) || c.name.toLowerCase().includes(query));
+  for (const course of shown) {
+    const label = el("label", "remaining-item");
+    const input = el("input");
+    input.type = "checkbox";
+    input.value = course.code;
+    input.checked = picked.has(course.code);
+    input.addEventListener("change", () => { toggle(marked, course.code); });
+    const when = course.recommended_year ? ` · gợi ý năm ${course.recommended_year} kỳ ${course.recommended_term}` : "";
+    label.append(input, el("span", "", `${course.code} ${course.name} (${course.credits} TC${when})`));
+    box.appendChild(label);
+  }
+  if (!shown.length) box.appendChild(el("p", "table-footnote", "Không có môn khớp."));
+}
+$("remaining-search").addEventListener("input", drawRemaining);
+$("save-start").addEventListener("click", async () => {
+  const semester = $("current-semester").value.trim();
+  if (semester && !/^[0-9]{2}[123]$/.test(semester)) { $("start-message").textContent = "Kỳ hiện tại có dạng 3 số, vd 261."; return; }
+  $("save-start").disabled = true;
+  try {
+    const response = await fetch("/api/core-student", {method: "PUT", headers: {"content-type": "application/json"},
+      body: JSON.stringify({in_progress: marked, current_semester: semester || null})});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || "Chưa lưu được.");
+    inProgress = result.in_progress;
+    marked = [...result.in_progress];
+    scenario.in_progress_results = {};
+    previousPlan = null; lastGraduation = null;
+    $("start-message").textContent = result.skipped.length ? `Bỏ qua ${result.skipped.join(", ")} (đã đạt hoặc chưa có trong danh mục).` : "Đã lưu.";
+    runPlan();
+  } catch (error) {
+    $("start-message").textContent = error.message;
+  } finally {
+    $("save-start").disabled = false;
+  }
+});
+
+function showDisconnected() {
+  $("roadmap-loading").hidden = true;
+  $("roadmap-connected").hidden = true;
+  $("roadmap-disconnected").hidden = false;
+}
 async function loadRoadmap() {
   try {
-    const response = await fetch("/api/session", {cache: "no-store"});
+    const response = await fetch("/api/core-student", {cache: "no-store"});
+    if (response.status === 401) { showDisconnected(); return; }
     if (!response.ok) throw new Error();
-    const result = await response.json();
+    const student = await response.json();
+    source = student.source;
+    inProgress = student.in_progress || [];
+    remaining = student.remaining || [];
+    marked = [...inProgress];
     $("roadmap-loading").hidden = true;
-    if (!result.connected) {
-      $("roadmap-disconnected").hidden = false;
-      return;
-    }
-    const data = result.data;
-    sessionData = data;
-    prepareTerms();
-    prepareAssumptions(data);
-    prepareFreeAllocationOptions();
-    const name = data.catalog?.name || data.profile?.major || "Chương trình của bạn";
-    $("roadmap-source").textContent = `${name} · Kỳ đang xem ${data.semester || "chưa xác định"}.`;
-    renderRequirements(data);
-    renderSpecialConditions(data);
     $("roadmap-connected").hidden = false;
-    loadPlanningReadiness();
+    if (source === "import") {
+      $("start-point").hidden = false;
+      $("current-semester").value = student.current_semester || "";
+      drawRemaining();
+    }
+    runPlan();
   } catch (_) {
-    $("roadmap-loading").textContent = "Chưa kết nối được với Pods trên máy này. Hãy tải lại trang nhé.";
+    $("roadmap-loading").textContent = "Chưa kết nối được với máy chủ Pods. Hãy tải lại trang nhé.";
   }
 }
 loadRoadmap();
