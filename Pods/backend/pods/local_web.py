@@ -32,7 +32,7 @@ from .group_rules_preview import compare_source_group_rules
 from .problem_builder import build_experimental_problem
 from .solver_input import build_solver_input
 from .session_planning import solve_session_experiment
-from . import core, settings
+from . import auth, core, settings, store as store_mod
 from .settings import db_connect
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,8 +107,21 @@ class CoreStudentUpdate(BaseModel):
     current_semester: str | None = Field(default=None, pattern=SEM3)
 
 
-def import_view(student: dict[str, Any], parsed: dict[str, Any]) -> dict[str, Any]:
-    """Phần hiển thị của phiên dán/PDF: không có họ tên, MSSV, lớp, GPA."""
+class GoogleLogin(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    credential: str = Field(min_length=20, max_length=4096)
+
+
+class PlanSave(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=80)
+    scenario: CorePlanRequest
+    result: dict[str, Any]
+
+
+def import_view(student: dict[str, Any], parsed: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Phần hiển thị của phiên dán/PDF (hoặc tiến độ đã lưu): không có họ tên, MSSV, lớp, GPA."""
+    parsed = parsed or {"format": "saved"}
     return {"source": "import", "format": parsed.get("format"), "curriculum_code": student["curriculum_code"],
             "curriculum_name": student["curriculum_name"], "admission_year": student["admission_year"],
             "updated_at": parsed.get("updated_at"), "total_earned": parsed.get("total_earned"),
@@ -324,9 +337,64 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                history_lookup: Callable[[str, str], dict[str, Any]] = lookup_course_history,
                planning_catalog: Callable[[str], dict[str, Any]] = read_catalog,
                public_curriculum: Callable[[str], dict[str, Any]] = read_public_curriculum,
-               allow_test_client: bool = False) -> FastAPI:
+               allow_test_client: bool = False,
+               store: Any = "env",
+               google_verify: Callable[[str, str], dict[str, str]] = auth.verify_google) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     sessions = Sessions()
+    if store == "env":
+        store = store_mod.from_env()
+
+    def current_user(request: Request) -> dict[str, str] | None:
+        return auth.read_cookie(request.cookies.get(auth.COOKIE)) if store is not None else None
+
+    def set_session_cookie(response: Response, key: str) -> None:
+        response.set_cookie(COOKIE, key, httponly=True, samesite="strict", max_age=TTL_SECONDS, path="/",
+                            secure=PUBLIC)
+
+    def context_for(request: Request, response: Response) -> dict[str, Any] | None:
+        """Phiên tạm 30 phút; hết phiên mà đã đăng nhập Google thì nạp lại tiến độ đã lưu."""
+        key = request.cookies.get(COOKIE)
+        context = sessions.get_context(key)
+        if context is not None:
+            return context
+        user = current_user(request)
+        if user is None:
+            return None
+        try:
+            data = store.get_progress(user["user_id"])
+            if not data:
+                return None
+            student = store_mod.restore_progress(data)
+        except Exception:  # DB lỗi hoặc CTĐT không còn: coi như chưa có tiến độ
+            return None
+        context = {"core_student": student, "curriculum_code": student["curriculum_code"], "progress": None,
+                   "academic": {}, "identity": None}
+        request.state.pods_session = sessions.put(import_view(student), key, context)
+        set_session_cookie(response, request.state.pods_session)
+        return context
+
+    def save_progress(request: Request, context: dict[str, Any], user: dict[str, str] | None = None) -> bool:
+        user = user or current_user(request)
+        if user is None:
+            return False
+        try:
+            student = core_student(context)
+            if not student.get("curriculum_code"):
+                return False
+            if "curriculum_name" not in student:
+                found = core.ci.find_curriculum(student["curriculum_code"])
+                student = {**student, "curriculum_name": found["name"] if found else None}
+            store.save_progress(user["user_id"], store_mod.compact_progress(student))
+            return True
+        except Exception:
+            return False
+
+    def require_user(request: Request) -> dict[str, str]:
+        user = current_user(request)
+        if user is None:
+            raise HTTPException(status_code=401, detail="Đăng nhập Google để lưu và xem phương án nhé.")
+        return user
     connection_slots = threading.BoundedSemaphore(2)
     solving_slot = threading.BoundedSemaphore(1)
     app.mount("/assets", StaticFiles(directory=FRONTEND), name="assets")
@@ -353,8 +421,8 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Referrer-Policy"] = "no-referrer"
-        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"  # Google Sign-In cần origin
+        response.headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'none'"
         return response
 
     @app.get("/healthz")
@@ -362,9 +430,10 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         return {"status": "ok"}
 
     @app.get("/api/config")
-    def config() -> dict[str, bool]:
-        """Giao diện đọc để ẩn ô đăng nhập SSO khi máy chủ tắt SSO."""
-        return {"sso_enabled": settings.sso_enabled()}
+    def config() -> dict[str, Any]:
+        """Giao diện đọc để ẩn SSO / đăng nhập Google khi máy chủ tắt."""
+        return {"sso_enabled": settings.sso_enabled(),
+                "google_client_id": auth.client_id() if store is not None else None}
 
     @app.get("/")
     def index() -> FileResponse:
@@ -375,8 +444,10 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         return FileResponse(FRONTEND / "roadmap.html")
 
     @app.get("/api/session")
-    def get_session(request: Request) -> dict[str, Any]:
+    def get_session(request: Request, response: Response) -> dict[str, Any]:
         view = sessions.get(request.cookies.get(COOKIE))
+        if view is None and context_for(request, response) is not None:
+            view = sessions.get(request.state.pods_session)
         if view is None:
             return {"connected": False}
         return {"connected": True, "data": view}
@@ -452,9 +523,9 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             solving_slot.release()
 
     @app.post("/api/core-plan")
-    def core_plan(payload: CorePlanRequest, request: Request) -> dict[str, Any]:
+    def core_plan(payload: CorePlanRequest, request: Request, response: Response) -> dict[str, Any]:
         """G1: lộ trình từ lõi BK_uni (CP-SAT), cùng kết quả như trang Gợi ý của BK_uni."""
-        context = sessions.get_context(request.cookies.get(COOKIE))
+        context = context_for(request, response)
         if context is None:
             raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
         student = core_student(context)
@@ -506,15 +577,13 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         del parsed
         context = {"core_student": student, "curriculum_code": student["curriculum_code"], "progress": None,
                    "academic": {}, "identity": None}
-        key = sessions.put(view, request.cookies.get(COOKIE), context)
-        response.set_cookie(COOKIE, key, httponly=True, samesite="strict", max_age=TTL_SECONDS, path="/",
-                            secure=PUBLIC)
-        return {"connected": True, "data": view}
+        set_session_cookie(response, sessions.put(view, request.cookies.get(COOKIE), context))
+        return {"connected": True, "data": view, "saved": save_progress(request, context)}
 
     @app.get("/api/core-student")
-    def get_core_student(request: Request) -> dict[str, Any]:
+    def get_core_student(request: Request, response: Response) -> dict[str, Any]:
         """Tiến độ lõi đang dùng + các môn chưa đạt để sinh viên đánh dấu đang học."""
-        context = sessions.get_context(request.cookies.get(COOKIE))
+        context = context_for(request, response)
         if context is None:
             raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
         student = core_student(context)
@@ -527,8 +596,8 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                 "remaining": core.remaining_courses(student)}
 
     @app.put("/api/core-student")
-    def update_core_student(payload: CoreStudentUpdate, request: Request) -> dict[str, Any]:
-        context = sessions.get_context(request.cookies.get(COOKIE))
+    def update_core_student(payload: CoreStudentUpdate, request: Request, response: Response) -> dict[str, Any]:
+        context = context_for(request, response)
         if context is None:
             raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
         student = context.get("core_student")
@@ -540,7 +609,7 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         if payload.current_semester:
             student["current_semester"] = payload.current_semester
         return {"in_progress": student["in_progress"], "skipped": skipped,
-                "current_semester": student["current_semester"]}
+                "current_semester": student["current_semester"], "saved": save_progress(request, context)}
 
     @app.post("/api/connect")
     def connect_mybk(payload: Credentials, request: Request, response: Response) -> dict[str, Any]:
@@ -568,12 +637,90 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                 raise HTTPException(status_code=422, detail="Dữ liệu myBK chưa thể đọc an toàn. Vui lòng thử lại sau.") from None
             except Exception:
                 raise HTTPException(status_code=502, detail="Chưa thể kết nối myBK lúc này. Vui lòng thử lại sau.") from None
-            key = sessions.put(view, request.cookies.get(COOKIE), context)
-            response.set_cookie(COOKIE, key, httponly=True, samesite="strict", max_age=TTL_SECONDS, path="/",
-                                secure=PUBLIC)
-            return {"connected": True, "data": view}
+            set_session_cookie(response, sessions.put(view, request.cookies.get(COOKIE), context))
+            return {"connected": True, "data": view, "saved": save_progress(request, context)}
         finally:
             connection_slots.release()
+
+    @app.get("/api/me")
+    def me(request: Request) -> dict[str, Any]:
+        user = current_user(request)
+        if user is None:
+            return {"logged_in": False, "login_available": store is not None and auth.client_id() is not None}
+        return {"logged_in": True, "email": user["email"]}
+
+    @app.post("/api/auth/google")
+    def login_google(payload: GoogleLogin, request: Request, response: Response) -> dict[str, Any]:
+        client = auth.client_id()
+        if store is None or client is None:
+            raise HTTPException(status_code=404, detail="Máy chủ chưa bật đăng nhập Google.")
+        try:
+            who = google_verify(payload.credential, client)
+        except auth.AuthError as error:
+            raise HTTPException(status_code=401, detail=str(error)) from None
+        try:
+            user_id = store.upsert_user(who["sub"], who["email"])
+        except Exception:
+            raise HTTPException(status_code=503, detail="Chưa lưu được tài khoản. Thử lại sau nhé.") from None
+        response.set_cookie(auth.COOKIE, auth.make_cookie(user_id, who["email"]), httponly=True, samesite="lax",
+                            max_age=auth.TTL_SECONDS, path="/", secure=PUBLIC)
+        # Đang có tiến độ trong phiên tạm (dán trước khi đăng nhập) thì lưu luôn vào tài khoản.
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        saved = False
+        if context is not None:
+            saved = save_progress(request, context, {"user_id": user_id, "email": who["email"]})
+        return {"logged_in": True, "email": who["email"], "saved": saved}
+
+    @app.post("/api/auth/logout")
+    def logout(request: Request, response: Response) -> dict[str, bool]:
+        sessions.delete(request.cookies.get(COOKIE))
+        response.delete_cookie(COOKIE, path="/", samesite="strict")
+        response.delete_cookie(auth.COOKIE, path="/", samesite="lax")
+        return {"logged_in": False}
+
+    @app.delete("/api/me")
+    def delete_me(request: Request, response: Response) -> dict[str, bool]:
+        """P5: xóa tài khoản, tiến độ, mọi phương án đã lưu; xóa luôn phiên tạm."""
+        user = require_user(request)
+        try:
+            store.delete_user(user["user_id"])
+        except Exception:
+            raise HTTPException(status_code=503, detail="Chưa xóa được. Thử lại sau nhé.") from None
+        sessions.delete(request.cookies.get(COOKIE))
+        response.delete_cookie(COOKIE, path="/", samesite="strict")
+        response.delete_cookie(auth.COOKIE, path="/", samesite="lax")
+        return {"deleted": True}
+
+    @app.get("/api/plans")
+    def list_plans(request: Request) -> dict[str, Any]:
+        user = require_user(request)
+        return {"plans": store.list_plans(user["user_id"])}
+
+    @app.post("/api/plans")
+    def save_plan(payload: PlanSave, request: Request) -> dict[str, Any]:
+        user = require_user(request)
+        if len(json.dumps(payload.result)) > 300_000:
+            raise HTTPException(status_code=413, detail="Phương án quá lớn.")
+        plan_id = store.add_plan(user["user_id"], payload.name.strip(),
+                                 payload.scenario.model_dump(exclude_none=True), payload.result)
+        return {"id": plan_id}
+
+    @app.get("/api/plans/{plan_id}")
+    def get_plan(plan_id: str, request: Request) -> dict[str, Any]:
+        user = require_user(request)
+        if not re.fullmatch(r"[0-9a-f-]{36}", plan_id):
+            raise HTTPException(status_code=404, detail="Không có phương án này.")
+        plan = store.get_plan(user["user_id"], plan_id)
+        if plan is None:
+            raise HTTPException(status_code=404, detail="Không có phương án này.")
+        return plan
+
+    @app.delete("/api/plans/{plan_id}")
+    def delete_plan(plan_id: str, request: Request) -> dict[str, bool]:
+        user = require_user(request)
+        if not re.fullmatch(r"[0-9a-f-]{36}", plan_id) or not store.delete_plan(user["user_id"], plan_id):
+            raise HTTPException(status_code=404, detail="Không có phương án này.")
+        return {"deleted": True}
 
     @app.post("/api/disconnect")
     def disconnect(request: Request, response: Response) -> dict[str, bool]:

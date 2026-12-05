@@ -5,7 +5,7 @@
   <title>Pods · Lộ trình học tập</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/styles.css"><script src="/assets/roadmap.js" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css"><script src="/assets/account.js" defer></script><script src="/assets/roadmap.js" defer></script>
 </head>
 <body>
   <div class="local-banner">Pods · bản dùng thử <span>✦</span> Gợi ý chỉ để tham khảo, không thay đăng ký môn chính thức</div>
@@ -18,7 +18,7 @@
       <div class="side-note"><span>✿</span><p>Từng bước một,<br>mình sẽ tới đích.</p></div>
     </aside>
     <div class="workspace">
-      <header class="topbar"><a class="mobile-brand" href="/">pods <span>✿</span></a><div class="top-label">Không gian học tập <span>/</span> Lộ trình học tập</div><div class="header-actions"><a class="quiet-button header-back" href="/">Tổng quan</a><button id="theme" class="icon-button" type="button" aria-label="Đổi chế độ sáng tối">☾</button><div class="avatar" aria-hidden="true">P</div></div></header>
+      <header class="topbar"><a class="mobile-brand" href="/">pods <span>✿</span></a><div class="top-label">Không gian học tập <span>/</span> Lộ trình học tập</div><div class="header-actions"><a class="quiet-button header-back" href="/">Tổng quan</a><button id="theme" class="icon-button" type="button" aria-label="Đổi chế độ sáng tối">☾</button><div id="account" class="account"></div></div></header>
       <main class="content roadmap-content">
         <section class="welcome roadmap-welcome"><div><p class="eyebrow">KHÔNG GIAN CỦA BẠN ✧</p><h1>Bản nháp học tập<span class="heading-dot">.</span></h1><p class="subheading">Nhìn về những kỳ tới, theo cách của bạn.</p></div></section>
         <div id="roadmap-loading" class="roadmap-loading" role="status">Đang chuẩn bị không gian của bạn…</div>
@@ -36,6 +36,7 @@
           </section>
           <section class="roadmap-plan-pending"><div class="experiment-area">
             <div class="planning-heading"><div><p class="eyebrow">CÙNG NHÌN VỀ PHÍA TRƯỚC ✦</p><h2>Lộ trình gợi ý</h2><p id="roadmap-source"></p></div></div>
+            <div id="saved-plans" class="saved-plans" hidden></div>
             <details class="scenario" id="scenario" open><summary>Kịch bản what-if</summary>
               <div id="result-options"></div>
               <div class="scenario-grid">
@@ -49,6 +50,7 @@
             <p><button id="run-plan" class="roadmap-primary" type="button">Tính lộ trình ✦</button></p>
             <p id="plan-message" role="status" aria-live="polite"></p>
             <div id="plan-result"></div>
+            <div id="plan-save" class="plan-save" hidden><input id="plan-name" maxlength="80" placeholder="Tên phương án, vd: Học hè 263"><button id="save-plan" class="quiet-button" type="button">Lưu phương án</button><span id="save-message" role="status"></span></div>
             <p class="planning-note">Lộ trình do lõi gợi ý BK_uni (CP-SAT) tính từ dữ liệu chương trình chụp ngày 24/11/2026. Kỳ mở môn thật do trường quyết định; đây chỉ là gợi ý để tham khảo.</p>
           </div></section>
         </section>

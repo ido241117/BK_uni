@@ -204,7 +204,7 @@ function renderResult(body) {
   lastGraduation = grad;
 }
 
-let running = false;
+let running = false, lastScenario = null, lastResult = null;
 async function runPlan() {
   if (running) return;
   running = true;
@@ -215,6 +215,7 @@ async function runPlan() {
     if (value === null || (Array.isArray(value) && !value.length)) continue;
     body[key] = value;
   }
+  const sent = JSON.parse(JSON.stringify(body));
   if (previousPlan) body.previous_plan = previousPlan;
   try {
     const response = await fetch("/api/core-plan", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)});
@@ -228,6 +229,12 @@ async function runPlan() {
     $("roadmap-source").textContent = `${result.curriculum_code} · kỳ hiện tại ${semesterLabel(result.current_semester)} · tính trong ${Math.round((result.result.solve_ms || 0) / 100) / 10} giây.`;
     drawScenario();
     renderResult(result);
+    const ok = ["OPTIMAL", "FEASIBLE"].includes(result.result.status);
+    lastScenario = sent;
+    lastResult = ok ? {status: result.result.status, graduation_semester: result.result.graduation_semester,
+      semesters: result.result.semesters, warnings: result.result.warnings} : null;
+    $("plan-save").hidden = !(ok && podsAccount.state.logged_in);
+    $("save-message").textContent = "";
     $("plan-message").textContent = "";
   } catch (error) {
     $("plan-message").textContent = error.message || "Chưa tính được lộ trình. Thử lại sau nhé.";
@@ -308,4 +315,56 @@ async function loadRoadmap() {
     $("roadmap-loading").textContent = "Chưa kết nối được với máy chủ Pods. Hãy tải lại trang nhé.";
   }
 }
+// Phương án đã lưu theo tài khoản Google (G3).
+const SCENARIO_KEYS = Object.keys(scenario);
+async function loadPlans() {
+  const box = $("saved-plans");
+  if (!podsAccount.state.logged_in) { box.hidden = true; return; }
+  try {
+    const {plans} = await (await fetch("/api/plans", {cache: "no-store"})).json();
+    box.replaceChildren();
+    box.hidden = false;
+    box.appendChild(el("h3", "", plans.length ? "Phương án đã lưu" : "Chưa lưu phương án nào. Tính xong bấm \"Lưu phương án\" ở dưới."));
+    const row = el("div", "chip-row");
+    for (const plan of plans) {
+      row.appendChild(chip(plan.name, false, () => openPlan(plan.id)));
+      const remove = el("button", "text-action", "✕");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Xóa phương án ${plan.name}`);
+      remove.addEventListener("click", async () => {
+        if (!confirm(`Xóa phương án "${plan.name}"?`)) return;
+        await podsAccount.post(`/api/plans/${plan.id}`, "DELETE").catch((e) => alert(e.message));
+        loadPlans();
+      });
+      row.appendChild(remove);
+    }
+    box.appendChild(row);
+  } catch (_) { box.hidden = true; }
+}
+async function openPlan(id) {
+  try {
+    const plan = await (await fetch(`/api/plans/${id}`, {cache: "no-store"})).json();
+    for (const key of SCENARIO_KEYS) {
+      const value = plan.scenario[key];
+      scenario[key] = value === undefined ? (Array.isArray(scenario[key]) ? [] : key === "in_progress_results" ? {} : null)
+        : JSON.parse(JSON.stringify(value));
+    }
+    $("max-credits").value = scenario.max_credits || "";
+    $("plan-message").textContent = `Đã mở "${plan.name}", đang tính lại với dữ liệu hiện tại…`;
+    drawScenario();
+    runPlan();
+  } catch (_) { $("plan-message").textContent = "Chưa mở được phương án này."; }
+}
+$("save-plan").addEventListener("click", async () => {
+  const name = $("plan-name").value.trim();
+  if (!name) { $("save-message").textContent = "Đặt tên phương án trước nhé."; return; }
+  if (!lastResult) return;
+  try {
+    await podsAccount.post("/api/plans", "POST", {name, scenario: lastScenario, result: lastResult});
+    $("save-message").textContent = "Đã lưu.";
+    $("plan-name").value = "";
+    loadPlans();
+  } catch (error) { $("save-message").textContent = error.message; }
+});
+podsAccount.ready.then(loadPlans);
 loadRoadmap();
