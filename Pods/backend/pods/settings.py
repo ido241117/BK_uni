@@ -3,7 +3,8 @@
 Biến môi trường (để trống = chạy local như trước 05/12):
 - PODS_DATABASE_URL: chuỗi kết nối Postgres (vd Supabase). Trống thì dùng Postgres local cổng 25432,
   mật khẩu trong Pods/.runtime/password.
-- PODS_PUBLIC_ORIGIN: địa chỉ công khai, vd "https://pods.onrender.com". Có giá trị thì bật chế độ deploy:
+- PODS_PUBLIC_ORIGIN (hoặc RENDER_EXTERNAL_URL do Render tự đặt): địa chỉ công khai, vd
+  "https://bk-pods.onrender.com". Có giá trị thì bật chế độ deploy:
   nhận yêu cầu từ Internet đúng host đó, cookie chỉ gửi qua HTTPS.
 - PODS_SSO_ENABLED: "0" để tắt đồng bộ SSO myBK (không nhận mật khẩu). Mặc định bật.
 """
@@ -22,7 +23,8 @@ LOCAL_HOSTS = frozenset({"127.0.0.1:8765", "localhost:8765"})
 
 
 def public_origin() -> str | None:
-    value = os.environ.get("PODS_PUBLIC_ORIGIN", "").strip().rstrip("/")
+    # Render tự đặt RENDER_EXTERNAL_URL (vd https://bk-pods.onrender.com); PODS_PUBLIC_ORIGIN ghi đè nếu có.
+    value = (os.environ.get("PODS_PUBLIC_ORIGIN") or os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
     if not value:
         return None
     parts = urlsplit(value)
