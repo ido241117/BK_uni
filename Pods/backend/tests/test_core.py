@@ -77,6 +77,28 @@ class CoreTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             core.build_input("KHONG_CO", [], {})
 
+    def test_clc_program_message_is_clear(self):
+        """Góp ý dùng thử 06/12: mã CLC chưa có thì báo rõ, không gãy."""
+        with self.assertRaises(ValueError) as caught:
+            core.build_input("DH_CLC_MT_KHM_2023", [], {})
+        self.assertIn("chất lượng cao", str(caught.exception))
+
+    def test_course_search_whole_catalog(self):
+        self.assertEqual(core.search_courses("x"), [])
+        hits = core.search_courses("CO3")
+        self.assertTrue(hits and all("CO3" in h["code"] or "co3" in h["name"].lower() for h in hits))
+        self.assertLessEqual(len(hits), 20)
+
+    def test_free_choice_outside_curriculum_is_planned(self):
+        """Môn tự chọn tự do ngoài CTĐT (danh mục toàn trường) được xếp đúng kỳ sinh viên chọn."""
+        in_curriculum = {c["code"] for c in self.payload()["courses"]}
+        outside = next(c for c in ci._tables()["courses"]
+                       if c["code"] not in in_curriculum and c["credits"] == 3 and c["code"].startswith("IM"))
+        out = core.solve(self.payload({"free_choices": [{"course_code": outside["code"], "semester_code": "261"}]}))
+        self.assertEqual(out["status"], "OPTIMAL")
+        placed = {c["code"]: s["semester_code"] for s in out["semesters"] for c in s["courses"]}
+        self.assertEqual(placed.get(outside["code"]), "261")
+
 
 class SsoMappingTest(unittest.TestCase):
     def test_short_semester(self):

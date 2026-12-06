@@ -69,6 +69,13 @@ def _program_map() -> dict[str, str]:
         return {}
 
 
+def missing_program_message(program: str) -> str:
+    """Góp ý dùng thử 06/12: mã CLC/tiếng Anh (vd DH_CLC_MT_KHM_2023) chưa có, phải nói rõ thay vì gãy."""
+    kind = " (chương trình chất lượng cao / tiếng Anh)" if "_CLC_" in program else ""
+    return (f"Pods chưa có dữ liệu chương trình {program}{kind}. Bản dùng thử hiện chỉ có "
+            f"{len(ci._tables()['curricula'])} chương trình đại học chính quy (đại trà).")
+
+
 def student_from_import(parsed: dict[str, Any]) -> dict[str, Any]:
     """Kết quả bộ đọc myBK → tiến độ cho lõi (`context["core_student"]`).
 
@@ -78,7 +85,7 @@ def student_from_import(parsed: dict[str, Any]) -> dict[str, Any]:
     program = parsed.get("official_program_code") or ""
     curriculum = ci.find_curriculum(program) or ci.find_curriculum(_program_map().get(program, ""))
     if curriculum is None:
-        raise ValueError(f"Pods chưa có dữ liệu chương trình {program or '(file không ghi mã chương trình)'}.")
+        raise ValueError(missing_program_message(program or "(file không ghi mã chương trình)"))
     rows, unknown = student_courses_from_import(parsed)
     return {"curriculum_code": curriculum.get("source_code") or curriculum["code"],
             "curriculum_name": curriculum["name"], "admission_year": parsed.get("cohort_hint"),
@@ -148,10 +155,27 @@ def build_input(curriculum_code: str, student_courses: list[dict[str, Any]], dto
                 current_semester: str | None = None, admission_year: int | None = None) -> dict[str, Any]:
     curriculum = ci.find_curriculum(curriculum_code)
     if curriculum is None:
-        raise ValueError(f"Chưa có chương trình {curriculum_code} trong dữ liệu")
+        raise ValueError(missing_program_message(curriculum_code))
     src = ci.load_source(curriculum, student_courses,
                          {"admission_year": admission_year, "current_semester": current_semester})
+    # Như planner.service.ts của BK_uni: tra mã ô tự do trong danh mục toàn trường.
+    found = [ci.course_by_code(item["course_code"]) for item in dto.get("free_choices") or []]
+    src["freeCourses"] = [c for c in found if c]
     return ci.build_planner_input(src, dto)
+
+
+def search_courses(query: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Tìm môn trong danh mục toàn trường theo mã hoặc tên (để chọn môn tự chọn tự do)."""
+    q = query.strip().lower()
+    if len(q) < 2:
+        return []
+    out = []
+    for c in ci._tables()["courses"]:
+        if (q in c["code"].lower() or q in (c["name"] or "").lower()) and c["credits"]:
+            out.append({"code": c["code"], "name": c["name"], "credits": c["credits"]})
+            if len(out) >= limit:
+                break
+    return out
 
 
 def solve(payload: dict[str, Any], time_limit: float = TIME_LIMIT) -> dict[str, Any]:

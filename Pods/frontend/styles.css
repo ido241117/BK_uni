@@ -64,3 +64,8 @@ body:has(#dashboard:not([hidden])) .welcome{margin-bottom:13px}body:has(#dashboa
 .plan-notes{margin:12px 0;font-size:.88rem;line-height:1.5}.plan-notes summary{cursor:pointer;font-weight:800;color:#8066b3}.plan-notes.diff{border-left:3px solid #b9a3ec;padding-left:12px}
 .account{display:flex;gap:8px;align-items:center}.account-email{font-size:.8rem;color:var(--muted);font-weight:800;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quiet-button.danger{color:#bb4a68;border-color:#f0c4cf}
 .saved-plans{margin:14px 0}.saved-plans .chip-row{align-items:center}.plan-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.plan-save input{height:40px;border:1px solid #ded6ef;border-radius:10px;padding:0 12px;background:var(--surface-soft);color:var(--ink);min-width:220px}
+/* Góp ý dùng thử 06/12: đậu/rớt rõ nghĩa, phương án đang xem, ô tự chọn tự do */
+.outcome-list{display:grid;gap:8px;margin:6px 0 14px}.outcome-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.outcome-name{font-size:.88rem}.segmented{display:inline-flex;gap:4px}.segmented .chip{padding:5px 14px}
+.current-plan{display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:999px;background:#f1ebff;color:#6650b3;font-weight:800;font-size:.85rem}.current-plan.edited{background:#fff4e5;color:#9a5b00}
+.saved-ok{color:#2f8a4c;font-weight:800}
+.free-slot td{vertical-align:top}.free-search{display:block;margin-top:6px;width:100%;max-width:320px}.free-hits{display:grid;gap:2px;margin-top:4px;max-height:220px;overflow:auto}.free-hit{text-align:left}

@@ -90,6 +90,8 @@ class CorePlanRequest(BaseModel):
     semester_targets: dict[str, int] | None = Field(default=None, max_length=30)
     assumed_fail: list[CourseAtSemester] | None = Field(default=None, max_length=100)
     offered: list[CourseAtSemester] | None = Field(default=None, max_length=200)
+    # Môn tự chọn tự do sinh viên tự chọn (mã bất kỳ trong danh mục toàn trường), như BK_uni T62.
+    free_choices: list[CourseAtSemester] | None = Field(default=None, max_length=30)
     preferences: dict[str, Any] | None = None
     previous_plan: dict[str, str] | None = Field(default=None, max_length=300)
 
@@ -547,6 +549,11 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                 "horizon": [s for s in built["semesters"] if s > current],
                 "in_progress": [r["course"]["code"] for r in student["student_courses"] if r["status"] == "in-progress"],
                 "names": {c["code"]: c["name"] for c in built["courses"]}}
+
+    @app.get("/api/course-search")
+    def course_search(q: str = "") -> dict[str, Any]:
+        """Danh mục môn toàn trường (dữ liệu công khai), để chọn môn cho ô tự chọn tự do."""
+        return {"courses": core.search_courses(q[:60])}
 
     @app.post("/api/import")
     def import_progress(payload: ImportRequest, request: Request, response: Response) -> dict[str, Any]:
