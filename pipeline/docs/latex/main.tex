@@ -16,6 +16,7 @@
 \usepackage{hyperref}
 \hypersetup{
     colorlinks,
+    hypertexnames=false,
     citecolor=black,
     filecolor=black,
     linkcolor=black,
@@ -24,6 +25,8 @@
 
 
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{enumitem}
@@ -161,7 +164,7 @@ This version overhaul the previous version's structure, update the content and m
 \section{Formal Study Regulations \& HCMUT Instantiation}\label{sec:esr}
 %======================================================================
 
-To design a planner that works across degree programs without hard-coding curriculum rules into the search procedure, we separate the \emph{regulatory specification} (what constitutes a valid study plan) from the \emph{constraint solver} (how a plan is found). This section proceeds in three steps: we first review the original study regulation model of Hahn et al.~\cite{hahn2024reasoning} (Section~\ref{sec:orig-model}), next state the exact dimensions along which we extend it and present our full extended formalization (Section~\ref{sec:ext-model}), and finally instantiate the model for the Computer Science program at Ho Chi Minh City University of Technology (HCMUT) (Section~\ref{sec:hcmut}).
+To design a planner that works across degree programs without hard-coding curriculum rules into the search procedure, we separate the \emph{regulatory specification} (what constitutes a valid study plan) from the \emph{constraint solver} (how a plan is found). This section proceeds in three steps: we first review the original study regulation model of Hahn et al.~\cite{hahn2024reasoning} (Section~\ref{sec:orig-model}), next state the exact dimensions along which we extend it and present our full extended formalization (Section~\ref{sec:ext-model}), and finally instantiate the model for the Computer Science program at Ho Chi Minh City University of Technology (HCMUT) (Section~\ref{sec:hcmut}). Throughout, we keep the \emph{regulation} (what the institution imposes on every student) apart from the \emph{planning strategy} (what our planner chooses to propose), since the same rule can be either, depending on the institution (Section~\ref{sec:strategy}).
 
 % ----------------------------------------------------------------------
 \subsection{The Original Study Regulation Formulation}\label{sec:orig-model}
@@ -188,13 +191,14 @@ A \emph{study plan} of length $n$ in the original model is a sequence of module 
 % ----------------------------------------------------------------------
 
 \subsubsection{Aspects of the Extension}
-While $\mathcal{R}_{\text{orig}}$ captures module groupings, credit bounds, and prerequisite orderings, it relies on an idealized assumption: \emph{every module is taken at most once and is automatically passed}. Real academic planning—especially mid-degree replanning from partial student records—violates this assumption. We therefore extend $\mathcal{R}_{\text{orig}}$ in five concrete aspects:
+While $\mathcal{R}_{\text{orig}}$ captures module groupings, credit bounds, and prerequisite orderings, it relies on an idealized assumption: \emph{every module is taken at most once and is automatically passed}. Real academic planning—especially mid-degree replanning from partial student records—violates this assumption. We therefore extend $\mathcal{R}_{\text{orig}}$ in six concrete aspects:
 \begin{enumerate}[leftmargin=*]
   \item \emph{Multiple attempts and retakes:} Instead of taking a module $m$ once, a student takes indexed attempts $(m,k)$, distinguishing initial enrollments ($k=1$) from retakes ($k>1$).
   \item \emph{Grades, grade statuses, and pending courses:} Every attempt carries a grade—either a completed mark or the ungraded symbol $\bot$ for current and future terms—mapped to statuses $\{\pass, \fail, \pend\}$.
   \item \emph{Counted-attempt policy and GPA:} Because a module may be attempted multiple times, the regulation specifies which attempt counts ($\cnt$) toward earned credits and cumulative Grade Point Average ($\GPA$).
   \item \emph{Flexible semester types and offering functions:} The fixed winter/summer turnus $s$ is generalized to arbitrary semester types $\tau$ (e.g.\ regular and summer) and a time-indexed offering function $\Offer(i,m)$.
   \item \emph{Tuition schemes and structured problem inputs:} Each semester incurs a fee $\fee_i$, and the base regulation $\mathcal{R}$ is cleanly separated from instance-specific student records, authority overrides ($\Omega, R_x$), and student wishes ($R_s$).
+  \item \emph{Regulation versus planning strategy:} Constraints are assigned to a layer by their source, not by their form. A rule that the institution does not impose but the planner adopts (e.g.\ ``retake only failed courses'' at HCMUT) is part of a separate planning strategy $\Sigma$, which may restrict and rank study plans but never defines them.
 \end{enumerate}
 
 Following Hahn et al.~\cite{hahn2024reasoning}, our extension fixes only the mathematical \emph{structure}—the underlying sets, mappings, and constraint forms—while every concrete institutional rule (retake limits, GPA rounding, credit milestones) is written by the regulation instance in standard set notation. Semesters are numbered $1,\dots,n$ from the student's first term.
@@ -312,7 +316,7 @@ Each constraint $r \in R_g \cup R_t$ is represented extensionally as the set of 
   \item \emph{Unique attempts:} $A_i \cap A_j = \emptyset$ for all $1 \le i < j \le n$.
   \item \emph{Sequential attempts:} $(m,k+1) \in A_j \implies (m,k) \in A_i$ for some $i < j$.
 \end{enumerate}
-Additional instance rules bound total attempts ($|A(m)| \le q$), restrict retakes to failed modules ($\st(g(m,k)) = \fail$), impose deadlines ($H \subseteq S_{\le j}$), bound semester workloads ($L_{\tau(i)} \le \sum_{(m,k) \in A_i} c(m) \le U_{\tau(i)}$), cap plan duration ($n \le n_{\max}$), or enforce minimum GPAs ($\GPA_j\pl \ge q$).
+Additional instance rules bound total attempts ($|A(m)| \le q$), restrict retakes to failed modules ($\st(g(m,k)) = \fail$), impose deadlines ($H \subseteq S_{\le j}$), bound semester workloads ($L_{\tau(i)} \le \sum_{(m,k) \in A_i} c(m) \le U_{\tau(i)}$), cap plan duration ($n \le n_{\max}$), or enforce minimum GPAs ($\GPA_j\pl \ge q$). Each of these belongs to $R_g\cup R_t$ only if the institution's documents impose it; otherwise it is a strategy constraint (Section~\ref{sec:strategy}).
 
 \subsubsection{Planning Problem Inputs}\label{sec:input}
 While $\mathcal{R}$ is fixed for an entire program, a concrete planning problem combines $\mathcal{R}$ with three student-specific inputs:
@@ -330,6 +334,28 @@ Let $\mathcal{R}$ be an extended study regulation, $\mathcal{X} = (\Omega, R_x)$
 where $R_g$ and $R_t$ are read with the functions of $\mathcal{R}^{\Omega}$.
 \end{definition}
 
+\subsubsection{Regulation versus Planning Strategy}\label{sec:strategy}
+Definition~\ref{def:input} says which plans a student \emph{may} follow. A planner also decides which of them it \emph{proposes}, and many of its decisions look like regulatory rules: ``retake only failed courses'', ``plan each course at most once more'', ``stop after graduation''. Mixing the two makes a model wrong in both directions. A planner's rule written into $R_t$ makes the check of a legal draft report a violation; a regulatory rule kept only inside the planner is missing when a draft is checked. We therefore keep a fourth layer apart.
+
+\begin{definition}[Planning strategy]\label{def:strategy}
+A \emph{planning strategy} is a pair $\Sigma=(R_p,\preceq)$ of a set of \emph{strategy constraints} $R_p\subseteq 2^{\Plans}$, which may depend on the input, and a total preorder $\preceq$ on $\Plans$ (the objectives, Section~\ref{sec:objectives}). A graded plan is \emph{admissible} for an input and $\Sigma$ if it is a study plan for the input (Definition~\ref{def:input}) and belongs to every $r\in R_p$. A planner following $\Sigma$ returns a $\preceq$-best admissible plan.
+\end{definition}
+
+A constraint is assigned to a layer by its \emph{source}, not by its form:
+\begin{itemize}[leftmargin=*]
+  \item \emph{regulation} ($R_g$, $R_t$): what the institution's documents impose on every student of the program;
+  \item \emph{exogenous input} ($\Omega$, $R_x$): what an authority imposes on this student or this term, including overrides;
+  \item \emph{student constraints} ($R_s$): what the student requests;
+  \item \emph{strategy} ($R_p$, $\preceq$): what the planner imposes by its own choice, to keep the search finite, to avoid proposals no student asked for, or to replace unknown future facts (grades, offerings) by assumptions.
+\end{itemize}
+Two properties follow from Definition~\ref{def:strategy}. First, a strategy only removes and ranks plans: every admissible plan is a study plan, so a strategy can never make an illegal plan legal (only $\Omega$ can widen the set of study plans). Second, the strategy is not part of what makes a plan valid: a plan outside some $r\in R_p$ may still be a study plan. A checker that reports strategy constraints together with the regulation, as ours does (Section~\ref{sec:overview}), must therefore say which kind of rule a violation comes from.
+
+The same set of plans can belong to different layers at different institutions. The \emph{retake-after-failure} rule
+\[
+  r_{\mathrm{fail}}=\{\pl\in\Plans\mid (m,k+1)\in A \implies \st(g(m,k))=\fail \text{ for all } (m,k+1)\in A\}
+\]
+is regulation at Potsdam, where only failed examinations may be repeated~\cite{bamao2013}, so $r_{\mathrm{fail}}\in R_t$ there (Section~\ref{sec:cogsys}) and no student request can override it. At HCMUT any offered course may be registered again (Section~\ref{sec:hcmut-constraints}), so $r_{\mathrm{fail}}\notin R_t$. Our planner adopts a variant of it as strategy, ``no retake of a passed course unless the student asks'' (Section~\ref{sec:csp-strategy}), and a student's request for an improvement retake is then an ordinary constraint of $R_s$ to which the strategy yields.
+
 \subsubsection{Illustrative Example: Cognitive Systems}\label{sec:cogsys}
 To illustrate the extension on a compact benchmark, we restate the master program \emph{Cognitive Systems} (Example~1 of~\cite{hahn2024reasoning}) together with the examination rules of the University of Potsdam~\cite{bamao2013}: grades lie in $V_o = \{1.0, 1.3, \dots, 4.0, 5.0\}$ ($V_s = \{\bot\}$) with passing at $\le 4.0$ ($\S11$), failed exams may be repeated twice ($\S13(2)$, i.e.\ $|A(m)| \le 3$), and the overall grade is the credit-weighted average truncated to one decimal ($\S31(1)$).
 
@@ -341,20 +367,68 @@ With odd semesters winter and even semesters summer ($\tau(i)=\text{winter}$ iff
   R_t = \{\ &\text{(A1)},\ \text{(A2)},\ \text{(M1)},\ \{\pl \in \Plans \mid (m,k+1) \in A \implies \st(g(m,k)) = \fail\},\\
             &\{\pl \in \Plans \mid (msc,k) \in A_i \implies \textstyle\sum_{m \in S_{<i}} c(m) \ge 90\}\ \}.
 \end{align*}
-For example, if a student completes semesters 1--2 ($t=2$) with $g((bm_2,1)) = 5.0$ (failed) and passes the remaining six modules (48 credits, record GPA $r(92.4/48) = 1.9$), module $bm_2 \notin S$ must be retaken. Because $bm_2$ is offered only in summer, the earliest retake is semester 4 ($A_4 = \{(bm_2,2)\}$), delaying the master's thesis ($msc$, which requires $\sum_{m \in S_{<i}} c(m) \ge 90$) to semester 5 ($A_5 = \{(msc,1)\}$).
+Here the retake-after-failure rule is regulation ($\S13(2)$), in contrast to HCMUT (Section~\ref{sec:strategy}): a plan that retakes a passed module is not a study plan, whatever the student requests. For example, if a student completes semesters 1--2 ($t=2$) with $g((bm_2,1)) = 5.0$ (failed) and passes the remaining six modules (48 credits, record GPA $r(92.4/48) = 1.9$), module $bm_2 \notin S$ must be retaken. Because $bm_2$ is offered only in summer, the earliest retake is semester 4 ($A_4 = \{(bm_2,2)\}$), delaying the master's thesis ($msc$, which requires $\sum_{m \in S_{<i}} c(m) \ge 90$) to semester 5 ($A_5 = \{(msc,1)\}$).
 
 % ----------------------------------------------------------------------
-\subsection{Instantiation: Computer Science at HCMUT}\label{sec:hcmut-summary}
+\subsection{Instantiation: Computer Science at HCMUT}\label{sec:hcmut}\label{sec:hcmut-summary}
 % ----------------------------------------------------------------------
 
-We now instantiate $\mathcal{R}$ for the undergraduate Computer Science program (cohort 2023, curriculum \cs{CS-2023-KHMT}) of Ho Chi Minh City University of Technology (HCMUT), compiled from the HCMUT curriculum database~\cite{hcmutdata} and academic regulations QD~285~\cite{qd285} and QD~1260~\cite{qd1260}. Course codes are typeset in sans-serif (e.g.\ \cs{CO1005}).
+We now instantiate $\mathcal{R}$ for the undergraduate Computer Science program (cohort 2023, curriculum \cs{CS-2023-KHMT}) of Ho Chi Minh City University of Technology (HCMUT). The data come from the curriculum, grading, tuition and graduation files of our planner, compiled from the public curriculum database of HCMUT and from the academic regulations QD~285~\cite{qd285} and its amendment QD~1260~\cite{qd1260}. Course codes are typeset in sans-serif (e.g.\ \cs{CO1005}). We first state every rule in natural language (Section~\ref{sec:hcmut-nl}), then formalize the rules that concern the course plan (Sections~\ref{sec:hcmut-modules}--\ref{sec:hcmut-input}). This section distinguishes documented rules, reviewer-supplied regulatory interpretations, and team choices. How our planner treats each rule (as a hard constraint, a soft constraint or a warning) is the subject of Section~\ref{sec:overview}.
 
-\subsubsection{Module Structure, Tuition, and Grading}
+\subsubsection{The Regulations in Natural Language}\label{sec:hcmut-nl}
+The rules below are those that a student of \cs{CS-2023-KHMT} must observe, numbered for reference. Rules H1--H15 concern the course plan. H16 and H17 lie outside it and are listed only for completeness.
 
-\paragraph{Modules, semesters, and groups.}
-The module set $M$ comprises the 94 credit-bearing courses belonging to curriculum groups; 0-credit external requirements (physical education \cs{PE1003}, \cs{PE1005}; military training \cs{MI1003}; English certificates; and student activities) lie outside $M$. Each academic year has two regular semesters and one optional summer semester: $T = \{\text{regular}, \text{summer}\}$ with $\tau(i) = \text{summer} \iff i \bmod 3 = 0$.
+\paragraph{Program and groups.}
+\begin{enumerate}[label=(H\arabic*),leftmargin=*]
+  \item \emph{Degree.} A student graduates with 128 credits from the groups of the curriculum, having passed every course of the compulsory groups $a_1$--$a_5$, $b_{3,1}$ and $d$ (Table~\ref{tab:groups}).
+  \item \emph{Electives.} The student passes one course from each of $b_{3,2}$, $b_{3,3}$ and $b_{3,5}$, at least 15 credits from the specialized electives $b_{3,4}$, and at least 9 credits of free electives $c$, chosen from the same pool as $b_{3,4}$. A course counts toward one group only, and a course outside every group does not count toward the degree.
+  \item \emph{Major.} A student may declare one of five majors (\cs{AI}, \cs{ASE}, \cs{CYB}, \cs{DSE}, \cs{IPCV}) and earns it with at least 15 credits from its course list.
+\end{enumerate}
 
-Courses are organized into seven compulsory groups $G_c$ and five elective groups $G_e$ (Table~\ref{tab:hcmut-groups-summary}), whose lower credit bounds sum to the 128 credits of the degree. Free-elective group $c$ shares the 44-course pool of specialized elective group $b_{3,4}$; by single counting (G3), an allocation $\eta : S \rightharpoonup G_e$ assigns each passed elective to at most one group. The five majors ($\cs{AI}$, $\cs{ASE}$, $\cs{CYB}$, $\cs{DSE}$, $\cs{IPCV}$) are subsets $M_j \subseteq b_{3,4}$ that restrict the plan only when declared by the student. Compulsory courses run every semester, and electives are assumed offered ($\Offer(i,m) = \mathit{true}$) unless overridden by $\Omega$; summer semesters are empty unless opened by the student.
+\paragraph{Relations between courses.}
+\begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
+  \item \emph{Prerequisites.} Some courses may be registered only after another course has been passed (e.g.\ \cs{CO2001} after \cs{CO1005}). The curriculum also records relations of an older, obsolete type, ``prior study'' (\cs{CO2003} before \cs{CO3031}, \cs{CO1023} before \cs{CO2007}), which we treat as prerequisites.
+  \item \emph{Corequisites.} A corequisite is a relaxed prerequisite: the required course must be taken in an earlier semester or in the same semester, and need not be passed first. The specialized project \cs{CO4029} has the internship \cs{CO3335} as corequisite, and Web Programming \cs{CO3049} has Database Systems \cs{CO2013}.
+  \item \emph{Recommended orders.} The curriculum advises orders such as \cs{MT1007} before \cs{MT2013}. They are advice, not requirements~\cite[Art.~2.1, p.~2]{qd285}. Representing a broken recommendation through S6 implements this advisory meaning; S6's position in the objective order is planner strategy.
+  \item \emph{Graduation projects.} The internship, the specialized project and the capstone project require 65\%, 70\% and 85\% of the 128 credits, counting the other courses of their own semester.
+\end{enumerate}
+
+\paragraph{Registration.}
+\begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
+  \item \emph{Year level.} A student is in year $y$ once $33(y-1)$ credits are accumulated~\cite[Art.~24]{qd285}. A course of level~2 (the first digit of its code) may be registered from year~2 on, and a course of level~3 or higher from year~3 on; from year~3, courses of every level are open.
+  \item \emph{Load.} The regular-term limits are 11 and 25 credits, and the summer maximum is 12 credits (school regulation; reviewer statement, 7 December 2026). Below 11 credits in a main semester leads to an academic warning; above 25 credits may lead to a warning or removal of registered courses. Exact regulation citations for these consequences and for the summer maximum remain to be added. Separately, the team permits a degree-completing final semester below 11 credits without a warning.
+  \item \emph{Semesters and offerings.} An academic year has two regular semesters and an optional summer semester. Compulsory courses run every semester; an elective runs in a semester only if enough students register and a lecturer is available.
+\end{enumerate}
+
+A recorded in-progress course is assumed passed when registering for the next term~\cite[Art.~15.1, p.~11]{qd285}; for planning, this default holds unless the request states an assumed failure. This registration rule is useful because future terms can be planned before current grades are available. It is distinct from the planning/evaluation assumption that every future planned attempt passes.
+
+\paragraph{Retakes, grades and duration.}
+\begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
+  \item \emph{Retakes.} Any course, failed or passed, may be registered again in any semester in which it is offered, and the highest result counts (school regulation; reviewer statement, 7 December 2026; exact regulation citation to be added). Failed-only or request-only retake scheduling is planner strategy, not part of this eligibility rule.
+  \item \emph{Grading.} Scores lie on a 0--10 scale; a course is passed with 4.00. Scores map to letter bands and to a 4-point scale (Table~\ref{tab:bands}), and the cumulative GPA is the credit-weighted average, rounded to two decimals.
+  \item \emph{Graduation GPA.} A student graduates with a cumulative GPA of at least 2.50 on the 4-point scale.
+  \item \emph{Duration.} A student may study at most 12 regular semesters (6 years, 18 semesters with summers) and is withdrawn after that~\cite{qd1260}.
+  \item \emph{Tuition.} The fee of a semester depends on its type and its load.
+\end{enumerate}
+
+\paragraph{Outside the course plan.}
+\begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
+  \item \emph{Non-course requirements.} Graduation also requires physical education (\cs{PE1003}, \cs{PE1005}), military training (\cs{MI1003}), an English certificate (\cs{ENG\_GC\_600}) and student activities (\cs{SA4001}). They carry no credits.
+  \item \emph{Academic standing.} Depending on grades and failed credits, a student receives academic warnings and may be suspended or withdrawn (QD~285, Art.~37).
+\end{enumerate}
+
+\subsubsection{Module Structure}\label{sec:hcmut-modules}
+
+\paragraph{Modules and semesters.}
+The module set $M$ consists of the 91 courses that carry credits and belong to some group (H1, H2), and $c$ gives their curricular credits; the requirements of H16 are not modules. Following H10, $T=\{\text{regular},\text{summer}\}$ with $\tau(i)=\text{summer}$ iff $i\bmod 3=0$, and the part of the year of semester $i$ is $\mathit{part}(i)=((i-1)\bmod 3)+1$. The level $\mathit{level}(m)$ of a course is the first digit of its code.
+
+\paragraph{Groups.}
+The twelve groups of Table~\ref{tab:groups} are compulsory or elective:
+\[
+  G_c=\{a_1,a_2,a_3,a_4,a_5,b_{3,1},d\},\qquad
+  G_e=\{b_{3,2},b_{3,3},b_{3,4},b_{3,5},c\}.
+\]
+The free-elective group $c$ has the same courses as $b_{3,4}$. A major $j$ is a course list $M_j\subseteq b_{3,4}$, not a group of $G$; it restricts the plan only when declared (Section~\ref{sec:hcmut-input}).
 
 \begin{table}[h]
 \centering\small
@@ -386,12 +460,15 @@ $c$ & the courses of $b_{3,4}$ (free electives) & 9 & --\\
 \cs{IPCV} & \cs{CO3043}, \cs{CO3045}, \cs{CO3049}, \cs{CO3051}, \cs{CO3057}, \cs{CO3059}, \cs{CO3089}, \cs{CO3117} & -- & --\\
 \bottomrule
 \end{tabular}
-\caption{Groups of \cs{CS-2023-KHMT} with credit bounds ($-$: undefined) and major course lists. The lower bounds of compulsory and elective groups sum to the 128 degree credits.}
-\label{tab:hcmut-groups-summary}
+\caption{Groups of \cs{CS-2023-KHMT} with their credit bounds ($-$: undefined), and the course lists of the five majors. The lower bounds of the compulsory and elective groups add up to the 128 credits of the degree.}
+\label{tab:groups}\label{tab:hcmut-groups-summary}
 \end{table}
 
-\paragraph{Tuition scheme.}
-With semester load $C = \sum_{(m,k) \in A_i} c(m)$ ($C=0$ costs nothing), $\fee_i(A_i) = f_{\tau(i)}(C)$ where $F = 13.75$ and $R = 1.23$ million VND:
+\paragraph{Offering.}
+Compulsory courses run in every semester. Whether an elective runs is not known when a plan is made (H10), so in this formal instance we take $\Offer(i,m)=\mathit{true}$ for all $i$ and $m$; a known exception is exogenous information and enters as an override $\Offer(i,m)=\mathit{false}$ in $\Omega$. Imported offering history is instead an assumption about future availability, not a school regulation: past offerings neither guarantee nor forbid a future offering. The implementation may use that history as a hard filter or as soft goal OH through \texttt{offering\_soft}; missing history assumes offered.
+
+\subsubsection{Tuition Scheme}
+With load $C=\sum_{(m,k)\in A_i}c(m)$ (H15), a semester with $C=0$ is skipped and costs nothing, and otherwise $\fee_i(A_i)=f_{\tau(i)}(C)$ with
 \[
   f_{\text{regular}}(C)=\begin{cases}
     F\cdot(1-0.45) & 1\le C\le 6,\\
@@ -401,11 +478,18 @@ With semester load $C = \sum_{(m,k) \in A_i} c(m)$ ($C=0$ costs nothing), $\fee_
     F+0.805\cdot(C-18) & C\ge 19,
   \end{cases}
   \qquad
-  f_{\text{summer}}(C)=R\cdot C .
+  f_{\text{summer}}(C)=R\cdot C ,
 \]
+where the full-load fee $F$ and the summer rate $R$ depend on the curriculum; for \cs{CS-2023-KHMT}, $F=13.75$ and $R=1.23$ million VND. Both functions are nondecreasing in $C$.
 
-\paragraph{Grading scheme.}\label{sec:hcmut-grading-summary}
-Scores lie in $V_o = \{0.00, 0.01, \dots, 10.00\}$ ($V_s = \{\bot\}$), passing at $v \ge 4.00$ (Table~\ref{tab:hcmut-bands-summary}). $\GP = \{\gp_{10}, \gp_4\}$ maps scores to the 10-point and 4-point scales, and $\Rd = \{r\}$ rounds half-up to two decimals. $\cnt(m)$ selects the highest-graded passed attempt (latest on ties), else the latest pending attempt, else the highest-graded failed attempt. Both $\GPA_{10}$ and $\GPA_4$ follow Definition~\ref{def:gpa}, with failed final grades contributing $0.0$.
+\subsubsection{Grading Scheme}\label{sec:hcmut-grading}\label{sec:hcmut-grading-summary}
+Following H11 and H12:
+\begin{itemize}[leftmargin=*]
+  \item $V_o=\{0.00,0.01,\dots,10.00\}$ with the usual order, and $V_s=\{\bot\}$; $\st(v)=\pass$ iff $v\ge 4.00$.
+  \item $\GP=\{\gp_{10},\gp_4\}$ with $\gp_{10}(v)=v$ and $\gp_4(v)$ the points of the band containing $v$ (Table~\ref{tab:bands}); $\Rd=\{r\}$, where $r$ rounds half-up to two decimals.
+  \item \emph{The best attempt counts:} $\cnt(m)$ is the passed attempt with the highest score (the later one on ties); if no attempt is passed, the latest pending attempt; if there is none either, the failed attempt with the highest score. A further attempt therefore never lowers the final score of a passed course, and a failed course with a pending retake counts as pending.
+  \item $\GPA=\{\GPA_{10},\GPA_4\}$ are the credit-weighted averages of Definition~\ref{def:gpa}, rounded once by $r$; failed final grades count with their points.
+\end{itemize}
 
 \begin{table}[h]
 \centering\small
@@ -420,305 +504,83 @@ Status & \pass & \pass & \pass & \pass & \pass & \pass & \pass & \pass & \fail\\
 \bottomrule
 \end{tabular}
 \caption{Grade bands of the HCMUT grading policy (policy\_2020).}
-\label{tab:hcmut-bands-summary}
+\label{tab:bands}\label{tab:hcmut-bands-summary}
 \end{table}
 
-\subsubsection{Constraints and Student Input}\label{sec:hcmut-constraints-summary}
-
-\paragraph{Global constraints ($R_g$).}
-A study plan must satisfy the group bounds (G1) and single counting (G3) of Table~\ref{tab:hcmut-groups-summary}; module counts $|C_H| = 1$ for $H \in \{b_{3,2}, b_{3,3}, b_{3,5}\}$ and $|C_{b_{3,4}}| \ge 5$ (G2); total counted credits $\ge 128$; no surplus courses outside $C_{\mathrm{comp}} \cup \bigcup_{H \in G_e} C_H$; graduation $\GPA_4 \ge 2.50$; and duration $n \le 18$ semesters (12 regular semesters plus summers~\cite{qd1260}).
-
-\paragraph{Temporal constraints ($R_t$).}
-Plans obey (A1), (A2), and offering (M1), with unlimited attempts and grade-improvement retakes permitted. Curriculum rules include:
-\begin{itemize}[leftmargin=*]
-  \item \emph{Prerequisites (M3):} $\mathit{Pre}(\cs{CO2001}) = \{\{\cs{CO1005}\}\}$, $\mathit{Pre}(\cs{CO3041}) = \{\{\cs{CO3001}\}\}$, $\mathit{Pre}(\cs{CO3005}) = \mathit{Pre}(\cs{CO3015}) = \{\{\cs{CO1027}\}\}$, $\mathit{Pre}(\cs{CO3135}) = \{\{\cs{CO1027}\}, \{\cs{CO2003}\}\}$, $\mathit{Pre}(\cs{CO4337}) = \{\{\cs{CO3335}\}, \{\cs{CO4029}\}\}$, and $\cs{LA1003} \to \cs{LA1005} \to \cs{LA1007} \to \cs{LA1009}$.
-  \item \emph{Corequisite (M4) \& prior course (M5):} $\mathit{Co}(\cs{CO4029}) = \{\{\cs{CO3335}\}\}$ and $\mathit{Pri}(\cs{CO3031}) = \{\{\cs{CO2003}\}\}$.
-  \item \emph{Credit milestones (M2):} \cs{CO3335}, \cs{CO4029}, and \cs{CO4337} require $65\%$, $70\%$, and $85\%$ of 128 credits up to and including their own semester (excluding the course itself). Level-2 and level-3 courses require $33\,(\mathit{level}(m)-1)$ prior credits~\cite[Art.~24]{qd285}.
-  \item \emph{Workload:} Regular semesters allow up to $U_{\text{regular}} = 25$ credits and summer semesters up to $U_{\text{summer}} = 12$ credits ($0$ credits skips the term; the nominal 11-credit regular minimum is treated as a soft preference).
-\end{itemize}
-Recommended course orders (e.g.\ \cs{MT1007} before \cs{MT2013}) are not hard constraints and serve only to rank plans.
-
-\paragraph{HCMUT student input.}\label{sec:hcmut-input-summary}
-In addition to Section~\ref{sec:input}, an HCMUT student opens or closes each summer semester and may declare a major $j$, adding the constraint $\sum_{m \in M_j \cap S} c(m) \ge 15$.
-
-\subsubsection{Structural Analysis of the HCMUT Instance}\label{sec:hcmut-cpn}
-In academic planning literature, curricula are commonly analyzed via \emph{Course Prerequisite Networks} (CPNs), where nodes represent courses and directed edges represent prerequisite or corequisite relations. Figure~\ref{fig:hcmut-cpn} shows the CPN of \cs{CS-2023-KHMT}.
-
-\begin{figure}[h]
-\centering
-\includegraphics[width=0.65\textwidth]{hcmut-cpn.png}
-\caption{Course Prerequisite Network (CPN) of the HCMUT Computer Science curriculum (\cs{CS-2023-KHMT}), illustrating extreme edge sparsity alongside many isolated modules.}
-\label{fig:hcmut-cpn}
-\end{figure}
-
-Figure~\ref{fig:hcmut-cpn} highlights why graph-based planning methods are insufficient for this domain:
-\begin{enumerate}[leftmargin=*]
-  \item \emph{Severe edge sparsity:} Out of 94 credit-bearing courses, only 9 have prerequisites, 1 has a corequisite, and 1 has a prior-course requirement—leaving over 80 courses completely isolated. A prerequisite graph provides no scheduling guidance for the vast majority of the curriculum.
-  \item \emph{Non-pairwise bottlenecks dominate:} Course sequencing at HCMUT is governed primarily by global credit sums and threshold rules—year-level thresholds ($33$ and $66$ credits), percentage milestones ($65\%$, $70\%$, and $85\%$ of 128 credits) gating the internship--project--capstone sequence, overlapping elective allocations between $b_{3,4}$ and $c$, and per-semester workload caps.
-\end{enumerate}
-Because these regulations involve global aggregates, set partitions, and conditional thresholds rather than binary edges, Section~\ref{sec:csp} formulates the planning problem as a Constraint Satisfaction Problem.
-
-% ======================================================================
-\section{Instance: Computer Science at HCMUT}\label{sec:hcmut}
-
-We now instantiate the extended study regulation for the undergraduate
-Computer Science program (cohort 2023, curriculum \cs{CS-2023-KHMT}) of Ho Chi
-Minh City University of Technology (HCMUT). The data come from the
-curriculum, grading, tuition and graduation files of our planner, which were
-compiled from the public curriculum database of HCMUT~\cite{hcmutdata} and
-from the academic regulations QD~285~\cite{qd285} and its amendment
-QD~1260~\cite{qd1260}. Course codes are written in sans-serif, e.g.\
-\cs{CO1005}.
-
-% ----------------------------------------------------------------------
-\subsection{Module Structure}
-
-\paragraph{Courses and credits.}
-The modules are the 91 courses of the curriculum that belong to some group and carry credits;
-their credits $c$ are those of the curriculum. The 0-credit courses physical
-education (\cs{PE1003}, \cs{PE1005}) and military training (\cs{MI1003}) are
-not modules; they are external requirements (below).
-
-\paragraph{Semester types.}
-An academic year has two regular semesters and one optional summer semester.
-Hence $T=\{\text{regular},\text{summer}\}$ and
-\[
-  \tau(i)=\text{summer iff } i\bmod 3=0 .
-\]
-The part of the year of semester $i$ is $\mathit{part}(i)=((i-1)\bmod 3)+1$.
-
-\paragraph{Groups.}
-The curriculum structures its courses into twelve groups
-(Table~\ref{tab:groups}), and every group is either compulsory or elective:
-\[
-  G_c=\{a_1,a_2,a_3,a_4,a_5,b_{3,1},d\},\qquad
-  G_e=\{b_{3,2},b_{3,3},b_{3,4},b_{3,5},c\}.
-\]
-The free-elective group $c$ contains the same courses as $b_{3,4}$, so a
-specialized elective may count either toward $b_{3,4}$ or toward $c$, but not
-toward both. In addition, the program has five majors, $\cs{AI}$, $\cs{ASE}$,
-$\cs{CYB}$, $\cs{DSE}$ and $\cs{IPCV}$. A major $j$ is a named course list
-$M_j\subseteq b_{3,4}$, not a group of $G$: it has no bounds and does not
-restrict the plan. A student earns major $j$ with at least 15 credits from
-$M_j$. The 0-credit
-courses for physical education, military training, the English certificate
-and student activities are graduation requirements outside the course plan
-and are left out, together with the other external requirements.
-
-\begin{table}[h]
-\centering\small
-\begin{tabular}{@{}lp{9.2cm}cc@{}}
-\toprule
-Group & Courses & $l$ & $u$ \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Compulsory}}\\
-$a_1$ & \cs{CH1003}, \cs{CO1007}, \cs{CO2011}, \cs{MT1003}, \cs{MT1005}, \cs{MT1007}, \cs{MT2013}, \cs{PH1003}, \cs{PH1007} & 30 & 30\\
-$a_2$ & \cs{SP1007}, \cs{SP1031}, \cs{SP1033}, \cs{SP1035}, \cs{SP1037}, \cs{SP1039} & 13 & 13\\
-$a_3$ & \cs{CO1005}, \cs{CO2001} & 6 & 6\\
-$a_4$ & \cs{LA1003}, \cs{LA1005}, \cs{LA1007}, \cs{LA1009} & 8 & 8\\
-$a_5$ & \cs{CO1023}, \cs{CO1027}, \cs{CO2003}, \cs{CO2007}, \cs{CO2013}, \cs{CO2017}, \cs{CO2039} & 24 & 24\\
-$b_{3,1}$ & \cs{CO3001}, \cs{CO3005}, \cs{CO3093} & 10 & 10\\
-$d$ & \cs{CO3335} (internship), \cs{CO4029} (specialized project), \cs{CO4337} (capstone project) & 8 & 8\\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Elective}}\\
-$b_{3,2}$ & \cs{CO3101}, \cs{CO3103}, \cs{CO3105}, \cs{CO3119}, \cs{CO3127} & 1 & 1\\
-$b_{3,3}$ & \cs{CO3107}, \cs{CO3109}, \cs{CO3111} & 1 & 1\\
-$b_{3,4}$ & 44 specialized electives \cs{CO3011}, \dots, \cs{CO4039} & 15 & --\\
-$b_{3,5}$ & \cs{IM1013}, \cs{IM1023}, \cs{IM1025}, \cs{IM1027}, \cs{IM3001} & 3 & 3\\
-$c$ & the courses of $b_{3,4}$ (free electives) & 9 & --\\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Majors (course lists $M_j$, not groups; earned with 15 credits)}}\\
-\cs{AI} & \cs{CO3029}, \cs{CO3035}, \cs{CO3037}, \cs{CO3041}, \cs{CO3043}, \cs{CO3045}, \cs{CO3049}, \cs{CO3051}, \cs{CO3061}, \cs{CO3085}, \cs{CO3089}, \cs{CO3117}, \cs{CO3133}, \cs{CO3135}, \cs{CO3137}, \cs{CO4025} & -- & --\\
-\cs{ASE} & \cs{CO3011}, \cs{CO3013}, \cs{CO3015}, \cs{CO3017}, \cs{CO3041}, \cs{CO3065}, \cs{CO3089}, \cs{CO3115}, \cs{CO3131} & -- & --\\
-\cs{CYB} & \cs{CO3047}, \cs{CO3049}, \cs{CO3051}, \cs{CO3069}, \cs{CO3083}, \cs{CO3089}, \cs{CO3151}, \cs{CO3153} & -- & --\\
-\cs{DSE} & \cs{CO3021}, \cs{CO3023}, \cs{CO3027}, \cs{CO3029}, \cs{CO3033}, \cs{CO3115}, \cs{CO3129}, \cs{CO3137}, \cs{CO3139}, \cs{CO4031}, \cs{CO4033}, \cs{CO4035}, \cs{CO4039} & -- & --\\
-\cs{IPCV} & \cs{CO3043}, \cs{CO3045}, \cs{CO3049}, \cs{CO3051}, \cs{CO3057}, \cs{CO3059}, \cs{CO3089}, \cs{CO3117} & -- & --\\
-\bottomrule
-\end{tabular}
-\caption{Groups of \cs{CS-2023-KHMT} with their credit bounds ($-$: undefined),
-and the course lists of the five majors.
-The lower bounds of the compulsory and elective groups add up to the 128
-credits of the degree.}\label{tab:groups}
-\end{table}
-
-The group constraints are instances of (G1) and (G3):
-\begin{itemize}[leftmargin=*]
-  \item every compulsory group is taken completely:
-        $\{\pl\in\Plans\mid H\subseteq S\}$ for $H\in G_c$ (for these groups,
-        $l(H)=u(H)$ is the total credit of $H$);
-  \item every credited elective counts toward at most one elective group, i.e.\
-        there is a partial function $\eta:S\rightharpoonup G_e$ with
-        $m\in\eta(m)$, and with $C_H=\{m\in S\mid\eta(m)=H\}$,
-        \[\{\pl\in\Plans\mid l(H)\le\textstyle\sum_{m\in C_H}c(m)\le u(H)\}
-          \quad\text{for } H\in G_e,\]
-        omitting the side whose bound is undefined;
-  \item the majors are not constraints; declaring one adds a constraint
-        (Section~\ref{sec:hcmut-input}).
-\end{itemize}
-
-\paragraph{Offering.}
-Compulsory courses run in every semester. Whether an elective runs in a
-given semester depends on how many students register for it and on whether a
-lecturer is available, which is not known when a plan is made. We therefore
-assume every course to be offered, unless exogenous information states
-otherwise:
-\[
-  \Offer(i,m)=\mathit{true}\quad\text{for all } 1\le i\le n \text{ and } m\in M .
-\]
-A known exception, e.g.\ an elective that will not run in semester $i$, is
-expressed by setting $\Offer(i,m)$ to $\mathit{false}$ for that semester. Summer
-semesters are additionally empty unless the student allows them
-(Section~\ref{sec:hcmut-input}).
-
-% ----------------------------------------------------------------------
-\subsection{Tuition Scheme}
-
-The fee of a semester depends on its type and on its number of credits
-$C=\sum_{(m,k)\in A_i}c(m)$; a semester with $C=0$ is skipped and costs
-nothing. The fee is $\fee_i(A_i)=f_{\tau(i)}(C)$ with
-\[
-  f_{\text{regular}}(C)=\begin{cases}
-    F\cdot(1-0.45) & 1\le C\le 6,\\
-    F\cdot(1-0.30) & 7\le C\le 9,\\
-    F\cdot(1-0.15) & 10\le C\le 12,\\
-    F & 13\le C\le 18,\\
-    F+0.805\cdot(C-18) & C\ge 19,
-  \end{cases}
-  \qquad
-  f_{\text{summer}}(C)=R\cdot C ,
-\]
-where the full-load fee $F$ and the summer rate per credit $R$ depend on the
-curriculum of the program. For \cs{CS-2023-KHMT}, $F=13.75$ and $R=1.23$
-million VND.
-
-% ----------------------------------------------------------------------
-\subsection{Grading Scheme}\label{sec:hcmut-grading}
-
-An attempt is graded with a score on a $0$--$10$ scale with two decimals. The
-score falls into a letter band, which determines the status and the points on
-the $4$-point scale (Table~\ref{tab:bands}).
-\begin{itemize}[leftmargin=*]
-  \item $V_o=\{0.00,0.01,\dots,10.00\}$ with the usual order of numbers, and $V_s=\{\bot\}$.
-  \item $\st(v)=\pass$ iff $v\ge 4.00$ (band D or better).
-  \item $\GP=\{\gp_{10},\gp_4\}$ with $\gp_{10}(v)=v$ and $\gp_4(v)$ the points
-        of the band containing $v$.
-  \item $\Rd=\{r\}$, where $r$ rounds half-up to two decimals.
-  \item $\cnt(m)$ is the passed attempt with the highest grade (the later
-        attempt on ties); if no attempt of $m$ is passed, the latest pending
-        attempt; if there is none either, the failed attempt with the highest
-        grade. A pending improvement retake therefore never takes away a pass,
-        and a failed course with a pending retake counts as pending.
-  \item $\GPA=\{\GPA_{10},\GPA_4\}$ are the credit-weighted averages of
-        Definition~\ref{def:gpa} with $\gp_{10}$ and $\gp_4$, rounded once by $r$.
-        Failed final grades count with their points.
-\end{itemize}
-
-\begin{table}[h]
-\centering\small
-\begin{tabular}{@{}lccccccccc@{}}
-\toprule
-Band & A$+$ & A & B$+$ & B & C$+$ & C & D$+$ & D & F\\
-\midrule
-Score from & 9.50 & 8.50 & 8.00 & 7.00 & 6.50 & 5.50 & 5.00 & 4.00 & 0.00\\
-Score to   & 10.00 & 9.49 & 8.49 & 7.99 & 6.99 & 6.49 & 5.49 & 4.99 & 3.99\\
-$\gp_4$    & 4.0 & 4.0 & 3.5 & 3.0 & 2.5 & 2.0 & 1.5 & 1.0 & 0.0\\
-Status & \pass & \pass & \pass & \pass & \pass & \pass & \pass & \pass & \fail\\
-\bottomrule
-\end{tabular}
-\caption{Grade bands of the HCMUT grading policy (policy\_2020).}\label{tab:bands}
-\end{table}
-
-% ----------------------------------------------------------------------
-\subsection{Constraints}\label{sec:hcmut-constraints}
+\subsubsection{Constraints}\label{sec:hcmut-constraints}\label{sec:hcmut-constraints-summary}
+Each constraint below formalizes the rule given in parentheses.
 
 \paragraph{Global constraints $R_g$.}
 \begin{itemize}[leftmargin=*]
-  \item \emph{Group constraints:} the instances of (G1) and (G3) stated with
-        Table~\ref{tab:groups}, together with the numbers of modules (G2)
-        \[\{\pl\in\Plans\mid |C_H|=1\} \text{ for } H\in\{b_{3,2},b_{3,3},b_{3,5}\},\qquad
-          \{\pl\in\Plans\mid |C_{b_{3,4}}|\ge 5\}.\]
-  \item \emph{Total credits:} the counted credits reach 128:
-        \[\{\pl\in\Plans\mid \textstyle\sum_{m\in C_{\mathrm{comp}}\cap S}c(m)+\sum_{H\in G_e}\sum_{m\in C_H}c(m)\ge 128\},\]
-        where $C_{\mathrm{comp}}=\bigcup G_c$ are the compulsory courses.
-  \item \emph{No surplus courses:} every planned course counts toward some group:
-        $\{\pl\in\Plans\mid m\in S_i,\ i>t \text{ implies } m\in C_{\mathrm{comp}}\cup\bigcup_{H\in G_e} C_H\}$.
-  \item \emph{Graduation GPA:} $\{\pl\in\Plans\mid \GPA_4\pl\ge 2.50\}$.
-  \item \emph{Duration:} at most 12 regular semesters, which is 6 years or 18
-        semesters including the summer semesters~\cite{qd1260}:
-        $\{\pl\in\Plans\mid n\le 18\}$.
+  \item \emph{Groups} (H1, H2): every compulsory group is taken completely, $\{\pl\in\Plans\mid H\subseteq S\}$ for $H\in G_c$. Every counted elective counts toward one elective group: there is a partial function $\eta:S\rightharpoonup G_e$ with $m\in\eta(m)$ and, with $C_H=\{m\in S\mid\eta(m)=H\}$, $\{\pl\in\Plans\mid l(H)\le\sum_{m\in C_H}c(m)\le u(H)\}$ for $H\in G_e$ (omitting an undefined side), together with the numbers of modules (G2) $|C_H|=1$ for $H\in\{b_{3,2},b_{3,3},b_{3,5}\}$ and $|C_{b_{3,4}}|\ge 5$.
+  \item \emph{Total credits} (H1): $\{\pl\in\Plans\mid \sum_{m\in C_{\mathrm{comp}}\cap S}c(m)+\sum_{H\in G_e}\sum_{m\in C_H}c(m)\ge 128\}$, where $C_{\mathrm{comp}}=\bigcup G_c$.
+  \item \emph{No surplus courses} (H2): $\{\pl\in\Plans\mid m\in S_i,\ i>t \text{ implies } m\in C_{\mathrm{comp}}\cup\bigcup_{H\in G_e} C_H\}$.
+  \item \emph{Graduation GPA} (H13): $\{\pl\in\Plans\mid \GPA_4\pl\ge 2.50\}$.
+  \item \emph{Duration} (H14): $\{\pl\in\Plans\mid n\le 18\}$.
 \end{itemize}
-All courses of $b_{3,4}$ have 3 credits, so earning a major means passing
-five courses of its list.
 
 \paragraph{Temporal constraints $R_t$.}
 \begin{itemize}[leftmargin=*]
-  \item (A1), (A2), and the offering constraint (M1). There is no limit on the
-        number of attempts, and passed courses may be retaken to improve the
-        grade, so there is no ``retake only after failing'' rule.
-  \item \emph{Prerequisites} (M3), with each relation of the curriculum as one clause:
+  \item \emph{Attempts and retakes} (H11): (A1), (A2) and the offering constraint (M1), with no retake-after-failure rule $r_{\mathrm{fail}}$ (Section~\ref{sec:strategy}). The planner's restrictions on which attempts it schedules belong to strategy, not H11.
+  \item \emph{Prerequisites} (H4), one clause per relation, the prior-study relations included:
         \begin{align*}
           &\mathit{Pre}(\cs{CO2001})=\{\{\cs{CO1005}\}\},\quad
-           \mathit{Pre}(\cs{CO3041})=\{\{\cs{CO3001}\}\},\\
-          &\mathit{Pre}(\cs{CO3005})=\mathit{Pre}(\cs{CO3015})=\{\{\cs{CO1027}\}\},\\
+           \mathit{Pre}(\cs{CO2007})=\{\{\cs{CO1023}\}\},\quad
+           \mathit{Pre}(\cs{CO3031})=\{\{\cs{CO2003}\}\},\\
+          &\mathit{Pre}(\cs{CO3041})=\{\{\cs{CO3001}\}\},\quad
+           \mathit{Pre}(\cs{CO3005})=\mathit{Pre}(\cs{CO3015})=\{\{\cs{CO1027}\}\},\\
           &\mathit{Pre}(\cs{CO3135})=\{\{\cs{CO1027}\},\{\cs{CO2003}\}\},\quad
            \mathit{Pre}(\cs{CO4337})=\{\{\cs{CO3335}\},\{\cs{CO4029}\}\},\\
           &\mathit{Pre}(\cs{LA1005})=\{\{\cs{LA1003}\}\},\quad
            \mathit{Pre}(\cs{LA1007})=\{\{\cs{LA1005}\}\},\quad
            \mathit{Pre}(\cs{LA1009})=\{\{\cs{LA1007}\}\}.
         \end{align*}
-        For example, the capstone project needs the internship and the
-        specialized project before it:
-        \[\{\pl\in\Plans\mid (\cs{CO4337},k)\in A_i \text{ implies }
-          \{\cs{CO3335}\}\cap S_{<i}\neq\emptyset \text{ and }
-          \{\cs{CO4029}\}\cap S_{<i}\neq\emptyset\}.\]
-  \item \emph{Corequisite} (M4): $\mathit{Co}(\cs{CO4029})=\{\{\cs{CO3335}\}\}$,
-        i.e.\ the internship at the latest in the semester of the specialized project.
-  \item \emph{Prior courses} (M5): $\mathit{Pri}(\cs{CO3031})=\{\{\cs{CO2003}\}\}$
-  
-  \item \emph{Credit milestones} (M2, second form): the internship \cs{CO3335},
-        the specialized project \cs{CO4029} and the capstone project
-        \cs{CO4337} require $65\%$, $70\%$ and $85\%$ of the 128 credits, counted
-        up to and including their own semester without the course itself:
-        \[\{\pl\in\Plans\mid (\cs{CO3335},k)\in A_i \text{ implies }
-          \textstyle\sum_{m\in S_{\le i}\setminus\{\cs{CO3335}\}}c(m)\ge 0.65\cdot 128\},\]
-        and likewise with $0.70$ for \cs{CO4029} and $0.85$ for \cs{CO4337}.
-  \item \emph{Course level} (M2, first form): a student is in year $y$ once
-        $33\,(y-1)$ credits are passed or pending~\cite[Art.~24]{qd285}, and a
-        course of level $2$ or $3$ may be taken from year $2$ or $3$ on:
-        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies }
-          \textstyle\sum_{m'\in S_{<i}}c(m')\ge 33\,(\mathit{level}(m)-1)\}\]
-        for every course $m$ of level $2$ or $3$.
-
-  \item \emph{Workload:} the regulation asks for $11$ to $25$ credits in a
-        regular semester~\cite{qd1260} and at most $12$ in a summer semester. In
-        practice a student may take fewer credits (e.g.\ in the last semester),
-        so plans are scheduled with the \emph{allowed} bounds
-        \[\{\pl\in\Plans\mid \textstyle\sum_{(m,k)\in A_i}c(m)\le U_{\tau(i)}
-          \text{ for } t<i\le n\},\qquad U_{\text{regular}}=25,\ U_{\text{summer}}=12,\]
-        with lower bound $0$; a semester with $0$ credits is skipped. The
-        regulation's minimum of $11$ credits is kept as a preference.
+        Hence (M5) has no instance at HCMUT.
+  \item \emph{Corequisites} (H5, M4): $\mathit{Co}(\cs{CO4029})=\{\{\cs{CO3335}\}\}$ and $\mathit{Co}(\cs{CO3049})=\{\{\cs{CO2013}\}\}$.
+  \item \emph{Credit milestones} (H7, M2 second form): \cs{CO3335}, \cs{CO4029} and \cs{CO4337} require $\lceil 0.65\cdot128\rceil=84$, $90$ and $109$ credits in $S_{\le i}$ without the course itself, e.g.
+        \[\{\pl\in\Plans\mid (\cs{CO3335},k)\in A_i \text{ implies } \textstyle\sum_{m\in S_{\le i}\setminus\{\cs{CO3335}\}}c(m)\ge 84\}.\]
+  \item \emph{Course level} (H8, M2 first form), for every course $m$ of level at least $2$:
+        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies } \textstyle\sum_{m'\in S_{<i}}c(m')\ge 33\,(\min(\mathit{level}(m),3)-1)\}.\]
+  \item \emph{Workload} (H9): $\{\pl\in\Plans\mid \sum_{(m,k)\in A_i}c(m)\le U_{\tau(i)} \text{ for } t<i\le n\}$ with $U_{\text{regular}}=25$ and $U_{\text{summer}}=12$. The maxima are hard in the planner. The 11-credit minimum is not a hard prohibition: its regulatory consequence is reported as an academic warning, and S11 penalizes the shortfall before the last term. No equation forces the next regular semester to be empty. The final-term exemption is a team choice, not a regulation.
 \end{itemize}
-The curriculum also lists \emph{recommended} orders (e.g.\ \cs{MT1007} before
-\cs{MT2013}). They are not regulation constraints and only rank plans.
+H6 (recommended orders) defines no set of plans, and H16, H17 are outside the course plan.
 
-\subsection{Student Input}\label{sec:hcmut-input}
-The input has the general form of Section~\ref{sec:input}. At HCMUT a student
-additionally allows or closes each summer semester (a closed summer is a
-skipped semester), and may declare a major $j$, which adds the constraint
-$\{\pl\in\Plans\mid\sum_{m\in M_j\cap S}c(m)\ge 15\}$.
+\subsubsection{Student Input}\label{sec:hcmut-input}\label{sec:hcmut-input-summary}
+The input has the general form of Section~\ref{sec:input}. At HCMUT a student also opens or closes each summer semester (a closed summer is a skipped semester), may declare a major $j$ (H3), which adds $\{\pl\in\Plans\mid\sum_{m\in M_j\cap S}c(m)\ge 15\}$, and may request a retake of any course (H11), including a passed one, which adds $\{\pl\in\Plans\mid (m,k)\in A_i \text{ for some } i>t\}$.
+
+\subsubsection{Structural Analysis of the HCMUT Instance}\label{sec:hcmut-cpn}
+Curricula are commonly analyzed via \emph{course prerequisite networks} (CPNs), whose nodes are courses and whose directed edges are relations between two courses. Figure~\ref{fig:hcmut-cpn} shows the CPN of \cs{CS-2023-KHMT} as published by the curriculum database: its 96 nodes are the 91 modules and the 5 requirements of H16, and its columns are dependency levels, not semesters. Together with the data of this section, it supports the following remarks.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.65\textwidth,height=0.8\textheight,keepaspectratio]{hcmut-cpn.png}
+\caption{Course relationship graph of \cs{CS-2023-KHMT} (curriculum database, default filters: 37 recorded relations, 31 drawn, redundant edges hidden). Red: prerequisite; orange: prior study; purple: corequisite; gray: recommended. 56 courses have no drawn relation.}
+\label{fig:hcmut-cpn}
+\end{figure}
+
+\begin{enumerate}[label=(R\arabic*),leftmargin=*]
+  \item \emph{The graph is sparse, and most of it is advice.} Of the 31 drawn relations, 19 are recommended orders and only 12 are hard (prerequisite, corequisite or prior study); 56 of the 96 courses have no drawn relation at all, including 32 of the 44 specialized electives. A plan that respects every hard edge can still violate every other rule of this section.
+  \item \emph{Hard chains are short.} The longest hard chain is English~1 to~4 (four terms), which the English certificate discharges by transfer credit for many students; every other hard chain spans at most two terms (e.g.\ \cs{CO1027}~$\to$~\cs{CO3005}, or \cs{CO3335}/\cs{CO4029}~$\to$~\cs{CO4337}). By its edges alone the curriculum could be finished in four terms.
+  \item \emph{Course levels form credit layers.} The 128 credits split into 53 compulsory credits of level~1 (56 with an \cs{IM1}xxx course of $b_{3,5}$), 28 of level~2, and 44 of level~3 or~4 (47 with \cs{IM3001}), which include all electives of $b_{3,2}$, $b_{3,3}$, $b_{3,4}$, $c$ and the whole group $d$. H8 turns these into layers in time. Without transfer credit, $\sum_{S_{<2}}c\le 25<33$, so semesters 1 and 2 hold only level-1 courses, and $\sum_{S_{<4}}c\le 25+25+12=62<66$, so no course of level~3 or higher comes before semester~5 (the second regular semester of year~2). The 8 credits of English transferred at entrance move each bound one semester earlier ($33\le 25+8$, $66\le 62+8$). The level rule, not any edge, orders most of the curriculum.
+  \item \emph{For the course plan, earliest graduation is a capacity bound.} Counting only the course requirements H1--H15, and without summers and transfer credit, the workload cap requires $\lceil 128/25\rceil=6$ regular semesters, and the layers of (R3) and the milestones admit 6: courses of level~3 or higher in semesters 5, 7 and 8, \cs{CO3335} and \cs{CO4029} in semester 7, and \cs{CO4337} in semester 8. The cohort evaluation finds such a plan for every synthetic student (Section~\ref{sec:res-cohort}). The non-course requirements H16 (above all the English certificate) do not appear in the CPN and are out of scope; they can delay actual graduation independently of the course plan. Within the course plan, the milestones of $d$ make it the only hard chain whose position is fixed by accumulated credits rather than by its predecessors, so it occupies the last two semesters of a fast plan.
+  \item \emph{Electives are a choice of a subset, not of an order.} No hard relation connects two electives: every hard predecessor of an elective is compulsory (\cs{CO3001} for \cs{CO3041}, \cs{CO1027} for \cs{CO3015}, \cs{CO1027} and \cs{CO2003} for \cs{CO3135}, \cs{CO2003} for \cs{CO3031}, and the corequisite \cs{CO2013} for \cs{CO3049}), and all electives of $b_{3,4}$ have 3 credits. Choosing electives is thus selecting 8 of up to 44 interchangeable-looking courses (5 for $b_{3,4}$, 3 for $c$). This is the source of the symmetry that dominates the solvers' optimality proofs (Sections~\ref{sec:vars} and~\ref{sec:asp-opt}); only the single elective-to-elective recommended order (\cs{CO3061}~$\to$~\cs{CO3133}) and the edges from compulsory courses tell electives apart.
+  \item \emph{Majors overlap and add no credits.} \cs{CO3089} is on four major lists, and \cs{CO3049}, \cs{CO3051} are on three; 6 of the 8 courses of \cs{IPCV} are also on the \cs{AI} list, so five courses can earn both majors. Since every major course is a 3-credit course of $b_{3,4}$ and the groups $b_{3,4}$ and $c$ already require 8 such courses, declaring a major never adds credits or semesters (with every elective offered); it only restricts which electives are chosen.
+  \item \emph{Retakes cannot hurt the transcript.} Because the best attempt counts, a further attempt can only enlarge $\Pass$ and raise the final grade of a module; its only costs are load, tuition and time. This is why the regulation needs no restriction on retakes, and why deciding which retakes to propose is a question of strategy (Section~\ref{sec:csp-strategy}).
+\end{enumerate}
+Because the binding rules are aggregates, partitions and thresholds rather than binary edges, Section~\ref{sec:csp} formulates the planning problem as a constraint satisfaction problem.
 
 %======================================================================
 \section{Planning as a Constraint Satisfaction Problem}\label{sec:csp}
 %======================================================================
 
-Sections~\ref{sec:esr} and~\ref{sec:hcmut} say \emph{which} graded plans are study plans. Each constraint is a set of plans, so the representation is a specification: it can check a given plan, but it does not say how to search for one. This section turns it into a \emph{constraint satisfaction problem} (CSP), the standard theoretical language of constraint programming~\cite{handbook}. A CSP consists of variables, a domain of possible values for each variable, and constraints; each constraint names the variables it mentions and the combinations of their values that it allows. A CSP does not fix how it is solved: the same CSP can be given to a constraint programming solver, a SAT or MaxSAT solver, an integer programming solver, or an answer set programming (ASP) system. We first define the CSP and then give one encoding, in ASP (Section~\ref{sec:asp}).
+Sections~\ref{sec:esr} and~\ref{sec:hcmut} say \emph{which} graded plans are study plans. Each constraint is a set of plans, so the representation is a specification: it can check a given plan, but it does not say how to search for one. This section turns it into a \emph{constraint satisfaction problem} (CSP), the standard theoretical language of constraint programming~\cite{handbook}. A CSP consists of variables, a domain of possible values for each variable, and constraints; each constraint names the variables it mentions and the combinations of their values that it allows. A CSP does not fix how it is solved: the same CSP can be given to a constraint programming solver, a SAT or MaxSAT solver, an integer programming solver, or an answer set programming (ASP) system.
 
-The constraints of the CSP are those of Sections~\ref{sec:esr} and~\ref{sec:hcmut}, read through a fixed translation from variable assignments to graded plans (Section~\ref{sec:translation}). On top of them, the CSP adds what a search problem needs and a specification does not have: variables, a few restrictions that make search finite and meaningful, a graduation semester, objectives, and modes of use.
+The section first motivates the CSP (Section~\ref{sec:why}) and gives an overview of how the planner treats each rule and what its results mean (Section~\ref{sec:overview}). It then defines the variables, the constraints and the planner's strategy (Sections~\ref{sec:vars}--\ref{sec:csp-constraints}), shows that every constraint is linear in the decision variables (Section~\ref{sec:linear}), and adds objectives and modes (Sections~\ref{sec:objectives}--\ref{sec:modes}). Section~\ref{sec:asp} gives one encoding, in ASP.
 
 \subsection{Why a CSP}\label{sec:why}
 Two other representations of curriculum rules are common in the literature.
 
-A \emph{course prerequisite graph} has one node per course and one edge per prerequisite. Its value depends on the density of its edges. At HCMUT only 9 of the 91 modules have prerequisites, 1 has a corequisite and 1 has a prior course (Section~\ref{sec:hcmut-constraints}), so the graph is a few short chains and many isolated courses, and it says little about when most courses should be taken. Moreover, most of the rules (workload, milestones, levels, group bounds, tuition, GPA) are not relations between two courses, so they cannot be edges at all.
+A \emph{course prerequisite graph} has one node per course and one edge per prerequisite. Its value depends on the density of its edges. At HCMUT only 11 of the 91 modules have prerequisites (two of them through the obsolete prior-study relation) and 2 have a corequisite (Section~\ref{sec:hcmut-constraints}), so the graph is a few short chains and many isolated courses, and it says little about when most courses should be taken (Section~\ref{sec:hcmut-cpn}). Moreover, most of the rules (workload, milestones, levels, group bounds, tuition, GPA) are not relations between two courses, so they cannot be edges at all.
 
 A structure of \emph{sub-requirements}, as in Parameswaran et al.~\cite{parameswaran2011recommendation}, is expressive but has to be written and verified by curriculum experts for each program, and rewritten when the curriculum changes.
 
@@ -731,96 +593,295 @@ A CSP needs neither. Its constraints are the constraints of the regulation, whic
 \end{itemize}
 A CSP finds plans that satisfy the rules; it does not by itself know which plan is educationally good. This is left to the objectives (Section~\ref{sec:objectives}). Solving a CSP is hard in the worst case, but the instances here (91 modules, at most 18 semesters) are small by solver standards.
 
-\subsection{Variables and Domains}\label{sec:vars}
+\subsection{Overview: From Regulations to Plans}\label{sec:overview}\label{sec:hcmut-layers}
+
+\paragraph{Who provides each rule.} The four sources of Section~\ref{sec:strategy} reach the planner in two different ways (Figure~\ref{fig:flow}).
+\begin{itemize}
+\item \emph{Encoded in the planner.} The \emph{regulation} (H1--H15) and the \emph{planner strategy} (Section~\ref{sec:csp-strategy}) are internal: a rule engineer encodes them once per program, together with an \emph{input interface} that fixes the form of everything typed in from outside.
+\item \emph{Typed in through the interface.} The \emph{student record} (passed, failed and enrolled courses) and the \emph{student input} are typed in by the student. The student input contains the requests $R_s$ (open summers, skipped semesters, pinned or banned courses, load caps, a deadline, a budget, a declared major, retake requests) and the preferences (wanted courses, interests and credit targets). Preferred load bands and objective order are planner strategy even when their values are supplied through this interface. The \emph{exogenous input} ($\Omega$, $R_x$), e.g.\ that an elective will not run or a load cap after an academic warning, is typed in by the student from the school's announcements or by an authority such as an academic advisor.
+\item \emph{Either way.} The requirements outside the course plan (H16, H17) can be encoded in the planner, or their status can be typed in as input. They only produce warnings either way.
+\end{itemize}
+Each rule, whatever its source, is then treated as
+\begin{itemize}
+\item \emph{hard} if every returned plan satisfies it; in generate mode it is never traded against anything;
+\item \emph{soft} if it is an objective or a soft family: the planner satisfies it as far as the objectives above it allow (Section~\ref{sec:objectives}), and repair mode may give it up (Section~\ref{sec:modes});
+\item a \emph{warning} if it neither restricts nor ranks plans but is reported with the result for the student to act on.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  >=Stealth, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.5cm, minimum height=9mm, inner sep=3pt},
+  actor/.style={box, text width=1.9cm, fill=yellow!10},
+  inp/.style={box, fill=gray!8},
+  enc/.style={box, fill=blue!8},
+  core/.style={box, fill=blue!15},
+  res/.style={box, text width=2.2cm, fill=green!8},
+  lbl/.style={font=\scriptsize\itshape, inner sep=1pt}]
+% actors
+\node[actor] (student) at (0.3, 0.95) {\textbf{Student}};
+\node[actor] (auth)    at (0.3,-1.0)  {\textbf{Student or authority}};
+% typed inputs
+\node[inp] (rec) at (3.3, 1.6)  {\textbf{Student record}\\ passed, failed, enrolled};
+\node[inp] (stu) at (3.3, 0.3)  {\textbf{Student input}\\ requests $R_s$, preferences};
+\node[inp] (exo) at (3.3,-1.0)  {\textbf{Exogenous input}\\ $\Omega$, $R_x$};
+\node[inp, dashed] (oos) at (3.3,-2.6) {\textbf{Outside the plan}\\ H16, H17};
+\node[lbl, anchor=south] at (rec.north) {typed in};
+% planner internals
+\node[enc, minimum height=3.5cm] (iface) at (7.2, 0.3) {\textbf{Input interface}\\[2pt] form of the record, the requests and the overrides};
+\node[enc]  (reg)   at (7.2,-2.6)  {\textbf{Regulation}\\ H1--H15};
+\node[enc]  (strat) at (7.2,-3.9)  {\textbf{Planner strategy}\\ (P1)--(P4), objective order};
+\node[core, minimum height=3.5cm] (csp) at (10.2, 0.3) {\textbf{Planning CSP}\\[2pt] hard constraints\\ soft families\\ objectives};
+\node[core] (mode)  at (10.2,-3.25) {\textbf{Mode}\\ generate, check,\\ repair, explain};
+% planner frame
+\begin{scope}[on background layer]
+\node[draw, thick, rounded corners=4pt, fill=blue!3, inner sep=7pt,
+      fit=(iface)(reg)(strat)(csp)(mode)] (planner) {};
+\end{scope}
+\node[anchor=south, font=\footnotesize\bfseries] at (planner.north) {Planner (encoded once per program)};
+\node[actor, fill=orange!10] (eng) at (8.7,-5.75) {\textbf{Rule engineer}};
+% results
+\node[res] (plan) at (13.9, 1.4)  {\textbf{Plan}};
+\node[res] (viol) at (13.9, 0.2)  {\textbf{Violations}\\ of a draft};
+\node[res] (fix)  at (13.9,-1.0)  {\textbf{Repairs},\\ \textbf{explanations}};
+\node[res, fill=orange!12] (warn) at (13.9,-2.2) {\textbf{Warnings}};
+\node[lbl, anchor=south] at (plan.north) {returned to the student};
+% who types what
+\draw[->] (student.east) -- (rec.west);
+\draw[->] (student.east) -- (stu.west);
+\draw[->] (auth.east) -- (exo.west);
+% into the planner
+\draw[->] (rec.east) -- (iface.west |- rec.east);
+\draw[->] (stu.east) -- (iface.west |- stu.east);
+\draw[->] (exo.east) -- (iface.west |- exo.east);
+\draw[->, dashed] (oos.east) -- node[lbl, above, font=\tiny\itshape] {or encoded} (reg.west);
+\draw[->, dashed] (oos.north) -- node[lbl, left, font=\tiny\itshape] {or entered} (exo.south);
+\draw[->] (iface.east) -- (csp.west);
+\draw[->] (reg.east) -- (csp.south west);
+\draw[->] (strat.east) -- (mode.south west);
+\draw[->] (csp) -- (mode);
+% engineer encodes
+\draw[->, thick] (eng) -- node[lbl, right] {encodes the rules, the strategy and the interface} (planner.south -| eng);
+% results
+\draw[->] (mode.east) -- (plan.west);
+\draw[->] (mode.east) -- (viol.west);
+\draw[->] (mode.east) -- (fix.west);
+\draw[->] (mode.east) -- (warn.west);
+\end{tikzpicture}
+\caption{Roles in the planner. The rule engineer encodes the regulation, the planner strategy and the input interface once per program. The student types in the record and the student input, and the student or an authority types in the exogenous input. The requirements outside the course plan can be encoded or entered. Everything becomes one CSP, and the mode decides what is computed and returned.}
+\label{fig:flow}
+\end{figure}
+
+\paragraph{Treatment of each rule.} Table~\ref{tab:treatment} lists the treatment of every rule of Section~\ref{sec:hcmut-nl}, the other sources, and the planning assumptions. Student requests are hard in generate mode, because the student asked for them; in repair mode they become soft families, since repairing a request means giving some of it up.
+% TODO(check): confirm that the implementation reports the warnings listed here.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+\textbf{Rule} & \textbf{Treatment} & \textbf{How}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Regulation}}\\
+H1, H2 degree, electives & hard & (G1)--(G3), total credits, no surplus\\
+H3 major & hard if declared & a student constraint (Section~\ref{sec:hcmut-input})\\
+H4, H5 prerequisites, corequisite & hard & (M3), (M4); prior study as (M3)\\
+H6 recommended orders & soft & objective: violated recommended orders\\
+H7 graduation projects & hard & milestones (M2)\\
+H8 year level & hard & level thresholds (M2)\\
+H9 load, maximum & hard & workload caps\\
+H9 load, 11-credit minimum & soft, warning & S11 and an academic-warning report before the graduation semester; the final-semester exception is a team choice\\
+H10 compulsory/announced offerings & hard & (M1); elective availability is unknown unless input or an availability assumption supplies it\\
+H11 retakes & by construction & (A1), (A2), (M1); which retakes are planned is decided by the student and by (P4)\\
+Recorded in-progress courses & by construction & assumed passed unless the request states an assumed failure (QD~285, Art.~15.1, p.~11)\\
+H12 grading & data & grades of the record; projected GPA\\
+H13 graduation GPA & soft, warning & projected GPA shortfall as an objective (P3)\\
+H14 duration & hard & horizon $n\le 18$\\
+H15 tuition & soft & objective; hard only with a student budget\\
+H16 non-course requirements & warning & encoded, or their status entered as input; reported with the plan\\
+H17 academic standing & out of scope & depends on future grades\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Exogenous input}}\\
+offering overrides, load caps & hard & $\Omega$ changes $\Offer$; $R_x$ as workload caps\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Student-imposed}}\\
+requests: summers, skips, pins, bans, caps, deadline, budget, major, retakes & hard (generate), soft (repair) & unary, linear or tuition constraints (Table~\ref{tab:linear})\\
+preferences: wanted courses, interests, credit targets & soft & objectives (Section~\ref{sec:asp-goals})\\
+\bottomrule
+\end{tabular}
+\caption{How the planner treats every rule.}
+\label{tab:treatment}\label{tab:hcmut-layers}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+\textbf{Rule} & \textbf{Treatment} & \textbf{How}\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Planner strategy}}\\
+(P1) one planned attempt, (P2) nothing after graduation & hard & strategy constraints\\
+(P3) GPA as objective & soft & see H13\\
+(P4) retakes only on failure or request & hard (generate), soft (repair) & yields to a retake request\\
+(S8) preferred regular load of 15--18 credits & soft & models preferred student loads; its band and priority are planner choices, and outside the band is not itself a regulation violation\\
+(S7) preferred summer load of 6--9 credits & soft & separate from the regulatory hard maximum of 12 credits\\
+S6 priority and the remaining objective order & soft-goal order & configurable planner strategy; independent of H6's regulatory meaning\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Assumptions}}\\
+Offering history & hard or soft & availability assumption: hard filter or soft goal OH through \texttt{offering\_soft}; missing history assumes offered\\
+Expected grades $\hat g$; every future planned attempt passes & planning and evaluation assumption & projected GPA; separate from the regulatory treatment of recorded in-progress courses\\
+\bottomrule
+\end{tabular}
+\caption{How the planner treats every rule (continued).}
+\end{table}
+
+\paragraph{What the results mean.}
+\begin{itemize}
+\item \emph{A plan} (generate or repair mode) is a study plan for the course requirements H1--H15, except the graduation GPA (H13), which is an objective, under the future-pass and offering assumptions stated above: every future planned attempt passes, and elective availability comes from $\Omega$ or from the stated history/default assumption. It satisfies every student request (or every request that the repair keeps), follows the planner's strategy, and is best under the objective order. ``Best'' means best for the stated objectives, not educationally best. It is not a guarantee of graduation: grades are unknown, and H16, H17 at most produce warnings. The plan is meant to be recomputed after each semester from the updated record.
+\item \emph{No plan} means that the hard constraints cannot hold together within the horizon. The explanations name the conflicting rules; the repairs name the student decisions to give up. If the conflict lies in the regulation and the record alone, there is no repair, and the planner reports the smallest horizon for which a plan exists (Section~\ref{sec:modes}).
+\item \emph{A check report} lists every violated family of a draft, those of the regulation and those of the planner's strategy alike. A violated rule of the planner does not always mean a violated regulation: the strategy constraints (P1), (P2), (P4) mark attempts that the regulation allows but the planner considers wasted or unrequested. Usually it does, however, because every other hard rule of the planner is a rule of the regulation, so a draft that violates it cannot be carried out as written (registration would refuse it, or graduation would not follow).
+\item \emph{Warnings} accompany any result: light non-final semesters, a projected GPA below 2.50, electives assumed to run, and the non-course requirements H16.
+\end{itemize}
+
+\subsection{Variables and Domains}\label{sec:vars}\label{sec:translation}
 The record covers semesters $1,\dots,t$, and the student chooses a horizon $n$ with $t<n\le n_{\max}$. The planned semesters are $P=\{t+1,\dots,n\}$. The CSP has two kinds of yes/no variables:
 \begin{itemize}
 \item $x_{m,i}\in\{0,1\}$ for every module $m$ and planned semester $i$: $x_{m,i}=1$ if $m$ is taken in semester $i$;
 \item $y_{m,H}\in\{0,1\}$ for every elective group $H$ and module $m$ of $H$: $y_{m,H}=1$ if $m$ counts toward $H$.
 \end{itemize}
-Together, the variables $x$ form a course--semester matrix. The record fills its first $t$ columns with constants: a cell is 1 if the module was attempted in that semester. At HCMUT this gives at most $91\cdot18$ variables $x$ and 101 variables $y$ (one per elective group and member, the free electives counted with the 44 courses of $b_{3,4}$).
+Together, the variables $x$ form a course--semester matrix, whose first $t$ columns the record fills with constants (a cell is 1 if the module was attempted in that semester). At HCMUT this gives at most $91\cdot18$ variables $x$ and 101 variables $y$.
 
-Three things are deliberately \emph{not} variables, or only indirectly. \emph{Grades} are not, because every planned attempt is still ungraded ($\bot$). \emph{Attempt numbers} are not, because an attempt is a retake exactly when the same row has an earlier 1. The \emph{group allocation} is a variable: constraint (G3) only requires that \emph{some} allocation exists, and a CSP cannot say ``there exists'' inside a constraint, so the solver chooses the allocation, as $y$, together with the plan.
+Every assignment describes a graded plan. Semester $i$ contains the modules whose cell in column $i$ is 1; the 1s of a row are numbered in semester order, so the first is attempt 1, the next attempt 2, and so on; recorded attempts keep their grades and planned attempts get $\bot$; and $y$ gives the allocation $\eta$ of (G3). This plan always completes the record and satisfies (A1) and (A2), since attempt numbers follow the order of the semesters. Grades and attempt numbers are therefore not variables.
 
-\subsection{Reading the Regulation on the Matrix}\label{sec:translation}
-Every assignment of $x$ and $y$ describes a graded plan. Semester $i$ contains the modules whose cell in column $i$ is 1. The 1s of a row are numbered in semester order, so the first is attempt 1, the next attempt 2, and so on. Recorded attempts keep their grades, and planned attempts get $\bot$. Finally, $y$ gives the allocation $\eta$ of (G3). This plan always completes the record, and it satisfies (A1) and (A2) automatically, since attempt numbers follow the order of the semesters.
+\paragraph{When the allocation $y$ is needed.} The variables $y$ only record which group each counted elective fills. They are needed because (G3) asks that \emph{some} allocation exist, and a CSP cannot say ``there exists'' inside a constraint, so the solver chooses the allocation together with the plan. If membership determines the allocation, $y$ is redundant: when every module lies in at most one elective group and no group with an upper bound can receive more members than it counts, the allocation is forced, $y_{m,H}=P^\le_{m,n}$ for the group $H$ of $m$ (Section~\ref{sec:linear}), and $y$ can be substituted away. An instance whose rules do not mention elective groups needs no $y$ at all. The allocation is a genuine choice only when groups overlap, or when an upper-bounded group may receive more passed members than it can count.
 
-The sets that the constraints of Sections~\ref{sec:esr} and~\ref{sec:hcmut} use can then be read directly off the matrix (Table~\ref{tab:reading}). The row for $S$ needs one assumption: the counted attempt is a non-failed attempt whenever one exists. The HCMUT rule meets it.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.3cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
-\toprule
-\textbf{In the regulation} & \textbf{Over the variables} & \textbf{Meaning}\\
-\midrule
-$m\in S_{<i}$ & $P^<_{m,i}$: row $m$ has a 1 in an earlier column that is not a failed recorded attempt & $m$ passed or pending before $i$\\
-$m\in S_{\le i}$ & $P^\le_{m,i}$: the same, up to and including column $i$ & $m$ passed or pending by $i$\\
-$m\in S$ & $P^\le_{m,n}$ & $m$ passed or pending at the end\\
-$m$ attempted before $i$ & $X^<_{m,i}$: row $m$ has a 1 in an earlier column & attempted, whatever the result\\
-credits of semester $i$ & $L_i=\sum_m c(m)\,x_{m,i}$ & the load of semester $i$\\
-$C_H$ & the modules $m$ with $y_{m,H}=1$ & the modules counted for $H$\\
-\bottomrule
-\end{tabular}
-\caption{Reading the sets of the regulation on the course--semester matrix.}
-\label{tab:reading}
-\end{table}
-
-With this table, every constraint of Sections~\ref{sec:esr} and~\ref{sec:hcmut} is rewritten over $x$ and $y$ by substitution. For example, the prerequisite (M3) of $m$ with clause $O$ becomes ``if $x_{m,i}=1$, then $P^<_{m',i}$ holds for some $m'\in O$''.
+At HCMUT both cases occur, and both can be removed by reasoning about this instance:
+\begin{itemize}
+\item $b_{3,4}$ and $c$ overlap. Since both have only lower bounds and every course of $b_{3,4}$ has 3 credits, their two lower bounds and the count $|C_{b_{3,4}}|\ge5$ hold for some split if and only if the passed courses of $b_{3,4}$ carry at least $15+9=24$ credits.
+\item $b_{3,2}$, $b_{3,3}$ and $b_{3,5}$ count exactly one course. With the no-surplus rule, this becomes ``at least one member passed or pending'', and ``no planned member if one is passed in the record, at most one otherwise''.
+\end{itemize}
+So $y$ is redundant for HCMUT, and an encoding may drop it. We keep $y$ in the CSP because a general regulation may have overlapping groups with different credits and upper bounds, for which deciding whether an allocation exists is itself a packing problem. Letting the solver choose the allocation is then the simplest correct encoding.
 
 \subsection{Constraints}\label{sec:csp-constraints}
 
 \begin{definition}[Planning CSP]\label{def:csp}
-The constraints of the planning CSP are the constraints of the regulation (except the graduation GPA), of the exogenous input and of the student, each rewritten over $x$ and $y$ with Table~\ref{tab:reading}, together with the planning restrictions (P1), (P2) and (P4) below. The overrides of the exogenous input are applied to the functions of the regulation first.
+The constraints of the planning CSP are, each rewritten over $x$ and $y$ as in Section~\ref{sec:linear}:
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+  \item the regulation $R_g\cup R_t$ except the graduation GPA, read with the functions of $\mathcal{R}^{\Omega}$ (the overrides of the exogenous input applied first);
+  \item the exogenous constraints $R_x$;
+  \item the student constraints $R_s$;
+  \item the strategy constraints (P1), (P2) and (P4) of Section~\ref{sec:csp-strategy}.
+\end{enumerate}
 \end{definition}
 
-After the rewriting, every constraint has one of four forms, which decide how a solver handles it (Table~\ref{tab:forms}).
+Layers (i)--(iii) contain nothing that is not in Definition~\ref{def:input}. Every departure of the CSP from the set of study plans is in layer (iv), or in the decision (P3) to move the graduation GPA into the objectives, so it can be read, and changed, in one place.
+
+\subsubsection{The Planning Strategy}\label{sec:csp-strategy}
+The strategy of our planner consists of the four items below, the preferred-load goals, and the objective order of Table~\ref{tab:objectives}. Expected grades and the assumption that future planned attempts pass belong to projection and evaluation, not to the school regulation. None of the four items is a rule of HCMUT (Table~\ref{tab:treatment}). Each removes study plans for a stated reason, and each can be changed without touching the regulation.
+\begin{description}[leftmargin=2.5em,style=sameline]
+\item[(P1)] \emph{One planned attempt per module:} $\sum_{i\in P}x_{m,i}\le1$. A future planned attempt is pending and, under the future-pass planning assumption, is read as non-failed, so a second planned attempt changes neither $S_{<i}$ nor $S_{\le i}$, and no constraint of the regulation can need it. It only adds load and tuition, and takes a place in a semester that another course could use, so for a planner that optimizes it is purely detrimental, and (P1) removes it. A second attempt becomes useful only once the first has \emph{failed}; that is a new record, and the plan is then recomputed. (P1) also makes the readings of Section~\ref{sec:linear} linear in $x$.
+\item[(P2)] \emph{Nothing after graduation:} $x_{m,i}=0$ for $i>T$, with the graduation semester $T$ of Section~\ref{sec:objectives}. Attempts after $T$ cannot change graduation. A requested retake never comes after $T$, because $T$ extends to it.
+\item[(P3)] \emph{The graduation GPA is an objective.} Read on a plan with pending grades, $\GPA_4$ uses only the graded record, so a student whose current GPA is below 2.50 would have no study plan at all. The CSP instead minimizes the shortfall of a projected GPA (Section~\ref{sec:objectives}). On a complete transcript, in check mode, the two coincide.
+\item[(P4)] \emph{Retakes only on failure or request:} $x_{m,i}=0$ for $i\in P$ if $m$ is passed or pending in the record, unless the student requests a retake of $m$. With (P1), a planned retake is thus either the single retake of a failed course not yet passed, or a requested retake. H11 allows any offered course to be retaken at any time; (P4) is the planner's choice not to propose improvement retakes on its own. It does not force retakes either: a failed compulsory course is retaken because its group requires it, and a failed elective only if the objectives prefer it to another elective.
+\end{description}
+At an institution whose regulation contains $r_{\mathrm{fail}}$ (Section~\ref{sec:strategy}), the constraint of (P4) \emph{without} the exemption for requests belongs to layer (i) instead, and a requested improvement retake is then a conflict with the regulation.
+
+\begin{proposition}[Correctness]\label{prop:corr}
+Every solution of the CSP describes a study plan for the input (Definition~\ref{def:input}), apart from the graduation GPA, that is admissible for the strategy (P1), (P2), (P4) (Definition~\ref{def:strategy}). Conversely, every such plan is described by some solution.
+\end{proposition}
+Each constraint of the CSP is a constraint of the input or of the strategy read on the variables (Section~\ref{sec:linear}), so a solution satisfies it exactly when its plan does. For the converse, (P1) leaves at most one planned attempt per module, so the plan determines $x$, and its allocation determines $y$. Consequently, a new rule of a curriculum is written once, as a set of plans in the regulation, and a new choice of the planner once, as a strategy constraint.
+
+\paragraph{Symmetry and implied constraints.} An \emph{encoding} of the CSP may be tuned for a solver, as long as it describes the same values of $x$. The groups $b_{3,4}$ and $c$ let $y$ split the same passed courses in many interchangeable ways; a solver that does not detect this explores each split, in particular when proving optimality or infeasibility. An encoding can break this symmetry by a fixed allocation order, or remove it with the reformulation without $y$ above. Some constraints are also implied by others: at HCMUT the total of 128 credits follows from the group lower bounds, and the module counts of (G2) follow from the credit bounds when all courses of a group have the same credits. Removing implied constraints makes the model smaller; adding them back can strengthen propagation. These choices belong to the encodings and are evaluated in the experiments; the CSP itself stays as defined.
+
+\subsection{Reading the Constraints on the Variables: Linearity}\label{sec:linear}
+The regulation is written with sets, counted attempts, grades and rounding. Read on the matrix, every constraint becomes a linear (in)equality over 0--1 variables, so the planning CSP is also a 0--1 integer linear program (ILP) and a pseudo-Boolean problem. We show this for the constraint \emph{forms} of Sections~\ref{sec:constraints} and~\ref{sec:input}, so it holds for every instance whose rules instantiate these forms.
+
+For a module $m$, let $r_m=1$ if the record has a non-failed attempt of $m$ (passed or pending) and $a_m=1$ if it has any attempt of $m$, both constants, and let $\Sigma^<_{m,i}=\sum_{j\in P,\,j<i}x_{m,j}$ and $\Sigma^\le_{m,i}=\sum_{j\in P,\,j\le i}x_{m,j}$. Table~\ref{tab:reading} reads every set of the regulation on the variables.
 
 \begin{table}[ht]
 \centering\small
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{6.4cm}@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
 \toprule
-\textbf{Form} & \textbf{Shape over $x,y$} & \textbf{Constraints of the regulation}\\
+\textbf{In the regulation} & \textbf{Meaning} & \textbf{Linear expression} ($i\in P$)\\
 \midrule
-Unary & $x_{m,i}=0$ or $x_{m,i}=1$ & (M1) offering, pins, bans, skipped semesters, closed summers\\
-Clausal & ``if $x_{m,i}=1$ then $P^<_{m',i}$ for some $m'\in O$'', and similar & (M3), (M4), (M5), compulsory courses, no surplus courses, ``if $y_{m,H}=1$ then $P^\le_{m,n}$''\\
-Linear & a weighted sum of variables (or of $P^<$, $P^\le$) compared with a constant & (M2) milestones and levels, workload and caps, (G1)--(G3) group bounds and single counting, total credits, declared major\\
-Table & the fee of each semester looked up from its load, summed and compared with $B$ & tuition budget\\
+$m\in S_{<i}$ & $m$ passed or pending before $i$ & $P^<_{m,i}=r_m+(1-r_m)\,\Sigma^<_{m,i}$\\
+$m\in S_{\le i}$ & $m$ passed or pending by $i$ & $P^\le_{m,i}=r_m+(1-r_m)\,\Sigma^\le_{m,i}$\\
+$m\in S$ & $m$ passed or pending at the end & $P^\le_{m,n}$\\
+$m$ attempted before $i$ & whatever the result & $X^<_{m,i}=a_m+(1-a_m)\,\Sigma^<_{m,i}$\\
+credits of semester $i$ & the load of $i$ & $L_i=\sum_m c(m)\,x_{m,i}+\ell_i$ ($\ell_i$: fixed attempts)\\
+$m\in C_H$ & $m$ counted for $H$ & $y_{m,H}$\\
 \bottomrule
 \end{tabular}
-\caption{Forms of the constraints after rewriting.}
-\label{tab:forms}
+\caption{The sets of the regulation read on the variables.}
+\label{tab:reading}
 \end{table}
 
-Two constraints need a remark. The upper bounds of (G1) and (G2), e.g.\ $|C_{b_{3,2}}|=1$, are linear constraints on $y$ alone. They do not depend on the semester, so they never make a plan worse as more courses are passed; surplus courses are simply not allocated, and the no-surplus constraint then forbids planning them. The duration constraint $n\le18$ involves no variable at all; it is checked on the horizon. A per-semester budget is not needed next to the total budget: the fee never decreases as the load grows, so a bound on the fee of one semester is the same as a personal workload bound for that semester.
+\begin{lemma}[Linear readings]\label{lem:readings}
+If (P1) holds and the counted attempt is non-failed whenever one exists (as at HCMUT), the expressions of Table~\ref{tab:reading} are exact, and the first four take values in $\{0,1\}$.
+\end{lemma}
+\begin{proof}
+All recorded semesters precede every $i\in P$, so the record contributes the constant $r_m$ (or $a_m$). A planned attempt has grade $\bot$, hence is pending and non-failed. By (P1), $\Sigma^<_{m,i}\in\{0,1\}$, so ``a recorded or a planned attempt'' is the disjunction of a constant and a 0--1 sum, which equals $r_m+(1-r_m)\Sigma^<_{m,i}$.
+\end{proof}
+The lemma rests on three facts: the record is constant, planned grades are $\bot$ (so the sets no longer depend on grades), and (P1) makes ``some planned attempt'' a sum rather than a disjunction of variables. Without (P1), each $P^<_{m,i}$ would need an auxiliary 0--1 variable.
 
-\paragraph{Planning restrictions.} The CSP differs from Definition~\ref{def:input} in four places, all deliberate.
-\begin{description}[leftmargin=2.5em,style=sameline]
-\item[(P1)] \emph{One planned attempt per module:} $\sum_{i\in P}x_{m,i}\le1$. A planned attempt is pending and counts as passed, so a second planned attempt can change neither $S_{<i}$ nor $S_{\le i}$.
-\item[(P2)] \emph{Nothing after graduation:} $x_{m,i}=0$ for $i>T$, with the graduation semester $T$ of Section~\ref{sec:objectives}. Attempts after $T$ cannot change graduation. A requested retake never comes after $T$, because $T$ extends to it.
-\item[(P3)] \emph{The graduation GPA is an objective.} Read on a plan with pending grades, $\GPA_4$ uses only the graded record, so a student whose current GPA is below 2.50 would have no study plan at all. The CSP instead minimizes the shortfall of a projected GPA (Section~\ref{sec:objectives}). On a complete transcript, in check mode, the two coincide.
-\item[(P4)] \emph{No unrequested improvement retakes:} $x_{m,i}=0$ for $i\in P$ if $m$ is passed or pending in the record and the student has not asked to improve it. The regulation allows such retakes; the restriction only keeps the solver from proposing them.
-\end{description}
-
-\begin{proposition}[Correctness]\label{prop:corr}
-Every solution of the CSP describes a study plan for the input (Definition~\ref{def:input}), apart from the graduation GPA, that also meets (P1), (P2) and (P4). Conversely, every such study plan is described by some solution.
+\begin{proposition}[Linearity]\label{prop:linear}
+Every constraint of the planning CSP is a linear equation or inequality with constant coefficients over 0--1 variables: over $x$ and $y$ alone, except (P2) and a tuition budget, which add auxiliary 0--1 variables. Hence the planning CSP, with or without a budget, is a 0--1 ILP feasibility problem. The graduation GPA requirement is also linear in $x$ on the projected plan, although the CSP treats it as an objective (P3).
 \end{proposition}
-The reason is that each constraint of the CSP is a constraint of the input read through Table~\ref{tab:reading}, so a solution satisfies it exactly when its plan does. For the converse, (P1) leaves at most one planned attempt per module, so the plan determines $x$, and its allocation determines $y$.
-
-Consequently, a new rule of a curriculum is written once, as a set of plans in the regulation, and the CSP obtains it by rewriting.
-
-\paragraph{Symmetry and implied constraints.} The CSP is a specification of the search problem and needs no optimization. An \emph{encoding} of it, however, may be tuned for a solver, as long as it describes the same plans, i.e.\ the same values of $x$. Two kinds of tuning apply here.
+Table~\ref{tab:linear} gives the linear form of every HCMUT constraint next to its set form; substituting Table~\ref{tab:reading} into each form of Section~\ref{sec:constraints} works in the same way. Only four steps are not plain substitutions:
 \begin{itemize}
-\item \emph{Symmetry.} The groups $b_{3,4}$ and $c$ have the same pool and only lower bounds, so the variables $y$ can split the same passed courses between them in many interchangeable ways. All splits describe the same plan, but a solver that does not detect this explores each of them, in particular when proving optimality or infeasibility. An encoding can break the symmetry, e.g.\ by a fixed allocation order on the courses, or remove it: since every course of $b_{3,4}$ has 3 credits, the two lower bounds together with the count $|C_{b_{3,4}}|\ge5$ hold for some split if and only if the passed courses of $b_{3,4}$ give at least $15+9=24$ credits, so the pair can be encoded as one requirement without $y$.
-\item \emph{Implied constraints.} Some constraints follow from others. At HCMUT, the total of 128 credits follows from the group lower bounds, and the module counts of (G2) follow from the credit bounds whenever all courses of a group have the same number of credits. Removing implied constraints makes the model smaller; adding them back can strengthen propagation. Either is a choice per encoding and per solver.
+\item \emph{Conditional rules.} If $E\ge0$ is linear, ``$x_{m,i}=1$ implies $E\ge q$'' is equivalent to $E\ge q\,x_{m,i}$. This gives the milestones and levels (M2), and, with $q=1$, the clauses (M3)--(M5).
+\item \emph{Tuition.} Let $\delta_{i,v}\in\{0,1\}$ mean ``$L_i\ge v$'' for $v=1,\dots,U_{\tau(i)}$, with $\delta_{i,v}\ge\delta_{i,v+1}$ and $L_i=\sum_v\delta_{i,v}$. Then $\fee_i=\sum_v\bigl(f_{\tau(i)}(v)-f_{\tau(i)}(v-1)\bigr)\,\delta_{i,v}$ with $f(0)=0$, and the budget $\sum_{i\in P}\fee_i\le B$ is linear in 0--1 variables.
+\item \emph{Graduation semester and (P2).} Let $\gamma_i\in\{0,1\}$ mean ``every graduation requirement is met by $i$'', each requirement being linear in $P^\le_{\cdot,i}$ and in auxiliary $w_{m,H,i}\le y_{m,H}$, $w_{m,H,i}\le P^\le_{m,i}$ (the electives counted for $H$ by $i$). One direction of the definition of $\gamma_i$ is a conditional rule; the other is a disjunction over the requirements, encoded with one 0--1 indicator per requirement. (P2) is then $x_{m,i}\le1-\gamma_{i-1}+\sum_{m'}\sum_{j\in P,\,j\ge i}x_{m',j}$, the last sum ranging over courses with a requested retake, so that $T$ extends to the last of them.
+\item \emph{Graduation GPA.} On the projected plan the counted grade of a module takes one constant value if it is planned and another if not, so the numerator $N$ and the denominator $D>0$ of Definition~\ref{def:gpa} are linear in $x$. Since $r$ rounds half-up to two decimals, $r(N/D)\ge2.50$ iff $N-2.495\,D\ge0$.
 \end{itemize}
-These choices are part of the encodings and are evaluated in the experiments; the CSP itself stays as defined.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.9cm}>{\raggedright\arraybackslash}p{6.8cm}@{}}
+\toprule
+\textbf{HCMUT constraint} & \textbf{Set form (Section~\ref{sec:hcmut-constraints})} & \textbf{Linear form over $x,y$} ($i\in P$)\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Regulation}}\\
+Offering (M1) & $(m,k)\in A_i\Rightarrow\Offer(i,m)$ & $x_{m,i}=0$ if $\neg\Offer(i,m)$\\
+Milestone (M2), e.g.\ \cs{CO3335} & $\sum_{S_{\le i}\setminus\{m\}}c\ge 84$ & $\sum_{m'\ne m}c(m')P^\le_{m',i}\ge 84\,x_{m,i}$\\
+Level (M2) & $\sum_{S_{<i}}c\ge 33(\min(\mathit{level}(m),3)-1)$ & $\sum_{m'}c(m')P^<_{m',i}\ge 33(\min(\mathit{level}(m),3)-1)\,x_{m,i}$\\
+Prerequisite (M3), clause $O$ & $O\cap S_{<i}\ne\emptyset$ & $x_{m,i}\le\sum_{m'\in O}P^<_{m',i}$\\
+Corequisite (M4) & $O\cap S_{\le i}\ne\emptyset$ & $x_{m,i}\le\sum_{m'\in O}P^\le_{m',i}$\\
+Compulsory group (G1) & $H\subseteq S$ & $P^\le_{m,n}=1$ for all $m\in H$\\
+Elective bounds (G1) & $l(H)\le\sum_{C_H}c\le u(H)$ & $l(H)\le\sum_m c(m)\,y_{m,H}\le u(H)$\\
+Counts (G2) & $|C_H|=1$, $|C_{b_{3,4}}|\ge5$ & $\sum_m y_{m,H}=1$, $\sum_m y_{m,b_{3,4}}\ge5$\\
+Single counting (G3) & $\eta:S\rightharpoonup G_e$ exists & $\sum_{H\ni m}y_{m,H}\le1$, $y_{m,H}\le P^\le_{m,n}$\\
+Total credits & $\ge128$ counted credits & $\sum_{m\in C_{\mathrm{comp}}}c(m)P^\le_{m,n}+\sum_H\sum_m c(m)y_{m,H}\ge128$\\
+No surplus & planned $\Rightarrow$ counted & $x_{m,i}\le\sum_{H\ni m}y_{m,H}$ for $m\notin C_{\mathrm{comp}}$\\
+Workload & $\sum_{A_i}c\le U_{\tau(i)}$ & $L_i\le U_{\tau(i)}$\\
+(A1), (A2), duration & & by construction; no variable\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Student-imposed}}\\
+Pin, ban, skip, closed summer & $m\in S_j$, $m\notin S_j$, $A_j=\emptyset$ & $x_{m,j}=1$; $x_{m,j}=0$\\
+Deadline & $H\subseteq S_{\le j}$ & $P^\le_{m,j}=1$ for all $m\in H$\\
+Declared major $j$ & $\sum_{M_j\cap S}c\ge15$ & $\sum_{m\in M_j}c(m)P^\le_{m,n}\ge15$\\
+Requested retake of $m$ & $(m,k)\in A_i$, some $i>t$ & $\sum_{i\in P}x_{m,i}=1$\\
+Load cap; budget & & as workload; budget with $\delta_{i,v}$\\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Strategy}}\\
+(P1), (P4) & & $\sum_{i\in P}x_{m,i}\le1$; $x_{m,i}=0$\\
+(P2) & & with $\gamma_i$, as above\\
+(P3) graduation GPA & $\GPA_4\ge2.50$ & $N(x)-2.495\,D(x)\ge0$ (as an objective)\\
+\bottomrule
+\end{tabular}
+\caption{The constraints of the HCMUT instance in set form and as linear constraints over the decision variables, with the expressions of Table~\ref{tab:reading}.}
+\label{tab:linear}
+\end{table}
+
+Linear does not mean easy: 0--1 ILP is NP-hard. What linearity decides is which reasoning applies. An ILP or CP-SAT solver can combine linear constraints through their LP relaxation, whereas SAT and ASP solvers propagate each sum on its own, a difference that reappears in the optimality proofs of Section~\ref{sec:asp-opt}. Linearity would also be lost if grades became variables inside the solver (e.g.\ in risk-aware planning): the counted attempt would be a maximum over variable grades, and the GPA a ratio of variable sums.
 
 \subsection{Graduation Semester and Objectives}\label{sec:objectives}
 
 \paragraph{Graduation semester.} The graduation requirements are the global constraints that set minimums: the compulsory groups, the lower bounds of the elective groups, the total credits and a declared major. Each of them can be checked at any semester $i$ by using $S_{\le i}$ instead of $S$. A course that is passed stays passed, so a requirement met by semester $i$ is also met later. The \emph{graduation semester} $T$ is therefore the first semester in which all graduation requirements are met, or, if later, the last semester with a retake the student has requested. A requested retake must be planned even when every requirement is already met, possibly before the plan starts; the plan then ends with it, and (P2) must not forbid it. It is used by (P2) and by the objectives. A rule such as ``at most $q$ credits of $H$ may be \emph{taken}'' would not have this property and would have to be checked at semester $n$ only; HCMUT has no such rule.
 
-\paragraph{Projected GPA.} For each module $m$, an expected grade $\hat g(m)\ge4.00$ is given by the student or by a grade-prediction model outside this work. The \emph{projected} plan replaces every pending grade $\bot$ by the expected grade. Since the expected grade passes, this agrees with the planning reading ``pending attempts are treated as passed''. On the projected plan, $\cnt$ and $\GPA_4$ are those of Section~\ref{sec:hcmut-grading}, and the shortfall is $\max(0,\ 2.50-\GPA_4)$.
+\paragraph{Projected GPA.} For each module $m$, an expected grade $\hat g(m)\ge4.00$ is given by the student or by a grade-prediction model outside this work. For projected evaluation, each pending grade $\bot$ not marked as an assumed failure is replaced by that expected grade. For recorded in-progress courses this implements the default regulatory reading, subject to an assumed-failure request; for future planned attempts it is a separate planning/evaluation assumption. On the projected plan, $\cnt$ and $\GPA_4$ are those of Section~\ref{sec:hcmut-grading}, and the shortfall is $\max(0,\ 2.50-\GPA_4)$.
 
-\paragraph{Objectives.} With objectives, the CSP becomes a constraint \emph{optimization} problem. Table~\ref{tab:objectives} gives the default order, which is lexicographic: a later objective only decides between plans that tie on all earlier ones. The student may reorder them, which is itself a form of interaction. The soft preferences that Section~\ref{sec:input} leaves outside the regulation enter here.
+\paragraph{Objectives.} With objectives, the CSP becomes a constraint \emph{optimization} problem. Table~\ref{tab:objectives} gives the default order, which is lexicographic: a later objective only decides between plans that tie on all earlier ones. The objective order is planner strategy; a deployment may expose it to the student as a form of interaction without making its priority a school regulation. The soft preferences that Section~\ref{sec:input} leaves outside the regulation enter here.
 
 \begin{table}[ht]
 \centering\small
@@ -844,8 +905,8 @@ These choices are part of the encodings and are evaluated in the experiments; th
 
 \paragraph{Constraint families.} For explanations and repairs, the constraints of the CSP are grouped into \emph{families}: one family per instance of a rule that a student can understand, e.g.\ ``the prerequisite clause $O$ of $m$'', ``the workload of semester $i$'', ``the milestone of \cs{CO4337}'', ``graduation requirement $H$'', or ``the pin of $m$ in $i$''. Families are either hard or soft:
 \begin{itemize}
-\item \emph{hard} families come from the regulation, the exogenous input and (P1), (P2);
-\item \emph{soft} families are the student's decisions: the student constraints, (P4), and, when a draft is given, one family per planned cell (``this cell stays as in the draft''), except for cells on which another student decision already requires the same value.
+\item \emph{hard} families come from the regulation, the exogenous input and the structural strategy constraints (P1), (P2);
+\item \emph{soft} families are the student's decisions and the retake strategy (P4), which a student's request overrides: the student constraints, (P4), and, when a draft is given, one family per planned cell (``this cell stays as in the draft''), except for cells on which another student decision already requires the same value.
 \end{itemize}
 The exception matters. A cell that is drafted and also pinned, or undrafted and also banned (or in a skipped or closed semester, or excluded by (P4)), would otherwise be one decision represented by two families, and a repair that changes it would count it twice. Where the draft and another decision \emph{disagree}, e.g.\ a drafted course in a closed summer, both families stay, and a repair has to give up one of them. Treating the draft this way makes it just another student decision: changing a cell means giving up the family of that cell.
 
@@ -858,7 +919,7 @@ An explanation says \emph{why} there is no plan; a repair says \emph{what to giv
 \paragraph{Modes.} The same CSP serves the following modes, following the mixed-initiative view~\cite{wu2005curriculum}.
 \begin{description}[style=sameline,leftmargin=1em]
 \item[Generate.] Find an optimal solution with all families.
-\item[Check.] All $x$ are fixed by a draft; only $y$ is free. Report the violated families under the allocation that violates the fewest.
+\item[Check.] All $x$ are fixed by a draft; only $y$ is free. Report the violated families under the allocation that violates the fewest, the strategy families (P1), (P2), (P4) as ordinary violations (Section~\ref{sec:overview} says what such a violation means).
 \item[Repair.] Return up to $k$ repairs, smallest first. A repair of a draft lists the changed cells and any other decision that has to go.
 \item[Explain.] If generate mode has no solution, return up to $k$ explanations.
 \end{description}
@@ -873,7 +934,7 @@ An explanation says \emph{why} there is no plan; a repair says \emph{what to giv
 
 \subsection{Limitations and Extensions}
 \begin{itemize}
-\item \emph{Uncertain passes.} Every pending attempt is assumed to pass. A risk-aware variant would penalize plans whose prerequisite chains or milestones depend on modules with a low predicted chance of passing.
+\item \emph{Uncertain passes.} Recorded in-progress attempts are assumed passed by the registration rule unless the request states an assumed failure. Separately, every future planned attempt is assumed to pass for planning and evaluation. A risk-aware variant would penalize plans whose prerequisite chains or milestones depend on modules with a low predicted chance of passing.
 \item \emph{Cost of enumeration.} The number of explanations and repairs can grow exponentially with the number of families, so both are capped at a small $k$ (one to three is usually enough for a student). MARCO may also need many satisfiable seeds before it finds the next explanation; a time limit returns the explanations found so far.
 \item \emph{Interests.} Courses can be tagged with keywords (e.g.\ ``machine learning'') and a difficulty level, manually by experts or automatically, and students can state their interests by keywords, in natural language, or implicitly through their record. A preference score over the planned courses then becomes one more objective.
 \end{itemize}
@@ -1014,7 +1075,7 @@ In repair mode with a draft, every cell of the draft is a soft family \texttt{dr
 \end{itemize}
 
 \subsection{The Goals}\label{sec:asp-goals}
-Every goal of the planner (Table~\ref{tab:objectives}) is a \texttt{\#minimize} statement at the priority the adapter gives it in the request's order, so a goal not requested is absent and the order is the student's. The shared goals follow CP-SAT's definitions, the solver-specific goals RT, FEE, LO and TA the legacy engine's (Table~\ref{tab:asp-goals}).
+Every goal of the planner (Table~\ref{tab:objectives}) is a \texttt{\#minimize} statement at the priority the adapter gives it in the request's order, so a goal not requested is absent. Configuring that order, including S6's priority, is planner strategy even when the interface exposes it to the student. The shared goals follow CP-SAT's definitions, the solver-specific goals RT, FEE, LO and TA the legacy engine's (Table~\ref{tab:asp-goals}).
 
 \begin{table}[ht]
 \centering\small
@@ -1237,7 +1298,7 @@ Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible 
 
 The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only five real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/cohort}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
 
-\paragraph{What it can claim.} The generator is built correctly (tests, consistency checks, parameter recovery), it applies the attrition rules of the university as written, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. It does not show that the records match real students: no parameter is estimated from data.
+\paragraph{What it can claim.} The generator is built correctly (tests, consistency checks, parameter recovery), it applies the attrition rules encoded in its legacy configuration, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. In particular, this legacy model forces suspension after underload instead of applying H9's academic-warning interpretation. The generated records and all dependent results below therefore describe that legacy model and are retained unchanged; they are not outputs of the warning-based classification. The generator does not show that the records match real students: no parameter is estimated from data.
 
 \subsection{Steps}\label{sec:syn-steps}
 
@@ -1302,10 +1363,10 @@ The draws are keyed on the seed, the student and the term. The rates are placeho
 
 \subsection{Rules}\label{sec:syn-rules}
 
-\paragraph{Attrition.} The rules are those of the university's regulation (QD 285, Article 37, as amended by QD 1260), with the numbers read from \texttt{instances/hcmut/policy/regulation.json}; \texttt{docs/ATTRITION.md} gives the text and the sources.
+\paragraph{Attrition.} This paragraph describes the legacy generator used for the reported datasets, not a restatement of the current H9 classification. Its numbers are read from \texttt{instances/hcmut/policy/regulation.json}; the older rule account and its sources are in \texttt{docs/ATTRITION.md}.
 \begin{itemize}
 \item \emph{Academic warning}, at the end of each main semester, if the failed credits exceed 50\% of the registered credits, or the outstanding failed credits since enrollment exceed 24, or the semester GPA is below 0.8 (first semester) or 1.0, or the cumulative GPA is below 1.2, 1.4, 1.6 or 1.8 for year level 1, 2, 3 or later. The year level comes from accumulated credits, 33 per year.
-\item \emph{Forced suspension} of the next main semester if a main semester is registered below 11 credits. A light semester is a suspension, not a warning. The text has no exception for the last semester; the team allows a last semester that completes the degree to be light, and the pipeline keeps that exception and no other.
+\item \emph{Legacy forced suspension} of the next main semester if a main semester is registered below 11 credits. This differs from H9's reviewer-supplied warning consequence. The legacy pipeline nevertheless keeps the team choice that a last semester completing the degree may be light without that suspension.
 \item \emph{Forced withdrawal} after more than 2 consecutive warnings, after more than 2 consecutive suspensions, past 12 main semesters (suspended ones included), or with no registration in a main semester.
 \end{itemize}
 Where the text is silent, the pipeline chooses: a suspended semester keeps the warning streak, a studied semester resets the suspension streak, a failed attempt counts 0 in the GPA until the course is passed and then the best attempt counts.
@@ -1322,7 +1383,7 @@ A \emph{case} is a record cut after $k$ finished main semesters, $k=0$ being enr
 
 Table~\ref{tab:syn-example} is the whole record of student 97 of the benchmark pool (200 students, seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed and prints it in readable form with the student's traits and the course names; any student of any pool can be printed the same way (options \texttt{--n} and \texttt{--seed}), and \texttt{--latex} prints the body of Table~\ref{tab:syn-example}. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
 
-The record shows the rules of Sections~\ref{sec:syn-students} and~\ref{sec:syn-rules} at work. Each of the four failed attempts (CO2017, CO3001, SP1037, CO3017) is retaken in the next term and passed. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders, not real courses. The internship (CO3335) is registered in main semester 6 and carried out in the following summer (253), which holds no other course. The last main semester has 6 credits, which is allowed because it completes the degree. The student graduates after 8 main semesters and 2 summers with 128 credits passed, a CPA of 2.08, no warning, and 116.1 million VND of tuition.
+The record shows the rules of Sections~\ref{sec:syn-students} and~\ref{sec:syn-rules} at work. Each of the four failed attempts (CO2017, CO3001, SP1037, CO3017) is retaken in the next term and passed. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders, not real courses. The internship (CO3335) is registered in main semester 6 and carried out in the following summer (253), which holds no other course. The last main semester has 6 credits, which the generator permits under the team's degree-completing final-semester exception. The student graduates after 8 main semesters and 2 summers with 128 credits passed, a CPA of 2.08, no warning, and 116.1 million VND of tuition.
 
 The benchmark instance \texttt{R3-s097-cut2} is this record cut after $k=2$: the 14 courses passed up to term 232 (the four transferred ones included), no open failed course, last finished term 232, and from the traits the specialization, the summer opt-in and the interest. It is one of the two runs where CP-SAT reports a wrong proof of optimality (Section~\ref{sec:res-compare}).
 

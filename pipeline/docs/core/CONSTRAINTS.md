@@ -14,6 +14,10 @@ request ([USER-INPUT.md](USER-INPUT.md)). Values quoted below are those of HCMUT
 Shared rule code lives in `planner/model/facts.py` (input checks, credit limits, summer rule,
 goal order) and `planner/model/normalize.py` (reshaping, no rules).
 
+For the distinction between school regulations, planner strategy and assumptions, read
+[Planner rules: sources and treatment](README.md). Hard, soft and warning describe treatment,
+not the source of a rule.
+
 - **Hard constraint**: a plan that breaks it is never returned. If no plan satisfies them all,
   the status is `UNSAT` and the planner explains what blocks it (FEATURES.md F-07).
 - **Soft goal**: a quantity the solver minimizes. Goals are ranked lexicographically: a higher
