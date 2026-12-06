@@ -18,6 +18,7 @@ from planner.model.facts import get_scenario  # noqa: E402
 from planner.model.input import load_fixture  # noqa: E402
 from evaluation.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
 from planner.model.result import plan_map  # noqa: E402
+from evaluation.validate import validate_plan  # noqa: E402
 from planner.solvers.asp.adapter import solve_asp  # noqa: E402
 from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
@@ -291,12 +292,12 @@ def test_k8c_summer_prefers_general_courses(name, toy):
     assert next(p for p in r["preferences_report"] if p["id"] == "S9")["satisfied"]
 
 
-# --- K8d: do an khong hoc he (cung, 19/11) --------------------------------------
-# Nhu K8b nhung danh dau MA201 la "do an" (summer_excluded). He chi con MA102 la mon
-# cap 1-2 xep duoc. Dap an: xong 271, he la MA102.
+# --- K8d: do an it xep vao he (mem tu 06/12, truoc la cung) --------------------------
+# Nhu K8b nhung danh dau MA201 la "do an" (summer_excluded). S9 phat do an o ky he nen he
+# van chi co MA102. Dap an: xong 271, he la MA102.
 
 @pytest.mark.parametrize("name", asp_differs("engine ASP dung luat ky he rieng: khong loai do an khoi ky he"))
-def test_k8d_projects_never_in_summer(name, toy):
+def test_k8d_projects_avoid_summer(name, toy):
     toy["summer_excluded"] = ["MA201"]
     scenario = base(with_summer(toy))
     scenario["max_credits"] = 9
@@ -304,6 +305,17 @@ def test_k8d_projects_never_in_summer(name, toy):
     r = run(name, toy, scenario)
     assert r["graduation_semester"] == "271"
     assert [c for c, s in plan_map(r).items() if s == "263"] == ["MA102"]
+
+
+def test_k8d_project_in_summer_is_not_a_violation(toy):
+    # Formulation 06/12: "thuong khong mo he" la uu tien, khong phai luat cung.
+    toy["summer_excluded"] = ["MA201"]
+    scenario = base(with_summer(toy))
+    scenario["summer_opt_in"] = ["263"]
+    plan = [{"semester_code": "262", "courses": ["CS301", "CS302", "MA102"]},
+            {"semester_code": "263", "courses": ["MA201"]},
+            {"semester_code": "271", "courses": ["CS401", "EL302", "EL304"]}]
+    assert not any("MA201" in e for e in validate_plan(toy, scenario, plan))
 
 
 # --- S11 (19/11): 11 TC ky chinh la mem, khong hoc thua de du ----------------------

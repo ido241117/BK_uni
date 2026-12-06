@@ -131,12 +131,11 @@ def _knobs(fixture: dict[str, Any], scenario: dict[str, Any], skip_target: str |
                 t[key] = value
         out.append((fix, t))
 
-    # Ghim tuyet doi thi khong bao gio de xuat bo ghim (nguoi duyet 22/11).
-    if not (fixture.get("rules") or {}).get("pins_absolute"):
-        for k, item in enumerate(scenario.get("locked", [])):
-            add({"kind": "unpin", "course": item["course_code"], "semester": item["semester_code"],
-                 "label": f"Bỏ ghim {item['course_code']} ở {item['semester_code']}"},
-                locked=_without(scenario["locked"], k))
+    # H9 (06/12): ghim theo moi luat cua truong, nen bo ghim luon la mot cach go.
+    for k, item in enumerate(scenario.get("locked", [])):
+        add({"kind": "unpin", "course": item["course_code"], "semester": item["semester_code"],
+             "label": f"Bỏ ghim {item['course_code']} ở {item['semester_code']}"},
+            locked=_without(scenario["locked"], k))
     for sem in scenario.get("skip_semesters") or []:
         add({"kind": "unskip", "semester": sem, "label": f"Không nghỉ kỳ {sem}"},
             skip_semesters=[x for x in scenario["skip_semesters"] if x != sem])
@@ -186,13 +185,36 @@ def _blocking_rules(fixture: dict[str, Any], scenario: dict[str, Any], time_limi
     return [label for label, fx in relaxations if _feasible(fx, scenario, time_limit)]
 
 
+def _pin_breaks(fixture: dict[str, Any], scenario: dict[str, Any], trial: dict[str, Any],
+                fix: dict[str, Any], time_limit: float) -> list[str]:
+    """H9 (06/12): ghim ``fix`` gay vo nghiem thi luat nao bi pha. Giai khi bo ghim, dat mon ghim lai dung ky
+    ghim trong lo trinh do, roi hoi validator: vi pham nhac toi mon ghim la luat ghim pha."""
+    code, sem = fix["course"], fix["semester"]
+    out = solve_cpsat(fixture, trial, None, time_limit)
+    if out["status"] in ("UNSAT", "TIMEOUT"):
+        return []
+    plan = [{"semester_code": s["semester_code"], "courses": [c for c in s["courses"] if c != code]}
+            for s in out["semesters"]]
+    row = next((s for s in plan if s["semester_code"] == sem), None)
+    if row is None:
+        plan.append(row := {"semester_code": sem, "courses": []})
+    row["courses"].append(code)
+    errors = validate_plan(fixture, scenario, [s for s in plan if s["courses"]])
+    return [f"{code} ở {sem}: {e.split(': ', 1)[-1]}" for e in errors if e.startswith(f"{code}:")]
+
+
 def _explain_unsat(fixture: dict[str, Any], scenario: dict[str, Any], time_limit: float
                    ) -> tuple[str, list[dict[str, Any]]]:
     """Thu bo tung lua chon cua sinh vien (bang CP-SAT) de tim nut gay ra UNSAT. Tra (loi giai thich, cach go)."""
     knobs = _knobs(fixture, scenario)
     fixes = [fix for fix, trial in knobs if _feasible(fixture, trial, time_limit)]
     if fixes:
-        return "Bỏ một trong các lựa chọn sau thì có lộ trình: " + "; ".join(f["label"] for f in fixes), fixes
+        reason = "Bỏ một trong các lựa chọn sau thì có lộ trình: " + "; ".join(f["label"] for f in fixes)
+        broken = [b for fix, trial in knobs if fix in fixes and fix["kind"] == "unpin"
+                  for b in _pin_breaks(fixture, scenario, trial, fix, time_limit)]
+        if broken:
+            reason += ". Ghim đang phạm luật: " + "; ".join(broken)
+        return reason, fixes
     blocking = _blocking_rules(fixture, scenario, time_limit)
     prefix = "Bỏ từng lựa chọn một vẫn không có lộ trình. " if knobs else ""
     if blocking:
@@ -246,7 +268,6 @@ def _explain_targets(fixture: dict[str, Any], scenario: dict[str, Any], requests
 def _course_facts(fixture: dict[str, Any], passed: set[str]) -> dict[str, Any]:
     """Giai doan 12 (M6, T61): du lieu de trang tu to ky duoc / khong duoc khi sinh vien chon mon, khong goi bo giai."""
     internships = summer_courses(fixture)
-    excluded = set(fixture.get("summer_excluded", []))
     history = fixture.get("summer_history")
     out: dict[str, Any] = {}
     in_curriculum = {cc["course_code"] for cc in fixture["curriculum_courses"]}
@@ -255,8 +276,6 @@ def _course_facts(fixture: dict[str, Any], passed: set[str]) -> dict[str, Any]:
                 if r["course_code"] == code and r["related_course_code"] not in passed]
         if code in internships:
             summer = "internship"
-        elif code in excluded:
-            summer = "excluded"
         elif history is None or code in history or code.startswith("FREE_"):
             summer = "history"
         else:
@@ -325,12 +344,6 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         for s in result["semesters"]
     ]
     violations = validate_plan(fixture, scenario, result["semesters"]) if result["semesters"] else []
-    pin_warnings: list[str] = []
-    if (fixture.get("rules") or {}).get("pins_absolute"):
-        # Ghim tuyet doi: vi pham o mon ghim la canh bao (da noi trong bang requests), khong phai loi.
-        pinned_codes = {c for c, _ in locked}
-        pin_warnings = [v for v in violations if any(v.startswith(c) or f" {c}" in v for c in pinned_codes)]
-        violations = [v for v in violations if v not in pin_warnings]
     plan_now = {c: s["semester_code"] for s in result["semesters"] for c in s["courses"]}
     if result["semesters"]:
         _explain_targets(fixture, scenario, result.get("requests", []), plan_now, time_limit)
@@ -353,7 +366,7 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         "assumptions": result["assumptions"] + (
             [f"{len(inferred)} quan hệ tiên quyết/song hành suy ra từ chương trình khác "
              f"(bản chụp {fixture.get('relations_snapshot')})"] if inferred else []),
-        "warnings": result["warnings"] + pin_warnings,
+        "warnings": result["warnings"],
         # 22/11: canh bao gan voi mon / ky, loi nhe nhang, co the tu xac nhan (giao dien dung thay vi chuoi).
         "warning_items": warning_items(fixture, scenario, {c: s["semester_code"] for s in result["semesters"]
                                                            for c in s["courses"]}),

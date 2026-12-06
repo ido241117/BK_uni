@@ -10,7 +10,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable
+from typing import Annotated, Any, Callable
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response, Query
@@ -92,6 +92,8 @@ class CorePlanRequest(BaseModel):
     offered: list[CourseAtSemester] | None = Field(default=None, max_length=200)
     # Môn tự chọn tự do sinh viên tự chọn (mã bất kỳ trong danh mục toàn trường), như BK_uni T62.
     free_choices: list[CourseAtSemester] | None = Field(default=None, max_length=30)
+    # HI (formulation 06/12): môn đã đạt xin học cải thiện, lõi tự chọn kỳ.
+    improve: list[Annotated[str, Field(pattern=COURSE)]] | None = Field(default=None, max_length=30)
     preferences: dict[str, Any] | None = None
     previous_plan: dict[str, str] | None = Field(default=None, max_length=300)
 

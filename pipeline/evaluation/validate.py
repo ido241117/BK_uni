@@ -60,7 +60,10 @@ def validate_plan(
         lo = 0 if summer(sem_code) else own.get("min", 0)  # 11 TC chung la mem (19/11)
         return min(lo, hi), hi
 
-    # Mon -> ky trong lo trinh.
+    # Mon -> ky trong lo trinh. HI (06/12): mon da dat chi duoc xep lai khi sinh vien xin hoc cai thien
+    # (``improve``) hoac ghim no; lan hoc cai thien tinh tai cua ky, khong cong TC tich luy.
+    requested = set(scenario.get("improve") or []) | {i["course_code"] for i in scenario.get("locked", [])}
+    retake: dict[str, int] = {}
     when: dict[str, int] = {}
     for sem in plan:
         code_s = sem["semester_code"]
@@ -72,6 +75,8 @@ def validate_plan(
                 errors.append(f"{course}: ma mon khong ton tai")
             elif course in when:
                 errors.append(f"{course}: xep nhieu hon mot ky")
+            elif course in passed and course in requested and course not in retake:
+                retake[course] = order[code_s]
             elif course in passed:
                 errors.append(f"{course}: da dat nhung van xep lai")
             else:
@@ -101,7 +106,7 @@ def validate_plan(
         if (course, sem_of[t]) in blocked:
             errors.append(f"{course}: khong mo ky {sem_of[t]}")
     for item in scenario.get("locked", []):
-        if when.get(item["course_code"]) != order[item["semester_code"]]:
+        if when.get(item["course_code"], retake.get(item["course_code"])) != order[item["semester_code"]]:
             errors.append(f"{item['course_code']}: khong nam o ky da khoa {item['semester_code']}")
     if scenario.get("graduate_by"):
         limit = order[scenario["graduate_by"]]
@@ -132,9 +137,8 @@ def validate_plan(
         sem_code = sem_of[t]
         if not summer(sem_code) or course in internships:
             continue
-        if course in set(fixture.get("summer_excluded", [])):
-            errors.append(f"{course}: do an khong xep vao ky he {sem_code}")
-        elif sem_code not in opted:
+        # Do an (summer_excluded) xep vao he duoc tu 06/12, bo giai phat mem (S9).
+        if sem_code not in opted:
             errors.append(f"{course}: ky he {sem_code} sinh vien chua bat, chi duoc xep thuc tap")
         # 22/11: o tu chon tu do (FREE_) dien mon nao cung duoc nen khong xet lich su; Q9 (offering_soft) thi
         # lich su mo lop la uu tien mem cua bo giai, khong phai loi (truoc day validator coi la luat cung).
@@ -158,9 +162,12 @@ def validate_plan(
             errors.append(f"{course}: can {need} TC tich luy den het ky hoc (khong tinh mon nay), "
                           f"moi co {have}")
 
+    for course in sorted(set(scenario.get("improve") or []) - set(retake)):
+        errors.append(f"{course}: xin hoc cai thien nhung khong duoc xep")
+
     # Tin chi moi ky.
     load: dict[int, int] = {}
-    for course, t in when.items():
+    for course, t in [*when.items(), *retake.items()]:
         load[t] = load.get(t, 0) + credits[course]
     last = max(load) if load else None
     for t in range(current + 1, (last or current) + 1):

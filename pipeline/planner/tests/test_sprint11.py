@@ -15,7 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planner.cli import run  # noqa: E402
-from planner.model.facts import get_scenario  # noqa: E402
+from planner.model.facts import FixtureError, get_scenario  # noqa: E402
 from planner.model.input import load_fixture  # noqa: E402
 from planner.model.result import plan_map  # noqa: E402
 from evaluation.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
@@ -24,9 +24,7 @@ from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 
 @pytest.fixture()
 def toy():
-    fx = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
-    fx["rules"] = {**(fx.get("rules") or {}), "pins_absolute": True}
-    return fx
+    return copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
 
 
 def scen(fx, **extra):
@@ -43,17 +41,35 @@ def lock(code, sem):
     return {"course_code": code, "semester_code": sem}
 
 
-def test_pin_breaking_prerequisite_is_kept_and_explained(toy):
-    r = solve_cpsat(toy, scen(toy, locked=[lock("CS401", "262")]))
-    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
-    assert plan_map(r)["CS401"] == "262"
-    row = req(r, "pin")[0]
-    assert row["status"] == "warning" and "CS301" in row["detail"]
+def test_pin_breaking_prerequisite_is_unsat_and_explained(toy):
+    # H9 (formulation 06/12): ghim pha luat cung thi khong co lo trinh; giai thich neu luat bi pha va cach go.
+    out = run({**toy, "scenario": scen(toy, locked=[lock("CS401", "262")])}, "cpsat", 10)
+    assert out["status"] == "UNSAT"
+    assert "CS301" in out["infeasible_reason"] and "tien quyet" in out["infeasible_reason"]
+    assert [f["kind"] for f in out["infeasible_fixes"]] == ["unpin"]
 
 
-def test_without_flag_old_behaviour_is_unsat(toy):
-    toy["rules"]["pins_absolute"] = False
+@pytest.mark.parametrize("flag", [True, False])
+def test_pins_absolute_flag_is_ignored(toy, flag):
+    toy["rules"] = {**(toy.get("rules") or {}), "pins_absolute": flag}
     assert solve_cpsat(toy, scen(toy, locked=[lock("CS401", "262")]))["status"] == "UNSAT"
+
+
+def test_improve_request_lets_solver_pick_the_term(toy):
+    # HI: mon da dat sinh vien xin hoc cai thien: xep dung mot lan, khong cong TC tich luy.
+    base_r = solve_cpsat(toy, scen(toy))
+    r = solve_cpsat(toy, scen(toy, improve=["MA101"]))
+    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
+    assert "MA101" in plan_map(r)
+    others = lambda res: sum(s["credits"] for s in res["semesters"]) - (3 if res is r else 0)  # noqa: E731
+    assert others(r) == others(base_r)  # chi them dung TC cua MA101, khong bot mon nao
+    out = run({**toy, "scenario": scen(toy, improve=["MA101"])}, "cpsat", 10)
+    assert out["violations"] == []
+
+
+def test_improve_rejects_course_not_passed(toy):
+    with pytest.raises(FixtureError):
+        solve_cpsat(toy, scen(toy, improve=["CS401"]))
 
 
 def test_pin_on_passed_course_is_a_retake(toy):
@@ -84,12 +100,11 @@ def test_skip_semester_gets_no_course(toy):
     assert req(r, "skip")[0]["status"] == "met"
 
 
-def test_pin_inside_skipped_semester_wins_and_is_flagged(toy):
-    r = solve_cpsat(toy, scen(toy, skip_semesters=["262"], locked=[lock("MA102", "262")]))
-    assert plan_map(r)["MA102"] == "262"
-    courses_262 = [c for s in r["semesters"] if s["semester_code"] == "262" for c in s["courses"]]
-    assert courses_262 == ["MA102"]
-    assert req(r, "skip")[0]["status"] == "warning"
+def test_pin_inside_skipped_semester_is_unsat(toy):
+    # HS: ky nghi de trong hoan toan; ghim vao ky nghi thi de xuat bo ghim hoac khong nghi.
+    out = run({**toy, "scenario": scen(toy, skip_semesters=["262"], locked=[lock("MA102", "262")])}, "cpsat", 10)
+    assert out["status"] == "UNSAT"
+    assert {f["kind"] for f in out["infeasible_fixes"]} == {"unpin", "unskip"}
 
 
 def test_frozen_semester_keeps_only_pins(toy):
@@ -120,21 +135,12 @@ def test_user_priority_order_is_accepted(toy):
     assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
 
 
-def test_unsat_explanation_never_suggests_dropping_a_pin(toy):
-    # Han tot nghiep 262 voi 1 ky khong the hoc het: giai thich chi ra han, khong de xuat bo ghim.
-    payload = {**toy, "scenario": scen(toy, graduate_by="262", locked=[lock("CS401", "262")])}
-    out = run(payload, "cpsat", 10)
-    assert out["status"] == "UNSAT"
-    assert "khóa CS401" not in (out["infeasible_reason"] or "")
-    assert "hạn tốt nghiệp" in out["infeasible_reason"]
-    assert out["requests"][0]["status"] == "unmet"
-
-
-def test_cli_moves_pinned_violations_to_warnings(toy):
+def test_unsat_explanation_offers_dropping_a_pin(toy):
+    # H9 (06/12): ghim khong con tuyet doi nen bo ghim la mot cach go.
     payload = {**toy, "scenario": scen(toy, locked=[lock("CS401", "262")])}
     out = run(payload, "cpsat", 10)
-    assert not any("CS401" in v for v in out["violations"])
-    assert any(r["kind"] == "pin" and r["status"] == "warning" for r in out["requests"])
+    assert out["status"] == "UNSAT"
+    assert any(f["kind"] == "unpin" and f["course"] == "CS401" for f in out["infeasible_fixes"])
 
 
 def test_cli_marks_unchosen_electives_as_block_slots(toy):

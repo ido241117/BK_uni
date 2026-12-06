@@ -23,7 +23,7 @@ PLANNER_RULES = {
     "credits_min": 11, "credits_max": 25, "course_level": True, "summer_credits_max": 12,
     "preferred_load": [15, 18], "summer_preferred_load": [6, 9],
     "graduation_thresholds": {"internship": 0.65, "specialized_project": 0.7, "thesis": 0.85},
-    "pins_absolute": True, "year_by_credits": [28, 56, 84], "offering_soft": True,
+    "year_by_credits": [28, 56, 84], "offering_soft": True,
 }
 MAIN_SEMESTERS = 12
 REQUIRED_BLOCK = "required"
@@ -34,7 +34,7 @@ CATEGORY_NAMES = {
 }
 SCENARIO_KEYS = ["max_credits", "semester_limits", "graduate_by", "locked", "not_offered", "summer_opt_in",
                  "preferences", "use_inferred_relations", "skip_semesters", "frozen_semesters", "semester_targets",
-                 "interests", "assumed_fail", "offered"]
+                 "interests", "assumed_fail", "offered", "improve"]
 
 
 def _lower(text: str) -> str:

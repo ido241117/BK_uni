@@ -128,8 +128,13 @@ def assumed_fails(scenario: dict[str, Any]) -> dict[str, str]:
 
 
 def pinned(scenario: dict[str, Any]) -> dict[str, str]:
-    """{ma mon: ky} sinh vien ghim (``scenario.locked``). Ghim la tuyet doi (sprint 11)."""
+    """{ma mon: ky} sinh vien ghim (``scenario.locked``). H9 (06/12): ghim van theo moi luat cua truong."""
     return {item["course_code"]: item["semester_code"] for item in scenario.get("locked", [])}
+
+
+def improvements(scenario: dict[str, Any]) -> set[str]:
+    """HI (06/12): mon da dat sinh vien xin hoc cai thien (``scenario.improve``), bo giai tu chon ky."""
+    return set(scenario.get("improve") or [])
 
 
 def graduation_pairs(fixture: dict[str, Any]) -> list[tuple[str, str]]:
@@ -157,8 +162,12 @@ def summer_specialized(fixture: dict[str, Any], course: str) -> bool:
 
     Cap 1 la mon chung (dai cuong), cap 2 la co so nganh: ky he uu tien hai loai nay.
     """
+    if course in summer_courses(fixture):
+        return False
+    if course in set(fixture.get("summer_excluded", [])):  # do an: it xep vao he (mem tu 06/12)
+        return True
     level = course_level(course)
-    return level is not None and level >= 3 and course not in summer_courses(fixture)
+    return level is not None and level >= 3
 
 
 def summer_allowed(fixture: dict[str, Any], scenario: dict[str, Any], course: str, semester: str) -> bool:
@@ -170,8 +179,7 @@ def summer_allowed(fixture: dict[str, Any], scenario: dict[str, Any], course: st
     """
     if course in summer_courses(fixture):
         return True
-    if course in set(fixture.get("summer_excluded", [])):  # do an khong hoc he (19/11)
-        return False
+    # Do an (``summer_excluded``) khong con bi cam o ky he tu 06/12: it xep vao he, phat mem o S9.
     if semester not in (scenario.get("summer_opt_in") or []):
         return False
     if (course, semester) in offered_pairs(scenario):  # W2: sinh vien bao ky he nay co mo
@@ -362,6 +370,11 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
         for item in (scenario.get("preferences") or {}).get(key) or []:
             if item not in USER_PRIORITIES:
                 raise FixtureError(f"scenario.preferences.{key}: muc la {item} (cho phep {', '.join(USER_PRIORITIES)})")
+    for code in scenario.get("improve") or []:
+        need(code, "scenario.improve")
+        passed_now = statuses.get(code) == "completed" or results.get(code) == "pass"
+        if code not in in_curriculum or not passed_now:
+            raise FixtureError(f"scenario.improve: {code} chua dat hoac khong thuoc chuong trinh")
     for code in assumed_fails(scenario):
         if statuses.get(code) == "completed" or code not in in_curriculum:
             raise FixtureError(f"scenario.assumed_fail: {code} da dat hoac khong thuoc chuong trinh")
