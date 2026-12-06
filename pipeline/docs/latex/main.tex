@@ -4,6 +4,8 @@
 
 
 \documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
 \usepackage[margin=2cm]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 
@@ -135,582 +137,326 @@ In this context, academic planning encompasses both course recommendation and de
 \section*{Document Information}
 
 \begin{tabular}{ll}
-    \textbf{Report version:} & 3.0 \\
-    \textbf{Latest update:} & 4 December 2026 \\
+    \textbf{Report version:} & 4.0 \\
+    \textbf{Latest update:} & 6 December 2026 \\
 \end{tabular}
 
 \subsection*{Current Version Overview}
 
-This version presents the following main changes in the working progress:
+This version overhaul the previous version's structure, update the content and make a complete report sturcture:
 \begin{enumerate}
-      \item The ASP planner: one encoding with four modes and every goal, and the methods that make it fast (Section~\ref{sec:asp}).
-      \item The synthetic data pipeline and its sensitivity analysis (Section~\ref{sec:synthetic}).
-      \item The evaluation methods (Section~\ref{sec:evaluation}) and their results (Section~\ref{sec:results}).
+      \item \textbf{Formal Study Regulation \& HCMUT Instantiation} An abstract formal language representation for the problem of course planning. Then apply the above representation to our program, as well as exploring many other representation related to courses and regulations.
+      \item \textbf{Planning as a Constraint Satisfaction Problem:} Modeling the planning problem as a CSP to bridge the gap between formulation and implementation. We would cover some specific cases of CSP too, i.e. ILP and SAT.
+      \item \textbf{Solver Encodings:} Show how we construct constraints in each solver.
+      \item \textbf{Synthetic Student Simulation \& Sensitivity Analysis:}
+      \item \textbf{Evaluation \& Results}:
+      \item \textbf{Discussion, Limitations \& Next Steps:}
 \end{enumerate}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%5
 \tableofcontents
 \pagebreak
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%======================================================================
+\section{Formal Study Regulations \& HCMUT Instantiation}\label{sec:esr}
+%======================================================================
 
-\section{The Pipeline Folder}\label{sec:pipeline}
+To design a planner that works across degree programs without hard-coding curriculum rules into the search procedure, we separate the \emph{regulatory specification} (what constitutes a valid study plan) from the \emph{constraint solver} (how a plan is found). This section proceeds in three steps: we first review the original study regulation model of Hahn et al.~\cite{hahn2024reasoning} (Section~\ref{sec:orig-model}), next state the exact dimensions along which we extend it and present our full extended formalization (Section~\ref{sec:ext-model}), and finally instantiate the model for the Computer Science program at Ho Chi Minh City University of Technology (HCMUT) (Section~\ref{sec:hcmut}).
 
-All code of this report is in the folder \texttt{pipeline/} of the repository (branch \texttt{research-pipeline}). It plans a student's courses with several solvers, checks every plan with a validator that shares no rule code with the solvers, and tests the solvers on real and synthetic students. Every package reads one data format, kept in \texttt{instances/}; code specific to HCMUT is only in the importers. The packages run from \texttt{pipeline/} as \texttt{python -m <package>} under Python 3.12, with clingo for ASP and OR-Tools for CP-SAT. The folder overview is \texttt{pipeline/README.md}, and the guide for changing the data, adding a solver or adding an evaluation is \texttt{docs/GUIDELINES.md}.
+% ----------------------------------------------------------------------
+\subsection{The Original Study Regulation Formulation}\label{sec:orig-model}
+% ----------------------------------------------------------------------
 
-\paragraph{Data flow.}
-\begin{enumerate}
-\item \emph{Import.} The HCMUT importers write the curriculum, the course relations and student records into \texttt{instances/hcmut/}.
-\item \emph{Profile.} \texttt{profiling/} describes an instance.
-\item \emph{Plan.} \texttt{planner/} turns one curriculum and one student request into a plan, term by term.
-\item \emph{Validate.} \texttt{evaluation/validate.py} checks every plan again.
-\item \emph{Simulate.} \texttt{synthetic/} generates students, their records and planning cases, without a solver (Section~\ref{sec:synthetic}).
-\item \emph{Evaluate.} \texttt{evaluation/} solves the real and synthetic cases, compares solvers and plans, and holds the test suites (Sections~\ref{sec:evaluation} and~\ref{sec:results}).
+Our formalization builds on the knowledge representation of study regulations introduced by Hahn et al.~\cite{hahn2024reasoning}. In their framework, a study regulation is defined as an eight-tuple:
+\[
+  \mathcal{R}_{\text{orig}} = (M, G, c, s, l, u, R_g, R_t)
+\]
+where:
+\begin{itemize}[leftmargin=*]
+  \item $M$ is a finite set of modules in the study program;
+  \item $G \subseteq 2^M$ is a collection of module groups used to express group-level credit or count requirements;
+  \item $c : M \to \mathbb{N}$ assigns a credit value to each module;
+  \item $s : M \to \{w, s, e\}$ specifies the regular semester turnus in which a module is offered (winter, summer, or either);
+  \item $l : G \rightharpoonup \mathbb{N}$ and $u : G \rightharpoonup \mathbb{N}$ are partial functions giving the lower and upper credit bounds of module groups;
+  \item $R_g$ and $R_t$ are sets of global and temporal regulatory constraints, respectively.
+\end{itemize}
+
+A \emph{study plan} of length $n$ in the original model is a sequence of module sets $(S_i)_{i=1}^{n}$ with $S_i \subseteq M$ for each semester $1 \le i \le n$. A plan is valid if it belongs to every constraint set in $R_g \cup R_t$.
+
+% ----------------------------------------------------------------------
+\subsection{Extending the Model}\label{sec:ext-model}
+% ----------------------------------------------------------------------
+
+\subsubsection{Aspects of the Extension}
+While $\mathcal{R}_{\text{orig}}$ captures module groupings, credit bounds, and prerequisite orderings, it relies on an idealized assumption: \emph{every module is taken at most once and is automatically passed}. Real academic planning—especially mid-degree replanning from partial student records—violates this assumption. We therefore extend $\mathcal{R}_{\text{orig}}$ in five concrete aspects:
+\begin{enumerate}[leftmargin=*]
+  \item \emph{Multiple attempts and retakes:} Instead of taking a module $m$ once, a student takes indexed attempts $(m,k)$, distinguishing initial enrollments ($k=1$) from retakes ($k>1$).
+  \item \emph{Grades, grade statuses, and pending courses:} Every attempt carries a grade—either a completed mark or the ungraded symbol $\bot$ for current and future terms—mapped to statuses $\{\pass, \fail, \pend\}$.
+  \item \emph{Counted-attempt policy and GPA:} Because a module may be attempted multiple times, the regulation specifies which attempt counts ($\cnt$) toward earned credits and cumulative Grade Point Average ($\GPA$).
+  \item \emph{Flexible semester types and offering functions:} The fixed winter/summer turnus $s$ is generalized to arbitrary semester types $\tau$ (e.g.\ regular and summer) and a time-indexed offering function $\Offer(i,m)$.
+  \item \emph{Tuition schemes and structured problem inputs:} Each semester incurs a fee $\fee_i$, and the base regulation $\mathcal{R}$ is cleanly separated from instance-specific student records, authority overrides ($\Omega, R_x$), and student wishes ($R_s$).
 \end{enumerate}
 
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{12.2cm}@{}}
-\toprule
-\textbf{Folder} & \textbf{Content}\\
-\midrule
-\texttt{instances/} & Data format (schema 3, \texttt{SCHEMA.md}), the loader that checks an instance, the HCMUT importers, and two instances: \texttt{hcmut} and \texttt{toy}.\\
-\texttt{planner/} & The plan model, the solvers behind one adapter interface, and the command-line entry point for the backend.\\
-\texttt{evaluation/} & The validator, solver comparison, cohort evaluation, the test suites of the ASP encodings and of their modes.\\
-\texttt{synthetic/} & Synthetic students of the computer science program (Section~\ref{sec:synthetic}).\\
-\texttt{profiling/} & Metrics and automatic remarks for one instance.\\
-\texttt{tag\_classifier/} & Course tags proposed from syllabi and chosen by the team, for the interest goal. It has its own environment and is outside the scope of this report.\\
-\texttt{docs/} & This report, \texttt{knowledge\_representation.tex}, the planner reference (\texttt{CONSTRAINTS.md}, \texttt{FEATURES.md}, \texttt{USER-INPUT.md}), the solver differences (\texttt{PLANNER-PARITY.md}), the attrition rules (\texttt{ATTRITION.md}) and \texttt{GUIDELINES.md}.\\
-\bottomrule
-\end{tabular}
-\caption{Folders of \texttt{pipeline/}.}
-\label{tab:pipeline-folders}
-\end{table}
+Following Hahn et al.~\cite{hahn2024reasoning}, our extension fixes only the mathematical \emph{structure}—the underlying sets, mappings, and constraint forms—while every concrete institutional rule (retake limits, GPA rounding, credit milestones) is written by the regulation instance in standard set notation. Semesters are numbered $1,\dots,n$ from the student's first term.
 
-\paragraph{Data: \texttt{instances/}.} One folder per university. The HCMUT instance holds:
-\begin{itemize}
-\item the computer science curriculum of cohort 2023 (\texttt{curricula/CS-2023-KHMT}: 96 courses, 32 relations, 6 groups, 5 majors) and its official plan transcribed from the PDF;
-\item the policy files (\texttt{policy/}): \texttt{grading.json} (grade scale, GPA, retakes), \texttt{tuition.json}, \texttt{external.json} (requirements outside the course plan, such as English and physical education) and \texttt{regulation.json} (loads, horizon, summers, course levels, thresholds of the graduation courses, academic standing);
-\item students and requests: a demo student, seven students with hand-computed cumulative GPAs used as a test oracle, the course tags, and the raw curriculum PDF and database snapshot.
-\end{itemize}
-The \texttt{toy} instance (14 courses, 2 groups) serves the small tests. The curriculum file holds database data only; the loader adds the planning rules of the regulation, so every value is stored once. The importers (\texttt{importers/hcmut/}) read a program from the public read API of the university database, convert it to the format, parse a student's myBK progress file (PDF or Excel), and snapshot the course relations of all programs, inferring missing prerequisites from other programs.
-
-\paragraph{Planner: \texttt{planner/}.} A case is a curriculum plus a student request, and \texttt{model/input.py} is the only code that builds one, always from \texttt{instances/}. \texttt{model/normalize.py} reshapes the data before solving without applying rules; \texttt{model/facts.py} holds the input checks and the rules both production solvers share (credits per term, summers, levels, thresholds, the goal order); \texttt{model/result.py} and \texttt{model/report.py} give every solver one result format and recompute the soft-goal scores of a finished plan. The solvers (\texttt{solvers/}) are:
-\begin{itemize}
-\item \texttt{asp/}: the production ASP engine (\emph{old} encoding, \texttt{core/*.lp}), built on the set layer of Hahn et al.~\cite{hahn2024reasoning}, whose model Section~\ref{sec:esr} extends; its adapter turns the planner input into facts and compiles the policy;
-\item \texttt{cpsat.py}: the CP-SAT model, written independently of the ASP engine (variables $x_{c,i}$ for course $c$ in term $i$), so the two production solvers can check each other;
-\item \texttt{asp\_opt/}: \texttt{planner.lp}, the ASP planner (Section~\ref{sec:asp}): one encoding with the generate, check, repair and explain modes, chosen by the fact \texttt{mode/1}, and every goal of the planner, built on the optimized encoding of Section~\ref{sec:asp-opt-encoding} with each speed-up kept in the modes where it is sound; \texttt{adapter.py} builds its facts straight from the planner input, and \texttt{driver.py} runs the modes (repairs as minimal correction sets, explanations as minimal unsatisfiable subsets). The study's versions \texttt{engine.lp} (\emph{new}) and \texttt{optimized.lp} are kept frozen in \texttt{evaluation/asp\_speed\_study/versions/}.
-\end{itemize}
-The registry (\texttt{solvers/registry.py}) is the only place that knows which solver runs. It holds \texttt{asp} and \texttt{cpsat}, and any other solver plugs in as \texttt{package.module:factory}. Each adapter exposes its settings, a fingerprint of its source files (part of every cache key), \texttt{solve}, and the reason it stopped. The backend calls \texttt{planner.cli --solver asp|cpsat}, which reads one JSON case on standard input and writes the result on standard output.
-
-\paragraph{Evaluation: \texttt{evaluation/}.}
-\begin{itemize}
-\item \texttt{validate.py}: the plan validator, in plain Python. It uses neither \texttt{facts.py}, the solvers nor clingo, only \texttt{normalize.py}, so a solver bug cannot confirm itself. It checks legality, not optimality.
-\item \texttt{run\_scenarios.py}: solves every request of a request file (the toy instance by default) and validates the plans.
-\item \texttt{goals.py}: the goal order S1, S2, S11 that every solver and the scorer use in the evaluation.
-\item \texttt{constraint\_cases/}: small hand-made cases, one rule each, with hand answers and brute-force optima (\texttt{cases/}, \texttt{bruteforce.py}); solver-neutral, with one adapter per solver (CP-SAT, optimized ASP, legacy ASP) and a runner that plays every case on each.
-\item \texttt{mode\_cases/}: a brute-force reference for the check, repair and explain modes of \texttt{planner.lp} (Section~\ref{sec:modes}) and the mode cases.
-\item \texttt{benchmark/}: the realistic instances (toy, HCMUT demo student) and the frozen synthetic benchmark (\texttt{synthetic.json}).
-\item \texttt{asp\_speed\_study/}: the study of Section~\ref{sec:asp-opt}: the versions of the encoding (old, patched, new, optimized), their results on the constraint cases, the ablation runs, and the explain measurement of the planner.
-\item \texttt{solver\_comparison/}: the optimized ASP encoding against CP-SAT on the benchmark (\texttt{versus\_cpsat.py}), the ASP planner with every goal against CP-SAT and the legacy ASP (\texttt{all\_goals.py}), and the legacy ASP against CP-SAT on the toy requests (\texttt{compare.py}).
-\item \texttt{partial\_record\_testset/}: the frozen test set of partial student records (Section~\ref{sec:syn-testset}).
-\item \texttt{cohort/}: solves the students of a synthetic pool from enrollment and compares each solver plan with the official plan, a baseline that follows the curriculum, and the agent's own record; sensitivity analysis and figures follow. The solver is set in \texttt{config.toml}; the default is the ASP planner (\texttt{asp\_opt.py}, goals S1, S2, S11). Results are cached by solver input and fingerprint, so a changed solver never reuses old results.
-\item \texttt{tests/}: CP-SAT on the constraint cases, the retake cases, the mode tests, the test set and the cohort tests.
-\end{itemize}
-
-\paragraph{Synthetic students: \texttt{synthetic/}.} Section~\ref{sec:synthetic} describes it. It writes its pools to \texttt{synthetic/data/<pool>/}, which git ignores; \texttt{evaluation/cohort} reads the pools, and \texttt{evaluation/benchmark/build.py} runs it in memory to freeze the benchmark.
-
-\paragraph{Profiling: \texttt{profiling/}.} Reads a whole instance (every curriculum, the database snapshot and every student file) and writes \texttt{reports/<uni>/profile.json} and a report with automatic remarks.
-
-\paragraph{Tests.} Every package has a \texttt{tests/} folder, run with \texttt{python -m pytest <package> -q}. On 2026-12-04 the suite of all packages except \texttt{tag\_classifier} passed (724 tests).
-
-
-
-%======================================================================
-% Sections taken from knowledge_representation.tex
-%======================================================================
-
-\section{Extended Study Regulations}\label{sec:esr}
-
-Hahn et al.~\cite{hahn2024reasoning} model a study regulation as a tuple
-$(M,G,c,s,l,u,R_g,R_t)$ and a study plan as a sequence of module sets. In
-that model every module is taken once and is assumed to be passed. Real
-students fail modules, retake them, improve their grades, and pay tuition,
-and many regulations depend on these facts (a minimum GPA, a deadline for
-passing certain modules, a credit milestone before an internship). This
-section extends the model with \emph{attempts}, \emph{grades}, a \emph{GPA}
-and \emph{tuition}.
-
-The extension follows the approach of the original work: it fixes only the
-\emph{structure}, that is, the sets, the mappings between them and the form of
-the constraints. Every concrete rule (how often a module may be repeated,
-which attempt counts, how the GPA is computed) is written by the regulation
-instance with standard set notation.
-
-Semesters are numbered from the student's first semester, $1,\dots,n$. All
-students of a program are assumed to start in the same term; a student who
-deviates from this is handled with exogenous rules, as in the original work.
-
-% ======================================================================
-\subsection{Basic Sets}
-
-The extension needs three kinds of objects that the original model does not
-have: attempts of modules, grades of these attempts, and the status a grade
-stands for.
-
+\subsubsection{Basic Sets}
+To support the extensions above, we define the foundational domains of our model:
 \begin{itemize}[leftmargin=*]
-  \item $M$ is the set of modules.
-  \item $\{1,\dots,n\}$ is the set of semesters of a plan of length $n$.
-  \item $X=M\times\{1,\dots,n\}$ is the set of \emph{attempts}. An attempt
-        $(m,k)$ extends a module of the original model with one piece of
-        information, its attempt number: it denotes the $k$-th attempt of
-        module $m$ in the plan. The attempt $(m,1)$ is the first attempt,
-        and $(m,k)$ with $k>1$ is a retake.
-  \item $V=V_{o}\cup V_{s}$ with $V_o\cap V_s=\emptyset$ is the set of grades.
-        $V_o$ contains the \emph{graded marks} (e.g.\ $1.0,\dots,5.0$, or
-        scores $0.00,\dots,10.00$). $V_s$ contains the \emph{special marks},
-        and always the mark $\bot$, meaning ``not graded yet''.
-  \item $\{\pass,\fail,\pend\}$ is the set of grade statuses.
+  \item $M$ is the set of modules, and $\{1,\dots,n\}$ is the set of semesters of a plan of length $n$.
+  \item $X = M \times \{1,\dots,n\}$ is the set of \emph{attempts}, where $(m,k) \in X$ denotes the $k$-th attempt of module $m$.
+  \item $V = V_o \cup V_s$ with $V_o \cap V_s = \emptyset$ is the set of \emph{grades}. $V_o$ contains graded marks (e.g.\ $1.0,\dots,5.0$ or $0.00,\dots,10.00$), while $V_s$ contains special marks, always including $\bot$ (``not graded yet'').
+  \item $\{\pass, \fail, \pend\}$ is the set of \emph{grade statuses}.
 \end{itemize}
 
-% ======================================================================
-\subsection{The Extended Study Regulation}
-
-The extended regulation has many more components than the original one. For
-readability we group them into a module structure, a grading scheme and a
-tuition scheme. The grouping only serves the presentation; it has no meaning
-of its own, and every constraint may refer to components of any group.
+\subsubsection{Full Extended Study Regulation}
+For readability, we group the components of our extended regulation into a module structure, a grading scheme, and a tuition scheme. This grouping is purely organizational; any constraint may reference components across all three.
 
 \begin{definition}[Extended study regulation]
 An \emph{extended study regulation} is a tuple
 \[
-  \mathcal{R}=(\mathcal{M},\,\mathcal{V},\,\mathcal{F},\,R_g,\,R_t)
+  \mathcal{R} = (\mathcal{M},\, \mathcal{V},\, \mathcal{F},\, R_g,\, R_t)
 \]
-where
+where:
 \begin{enumerate}[leftmargin=*]
-  \item $\mathcal{M}=(M,G,c,l,u,\tau,\Offer)$ is the \emph{module structure}:
+  \item $\mathcal{M} = (M, G, c, l, u, \tau, \Offer)$ is the \emph{module structure}:
   \begin{itemize}
-    \item $M$ is a set of modules and $G\subseteq 2^{M}$ distinguishes certain groups of modules,
-    \item $c:M\to\Q_{\ge 0}$ gives the credits of each module,
-    \item $l:G\rightharpoonup\Q_{\ge 0}$ and $u:G\rightharpoonup\Q_{\ge 0}$ are partial
-          functions returning the lower and upper bound of the credits of a module group,
-    \item $\tau:\{1,\dots,n\}\to T$ assigns each semester a type from a set $T$
-          of semester types (e.g.\ regular and summer),
-    \item $\Offer:\{1,\dots,n\}\times M\to\{\mathit{true},\mathit{false}\}$ is the
-          offering function;
+    \item $M$ is a set of modules and $G \subseteq 2^M$ distinguishes module groups;
+    \item $c : M \to \Q_{\ge 0}$ gives the credits of each module;
+    \item $l : G \rightharpoonup \Q_{\ge 0}$ and $u : G \rightharpoonup \Q_{\ge 0}$ are partial functions returning the lower and upper credit bounds of a module group (undefined bounds impose no limit; $l(H)=u(H)$ fixes exact credits);
+    \item $\tau : \{1,\dots,n\} \to T$ assigns each semester a type from a set $T$ (e.g.\ regular and summer);
+    \item $\Offer : \{1,\dots,n\} \times M \to \{\mathit{true}, \mathit{false}\}$ specifies whether module $m$ is offered in semester $i$.
   \end{itemize}
-  \item $\mathcal{V}=(V,\le,\st,\GP,\Rd,\cnt,\GPA)$ is the \emph{grading scheme}:
+  \item $\mathcal{V} = (V, \le, \st, \GP, \Rd, \cnt, \GPA)$ is the \emph{grading scheme}:
   \begin{itemize}
-    \item $V=V_o\cup V_s$ is a set of grades,
-    \item $\le$ is a total order on $V_o$, where $v\le w$ means that $w$ is at least as good as $v$,
-    \item $\st:V\to\{\pass,\fail,\pend\}$ gives the status of each grade, where
-          $\st(\bot)=\pend$, $\st(v)\in\{\pass,\fail\}$ for $v\in V_o$, and
-          passing is upward closed: if $v\le w$ and $\st(v)=\pass$, then $\st(w)=\pass$,
-    \item $\GP=\{\gp_1,\dots,\gp_p\}$ is a set of grade-point functions $\gp_j:V_o\to\Q$,
-    \item $\Rd=\{r_1,\dots,r_q\}$ is a set of rounding functions $r_j:D_j\to\Q$ with $D_j\subseteq\Q$,
-    \item $\cnt$ is the counted-attempt function (Definition~\ref{def:cnt}),
-    \item $\GPA=\{\GPA_1,\dots,\GPA_s\}$ is a set of GPA functions (Definition~\ref{def:gpa});
+    \item $V = V_o \cup V_s$ is the set of grades;
+    \item $\le$ is a total order on $V_o$, where $v \le w$ means $w$ is at least as good as $v$ (special marks in $V_s$ are unordered);
+    \item $\st : V \to \{\pass, \fail, \pend\}$ gives the status of each grade, with $\st(\bot) = \pend$, $\st(v) \in \{\pass, \fail\}$ for $v \in V_o$, and passing upward closed ($v \le w$ and $\st(v) = \pass \implies \st(w) = \pass$);
+    \item $\GP = \{\gp_1, \dots, \gp_p\}$ is a set of grade-point functions $\gp_j : V_o \to \Q$;
+    \item $\Rd = \{r_1, \dots, r_q\}$ is a set of rounding functions $r_j : D_j \to \Q$ with $D_j \subseteq \Q$;
+    \item $\cnt$ is the counted-attempt function (Definition~\ref{def:cnt});
+    \item $\GPA = \{\GPA_1, \dots, \GPA_s\}$ is a set of GPA functions (Definition~\ref{def:gpa}).
   \end{itemize}
-  \item $\mathcal{F}=(\fee_i)_{i=1}^{n}$ is the \emph{tuition scheme}, where
-        $\fee_i:2^{X}\to\Q_{\ge 0}$ gives the tuition of semester $i$ from
-        the attempts taken in it;
-  \item $R_g\subseteq 2^{\Plans}$ is a set of global constraints and
-        $R_t\subseteq 2^{\Plans}$ a set of temporal constraints, where
-        $\Plans$ is the set of graded plans of length $n$ (Definition~\ref{def:plan}).
+  \item $\mathcal{F} = (\fee_i)_{i=1}^{n}$ is the \emph{tuition scheme}, where $\fee_i : 2^X \to \Q_{\ge 0}$ gives the tuition of semester $i$ from the attempts taken in it.
+  \item $R_g \subseteq 2^{\Plans}$ and $R_t \subseteq 2^{\Plans}$ are sets of global and temporal constraints over the set $\Plans$ of graded plans of length $n$ (Definition~\ref{def:plan}).
 \end{enumerate}
 \end{definition}
 
-A few remarks on the components:
-\begin{itemize}[leftmargin=*]
-  \item \emph{Bounds.} As in the original work, $l$ and $u$ are partial. A
-        group without a lower or upper bound has no such constraint, and a fixed
-        number of credits is expressed by $l(H)=u(H)$. Any other set of modules
-        that needs a credit bound can simply be added to $G$, since $G$ may
-        contain arbitrary subsets of $M$. Bounds on quantities other than credits
-        (numbers of modules or attempts, GPA, tuition) are written as constants
-        inside the constraints, as the original work does with $|E|\le 2$ and
-        the 90 credits before the thesis.
-  \item \emph{Offering.} The regular turnus $s:M\to\{w,s,e\}$ of the original
-        model is one possible instance of $\Offer$; additional or cancelled
-        offerings are expressed by defining $\Offer$ accordingly.
-  \item \emph{Grades.} The order $\le$ only compares graded marks; special
-        marks are not ordered and only carry a status. Several grade-point
-        functions and rounding functions may be listed (e.g.\ a $0$--$10$
-        scale and a $0$--$4$ scale). They are not assigned to each other: the
-        instance uses the appropriate one wherever it computes a value.
-\end{itemize}
-
-% ======================================================================
-\subsection{Graded Plans}
-
-In the original model, a study plan of $n$ semesters is a sequence
-$(S_i)_{i=1}^{n}$ with $S_i\subseteq M$ for $1\le i\le n$. We extend this by
-replacing modules with attempts: a plan is a sequence $(A_i)_{i=1}^{n}$ with
-$A_i\subseteq X$. Since an attempt carries its module, the original plan is
-recovered by
-\[
-  S_i=\{m\mid (m,k)\in A_i\}.
-\]
-Unlike modules in the original model, attempts can be passed or failed, so we
-additionally attach a grade to every attempt. This leads to graded plans.
+\subsubsection{Graded Plans and Study Plans}
+Replacing module sets $S_i \subseteq M$ with attempt sets $A_i \subseteq X$ (recovering $S_i = \{m \mid (m,k) \in A_i\}$) and attaching a grade to every attempt yields a graded plan.
 
 \begin{definition}[Graded plan]\label{def:plan}
-A \emph{plan} of length $n$ is a sequence $(A_i)_{i=1}^{n}$ with
-$A_i\subseteq X$ for $1\le i\le n$. A \emph{graded plan} is a pair
-$((A_i)_{i=1}^{n},g)$ where $g:\bigcup_{i=1}^{n}A_i\to V$ assigns a grade to
-every attempt of the plan. $\Plans$ denotes the set of all graded plans of
-length $n$.
+A \emph{plan} of length $n$ is a sequence $(A_i)_{i=1}^{n}$ with $A_i \subseteq X$ for $1 \le i \le n$. A \emph{graded plan} is a pair $\pl$ where $g : \bigcup_{i=1}^{n} A_i \to V$ assigns a grade to every attempt of the plan. $\Plans$ denotes the set of all graded plans of length $n$.
 \end{definition}
 
-Attempts that have not been graded yet, i.e.\ attempts of the current or of
-future semesters, have grade $\bot$ and hence status $\pend$. When a grade
-becomes known, only $g$ changes; the regulation stays the same.
-
-For a graded plan $((A_i)_{i=1}^{n},g)$ we use the abbreviations
-$A=\bigcup_{i=1}^{n}A_i$, $A_{<i}=\bigcup_{j=1}^{i-1}A_j$,
-$A_{\le i}=\bigcup_{j=1}^{i}A_j$, and $A(m)=\{(m,k)\in A\}$ for the attempts
-of module $m$.
-
-\paragraph{Counted attempt.}
-Since a module can now have several attempts, we must decide which attempt
-counts for the module: it determines the grade the module ends up with, and
-whether its credits are earned.
+Attempts in the current or future semesters have not yet been graded and carry $g(m,k) = \bot$ ($\st(\bot) = \pend$). We write $A = \bigcup_{i=1}^{n} A_i$, $A_{<i} = \bigcup_{j=1}^{i-1} A_j$, $A_{\le i} = \bigcup_{j=1}^{i} A_j$, and $A(m) = \{(m,k) \in A\}$.
 
 \begin{definition}[Counted attempt]\label{def:cnt}
-The counted-attempt function maps each module $m$ with $A(m)\neq\emptyset$ to
-one of its attempts, $\cnt(m)\in A(m)$. Its definition is part of the
-instance; typical choices are
+The counted-attempt function maps each module $m$ with $A(m) \neq \emptyset$ to one of its attempts, $\cnt(m) \in A(m)$. Typical institutional definitions are:
 \begin{align*}
-  \cnt(m) &= (m,k) \text{ with } k=\max\{k'\mid (m,k')\in A(m)\}
-           && \text{(the last attempt counts)},\\
-  \cnt(m) &= (m,k) \in A(m) \text{ with } g(m,k')\le g(m,k)
-             \text{ for all } (m,k')\in A(m)
-           && \text{(the best attempt counts)}.
+  \cnt(m) &= (m,k) \text{ with } k = \max\{k' \mid (m,k') \in A(m)\}
+           && \text{(last attempt counts)},\\
+  \cnt(m) &= (m,k) \in A(m) \text{ with } g(m,k') \le g(m,k) \ \forall (m,k') \in A(m)
+           && \text{(best attempt counts)}.
 \end{align*}
-The counted attempt determines three things for module $m$: its
-\emph{final grade} $g(\cnt(m))$, its \emph{final status}
-$\st(g(\cnt(m)))$, and whether its credits $c(m)$ are earned.
+The counted attempt determines module $m$'s final grade $g(\cnt(m))$, final status $\st(g(\cnt(m)))$, and whether its credits $c(m)$ are earned.
 \end{definition}
 
-\paragraph{Passed and pending modules.}
-With one counted attempt per module, we can say which modules are passed and
-which are still open:
+Based on $\cnt$, we partition active modules into passed and pending sets:
 \begin{align*}
-  \Pass &= \{m\in M\mid A(m)\neq\emptyset,\ \st(g(\cnt(m)))=\pass\},\\
-  \Pend &= \{m\in M\mid A(m)\neq\emptyset,\ \st(g(\cnt(m)))=\pend\},
+  \Pass &= \{m \in M \mid A(m) \neq \emptyset,\ \st(g(\cnt(m))) = \pass\},\\
+  \Pend &= \{m \in M \mid A(m) \neq \emptyset,\ \st(g(\cnt(m))) = \pend\},
 \end{align*}
-and $S=\Pass\cup\Pend$ is the set of modules that are passed, or will be
-passed if every pending attempt succeeds. $S$ plays the role of
-$S=\bigcup_{i=1}^{n}S_i$ in the original model. Constraints on a final
-transcript use $\Pass$; constraints used for planning use $S$, i.e.\ pending
-attempts are treated as passed.
-
-\paragraph{Semester-wise view.}
-Temporal constraints such as prerequisites ask what has been achieved
-\emph{before} a given semester, not at the end of the plan. We therefore also
-use the modules that are passed or pending before, or up to, semester $i$:
+and define $S = \Pass \cup \Pend$ as the set of modules that are passed or will be passed if pending attempts succeed. For temporal rules evaluated before or up to semester $i$, we define:
 \[
-  S_{<i}=\{m\mid (m,k)\in A_{<i},\ \st(g(m,k))\neq\fail\},\qquad
-  S_{\le i}=\{m\mid (m,k)\in A_{\le i},\ \st(g(m,k))\neq\fail\}.
+  S_{<i} = \{m \mid (m,k) \in A_{<i},\ \st(g(m,k)) \neq \fail\},\qquad
+  S_{\le i} = \{m \mid (m,k) \in A_{\le i},\ \st(g(m,k)) \neq \fail\}.
 \]
-
-\paragraph{GPA.}
-Finally, the GPA summarizes the final grades of the modules. How it is
-computed differs between institutions, so it is a function chosen by the
-instance.
+Final-transcript rules evaluate over $\Pass$, whereas forward planning evaluates over $S$.
 
 \begin{definition}[GPA]\label{def:gpa}
-A GPA function $\GPA_j:\Plans\to\Q$ is defined by the instance. A typical
-definition is the credit-weighted average of the final grades, using a
-grade-point function $\gp\in\GP$ and a rounding function $r\in\Rd$:
+Given $\gp \in \GP$ and $r \in \Rd$, a credit-weighted GPA function $\GPA_j : \Plans \to \Q$ is defined as
 \[
-  \GPA_j\pl=r\!\left(\frac{\sum_{m\in Y}c(m)\cdot\gp(g(\cnt(m)))}{\sum_{m\in Y}c(m)}\right),
+  \GPA_j\pl = r\!\left(\frac{\sum_{m \in Y} c(m) \cdot \gp(g(\cnt(m)))}{\sum_{m \in Y} c(m)}\right),
 \]
-where $Y=\{m\in M\mid A(m)\neq\emptyset,\ g(\cnt(m))\in V_o\}$ are the modules
-whose final grade is a graded mark.
-A semester GPA is obtained in the same way from the attempts in $A_i$.
+where $Y = \{m \in M \mid A(m) \neq \emptyset,\ g(\cnt(m)) \in V_o\}$. A semester GPA restricts the sum to $A_i$.
 \end{definition}
-
-% ======================================================================
-\subsection{Study Plans}
 
 \begin{definition}[Study plan]
-A graded plan $\pl\in\Plans$ is a \emph{study plan} for $\mathcal{R}$ if
+A graded plan $\pl \in \Plans$ is a \emph{study plan} for $\mathcal{R}$ if
 \[
-  \pl\in\bigcap_{r\in R_g\cup R_t} r .
+  \pl \in \bigcap_{r \in R_g \cup R_t} r .
 \]
 \end{definition}
 
-% ======================================================================
-\subsection{Constraints}\label{sec:constraints}
+\subsubsection{Regulatory Constraint Forms}\label{sec:constraints}
+Each constraint $r \in R_g \cup R_t$ is represented extensionally as the set of graded plans that satisfy it. Global constraints ($R_g$) restrict overall degree properties, while temporal constraints ($R_t$) govern semester ordering:
 
-As in the original work, each constraint $r\in R_g\cup R_t$ is represented
-extensionally: by the set of graded plans that satisfy it. Global and temporal
-constraints have the same mathematical structure and differ only in purpose:
-temporal constraints refer to the order of the semesters, global constraints
-do not. Below we list the typical kinds of constraints, grouped by the sets
-they act on. A concrete regulation instantiates the ones it needs.
-
-\paragraph{Constraints on modules.}
+\paragraph{Module constraints.}
 \begin{enumerate}[label=(M\arabic*),leftmargin=*]
-  \item \emph{Offering:} an attempt can only be planned in a semester in which
-        the module is offered:
-        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies } \Offer(i,m)=\mathit{true}
-          \text{ for all } (m,k)\in X,\ 1\le i\le n\}.\]
-  \item \emph{Credit milestone:} module $m$ can only be taken once at least $q$
-        credits are passed or pending. The credits may be counted strictly before
-        the semester of $m$,
-        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies }
-          \textstyle\sum_{m'\in S_{<i}}c(m')\ge q\},\]
-        or up to and including that semester, without $m$ itself,
-        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies }
-          \textstyle\sum_{m'\in S_{\le i}\setminus\{m\}}c(m')\ge q\}.\]
-  \item \emph{Prerequisite:} the prerequisites of a module $m$ are given as a
-        set $\mathit{Pre}(m)\subseteq 2^{M}$ of clauses. Each clause $O$ is a set
-        of options, and at least one option of every clause must be passed or
-        pending before $m$ is planned:
-        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies } O\cap S_{<i}\neq\emptyset
-          \text{ for all } O\in\mathit{Pre}(m)\}.\]
-        A single prerequisite $m'$ is the clause $\{m'\}$.
-  \item \emph{Corequisite:} as (M3) with clauses $\mathit{Co}(m)$, but the option
-        may also be taken in the same semester: $O\cap S_{\le i}\neq\emptyset$.
-  \item \emph{Prior module:} as (M3) with clauses $\mathit{Pri}(m)$, but the option
-        only needs to be \emph{attempted} before, whatever its result:
-        $O\cap\{m'\mid (m',k)\in A_{<i}\}\neq\emptyset$.
+  \item \emph{Offering:} $(m,k) \in A_i \implies \Offer(i,m) = \mathit{true}$ for all $(m,k) \in X$, $1 \le i \le n$.
+  \item \emph{Credit milestone:} $(m,k) \in A_i \implies \sum_{m' \in S_{<i}} c(m') \ge q$ (strictly prior credits), or $\sum_{m' \in S_{\le i} \setminus \{m\}} c(m') \ge q$ (credits up to semester $i$ excluding $m$).
+  \item \emph{Prerequisite:} Given clauses $\mathit{Pre}(m) \subseteq 2^M$, $(m,k) \in A_i \implies O \cap S_{<i} \neq \emptyset$ for all $O \in \mathit{Pre}(m)$.
+  \item \emph{Corequisite:} As (M3) with clauses $\mathit{Co}(m)$, requiring $O \cap S_{\le i} \neq \emptyset$.
+  \item \emph{Prior module:} As (M3) with clauses $\mathit{Pri}(m)$, requiring $O \cap \{m' \mid (m',k) \in A_{<i}\} \neq \emptyset$ regardless of grade.
 \end{enumerate}
 
-\paragraph{Constraints on module groups.}
+\paragraph{Group constraints.}
 \begin{enumerate}[label=(G\arabic*),leftmargin=*]
-  \item \emph{Credit bounds:} for every group $H$ for which $l(H)$ or $u(H)$
-        is defined,
-        \[\{\pl\in\Plans\mid l(H)\le\textstyle\sum_{m\in H\cap S}c(m)\le u(H)\},\]
-        omitting the side whose bound is undefined. A compulsory group
-        requires all its modules: $\{\pl\in\Plans\mid H\subseteq S\}$.
-  \item \emph{Number of modules:} at least or at most $q$ modules of group $H$
-        count, e.g.\ $\{\pl\in\Plans\mid |H\cap S|\le q\}$.
-  \item \emph{Single counting in overlapping groups:} if groups overlap but a
-        module may count toward only one of them, the instance requires a
-        partial function $\eta:S\rightharpoonup G$ with $m\in\eta(m)$ such that
-        (G1) and (G2) hold for every $H$ with
-        $\{m\in S\mid\eta(m)=H\}$ in place of $H\cap S$.
+  \item \emph{Credit bounds:} $l(H) \le \sum_{m \in H \cap S} c(m) \le u(H)$ for groups with defined bounds, or $H \subseteq S$ for compulsory groups.
+  \item \emph{Number of modules:} Bounds on $|H \cap S|$, e.g.\ $|H \cap S| \le q$.
+  \item \emph{Single counting in overlapping groups:} When groups overlap, a partial allocation $\eta : S \rightharpoonup G$ with $m \in \eta(m)$ ensures each module counts toward at most one group $C_H = \{m \in S \mid \eta(m) = H\}$ when checking (G1)--(G2).
 \end{enumerate}
 
-\paragraph{Constraints on attempts.}
+\paragraph{Attempt, semester, and performance constraints.}
 \begin{enumerate}[label=(A\arabic*),leftmargin=*]
-  \item \emph{Each attempt happens once:}
-        \[\{\pl\in\Plans\mid A_i\cap A_j=\emptyset,\ 1\le i<j\le n\}.\]
-  \item \emph{Attempts in order:} a retake requires the previous attempt in an
-        earlier semester:
-        \[\{\pl\in\Plans\mid (m,k+1)\in A_j \text{ implies } (m,k)\in A_i
-          \text{ for some } i<j\}.\]
+  \item \emph{Unique attempts:} $A_i \cap A_j = \emptyset$ for all $1 \le i < j \le n$.
+  \item \emph{Sequential attempts:} $(m,k+1) \in A_j \implies (m,k) \in A_i$ for some $i < j$.
 \end{enumerate}
-(A1) and (A2) replace the constraint ``each module at most once'' of the
-original model, which becomes the special case
-$\{\pl\in\Plans\mid |A(m)|\le 1 \text{ for all } m\in M\}$. Further rules on
-attempts are ordinary conditions written by the instance, for example:
+Additional instance rules bound total attempts ($|A(m)| \le q$), restrict retakes to failed modules ($\st(g(m,k)) = \fail$), impose deadlines ($H \subseteq S_{\le j}$), bound semester workloads ($L_{\tau(i)} \le \sum_{(m,k) \in A_i} c(m) \le U_{\tau(i)}$), cap plan duration ($n \le n_{\max}$), or enforce minimum GPAs ($\GPA_j\pl \ge q$).
+
+\subsubsection{Planning Problem Inputs}\label{sec:input}
+While $\mathcal{R}$ is fixed for an entire program, a concrete planning problem combines $\mathcal{R}$ with three student-specific inputs:
 \begin{itemize}[leftmargin=*]
-  \item maximum number of attempts:
-        $\{\pl\in\Plans\mid |A(m)|\le q \text{ for all } m\in M\}$;
-  \item retake only after failing:
-        $\{\pl\in\Plans\mid (m,k+1)\in A \text{ implies } \st(g(m,k))=\fail\}$;
-  \item deadline: the modules of a set $H$ are passed or pending by semester $j$:
-        $\{\pl\in\Plans\mid H\subseteq S_{\le j}\}$;
-  \item maximum grade of a retake, for a grade cap $v_{\max}\in V_o$:
-        \[\{\pl\in\Plans\mid g(m,k)\le v_{\max} \text{ for all } (m,k)\in A
-        \text{ with } k>1 \text{ and } g(m,k)\in V_o\}.\]
+  \item \emph{Student record:} A graded plan $((A_i)_{i=1}^{t}, g_t)$ covering completed or enrolled semesters $1,\dots,t$ (with current-term grades possibly $\bot$). A plan $\pl$ \emph{completes} the record if its first $t$ sets equal $A_1,\dots,A_t$, its grades agree with $g_t$ on $A_{\le t}$, and $g(m,k) = \bot$ for all $i > t$.
+  \item \emph{Exogenous input $\mathcal{X} = (\Omega, R_x)$:} Authority-imposed modifications consisting of point-wise function overrides $\Omega$—where $(f \oplus f_x)(a) = f_x(a)$ if defined and $f(a)$ otherwise (used here to override $\Offer$)—and extra constraints $R_x \subseteq 2^{\Plans}$ (such as a post-warning load cap $\sum_{(m,k) \in A_j} c(m) \le q$). Overrides can permit plans excluded by the base regulation (e.g.\ special summer offerings).
+  \item \emph{Student constraints $R_s \subseteq 2^{\Plans}$:} Hard student wishes such as skipping a semester ($A_j = \emptyset$), personal semester workload caps, pinning ($m \in S_j$) or banning ($m \notin S_j$) modules, grade-improvement retakes, or a tuition budget ($\sum_{i=t+1}^{n} \fee_i(A_i) \le B$). Soft preferences do not restrict $\Plans$ and are modeled as objectives in Section~\ref{sec:objectives}.
 \end{itemize}
-
-\paragraph{Constraints on semesters.}
-\begin{itemize}[leftmargin=*]
-  \item \emph{Workload:} the credits of a semester of type $\tau(i)$ lie between
-        $L_{\tau(i)}$ and $U_{\tau(i)}$:
-        $\{\pl\in\Plans\mid L_{\tau(i)}\le\sum_{(m,k)\in A_i}c(m)\le U_{\tau(i)}
-        \text{ for } 1\le i\le n\}$.
-  \item \emph{Duration:} $\{\pl\in\Plans\mid n\le n_{\max}\}$.
-\end{itemize}
-
-\paragraph{Constraints on grades, GPA and tuition.}
-These are bounds on the functions of the regulation, for example
-$\{\pl\in\Plans\mid \GPA_j\pl\ge q\}$ for a minimum graduation GPA.
-
-% ======================================================================
-\subsection{Input}\label{sec:input}
-
-The regulation is the same for every student. A concrete planning problem
-adds three kinds of input to it: the student's record, exogenous input
-imposed by an authority, and the student's own wishes. All three are kept
-apart from the regulation.
-
-\paragraph{Student record.}
-A student who has completed or is enrolled in semesters $1,\dots,t$ is
-described by a record $((A_i)_{i=1}^{t},g_t)$, i.e.\ a graded plan of length
-$t$. Grades of the current semester may still be $\bot$. A graded plan
-\emph{completes} the record if its first $t$ sets are $A_1,\dots,A_t$, its
-grades agree with $g_t$ on $A_{\le t}$, and every attempt in a later
-semester has grade $\bot$. This is the completion of partial plans of the
-original work, now including grades.
-
-\paragraph{Exogenous input.}
-Hahn et al.\ call modules \emph{exogenous} if they are imposed by external
-means, e.g.\ by an examination board, case by case~\cite{hahn2024reasoning}. We
-generalize this to any input that an authority (faculty, examination board,
-training office) imposes on top of the regulation. An exogenous input is a
-pair $\mathcal{X}=(\Omega,R_x)$:
-\begin{itemize}[leftmargin=*]
-  \item $\Omega$ overrides functions of the regulation at single arguments.
-        For a function $f$ and a partial function $f_x$ with the same domain,
-        the overridden function is
-        \[
-          (f\oplus f_x)(a)=\begin{cases}
-            f_x(a) & \text{if } f_x(a) \text{ is defined},\\
-            f(a)   & \text{otherwise.}
-          \end{cases}
-        \]
-        In this paper only the offering function is overridden: an
-        authority states for single semesters and modules that a module is
-        offered or not offered, and $\Offer\oplus\Offer_x$ replaces $\Offer$
-        in all constraints.
-  \item $R_x\subseteq 2^{\Plans}$ is a set of additional constraints. They
-        may refer to exogenous sets that the regulation leaves open, such as
-        the set $E$ of foundational modules chosen by the examination board in
-        the Cognitive Systems example (Section~\ref{sec:cogsys}). Another
-        typical case is a load cap after an academic warning: the training
-        office limits the credits of the next semester $j$ to some $q$,
-        \[\{\pl\in\Plans\mid \textstyle\sum_{(m,k)\in A_j}c(m)\le q\}.\]
-\end{itemize}
-An override can make plans possible that the regulation alone would not
-allow, e.g.\ an additional summer class. This is why it cannot be expressed
-as a constraint: adding a constraint only removes plans. Withdrawing an
-offering, in contrast, could also be written as the constraint
-$\{\pl\in\Plans\mid m\notin S_i\}$; we use the override for both directions
-so that all offering decisions are stated in one place.
-
-\paragraph{Student constraints.}
-The student may restrict the plans further. Each wish is a set of graded
-plans; we write $R_s\subseteq 2^{\Plans}$ for the set of all of them.
-Typical wishes are
-\begin{itemize}[leftmargin=*]
-  \item skipping a semester: $\{\pl\in\Plans\mid A_j=\emptyset\}$;
-  \item a personal workload bound for a semester:
-        $\{\pl\in\Plans\mid \sum_{(m,k)\in A_j}c(m)\le q\}$;
-  \item taking module $m$ in semester $j$ (\emph{pin}), or not taking it
-        (\emph{ban}): $\{\pl\in\Plans\mid m\in S_j\}$,
-        $\{\pl\in\Plans\mid m\notin S_j\}$;
-  \item retaking a passed module to improve its grade:
-        $\{\pl\in\Plans\mid (m,k)\in A_j \text{ for some } j>t \text{ and } k>1\}$;
-  \item a tuition budget:
-        $\{\pl\in\Plans\mid \sum_{i=t+1}^{n}\fee_i(A_i)\le B\}$.
-\end{itemize}
-Unlike an exogenous override, a wish never makes an invalid plan valid.
-Soft preferences (e.g.\ a preferred workload) do not restrict the set of
-plans; they only rank the valid ones and are not part of this formulation.
 
 \begin{definition}[Study plan for an input]\label{def:input}
-Let $\mathcal{R}$ be an extended study regulation, $\mathcal{X}=(\Omega,R_x)$
-an exogenous input, $((A_i)_{i=1}^{t},g_t)$ a student record and $R_s$ a set
-of student constraints. Let $\mathcal{R}^{\Omega}$ be $\mathcal{R}$ with its
-functions overridden by $\Omega$. A graded plan $\pl\in\Plans$ is a
-\emph{study plan} for this input if it completes the record and
+Let $\mathcal{R}$ be an extended study regulation, $\mathcal{X} = (\Omega, R_x)$ an exogenous input, $((A_i)_{i=1}^{t}, g_t)$ a student record, and $R_s$ a set of student constraints. Let $\mathcal{R}^{\Omega}$ be $\mathcal{R}$ with its functions overridden by $\Omega$. A graded plan $\pl \in \Plans$ is a \emph{study plan} for this input if it completes the record and
 \[
-  \pl\in\bigcap_{r\in R_g\cup R_t\cup R_x\cup R_s} r,
+  \pl \in \bigcap_{r \in R_g \cup R_t \cup R_x \cup R_s} r ,
 \]
-where the constraints of $R_g$ and $R_t$ are read with the functions of
-$\mathcal{R}^{\Omega}$.
+where $R_g$ and $R_t$ are read with the functions of $\mathcal{R}^{\Omega}$.
 \end{definition}
 
+\subsubsection{Illustrative Example: Cognitive Systems}\label{sec:cogsys}
+To illustrate the extension on a compact benchmark, we restate the master program \emph{Cognitive Systems} (Example~1 of~\cite{hahn2024reasoning}) together with the examination rules of the University of Potsdam~\cite{bamao2013}: grades lie in $V_o = \{1.0, 1.3, \dots, 4.0, 5.0\}$ ($V_s = \{\bot\}$) with passing at $\le 4.0$ ($\S11$), failed exams may be repeated twice ($\S13(2)$, i.e.\ $|A(m)| \le 3$), and the overall grade is the credit-weighted average truncated to one decimal ($\S31(1)$).
 
-% ======================================================================
-\subsection{Example: Cognitive Systems}\label{sec:cogsys}
-
-We restate the study regulation of the master program Cognitive Systems
-(Example~1 of~\cite{hahn2024reasoning}) as an extended study regulation. To illustrate
-retakes, we add the grading rules of the general examination regulations of
-the University of Potsdam~\cite{bamao2013}, which the original work also
-refers to: grades range from $1.0$ to $5.0$ and an examination is passed with
-$4.0$ or better (\S11(2), (3), (6)); a failed examination may be repeated
-twice (\S13(2)); and the overall grade of a master's degree is the
-credit-weighted average of the module grades, truncated after the first
-decimal (\S31(1)). Since retakes are only allowed after failing, the passing
-attempt is always the last one.
-
-Let $E\subseteq F$ be an exogenous set of modules, and let $M_w$ and $M_s$ be
-the modules offered in winter and in summer, respectively. Odd semesters are
-winter semesters and even semesters are summer semesters.
-\begin{align}
-  M &= B\cup F\cup A'\cup P\cup\{im,msc\}\\
-  G &= \{B,F,A',O,P,M\}\\
-  &\quad B=\{bm_i\mid i=1..3\},\quad F=\{fm_i\mid i=1..3\},\quad
-        A'=\{am_{i,j}\mid i=1..3,\ j=1,2\},\notag\\
-  &\quad O=F\cup A',\quad P=\{pm_i\mid i=1..3\}\notag\\
-  c &= \{bm_i\mapsto 9\}\cup\{am_{i,j}\mapsto 6\}\cup\{fm_i\mapsto 6\}\cup
-       \{pm_i\mapsto 12\}\cup\{im\mapsto 15,\ msc\mapsto 30\}\\
-  l &= u = \{B\mapsto 27,\ O\mapsto 24,\ P\mapsto 24,\ M\mapsto 120\}\\
-  T &= \{\text{winter},\text{summer}\},\quad
-       \tau(i)=\text{winter iff } i \text{ is odd}\\
-  M_w &= \{bm_1,bm_3\}\cup F,\qquad M_s=\{bm_2\}\\
-  \Offer(i,m) &= \mathit{true} \text{ iff } m\notin M_w\cup M_s,
-       \text{ or } m\in M_w,\ \tau(i)=\text{winter},
-       \text{ or } m\in M_s,\ \tau(i)=\text{summer}
-\end{align}
-(we write $A'$ for the advanced modules of the original example, since $A$
-now denotes the attempts of a plan). The grading scheme is
-\begin{align}
-  V_o &= \{1.0,1.3,1.7,2.0,2.3,2.7,3.0,3.3,3.7,4.0,5.0\},\qquad V_s=\{\bot\}\\
-  v\le w &\text{ iff } w \text{ is numerically at most } v \text{ (lower is better)}\\
-  \st(v) &= \pass \text{ iff } v\in V_o \text{ and } v \text{ is numerically at most } 4.0\\
-  \GP &= \{\gp\},\ \gp(v)=v,\qquad \Rd=\{r\},\ r \text{ truncates after the first decimal}\\
-  \cnt(m) &= \text{the last attempt of } m\\
-  \GPA_1\pl &= r\!\left(\frac{\sum_{m\in \Pass}c(m)\cdot\gp(g(\cnt(m)))}{\sum_{m\in\Pass}c(m)}\right)\\
-  \fee_i &= 0 \text{ for all } i
-\end{align}
-The constraints are those of the original example, restated over attempts,
-together with the attempt rules:
-\begin{align}
-  R_g = \{\ &\{\pl\in\Plans\mid |E|\le 2,\ S\cap F=E\},\\
-            &\{\pl\in\Plans\mid l(H)\le\textstyle\sum_{m\in H\cap S}c(m)\le u(H)\}
-             \text{ for all } H\in\{B,O,P,M\},\\
-            &\{\pl\in\Plans\mid\{im,msc\}\subseteq S\},\\
-            &\{\pl\in\Plans\mid |A(m)|\le 3 \text{ for all } m\in M\}\ \}\\
-  R_t = \{\ &\text{(A1)},\ \text{(A2)},\ \text{(M1)},\\
-            &\{\pl\in\Plans\mid (m,k+1)\in A \text{ implies } \st(g(m,k))=\fail\},\\
-            &\{\pl\in\Plans\mid (msc,k)\in A_i \text{ implies }
-             \textstyle\sum_{m\in S_{<i}}c(m)\ge 90\}\ \}
-\end{align}
-
-\begin{example}[Plan without a record]
-With $E=\{fm_1\}$, the plan of the original work, written with first
-attempts, is
-\[
-  A_1=\{(bm_1,1),(bm_3,1),(fm_1,1),(am_{1,2},1)\},\quad
-  A_2=\{(bm_2,1),(am_{2,1},1),(pm_1,1)\},
-\]
-\[
-  A_3=\{(im,1),(pm_3,1),(am_{3,1},1)\},\quad A_4=\{(msc,1)\},
-\]
-with $g(x)=\bot$ for all attempts. All attempts are pending, so $S$ contains
-all planned modules, and the plan satisfies all constraints exactly as in the
-original work.
-\end{example}
-
-\begin{example}[Completing a record with a failed module]
-Suppose the student has completed semesters 1 and 2 of this plan ($t=2$) with
+With odd semesters winter and even semesters summer ($\tau(i)=\text{winter}$ iff $i$ odd), modules $M = B \cup F \cup A' \cup P \cup \{im, msc\}$, credit bounds $l=u=\{B\mapsto 27, O\mapsto 24, P\mapsto 24, M\mapsto 120\}$ where $O = F \cup A'$, winter offerings $M_w = \{bm_1, bm_3\} \cup F$, summer offerings $M_s = \{bm_2\}$, and $\fee_i = 0$:
 \begin{align*}
-  g = \{&(bm_1,1)\mapsto 1.7,\ (bm_3,1)\mapsto 2.3,\ (fm_1,1)\mapsto 1.3,\
-        (am_{1,2},1)\mapsto 2.0,\\
-        &(bm_2,1)\mapsto 5.0,\ (am_{2,1},1)\mapsto 2.7,\ (pm_1,1)\mapsto 1.7\}.
+  R_g = \{\ &\{\pl \in \Plans \mid |E| \le 2,\ S \cap F = E\},\\
+            &\{\pl \in \Plans \mid l(H) \le \textstyle\sum_{m \in H \cap S} c(m) \le u(H)\} \text{ for } H \in \{B, O, P, M\},\\
+            &\{\pl \in \Plans \mid \{im, msc\} \subseteq S\},\ \{\pl \in \Plans \mid |A(m)| \le 3\ \forall m \in M\}\ \},\\
+  R_t = \{\ &\text{(A1)},\ \text{(A2)},\ \text{(M1)},\ \{\pl \in \Plans \mid (m,k+1) \in A \implies \st(g(m,k)) = \fail\},\\
+            &\{\pl \in \Plans \mid (msc,k) \in A_i \implies \textstyle\sum_{m \in S_{<i}} c(m) \ge 90\}\ \}.
 \end{align*}
-Module $bm_2$ is failed, so $bm_2\notin S$, and the bound for $B$ requires a
-retake. After semester 3 as planned, the passed or pending credits are
-$30+18+33=81$, so the thesis cannot be taken in semester 4. Since $bm_2$ is
-offered only in summer, the earliest retake is semester 4, and a valid
-completion with $n=5$ is
+For example, if a student completes semesters 1--2 ($t=2$) with $g((bm_2,1)) = 5.0$ (failed) and passes the remaining six modules (48 credits, record GPA $r(92.4/48) = 1.9$), module $bm_2 \notin S$ must be retaken. Because $bm_2$ is offered only in summer, the earliest retake is semester 4 ($A_4 = \{(bm_2,2)\}$), delaying the master's thesis ($msc$, which requires $\sum_{m \in S_{<i}} c(m) \ge 90$) to semester 5 ($A_5 = \{(msc,1)\}$).
+
+% ----------------------------------------------------------------------
+\subsection{Instantiation: Computer Science at HCMUT}\label{sec:hcmut-summary}
+% ----------------------------------------------------------------------
+
+We now instantiate $\mathcal{R}$ for the undergraduate Computer Science program (cohort 2023, curriculum \cs{CS-2023-KHMT}) of Ho Chi Minh City University of Technology (HCMUT), compiled from the HCMUT curriculum database~\cite{hcmutdata} and academic regulations QD~285~\cite{qd285} and QD~1260~\cite{qd1260}. Course codes are typeset in sans-serif (e.g.\ \cs{CO1005}).
+
+\subsubsection{Module Structure, Tuition, and Grading}
+
+\paragraph{Modules, semesters, and groups.}
+The module set $M$ comprises the 94 credit-bearing courses belonging to curriculum groups; 0-credit external requirements (physical education \cs{PE1003}, \cs{PE1005}; military training \cs{MI1003}; English certificates; and student activities) lie outside $M$. Each academic year has two regular semesters and one optional summer semester: $T = \{\text{regular}, \text{summer}\}$ with $\tau(i) = \text{summer} \iff i \bmod 3 = 0$.
+
+Courses are organized into seven compulsory groups $G_c$ and five elective groups $G_e$ (Table~\ref{tab:hcmut-groups-summary}), whose lower credit bounds sum to the 128 credits of the degree. Free-elective group $c$ shares the 44-course pool of specialized elective group $b_{3,4}$; by single counting (G3), an allocation $\eta : S \rightharpoonup G_e$ assigns each passed elective to at most one group. The five majors ($\cs{AI}$, $\cs{ASE}$, $\cs{CYB}$, $\cs{DSE}$, $\cs{IPCV}$) are subsets $M_j \subseteq b_{3,4}$ that restrict the plan only when declared by the student. Compulsory courses run every semester, and electives are assumed offered ($\Offer(i,m) = \mathit{true}$) unless overridden by $\Omega$; summer semesters are empty unless opened by the student.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lp{9.2cm}cc@{}}
+\toprule
+Group & Courses & $l$ & $u$ \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Compulsory}}\\
+$a_1$ & \cs{CH1003}, \cs{CO1007}, \cs{CO2011}, \cs{MT1003}, \cs{MT1005}, \cs{MT1007}, \cs{MT2013}, \cs{PH1003}, \cs{PH1007} & 30 & 30\\
+$a_2$ & \cs{SP1007}, \cs{SP1031}, \cs{SP1033}, \cs{SP1035}, \cs{SP1037}, \cs{SP1039} & 13 & 13\\
+$a_3$ & \cs{CO1005}, \cs{CO2001} & 6 & 6\\
+$a_4$ & \cs{LA1003}, \cs{LA1005}, \cs{LA1007}, \cs{LA1009} & 8 & 8\\
+$a_5$ & \cs{CO1023}, \cs{CO1027}, \cs{CO2003}, \cs{CO2007}, \cs{CO2013}, \cs{CO2017}, \cs{CO2039} & 24 & 24\\
+$b_{3,1}$ & \cs{CO3001}, \cs{CO3005}, \cs{CO3093} & 10 & 10\\
+$d$ & \cs{CO3335} (internship), \cs{CO4029} (specialized project), \cs{CO4337} (capstone project) & 8 & 8\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Elective}}\\
+$b_{3,2}$ & \cs{CO3101}, \cs{CO3103}, \cs{CO3105}, \cs{CO3119}, \cs{CO3127} & 1 & 1\\
+$b_{3,3}$ & \cs{CO3107}, \cs{CO3109}, \cs{CO3111} & 1 & 1\\
+$b_{3,4}$ & 44 specialized electives \cs{CO3011}, \dots, \cs{CO4039} & 15 & --\\
+$b_{3,5}$ & \cs{IM1013}, \cs{IM1023}, \cs{IM1025}, \cs{IM1027}, \cs{IM3001} & 3 & 3\\
+$c$ & the courses of $b_{3,4}$ (free electives) & 9 & --\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Majors (course lists $M_j$, not groups; earned with 15 credits)}}\\
+\cs{AI} & \cs{CO3029}, \cs{CO3035}, \cs{CO3037}, \cs{CO3041}, \cs{CO3043}, \cs{CO3045}, \cs{CO3049}, \cs{CO3051}, \cs{CO3061}, \cs{CO3085}, \cs{CO3089}, \cs{CO3117}, \cs{CO3133}, \cs{CO3135}, \cs{CO3137}, \cs{CO4025} & -- & --\\
+\cs{ASE} & \cs{CO3011}, \cs{CO3013}, \cs{CO3015}, \cs{CO3017}, \cs{CO3041}, \cs{CO3065}, \cs{CO3089}, \cs{CO3115}, \cs{CO3131} & -- & --\\
+\cs{CYB} & \cs{CO3047}, \cs{CO3049}, \cs{CO3051}, \cs{CO3069}, \cs{CO3083}, \cs{CO3089}, \cs{CO3151}, \cs{CO3153} & -- & --\\
+\cs{DSE} & \cs{CO3021}, \cs{CO3023}, \cs{CO3027}, \cs{CO3029}, \cs{CO3033}, \cs{CO3115}, \cs{CO3129}, \cs{CO3137}, \cs{CO3139}, \cs{CO4031}, \cs{CO4033}, \cs{CO4035}, \cs{CO4039} & -- & --\\
+\cs{IPCV} & \cs{CO3043}, \cs{CO3045}, \cs{CO3049}, \cs{CO3051}, \cs{CO3057}, \cs{CO3059}, \cs{CO3089}, \cs{CO3117} & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{Groups of \cs{CS-2023-KHMT} with credit bounds ($-$: undefined) and major course lists. The lower bounds of compulsory and elective groups sum to the 128 degree credits.}
+\label{tab:hcmut-groups-summary}
+\end{table}
+
+\paragraph{Tuition scheme.}
+With semester load $C = \sum_{(m,k) \in A_i} c(m)$ ($C=0$ costs nothing), $\fee_i(A_i) = f_{\tau(i)}(C)$ where $F = 13.75$ and $R = 1.23$ million VND:
 \[
-  A_3=\{(im,1),(pm_3,1),(am_{3,1},1)\},\quad A_4=\{(bm_2,2)\},\quad A_5=\{(msc,1)\},
+  f_{\text{regular}}(C)=\begin{cases}
+    F\cdot(1-0.45) & 1\le C\le 6,\\
+    F\cdot(1-0.30) & 7\le C\le 9,\\
+    F\cdot(1-0.15) & 10\le C\le 12,\\
+    F & 13\le C\le 18,\\
+    F+0.805\cdot(C-18) & C\ge 19,
+  \end{cases}
+  \qquad
+  f_{\text{summer}}(C)=R\cdot C .
 \]
-with $g(x)=\bot$ for all attempts in semesters 3 to 5. Then
-$\sum_{m\in S_{<5}}c(m)=90$, all group bounds hold, and $|A(bm_2)|=2\le 3$.
-The GPA of the record is computed over the six passed modules:
-$r(92.4/48)=r(1.925)=1.9$.
-\end{example}
+
+\paragraph{Grading scheme.}\label{sec:hcmut-grading-summary}
+Scores lie in $V_o = \{0.00, 0.01, \dots, 10.00\}$ ($V_s = \{\bot\}$), passing at $v \ge 4.00$ (Table~\ref{tab:hcmut-bands-summary}). $\GP = \{\gp_{10}, \gp_4\}$ maps scores to the 10-point and 4-point scales, and $\Rd = \{r\}$ rounds half-up to two decimals. $\cnt(m)$ selects the highest-graded passed attempt (latest on ties), else the latest pending attempt, else the highest-graded failed attempt. Both $\GPA_{10}$ and $\GPA_4$ follow Definition~\ref{def:gpa}, with failed final grades contributing $0.0$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Band & A$+$ & A & B$+$ & B & C$+$ & C & D$+$ & D & F\\
+\midrule
+Score from & 9.50 & 8.50 & 8.00 & 7.00 & 6.50 & 5.50 & 5.00 & 4.00 & 0.00\\
+Score to   & 10.00 & 9.49 & 8.49 & 7.99 & 6.99 & 6.49 & 5.49 & 4.99 & 3.99\\
+$\gp_4$    & 4.0 & 4.0 & 3.5 & 3.0 & 2.5 & 2.0 & 1.5 & 1.0 & 0.0\\
+Status & \pass & \pass & \pass & \pass & \pass & \pass & \pass & \pass & \fail\\
+\bottomrule
+\end{tabular}
+\caption{Grade bands of the HCMUT grading policy (policy\_2020).}
+\label{tab:hcmut-bands-summary}
+\end{table}
+
+\subsubsection{Constraints and Student Input}\label{sec:hcmut-constraints-summary}
+
+\paragraph{Global constraints ($R_g$).}
+A study plan must satisfy the group bounds (G1) and single counting (G3) of Table~\ref{tab:hcmut-groups-summary}; module counts $|C_H| = 1$ for $H \in \{b_{3,2}, b_{3,3}, b_{3,5}\}$ and $|C_{b_{3,4}}| \ge 5$ (G2); total counted credits $\ge 128$; no surplus courses outside $C_{\mathrm{comp}} \cup \bigcup_{H \in G_e} C_H$; graduation $\GPA_4 \ge 2.50$; and duration $n \le 18$ semesters (12 regular semesters plus summers~\cite{qd1260}).
+
+\paragraph{Temporal constraints ($R_t$).}
+Plans obey (A1), (A2), and offering (M1), with unlimited attempts and grade-improvement retakes permitted. Curriculum rules include:
+\begin{itemize}[leftmargin=*]
+  \item \emph{Prerequisites (M3):} $\mathit{Pre}(\cs{CO2001}) = \{\{\cs{CO1005}\}\}$, $\mathit{Pre}(\cs{CO3041}) = \{\{\cs{CO3001}\}\}$, $\mathit{Pre}(\cs{CO3005}) = \mathit{Pre}(\cs{CO3015}) = \{\{\cs{CO1027}\}\}$, $\mathit{Pre}(\cs{CO3135}) = \{\{\cs{CO1027}\}, \{\cs{CO2003}\}\}$, $\mathit{Pre}(\cs{CO4337}) = \{\{\cs{CO3335}\}, \{\cs{CO4029}\}\}$, and $\cs{LA1003} \to \cs{LA1005} \to \cs{LA1007} \to \cs{LA1009}$.
+  \item \emph{Corequisite (M4) \& prior course (M5):} $\mathit{Co}(\cs{CO4029}) = \{\{\cs{CO3335}\}\}$ and $\mathit{Pri}(\cs{CO3031}) = \{\{\cs{CO2003}\}\}$.
+  \item \emph{Credit milestones (M2):} \cs{CO3335}, \cs{CO4029}, and \cs{CO4337} require $65\%$, $70\%$, and $85\%$ of 128 credits up to and including their own semester (excluding the course itself). Level-2 and level-3 courses require $33\,(\mathit{level}(m)-1)$ prior credits~\cite[Art.~24]{qd285}.
+  \item \emph{Workload:} Regular semesters allow up to $U_{\text{regular}} = 25$ credits and summer semesters up to $U_{\text{summer}} = 12$ credits ($0$ credits skips the term; the nominal 11-credit regular minimum is treated as a soft preference).
+\end{itemize}
+Recommended course orders (e.g.\ \cs{MT1007} before \cs{MT2013}) are not hard constraints and serve only to rank plans.
+
+\paragraph{HCMUT student input.}\label{sec:hcmut-input-summary}
+In addition to Section~\ref{sec:input}, an HCMUT student opens or closes each summer semester and may declare a major $j$, adding the constraint $\sum_{m \in M_j \cap S} c(m) \ge 15$.
+
+\subsubsection{Structural Analysis of the HCMUT Instance}\label{sec:hcmut-cpn}
+In academic planning literature, curricula are commonly analyzed via \emph{Course Prerequisite Networks} (CPNs), where nodes represent courses and directed edges represent prerequisite or corequisite relations. Figure~\ref{fig:hcmut-cpn} shows the CPN of \cs{CS-2023-KHMT}.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.65\textwidth]{hcmut-cpn.png}
+\caption{Course Prerequisite Network (CPN) of the HCMUT Computer Science curriculum (\cs{CS-2023-KHMT}), illustrating extreme edge sparsity alongside many isolated modules.}
+\label{fig:hcmut-cpn}
+\end{figure}
+
+Figure~\ref{fig:hcmut-cpn} highlights why graph-based planning methods are insufficient for this domain:
+\begin{enumerate}[leftmargin=*]
+  \item \emph{Severe edge sparsity:} Out of 94 credit-bearing courses, only 9 have prerequisites, 1 has a corequisite, and 1 has a prior-course requirement—leaving over 80 courses completely isolated. A prerequisite graph provides no scheduling guidance for the vast majority of the curriculum.
+  \item \emph{Non-pairwise bottlenecks dominate:} Course sequencing at HCMUT is governed primarily by global credit sums and threshold rules—year-level thresholds ($33$ and $66$ credits), percentage milestones ($65\%$, $70\%$, and $85\%$ of 128 credits) gating the internship--project--capstone sequence, overlapping elective allocations between $b_{3,4}$ and $c$, and per-semester workload caps.
+\end{enumerate}
+Because these regulations involve global aggregates, set partitions, and conditional thresholds rather than binary edges, Section~\ref{sec:csp} formulates the planning problem as a Constraint Satisfaction Problem.
 
 % ======================================================================
 \section{Instance: Computer Science at HCMUT}\label{sec:hcmut}
@@ -728,7 +474,7 @@ QD~1260~\cite{qd1260}. Course codes are written in sans-serif, e.g.\
 \subsection{Module Structure}
 
 \paragraph{Courses and credits.}
-The modules are the 94 courses of the curriculum that belong to some group;
+The modules are the 91 courses of the curriculum that belong to some group and carry credits;
 their credits $c$ are those of the curriculum. The 0-credit courses physical
 education (\cs{PE1003}, \cs{PE1005}) and military training (\cs{MI1003}) are
 not modules; they are external requirements (below).
@@ -972,7 +718,7 @@ The constraints of the CSP are those of Sections~\ref{sec:esr} and~\ref{sec:hcmu
 \subsection{Why a CSP}\label{sec:why}
 Two other representations of curriculum rules are common in the literature.
 
-A \emph{course prerequisite graph} has one node per course and one edge per prerequisite. Its value depends on the density of its edges. At HCMUT only 9 of the 94 courses have prerequisites, 1 has a corequisite and 1 has a prior course (Section~\ref{sec:hcmut-constraints}), so the graph is a few short chains and many isolated courses, and it says little about when most courses should be taken. Moreover, most of the rules (workload, milestones, levels, group bounds, tuition, GPA) are not relations between two courses, so they cannot be edges at all.
+A \emph{course prerequisite graph} has one node per course and one edge per prerequisite. Its value depends on the density of its edges. At HCMUT only 9 of the 91 modules have prerequisites, 1 has a corequisite and 1 has a prior course (Section~\ref{sec:hcmut-constraints}), so the graph is a few short chains and many isolated courses, and it says little about when most courses should be taken. Moreover, most of the rules (workload, milestones, levels, group bounds, tuition, GPA) are not relations between two courses, so they cannot be edges at all.
 
 A structure of \emph{sub-requirements}, as in Parameswaran et al.~\cite{parameswaran2011recommendation}, is expressive but has to be written and verified by curriculum experts for each program, and rewritten when the curriculum changes.
 
@@ -983,7 +729,7 @@ A CSP needs neither. Its constraints are the constraints of the regulation, whic
 \item \emph{One model, several uses:} the same constraints support generating a plan, checking a draft and repairing it (Section~\ref{sec:modes}).
 \item \emph{Separation of hard and soft requirements:} rules are constraints, goals are objectives.
 \end{itemize}
-A CSP finds plans that satisfy the rules; it does not by itself know which plan is educationally good. This is left to the objectives (Section~\ref{sec:objectives}). Solving a CSP is hard in the worst case, but the instances here (94 courses, at most 18 semesters) are small by solver standards.
+A CSP finds plans that satisfy the rules; it does not by itself know which plan is educationally good. This is left to the objectives (Section~\ref{sec:objectives}). Solving a CSP is hard in the worst case, but the instances here (91 modules, at most 18 semesters) are small by solver standards.
 
 \subsection{Variables and Domains}\label{sec:vars}
 The record covers semesters $1,\dots,t$, and the student chooses a horizon $n$ with $t<n\le n_{\max}$. The planned semesters are $P=\{t+1,\dots,n\}$. The CSP has two kinds of yes/no variables:
@@ -991,7 +737,7 @@ The record covers semesters $1,\dots,t$, and the student chooses a horizon $n$ w
 \item $x_{m,i}\in\{0,1\}$ for every module $m$ and planned semester $i$: $x_{m,i}=1$ if $m$ is taken in semester $i$;
 \item $y_{m,H}\in\{0,1\}$ for every elective group $H$ and module $m$ of $H$: $y_{m,H}=1$ if $m$ counts toward $H$.
 \end{itemize}
-Together, the variables $x$ form a course--semester matrix. The record fills its first $t$ columns with constants: a cell is 1 if the module was attempted in that semester. At HCMUT this gives at most $94\cdot18$ variables $x$ and about a hundred variables $y$.
+Together, the variables $x$ form a course--semester matrix. The record fills its first $t$ columns with constants: a cell is 1 if the module was attempted in that semester. At HCMUT this gives at most $91\cdot18$ variables $x$ and 101 variables $y$ (one per elective group and member, the free electives counted with the 44 courses of $b_{3,4}$).
 
 Three things are deliberately \emph{not} variables, or only indirectly. \emph{Grades} are not, because every planned attempt is still ungraded ($\bot$). \emph{Attempt numbers} are not, because an attempt is a retake exactly when the same row has an earlier 1. The \emph{group allocation} is a variable: constraint (G3) only requires that \emph{some} allocation exists, and a CSP cannot say ``there exists'' inside a constraint, so the solver chooses the allocation, as $y$, together with the plan.
 
@@ -1121,7 +867,7 @@ An explanation says \emph{why} there is no plan; a repair says \emph{what to giv
 
 \paragraph{Enumerating explanations.} Explanations are enumerated with MARCO~\cite{marco}, which keeps track of the sets of families still to be explored in a second, small ``map'' problem. In each round it takes a largest unexplored set of families (a \emph{seed}). If the seed cannot be satisfied, it is shrunk to an explanation by dropping one family at a time while the CSP stays unsatisfiable, and every set containing that explanation is marked as explored. If the seed can be satisfied, it is grown into a largest satisfiable set by minimizing the number of violated families outside it, and every subset of that set is marked as explored. The families left out of each largest satisfiable set form a minimal correction set over \emph{all} families. Those that contain only soft families are exactly the repairs of Definition~\ref{def:mus}; the others would require giving up a rule of the regulation. MARCO does not find repairs in order of size, which is why they are enumerated separately.
 
-\paragraph{Example.} In the toy instance of Section~\ref{sec:asp}, a student pins the capstone in semester 4 and skips semester 2, while the summer semester 3 is closed. There are two explanations. The first, \{milestone of the capstone, workload of semester 4, pin, skip of 2, closed summer 3\}, says that with two empty semesters even a full fourth semester cannot reach the milestone. The second replaces the workload by the rules that make the remaining courses ineligible in semester 4 (a prerequisite, a corequisite and a level rule): even without a workload limit, too few courses can be taken by then. Both contain the three decisions, and there are three repairs, one per decision: drop the skip of semester 2 (graduation in semester 4), drop the pin, or open the summer (both graduation in semester 5). A single repair would have shown only the first.
+\paragraph{Example.} Mode case~9 (\texttt{evaluation/mode\_cases/cases/09-two-independent-conflicts.toml}) has four required courses $A$, $B$, $C$, $D$ of 3 credits, at most 6 credits per term, the prerequisites $A$ before $B$ and $C$ before $D$, and $B$ and $D$ locked in the first main semester after the record, while the summer before it is closed. There are two explanations, one per conflict: \{closed summer, lock of $B$, prerequisite of $B$\} and \{closed summer, lock of $D$, prerequisite of $D$\}. Both contain the closed summer, so there are two repairs: open the summer ($A$ and $C$ there), or give up both locks; giving up one lock alone leaves the other conflict. A single explanation would have shown only one of the two conflicts. The planner's repair and explain modes and the brute-force reference of Section~\ref{sec:eval-modes} both return exactly these sets (\texttt{evaluation/tests/test\_modes\_cases.py}).
 
 \paragraph{Horizon.} The horizon $n$ is not a variable, so no family mentions it. The system reports the smallest horizon $n\le n_{\max}$ for which the hard families can be satisfied.
 
@@ -1454,13 +1200,13 @@ The planner adds modes and every goal to the optimized encoding. Each step was m
 
 \paragraph{Speed-ups per mode.} O1 prunes by every rule in generate mode, by the hard rules only in repair mode, and not at all in check and explain mode, where any cell may be needed. O4 and O5 hold in generate and repair mode. O6 holds in generate mode, and in repair mode with the school's caps only (the student's cap is soft). These guards were found by the mode cases (Section~\ref{sec:eval-modes}): with the implied credit bound and symmetry breaking active in explain mode, an explanation could consist of a single load rule.
 
-\paragraph{F1: capacity of a closed term.} With the internship's summer exception, a summer the student did not open is usable for the internship, and O6 counted it with its full summer cap; the bound became too weak and 3 of the 47 benchmark instances were not proven in 30\,s in any seed. F1 caps a closed term at the credits that can go there (its cells and fixed attempts), which is sound because in generate mode a course can only be taken in a cell. Measured on 47 instances $\times$ 3 seeds (goals S1, S2, S11, 30\,s): the same optimum on all 47; unproven runs 9 $\to$ 3; two of the three instances, students cut after 3 terms, are proven in 0.06--0.07\,s; median time ratio 1.00. The third, a warned student cut after 5 terms, stays unproven in every seed with and without F1: the planner finds CP-SAT's optimum at once (S1 $=6$) but does not prove it, and no further bound was added for it.
+\paragraph{F1: capacity of a closed term.} With the internship's summer exception, a summer the student did not open is usable for the internship, and O6 counted it with its full summer cap; the bound became too weak and 3 of the 47 benchmark instances were not proven in 30\,s in any seed. F1 caps a closed term at the credits that can go there (its cells and fixed attempts), which is sound because in generate mode a course can only be taken in a cell. Measured on 47 instances $\times$ 3 seeds (goals S1, S2, S11, 30\,s; \texttt{asp\_speed\_study/results/planner\_edits.md}): the same optimum on all 47; unproven runs 9 $\to$ 3; two of the three instances, students cut after 3 terms, are proven in 0.07--0.08\,s (median over the seeds); median time ratio 1.00. The third, a warned student cut after 5 terms, stays unproven in every seed with and without F1: the planner finds CP-SAT's optimum at once (S1 $=6$) but does not prove it, and no further bound was added for it.
 
-\paragraph{F2: an implied bound that reads the switches.} In explain mode every rule may be off, so the implied bounds of generate mode are off too, and a check such as ``the compulsory requirement off, everything else on'' gave no answer in 20\,s on the KHMT student made infeasible by a deadline. F2 restates the capacity argument conditionally: if the total requirement is enforced, the planned credits (at least the total minus the record's credits) must fit in the terms, each holding at most its cap when its load rule is enforced and every plannable credit otherwise. That check became UNSAT in 0.01\,s, and two explanations went from more than 300\,s to 3.4\,s.
+\paragraph{F2: an implied bound that reads the switches.} In explain mode every rule may be off, so the implied bounds of generate mode are off too, and a check such as ``the compulsory requirement off, everything else on'' gave no answer in 20\,s on the KHMT student made infeasible by a deadline (\texttt{asp\_speed\_study/results/explain\_edits.md}, the planner with F2 and F3 removed by text edits). F2 restates the capacity argument conditionally: if the total requirement is enforced, the planned credits (at least the total minus the record's credits) must fit in the terms, each holding at most its cap when its load rule is enforced and every plannable credit otherwise. With F2 that check is UNSAT in 0.01\,s. Without time limits, two explanations are not found within 300\,s without F2 and F3, and take 256\,s with F2 alone.
 
-\paragraph{F3: switches only where a rule can be broken.} A rule instance that no plan can break (the offering of a course offered in every term, a prerequisite clause met by the record, a milestone the record already meets, the surplus rule of a compulsory course) adds a switch and never an answer. Creating keys only where some plan can break the instance is sound, since such an instance is in no conflict, and it reduced the switches of the KHMT input from 344 to 219; two explanations then took 1.2\,s (255 solves, the same sets).
+\paragraph{F3: switches only where a rule can be broken.} A rule instance that no plan can break (the offering of a course offered in every term, a prerequisite clause met by the record, a milestone the record already meets, the surplus rule of a compulsory course) adds a switch and never an answer. Creating keys only where some plan can break the instance is sound, since such an instance is in no conflict, and it reduces the switches of the KHMT input from 315 (one per rule instance) to 219; without time limits, two explanations then take 122\,s instead of 256\,s (439 solves instead of 631).
 
-\paragraph{F5: time limits; F4 rejected.} A third explanation still met a check that no clasp configuration answered in 30\,s. Adding one more implied bound per such check would not end, so explain mode got limits instead: 5\,s per check and 60\,s per call. A check without an answer counts as satisfiable, so every returned set is still unsatisfiable; a set whose minimality could not be verified is flagged, and a set cut off by the call's deadline is dropped. QuickXplain~\cite{junker2004quickxplain} as the shrink step was measured and rejected: it tests large sets first, where the hard checks are, and needed 40.5\,s for the first explanation against 1.3\,s with deletion.
+\paragraph{F5: time limits; F4 rejected.} Even with F2 and F3 some checks stay hard: without limits, the longest check of two explanations takes 117\,s, and three explanations take 136\,s, 129\,s of them in a single check. Adding one more implied bound per such check would not end, so explain mode got limits instead: 5\,s per check and 60\,s per call, with which two explanations take 8.2\,s and three 24.3\,s (Table~\ref{tab:explain}). A check without an answer counts as satisfiable, so every returned set is still unsatisfiable; a set whose minimality could not be verified is flagged, and a set cut off by the call's deadline is dropped. QuickXplain~\cite{junker2004quickxplain} was tried as the shrink step and not adopted: it tests large sets first, where the hard checks are (\texttt{docs/ASP-SPEED-FIXES.md}; that code is no longer in the planner).
 
 Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible KHMT input (\texttt{asp\_speed\_study/results/explain\_speed.md}, 219 switches). Every returned explanation was re-verified outside the driver with 60\,s checks: all are unsatisfiable, and all but one are confirmed minimal (the last of the five could not be confirmed within 60\,s per check). The flag is conservative: a set is flagged as unverified when one 5\,s check ran out, even if a longer check confirms it.
 
@@ -1470,17 +1216,17 @@ Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible 
 \toprule
 \textbf{Explanations} & \textbf{Time (s)} & \textbf{Solves} & \textbf{Checks timed out} & \textbf{Re-verified}\\
 \midrule
-1 & 1.1 & 220 & 0 & minimal\\
-2 & 7.3 & 439 & 1 & both minimal (1 flagged)\\
-3 & 24.0 & 660 & 4 & all minimal (1 flagged)\\
-5 & 51.3 & 1\,096 & 9 & 4 minimal, 1 unknown at 60\,s (3 flagged)\\
+1 & 1.6 & 220 & 0 & minimal\\
+2 & 8.2 & 439 & 1 & both minimal (1 flagged)\\
+3 & 24.3 & 660 & 4 & all minimal (1 flagged)\\
+5 & 51.5 & 1\,096 & 9 & 4 minimal, 1 unknown at 60\,s (3 flagged)\\
 \bottomrule
 \end{tabular}
-\caption{Explain mode on the KHMT student made infeasible by a deadline. Before F2, two explanations took more than 300\,s, and before F5 three did not finish in 300\,s.}
+\caption{Explain mode on the KHMT student made infeasible by a deadline. Without the limits of F5, two explanations take 122\,s and three 136\,s; without F2 and F3, two are not found in 300\,s (\texttt{explain\_edits.md}).}
 \label{tab:explain}
 \end{table}
 
-\paragraph{The goals.} Three methods keep the extra goals cheap. (i) The load goals share the threshold atoms \texttt{ge(S,V)} (Section~\ref{sec:asp-goals}), so no load value is materialized. (ii) Symmetry breaking stays valid: a course an \emph{active} goal singles out (a wanted course, a recommended relation, a previous placement, an offering penalty, a level for S9 or LO, an interest score for TA) is not interchangeable. Guarding these exemptions by the goal keeps the courses with recommended relations in symmetry breaking when S6 is off; on the benchmark this changes no proof under S1, S2, S11 (the largest change of an instance's median time is 0.07 to 0.10\,s). (iii) An implied bound for S8: the $LB$ planned credits lie in the terms up to the last used one, a regular term holds at most the band's upper end plus its credits above the band, and another term at most its capacity. On the KHMT student this took the proof of S8 from no answer in 20\,s to 0.02\,s. Under S1, S2, S11 the planner, with every goal rule present, proves 46 of the 47 benchmark instances in every seed (median 0.06\,s per run); the exception is the instance F1 leaves unproven.
+\paragraph{The goals.} Three methods keep the extra goals cheap. (i) The load goals share the threshold atoms \texttt{ge(S,V)} (Section~\ref{sec:asp-goals}), so no load value is materialized. (ii) Symmetry breaking stays valid: a course an \emph{active} goal singles out (a wanted course, a recommended relation, a previous placement, an offering penalty, a level for S9 or LO, an interest score for TA) is not interchangeable. Guarding these exemptions by the goal keeps the courses with recommended relations in symmetry breaking when S6 is off; on the benchmark this changes no proof under S1, S2, S11 (\texttt{planner\_edits.md}) (the largest change of an instance's median time, 0.08\,s guarded against 0.15\,s unguarded, is on a run of a tenth of a second). (iii) An implied bound for S8: the $LB$ planned credits lie in the terms up to the last used one, a regular term holds at most the band's upper end plus its credits above the band, and another term at most its capacity. Under goals S1, S2, S11, S8 every run of the realistic tier proves optimality with and without the bound, with the same best values; on the KHMT student it takes the median run from 1.02\,s to 0.14\,s (\texttt{planner\_edits\_s8.md}). Under S1, S2, S11 the planner, with every goal rule present, proves 46 of the 47 benchmark instances in every seed (median 0.06\,s per run); the exception is the instance F1 leaves unproven.
 
 \paragraph{Speed with every goal.} With the full goal order the planner finds plans as good as the reference solvers' but proves optimality less often (\texttt{solver\_comparison/results/all\_goals.md}). On the shared goals it proves 57 of 105 runs within 10\,s (median 0.08\,s when it does), CP-SAT 83; in the 35 runs CP-SAT proves and the planner does not, the planner's best plan already has CP-SAT's goal values in 28 and is better in 1. With RT, FEE, LO and TA added, the planner proves 11 of 21 instances in 20\,s and the legacy engine 13. What remains slow is the same kind of reasoning the ablation found for S2: a lower bound on S8 that needs the credit milestones and offerings of individual courses, and the weighted sums of RT, LO and FEE. Three attempts at further bounds for S8 (other clasp optimization strategies, a tighter summer capacity, milestone-based cell pruning) did not help and were not kept.
 
@@ -1489,7 +1235,7 @@ Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible 
 \section{Synthetic Data}\label{sec:synthetic}\label{sec:synthetic-pipeline}
 %======================================================================
 
-The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only four real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/cohort}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
+The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only five real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/cohort}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
 
 \paragraph{What it can claim.} The generator is built correctly (tests, consistency checks, parameter recovery), it applies the attrition rules of the university as written, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. It does not show that the records match real students: no parameter is estimated from data.
 
@@ -1542,17 +1288,17 @@ English requirement & Met at entrance ($p=0.5$), else later ($p=0.5$, after a ma
 \]
 rounded to 0.1, with $b_c=\sigma_b z_c$ and $z_c\sim N(0,1)$ shared by all students. Base values: $\mu=6.3$, $\alpha=1.2$, $\sigma_b=0.5$, $\sigma=1.2$, $\beta_y=0$, $\beta_r=0.5$. A course is passed with 4.0, a graduation course (internship, specialized project, capstone) with 5.5. The noise of a (student, course, attempt) comes from a generator keyed on those three, so the same attempt gets the same draw in every plan that is scored (common random numbers). The project courses are special courses toward graduation and are not graded like ordinary ones: the programming integration projects (group A, with the computer networks project), the multidisciplinary projects (group B), the internship, the specialized project and the capstone have $b_c$ set so that an average student expects $\mu_{\text{proj}}=8.0$. For the internship this fails about 7\% of all students at 5.5 (the target is under 10\%), and far fewer of those who reach it; on the pool \texttt{main}, 2.3\% of the 899 first attempts at project courses fail.
 
-\paragraph{No plan.} The official plan of the faculty is a recommendation, not a rule, and the synthetic student does not follow it, nor any other plan. The four per-term records of real KHMT 2023 students (\texttt{docs/REAL-STUDENT-RECORD.md}) are \emph{anchor students}: the generator never reads them, they are only compared with its output (\texttt{synthetic/anchors.py}) and serve as worked examples for an LLM prompt. An earlier version drew each course's semester from the official plan and these records; it was withdrawn because it made the comparison circular. The plan-following agent remains available on the official plan alone (\texttt{[agent] mode = "official"}).
+\paragraph{No plan.} The official plan of the faculty is a recommendation, not a rule, and the synthetic student does not follow it, nor any other plan. The five per-term records of real KHMT 2023 students (\texttt{docs/REAL-STUDENT-RECORD.md}) are \emph{anchor students}: the generator never reads them, they are only compared with its output (\texttt{synthetic/anchors.py}) and serve as worked examples for an LLM prompt. An earlier version drew each course's semester from the official plan and these records; it was withdrawn because it made the comparison circular. The plan-following agent remains available on the official plan alone (\texttt{[agent] mode = "official"}).
 
 \paragraph{The agent.} The agent stands for the student; it follows no plan and calls no solver.
 \begin{itemize}
 \item Main semester 1 is set by the university: CO1005, CO1023, MT1003 and PH1003 (14 credits), plus English~1 (LA1003) if the English requirement is not met at entrance (16 credits).
 \item In main semester $k>1$ it lists every still-needed course that is legal now: offered, prerequisites passed, corequisites met, course level and credit thresholds met, and the internship window open. Still needed are the required courses not passed, for each unfinished elective group its members in the student's preference order (more tags shared with the interests first) as far as the group still needs them, and the open free-elective slots. Two rules of the agent come on top of legality: a course is not taken while a still-needed required course that the curriculum advises before it is open (the ``recommended'' relations act as prerequisites, e.g.\ SP1031 $\to$ SP1033 $\to$ SP1035 $\to$ SP1039 $\to$ SP1037), and main semester 2 holds no SP course. The solvers do not have these two rules.
 \item It ranks the list: failed courses, the internship when its window is open, required courses, then electives; within the last two by $\mathit{chain}(c)-\mathit{level}(c)+\sigma_{\text{rank}}\,\eta_{s,c}$, where $\mathit{chain}(c)$ is the length of the longest chain of courses that need $c$ (prerequisite, corequisite or recommended), so that blocking courses come first, $\mathit{level}(c)$ is the first digit of the code, and $\eta_{s,c}$ is the student's taste. It registers the list in that order greedily within its load cap.
-\item It may drop the course $h$ with the highest fail risk $r_h$, the probability under the score model that the student fails it. It does so with probability $\min(1,\,p\,r_h/0.15)$, with $p=p_{\text{drop}}=0.05$, or $p_{\text{shock}}=0.25$ after a main semester with a failed course or a warning, if the rest is legal and still reaches 11 credits. A course with a 15\% fail risk is dropped at the base rate. On the pool \texttt{main} the weakest third of the students drop a course in 32\% of their main semesters, the middle third in 4.5\%, the strongest in 0.2\%.
+\item It may drop the course $h$ with the highest fail risk $r_h$, the probability under the score model that the student fails it. It does so with probability $\min(1,\,p\,r_h/0.15)$, with $p=p_{\text{drop}}=0.05$, or $p_{\text{shock}}=0.25$ after a main semester with a failed course or a warning, if the rest is legal and still reaches 11 credits. A course with a 15\% fail risk is dropped at the base rate. On the pool \texttt{main} the weakest third of the students drop a course in 32.6\% of their main semesters, the middle third in 4.7\%, the strongest in 0.2\% (\texttt{python -m synthetic.summary --pool main}).
 \item A summer user registers in each summer its failed courses, then the other ranked courses that are legal in that summer (internship excluded), within its summer load. Other students register nothing in summers.
 \end{itemize}
-The draws are keyed on the seed, the student and the term. The rates are placeholders: four records cannot estimate a rate. Improvement retakes of passed courses, which two real records have, are not generated.
+The draws are keyed on the seed, the student and the term. The rates are placeholders: five records cannot estimate a rate. Improvement retakes of passed courses, which three real records have, are not generated.
 
 \subsection{Rules}\label{sec:syn-rules}
 
@@ -1572,24 +1318,57 @@ Where the text is silent, the pipeline chooses: a suspended semester keeps the w
 
 A \emph{case} is a record cut after $k$ finished main semesters, $k=0$ being enrollment. Its state is what the student would bring to the planner then: the courses passed by the cut (transfer credits included), the courses failed and not passed since, the last finished term, and the terms after the cut the student states as skipped (the internship's summer, or the next main semester when the record is suspended in it). The student's traits add the specialization, the summer opt-in and the interests. Cases are drawn per $k$ among the students still enrolled after $k$ semesters, round-robin over the record types (clean, one fail, several fails, warned) so that the rare types are not left out, each student at most once.
 
+\subsection{An Example Student}\label{sec:syn-example}
+
+Table~\ref{tab:syn-example} is the whole record of student 97 of the benchmark pool (200 students, seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed and prints it in readable form with the student's traits and the course names; any student of any pool can be printed the same way (options \texttt{--n} and \texttt{--seed}), and \texttt{--latex} prints the body of Table~\ref{tab:syn-example}. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
+
+The record shows the rules of Sections~\ref{sec:syn-students} and~\ref{sec:syn-rules} at work. Each of the four failed attempts (CO2017, CO3001, SP1037, CO3017) is retaken in the next term and passed. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders, not real courses. The internship (CO3335) is registered in main semester 6 and carried out in the following summer (253), which holds no other course. The last main semester has 6 credits, which is allowed because it completes the degree. The student graduates after 8 main semesters and 2 summers with 128 credits passed, a CPA of 2.08, no warning, and 116.1 million VND of tuition.
+
+The benchmark instance \texttt{R3-s097-cut2} is this record cut after $k=2$: the 14 courses passed up to term 232 (the four transferred ones included), no open failed course, last finished term 232, and from the traits the specialization, the summer opt-in and the interest. It is one of the two runs where CP-SAT reports a wrong proof of optimality (Section~\ref{sec:res-compare}).
+
+\begin{table}[ht]
+\centering\footnotesize
+\begin{tabular}{@{}l c >{\raggedright\arraybackslash}p{6.2cm} c c l c c >{\raggedright\arraybackslash}p{1.4cm}@{}}
+\toprule
+% python -m synthetic.show 97 --n 200 --seed 2026 --latex
+\textbf{Term} & \textbf{k} & \textbf{Courses (score)} & \textbf{Cr.} & \textbf{Failed} & \textbf{Source} & \textbf{GPA} & \textbf{CPA} & \textbf{Warning}\\
+\midrule
+before entry & 0 & LA1003 T; LA1005 T; LA1007 T; LA1009 T &  &  & transfer &  &  & \\
+231 & 1 & CO1005 (4.7); CO1023 (4.6); MT1003 (5.8); PH1003 (5.2) & 14 & 0 & semester1 & 1.43 & 1.43 & \\
+232 & 2 & CH1003 (8.0); CO1007 (6.0); CO1027 (6.2); MT1005 (5.9); MT1007 (8.8); PH1007 (5.2) & 18 & 0 & ranked & 2.56 & 2.06 & \\
+233 &  & SP1007 (7.2); SP1031 (4.8) & 5 & 0 & summer &  &  & \\
+241 & 3 & CO2001 (7.1); CO2013 (5.5); CO2017 (3.9 F); MT2013 (5.9); SP1033 (4.7) & 16 & 3 & ranked & 1.69 & 1.93 & \\
+242 & 4 & CO2007 (5.4); CO2011 (6.8); CO2017 (4.8, attempt 2); CO2039 (6.1); ELECTIVE\_1 (4.8); SP1035 (4.5) & 18 & 0 & ranked & 1.53 & 1.90 & \\
+243 &  & ELECTIVE\_2 (4.9); SP1039 (8.3) & 5 & 0 & summer &  &  & \\
+251 & 5 & CO2003 (7.0); CO3001 (3.7 F); CO3005 (5.2); CO3093 (5.0); CO3109 (8.5); CO3127 (8.0); SP1037 (3.6 F) & 18 & 5 & ranked & 1.67 & 1.86 & \\
+252 & 6 & CO3001 (6.4, attempt 2); CO3013 (10.0); CO3335 (9.0); CO4029 (7.4); IM1013 (4.9); SP1037 (5.2, attempt 2) & 15 & 0 & drop\_hardest & 2.53 & 2.05 & \\
+253 &  & internship &  &  &  &  &  & \\
+261 & 7 & CO3017 (3.1 F); CO3041 (5.4); CO3115 (4.1); CO4337 (8.3); ELECTIVE\_3 (6.8) & 16 & 3 & ranked & 1.81 & 2.02 & \\
+262 & 8 & CO3015 (6.4); CO3017 (6.5, attempt 2) & 6 & 0 & ranked &  &  & \\
+\bottomrule
+\end{tabular}
+\caption{The record of synthetic student 97 (pool of 200, seed 2026). Term YYS: year 20YY, S = 1, 2 main semesters, 3 summer. k: number of the main semester. Score on the 10-point scale; F: failed; T: transfer credit, no score. Source: why the agent registered the courses (Section~\ref{sec:syn-students}). GPA (of the term) and CPA on the 4-point scale, for main semesters only and not for the term the student graduates in. ``internship'': the internship registered in the term before is carried out in this summer.}
+\label{tab:syn-example}
+\end{table}
+
 \subsection{Verification}\label{sec:syn-verification}
 
 \begin{itemize}
-\item \emph{Tests.} 65 tests (\texttt{synthetic/tests}) cover the rule thresholds and counters, the score model, the project courses' mean and the internship's fail rate, the fees, the official plan check (and that it catches a moved course), that graduation needs every requirement, the English draws and transfers, the plan-free agent (semester 1 with English~1 only when needed, the chain lengths, a legal ranking with failed courses first and required before electives, the advised order, no SP course in semester 2, the internship first in its window, the summer load), the drop probability and that the riskiest course goes, the official-plan follower, the parsing of the anchor records, that condition courses are never registered, the internship's summer, that every registration of every record is legal (and that an illegal one is caught), common random numbers, and the case selection.
+\item \emph{Tests.} 71 tests (\texttt{synthetic/tests}) cover the rule thresholds and counters, the score model, the project courses' mean and the internship's fail rate, the fees, the official plan check (and that it catches a moved course), that graduation needs every requirement, the English draws and transfers, the plan-free agent (semester 1 with English~1 only when needed, the chain lengths, a legal ranking with failed courses first and required before electives, the advised order, no SP course in semester 2, the internship first in its window, the summer load), the drop probability and that the riskiest course goes, the official-plan follower, the parsing of the anchor records, that condition courses are never registered, the internship's summer, that every registration of every record is legal (and that an illegal one is caught), common random numbers, the case selection, and that the readable record of \texttt{synthetic.show} gives the frozen benchmark cuts.
 \item \emph{Pool checks} on a 200-student pool (seed 1): every registration passes the validator from the record's own state, the scores used when plans are scored equal the record's, and a rerun reproduces the records exactly.
-\item \emph{Prior predictive check} (2\,000 simulated students, first attempts): the score standard deviation, the fail rate and the share of clipped scores are within their target ranges; the course means are not (10th percentile 5.73 against a target of at least 5.8). The targets are assumed ranges that need expert input.
+\item \emph{Prior predictive check} (2\,000 simulated students, first attempts): the score standard deviation, the fail rate and the share of clipped scores are within their target ranges; the course means are not (10th percentile 5.72 against a target of at least 5.8). The targets are assumed ranges that need expert input.
 \item \emph{Parameter recovery} (\texttt{recovery.py}): the score model is fitted back, by alternating least squares, to the transcripts of 500 simulated students (21\,747 graded attempts). The estimates are close to the values used: discrimination 1.20 (true 1.2), noise 1.17 (1.2), retake effect 0.53 (0.5), year effect 0.036 (0), and course-difficulty spread 0.57 against the 0.60 actually used (the fixed difficulty of the project courses included). The intercept comes out at 6.38 (6.3), likely because the project courses' high mean and the selection of who takes which course make the attempts in the data easier on average (not isolated). The fit ignores clipping (3.0\% of the scores).
 \end{itemize}
 
 \paragraph{A pool of 200 students (seed 1, pool \texttt{main}).} 159 graduate and 41 are withdrawn (40 after a third consecutive warning, 1 at the 12-semester limit); 10 main semesters are suspensions. Graduates take 7 to 12 main semesters (7: 55, 8: 67, 9: 18, 10: 11, 11: 5, 12: 3), so 61\% of all students graduate within the planned 8 semesters and 28\% within 7: 91\% of the students with $\theta\ge0$ and 32\% of the others graduate within 8. By ability tercile, 39\%, 100\% and 100\% graduate. 7.2\% of first attempts fail, and 30.5\% of the students are warned at least once. From main semester 2 on, 14.1\% of the main semesters drop a course. The 101 summer users study 2.16 summers each, with 1 to 6 credits. 6 of the 185 internship attempts fail. A student has a median of 104 credits after 6 main semesters. 119 students get the English transfer credit, 96 of them at entrance.
 
-\paragraph{Anchor check} (\texttt{synthetic/anchors.py}, against the four real records, which the generator does not read).
+\paragraph{Anchor check} (\texttt{synthetic/anchors.py}, against the five real records, which the generator does not read).
 \begin{itemize}
-\item \emph{First attempts.} Over the 30 required courses that every record places, on average 77\% of the synthetic first attempts fall in the main semester range of the real records. The largest gap is SP1007 (synthetic median semester 3, real 3 to 7); CO2013 comes a semester earlier and CO2007, CO2011 and MT1005 about a semester later than in the records, which we accept.
-\item \emph{Load.} The median credits registered in main semesters 2 to 7 are 15 to 18, the real ones 13 to 19. Semester 1 has 16 credits for the half of the students without the English transfer; all four real students had it (14 credits).
-\item \emph{Duration.} All four real records are on track for 8 semesters or fewer, one for 7; 91\% of the synthetic students with $\theta\ge0$ graduate within 8 and 28\% of all students within 7.
+\item \emph{First attempts.} Over the 30 required courses that every record places, on average 78\% of the synthetic first attempts fall in the main semester range of the real records. The largest gaps between the synthetic median and the real mean are SP1007 (1.8 semesters; synthetic median semester 3, real 3 to 7, so every synthetic first attempt is in range) and CO2013 (1.4; synthetic median 3, real 4 to 5); CO2001 and CO2017 come a semester earlier and CO2007 and CO2011 a semester later than in the records, which we accept.
+\item \emph{Load.} The median credits registered in main semesters 2 to 7 are 15 to 18, the real ones 13 to 22. Semester 1 has 16 credits for the 104 of the 200 students who have not met the English requirement at entrance; four of the five real students had met it (14 credits), and the fifth took English~3 in semester 1 (16 credits).
+\item \emph{Duration.} The real records end after 8 main semesters (four of them) and 7 (one); 91\% of the synthetic students with $\theta\ge0$ graduate within 8 and 28\% of all students within 7.
 \end{itemize}
-Two rules of the agent came out of this check: before the advised order, the whole SP series was taken in semesters 2 and 3; before the closed semester 2, SP courses started there. In a pilot before the project-course and semester-2 changes, the plan-following agent on the official plan gave 80\% of the first attempts in range but nobody graduating in 7 semesters and 40\% within 8, against 68\%, 22\% and 53\% for the plan-free agent.
+Two rules of the agent came out of this check: before the advised order, the whole SP series was taken in semesters 2 and 3; before the closed semester 2, SP courses started there.
 
 \paragraph{Limitations.} No parameter is calibrated against real records; the anchor check is a comparison, not a fit. The real records come from one circle of peers and are a selective sample. Course difficulties are random and redrawn with each seed. Free electives are placeholder courses. Discipline, voluntary leave, improvement retakes and the GPA condition for graduation courses are not modelled, and a heavier semester does not lower grades. There is one curriculum and one cohort.
 
@@ -1693,7 +1472,7 @@ Seed SD (yardstick) & 0.020 & 0.036 & 0.11 & 0.006 & 0.031 & 1.3\\
 \label{tab:sens-oat}
 \end{table}
 
-\paragraph{Global analysis.} Table~\ref{tab:sens-global} lists the coefficients. Ability is the strongest variable for every academic outcome (SRC 0.59 on graduation, $-0.72$ on the share of failed first attempts). Among the parameters, the year effect and the intercept have the largest coefficients on graduation and the failed first attempts, with the discrimination close behind; the mean preferred load has the largest coefficient on the on-time share ($0.19$), the semesters of graduates ($-0.31$) and their tuition ($-0.30$). The agent's three parameters have intervals that include 0 for graduation, on time, the semesters of graduates, failed first attempts and warnings. The drop rates move only the share of main semesters with a drop (SRC 0.09 and 0.23, against $-0.63$ for ability: weak students drop because their fail risk is high), and the summer share mainly the summers studied (0.28) and the on-time share (0.09). The rank regression agrees in sign for every coefficient of at least 0.05. The explained variance is moderate: $R^2$ is 0.48 for graduation, 0.43 for on time, 0.34 for the semesters of graduates and 0.63 for failed first attempts, so much of the variation between students comes from the score noise and the course draws, not from ability or the parameters.
+\paragraph{Global analysis.} Table~\ref{tab:sens-global} lists the coefficients. Ability is the strongest variable for every academic outcome (SRC 0.59 on graduation, $-0.72$ on the share of failed first attempts). Among the parameters, the year effect, the intercept and the discrimination have the largest coefficients on graduation ($0.19$, $0.17$, $-0.16$) and the intercept, the discrimination and the year effect on the failed first attempts ($-0.19$, $0.15$, $-0.15$); the mean preferred load has the largest coefficient on the on-time share ($0.19$), the semesters of graduates ($-0.31$) and their tuition ($-0.30$). The agent's three parameters have intervals that include 0 for graduation, on time, the semesters of graduates, failed first attempts and warnings. The drop rates move only the share of main semesters with a drop (SRC 0.09 and 0.23, against $-0.63$ for ability: weak students drop because their fail risk is high), and the summer share mainly the summers studied (0.28) and the on-time share (0.09). The rank regression agrees in sign for every coefficient of at least 0.05 in absolute value but one, the retake effect on the suspensions ($-0.06$ against $+0.01$). The explained variance is moderate: $R^2$ is 0.48 for graduation, 0.43 for on time, 0.34 for the semesters of graduates and 0.63 for failed first attempts, so much of the variation between students comes from the score noise and the course draws, not from ability or the parameters.
 
 \begin{table}[ht]
 \centering\small
@@ -1709,10 +1488,10 @@ $\alpha$ & $-$0.16 [$-$0.20, $-$0.12] & $-$0.03 [$-$0.08, 0.01] & +0.03 [$-$0.03
 $\sigma$ & +0.02 [$-$0.03, 0.07] & $-$0.10 [$-$0.15, $-$0.06] & +0.13 [0.07, 0.19] & +0.09 [0.05, 0.13]\\
 $\sigma_b$ & $-$0.04 [$-$0.09, 0.00] & $-$0.11 [$-$0.15, $-$0.06] & +0.11 [0.04, 0.16] & +0.05 [0.01, 0.08]\\
 $\bar m$ & +0.06 [0.02, 0.11] & +0.19 [0.14, 0.24] & $-$0.31 [$-$0.37, $-$0.25] & $-$0.05 [$-$0.09, $-$0.02]\\
-$p_{\text{summer}}$ & $-$0.01 [$-$0.05, 0.04] & +0.09 [0.04, 0.14] & $-$0.10 [$-$0.16, $-$0.04] & +0.01 [$-$0.03, 0.05]\\
+$p_{\text{summer}}$ & $-$0.01 [$-$0.05, 0.04] & +0.09 [0.04, 0.14] & $-$0.10 [$-$0.15, $-$0.04] & +0.01 [$-$0.03, 0.05]\\
 $\sigma_{\text{rank}}$ & +0.03 [$-$0.02, 0.08] & +0.04 [$-$0.01, 0.09] & $-$0.04 [$-$0.09, 0.02] & $-$0.01 [$-$0.05, 0.02]\\
 $p_{\text{drop}}$ & 0.00 [$-$0.04, 0.05] & $-$0.02 [$-$0.07, 0.02] & +0.02 [$-$0.04, 0.08] & 0.00 [$-$0.03, 0.04]\\
-$p_{\text{shock}}$ & $-$0.01 [$-$0.05, 0.03] & $-$0.03 [$-$0.08, 0.02] & 0.00 [$-$0.05, 0.06] & 0.00 [$-$0.04, 0.03]\\
+$p_{\text{shock}}$ & $-$0.01 [$-$0.05, 0.03] & $-$0.03 [$-$0.08, 0.01] & 0.00 [$-$0.05, 0.06] & 0.00 [$-$0.04, 0.03]\\
 \bottomrule
 \end{tabular}
 \caption{Global analysis: SRC with 95\% bootstrap interval (1\,000 students, per-student Latin hypercube). Semesters: of graduates ($n=790$). The retake effect, the project mean and the two English parameters are below 0.06 in absolute value on all four outputs and are left out.}
@@ -1746,7 +1525,7 @@ All & $-0.67$ & 1\,000\\
 \item \emph{The score model decides whether students graduate.} The year effect, the intercept, the discrimination, the noise and the difficulty spread are the parameters that move graduation, failed first attempts or warnings beyond the seed yardstick, in OAT and in the global analysis alike.
 \item \emph{The load cap decides when they graduate.} The plan-free agent registers every legal course up to its cap, so the mean preferred load is now the largest parameter for the on-time share ($+0.33$ over its range), the semesters of graduates ($-1.2$) and their tuition ($-10.9$ M VND), with almost no effect on graduation.
 \item \emph{The agent's own parameters hardly matter.} The taste noise changes nothing beyond the yardstick. The drop rates change the on-time share by at most 0.06 over their whole range and graduation not at all; the summer share changes the summers studied and, slightly, the on-time share. Calibrating them would change little.
-\item \emph{The year effect needs data first.} It is among the two largest parameters for every academic outcome and it alone decides the sign of the solver's effect on failed credits: from $-2.3$ credits when later years are easier to $+0.7$ when they are harder. Whether the solver's faster plans cost students more failures cannot be answered from the synthetic data; it needs grades by study year, which real transcripts with grades would give.
+\item \emph{The year effect needs data first.} In OAT it is the largest or second-largest parameter for graduation, the on-time share, the failed first attempts and the warnings, and it alone decides the sign of the solver's effect on failed credits: from $-2.3$ credits when later years are easier to $+0.7$ when they are harder. Whether the solver's faster plans cost students more failures cannot be answered from the synthetic data; it needs grades by study year, which real transcripts with grades would give.
 \end{enumerate}
 
 \paragraph{Limitations.} The ranges are assumptions, and a parameter's importance is relative to its range. OAT ignores interactions; the global analysis fits a linear model, which the rank regression confirms in sign but which explains only part of the variance. OAT uses 3 seeds. Course difficulties and students share one seed, so their contributions to the seed variability are not separated. All results describe the generator, not real students.
@@ -1880,11 +1659,11 @@ The results below were produced on 2026-12-04 by the commands of \texttt{evaluat
 
 \paragraph{Constraint cases} (\texttt{constraint\_cases/results/report.md}). All 144 rows pass on CP-SAT, the ASP planner and the legacy ASP engine, each on the rows whose rules it implements: the legacy engine has no frozen terms, assumed failures or conditions on a student's minimum load, which are marked not applicable. On the 27 versions of the speed study (\texttt{asp\_speed\_study/results/version\_grid.md}) one row fails, and only on the 7 patched versions that contain the \texttt{grad} patch: a requested retake after the degree is complete, which that patch forbids because it allows no course after the term the requirements are met. The same bug was in the new encoding and was found by this case; the planner extends the graduation term to the last requested retake.
 
-\paragraph{Do the cases catch errors?} The suite was run on deliberately broken encodings. Without the prerequisite rule, the new encoding fails 12 rows, without the offering rule 6; two wrong forms of the bound O6 fail 15 rows each; a wrong expected S11 value is reported. The seven retake cases each catch at least one broken form of the optimized encoding (crediting a retake of a passed course again, dropping the rule that a requested retake is planned, numbering attempts from 0, an S2 lower bound that is too high). Five elective cases give two electives that look interchangeable but differ in their terms, credits, a lock or a prerequisite relation; dropping any of the conditions that tell them apart from symmetry breaking fails one of them, while the earlier 85 rows noticed none of these errors. Eleven broken forms of the request rules (for instance a frozen term that drops its locked course, an assumed failure without load, the student's minimum applied after the last term) each fail at least one case. The cases also exposed four rules the validator did not check (frozen terms, assumed failures, condition courses, courses reported as offered in a summer); it checks them now.
+\paragraph{Do the cases catch errors?} (\texttt{constraint\_cases/results/mutation.md}.) The suite was run on 20 broken encodings, each with one rule of the new or the optimized encoding broken by a text edit (\texttt{python -m evaluation.constraint\_cases.mutation}). Every one fails at least one of the 144 rows, and the unbroken encodings fail none. Without the prerequisite rule the new encoding fails 16 rows, without the offering rule 14; two wrong forms of the bound O6 (firing when the caps equal $LB$, or counting only the caps of the terms before $T$) fail 30 and 29 rows. Four broken forms of the retake rules of the optimized encoding (crediting a retake of a passed course again, dropping the rule that a requested retake is planned, numbering attempts from 0, an S2 lower bound one credit too high) fail 1 to 30 rows; the first is caught by a single case. Five elective cases give two electives that look interchangeable but differ in their terms, credits, a lock or a prerequisite relation; treating one of the four differences as no difference for symmetry breaking fails exactly the case written for it and no other row. Eight broken forms of the request rules (no student minimum for a term, the minimum also after the last term, no internship summer, a frozen term left open, a frozen term dropping its locked course, an assumed failure without load, a retake in the term of the assumed failure, the failure not counted as an attempt) fail one or two rows each. The cases also exposed rules the validator did not check (frozen terms, assumed failures, condition courses, courses reported as offered in a summer); it checks them now.
 
 \paragraph{Modes} (\texttt{evaluation/tests/test\_modes\_*.py}). The brute-force reference agrees with the validator on every plan of every constraint case small enough for it, and its repairs and explanations are hitting-set duals. On the ten mode cases, the planner's check, repair and explain answers equal the hand answers and the reference's. The tests found three errors, all fixed: the implied credit bound and symmetry breaking were active in explain mode (an explanation could then be a single load rule), and check returned no violations for a draft it could not represent.
 
-\paragraph{Test suites.} On 2026-12-04 the tests of all packages except \texttt{tag\_classifier} pass (724 tests, \texttt{python -m pytest instances planner evaluation synthetic profiling}); 608 of them are in \texttt{planner/tests} and \texttt{evaluation/tests}, including the mode tests and CP-SAT on every constraint case.
+\paragraph{Test suites.} On 2026-12-05 the tests of all packages except \texttt{tag\_classifier} pass (730 tests, \texttt{python -m pytest instances planner evaluation synthetic profiling}); 608 of them are in \texttt{planner/tests} and \texttt{evaluation/tests}, including the mode tests and CP-SAT on every constraint case.
 
 \subsection{Solver Comparison}\label{sec:res-compare}\label{sec:asp-opt-cpsat}
 
@@ -1909,7 +1688,7 @@ new ASP + elective classes     & 47  & 17  & 47  & 30.32 & 30.67 & 14.83\\
 
 The optimized encoding proves the optimum of all 47 instances in all three seeds, with CP-SAT's goal values, in at most 0.18\,s end to end. It is faster than CP-SAT on 46 of the 47 instances; the exception is the toy instance (0.03 against 0.02\,s). Per instance CP-SAT takes 0.5 to 27.5 times as long (median 5.8). The gap is largest early in the program: at enrollment CP-SAT needs 0.9 to 2.9\,s and the optimized encoding 0.10 to 0.14\,s, and CP-SAT's slowest instance is a student at enrollment (2.9\,s). The optimized ground program has a median of 9.2k atoms. In the same 30\,s old proves 36 of the 47 instances and new 12; old's plans all have CP-SAT's goal values, new's in 38. In absolute terms the optimized encoding saves at most 2.8\,s per instance, more than 1\,s on 11 instances.
 
-\paragraph{Threats to validity of the core comparison.} The comparison covers goals S1, S2, S11 and the core rules; the benchmark instances contain no frozen terms, assumed failures or requested retakes. One curriculum and 40 synthetic students from one generator configuration. The instances were kept only if both solvers proved the same optimum (none of 64 was dropped), which would hide any instance where both fail; none is infeasible. Four runs shared the machine; differences below about 0.1\,s are noise. The lemmas of Section~\ref{sec:asp-opt-encoding} show that the optimized encoding keeps an optimal plan; the agreement with CP-SAT on every run is evidence for the implementation, not a proof.
+\paragraph{Threats to validity of the core comparison.} The comparison covers goals S1, S2, S11 and the core rules; the benchmark instances contain no frozen terms, assumed failures or requested retakes. One curriculum and 40 synthetic students from one generator configuration. The instances were kept only if both solvers proved the same optimum (none of 64 was dropped), which would hide any instance where both fail; none is infeasible. Four runs shared the machine; the optimized encoding's end-to-end times for one instance differ between its seeds by at most 0.05\,s (median 0.01\,s), so smaller differences are noise. The lemmas of Section~\ref{sec:asp-opt-encoding} show that the optimized encoding keeps an optimal plan; the agreement with CP-SAT on every run is evidence for the implementation, not a proof.
 
 \paragraph{All-goals comparison} (\texttt{solver\_comparison/results/all\_goals.md}, runs of 2026-12-04). Table~\ref{tab:allgoals} summarizes part 1, the ASP planner against CP-SAT with every shared goal, plans scored by the independent scorer.
 
@@ -1935,10 +1714,10 @@ all                   & 105 & 65 & 2 & 22 & 0 & 16 & 57\\
 \begin{itemize}
 \item \emph{No goal is defined differently.} Where both solvers prove optimality (48 runs), they agree in 37; of the other 11, 10 are rule gaps and 1 is a run where the planner beats CP-SAT's proven optimum (below). No run is a goal mismatch: whenever CP-SAT's plan scores better, a hard rule of the planner rejects it.
 \item \emph{The rule gap is one rule.} 15 of the 22 gaps are rejected by the planner's surplus or graduation rule: CP-SAT lets an elective group's excess credits fill the free-elective slots, and with ST above S2 it even plans curriculum courses outside every group to reach a credit target, which the planner cannot represent (the other 7 gaps, all with credit targets). CP-SAT treats surplus as a soft cost through S2, the planner forbids it; \texttt{docs/CONSTRAINTS.md} states the planner's rule, the validator accepts both. The gaps concentrate in the variants where S2 is not decisive: a previous plan from CP-SAT contains such courses (9 of 21), and credit targets reward them (7 of 21).
-\item \emph{CP-SAT fails on long goal orders.} In 12 runs CP-SAT returns no plan within 0.12\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out); in 4 more it finds no plan within the 10\,s limit. In 2 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For both (\texttt{R3-s097-cut2} as given, \texttt{B-s120-cut3-warned} with credit targets) the planner's plan was pinned into CP-SAT: CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow.
+\item \emph{CP-SAT fails on long goal orders.} In 12 runs CP-SAT returns no plan within 0.12\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out); in 4 more it finds no plan within the 10\,s limit. In 2 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For both (\texttt{R3-s097-cut2} as given, \texttt{B-s120-cut3-warned} with credit targets) the planner's plan was pinned into CP-SAT (\texttt{solver\_comparison/results/all\_goals\_pins.md}): CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow.
 \end{itemize}
 
-Part 2 compares the planner with the legacy engine under the full order with RT, FEE, LO and TA. Both prove optimality on 11 of the 21 instances, and on all 11 their 14 goal values are equal. On the other 10 the planner does not prove optimality in 20\,s (the legacy engine does on 2); its best plan is better than the legacy engine's in 8 and equal in 2. No plan of either is rejected by the validator.
+Part 2 compares the planner with the legacy engine under the full order with RT, FEE, LO and TA. Both prove optimality on 11 of the 21 instances, and on all 11 every goal value is equal (10 to 14 goals, depending on the instance's order). On the other 10 the planner does not prove optimality in 20\,s (the legacy engine does on 2); its best plan is better than the legacy engine's in 8 and equal in 2. No plan of either is rejected by the validator.
 
 \subsection{The Test Set of Partial Records}\label{sec:res-testset}
 (\texttt{partial\_record\_testset/frozen/testset.json}, built on 2026-12-03 and frozen.) The pool \texttt{main} gives 1\,261 cut states. Of the 120 drawn combinations, 99 are kept and 21 discarded: 19 as not proven within 30\,s, all by the optimized ASP encoding while CP-SAT proved the optimum, and 2 because no unused student had a matching state. No case is discarded for a disagreement or a validator rejection. The final set has 60 test cases (20 per tier), 10 development cases and 10 infeasible cases; the 60 test cases still cover every pair of factor levels. On the kept cases CP-SAT needs at most 7.0\,s and the optimized ASP encoding a median of 0.06 to 0.12\,s per tier (at most 4.7\,s). A prompt has about 3\,500 characters.

@@ -5,3 +5,19 @@ dist/
 .env.*
 !.env.example
 /Design/
+
+# Generated LaTeX build artifacts
+/pipeline/docs/latex/build/
+/pipeline/docs/latex/*.aux
+/pipeline/docs/latex/*.bbl
+/pipeline/docs/latex/*.blg
+/pipeline/docs/latex/*.fdb_latexmk
+/pipeline/docs/latex/*.fls
+/pipeline/docs/latex/*.lof
+/pipeline/docs/latex/*.log
+/pipeline/docs/latex/*.lot
+/pipeline/docs/latex/*.out
+/pipeline/docs/latex/*.synctex.gz
+/pipeline/docs/latex/*.synctex(busy)
+/pipeline/docs/latex/*.toc
+/pipeline/docs/latex/_minted*/
