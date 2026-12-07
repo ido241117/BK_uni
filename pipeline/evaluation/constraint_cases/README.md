@@ -11,10 +11,12 @@ any solver is played on them through an adapter.
 | `bruteforce.py` | the true optimum of a small case by trying every plan (`BRUTEFORCE.md`) |
 | `solvers.py` | one adapter per solver: CP-SAT, the ASP planner (`Asp`: generate mode for solve rows, check mode for check rows), the study's ASP versions (`AspVersion`; `old` = legacy) |
 | `run_cases.py` | plays every case on the solvers, the validator and the brute force; writes `results/report.md` |
+| `mutation.py` | plays every case on broken versions of the new and optimized encodings (one rule broken each); writes `results/mutation.md` |
 
 ```
 cd pipeline
 python -m evaluation.constraint_cases.run_cases        # CP-SAT, ASP, legacy ASP, a few seconds
+python -m evaluation.constraint_cases.mutation         # broken encodings, ~20 min
 python -m pytest evaluation/tests/test_cases_cpsat.py evaluation/tests/test_retakes.py -q
 ```
 

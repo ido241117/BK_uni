@@ -14,7 +14,7 @@ import math
 import re
 from typing import Any
 
-from planner.model.facts import graduation_pairs, with_pinned_retakes
+from planner.model.facts import graduation_pairs, is_offered, with_pinned_retakes
 from planner.model.normalize import normalize
 
 
@@ -102,14 +102,10 @@ def validate_plan(
         elif kind == "corequisite" and not (related in passed or earlier or same):
             errors.append(f"{course}: thieu mon song hanh {related} (phai dat truoc hoac hoc cung ky)")
 
-    # Mo mon va khoa mon.
-    blocked = {
-        (r["course_code"], r["semester_code"])
-        for r in fixture["offerings"]["records"] if r["status"] == "not-offered"
-    } | {(r["course_code"], r["semester_code"]) for r in scenario.get("not_offered", [])}
+    # Mo mon (H8, facts.is_offered: term types, records, student reports) va khoa mon.
     sem_of = {i: code for code, i in order.items()}
     for course, t in when.items():
-        if (course, sem_of[t]) in blocked:
+        if not is_offered(fixture, scenario, course, sem_of[t]):
             errors.append(f"{course}: khong mo ky {sem_of[t]}")
     for item in scenario.get("locked", []):
         if when.get(item["course_code"]) != order[item["semester_code"]]:
@@ -161,25 +157,12 @@ def validate_plan(
             if year < need:
                 errors.append(f"{course}: cap {level} can nam {need}, ky {sem_of[t]} moi la nam {year}")
 
-    # Ky he (H14): thuc tap luon duoc; mon khac chi khi sinh vien bat ky he do
-    # va mon tung mo he trong lich su (neu fixture co lich su).
-    internships = set(rules.get("summer_courses", []))
+    # Ky he (H14): mon nao (ca thuc tap, tu 2026-12-06) cung chi khi sinh vien bat ky he do.
+    # Mon nao chay ky he la chuyen mo mon (H8, o tren).
     opted = set(scenario.get("summer_opt_in") or [])
-    history = fixture.get("summer_history")
-    reported = {(i["course_code"], i["semester_code"]) for i in scenario.get("offered") or []}  # W2
     for course, t in when.items():
-        sem_code = sem_of[t]
-        if not summer(sem_code) or course in internships:
-            continue
-        if course in set(fixture.get("summer_excluded", [])):
-            errors.append(f"{course}: do an khong xep vao ky he {sem_code}")
-        elif sem_code not in opted:
-            errors.append(f"{course}: ky he {sem_code} sinh vien chua bat, chi duoc xep thuc tap")
-        # 22/11: o tu chon tu do (FREE_) dien mon nao cung duoc nen khong xet lich su; Q9 (offering_soft) thi
-        # lich su mo lop la uu tien mem cua bo giai, khong phai loi (truoc day validator coi la luat cung).
-        elif (history is not None and course not in history and not course.startswith("FREE_")
-              and not (rules.get("offering_soft")) and (course, sem_code) not in reported):
-            errors.append(f"{course}: chua tung mo ky he, khong xep vao {sem_code}")
+        if summer(sem_of[t]) and sem_of[t] not in opted:
+            errors.append(f"{course}: ky he {sem_of[t]} sinh vien chua bat")
 
     # Mon tot nghiep (QD 285 Dieu 15.5): du TC tich luy den het ky hoc.
     thresholds = rules.get("graduation_thresholds", {})

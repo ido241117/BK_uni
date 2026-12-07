@@ -1,0 +1,11 @@
+{
+  "_note": "Human reviews of offered_terms: applied by instances/importers/hcmut/offerings.py after the history window, so a rebuild keeps them. One entry per course: the term types it is offered in, the window's answer it replaces, and why.",
+  "courses": {
+    "CO3335": {
+      "offered_terms": [1, 2],
+      "window": [1, 3],
+      "reviewed": "2026-12-06",
+      "reason": "Internship: registered in a regular term (official plan: year 3, term 2) and carried out in the summer after it. The 2024-26 window shows 243, 251 and 253 only; the team sets terms 1 and 2."
+    }
+  }
+}

@@ -13,7 +13,6 @@
       "level": 1,
       "typical_year": 3,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -27,7 +26,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -41,7 +39,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -55,7 +52,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -69,7 +65,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -83,7 +78,6 @@
       "level": 2,
       "typical_year": 3,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -97,7 +91,6 @@
       "level": 2,
       "typical_year": 2,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -111,7 +104,6 @@
       "level": 2,
       "typical_year": 2,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -125,7 +117,6 @@
       "level": 2,
       "typical_year": 2,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -139,7 +130,6 @@
       "level": 2,
       "typical_year": 3,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -153,7 +143,6 @@
       "level": 2,
       "typical_year": 2,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -167,7 +156,6 @@
       "level": 2,
       "typical_year": 2,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -181,7 +169,6 @@
       "level": 3,
       "typical_year": 3,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -195,7 +182,6 @@
       "level": 3,
       "typical_year": 3,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -209,7 +195,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -223,7 +208,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -237,7 +221,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -251,7 +234,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -265,7 +247,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -279,7 +260,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -293,7 +273,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -307,7 +286,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -321,7 +299,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -335,7 +312,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -349,7 +325,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -363,7 +338,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -377,7 +351,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -391,7 +364,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -405,7 +377,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -419,7 +390,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -433,7 +403,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -447,7 +416,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -461,7 +429,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -475,7 +442,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -489,7 +455,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -503,7 +468,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -517,7 +481,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -531,7 +494,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -545,7 +507,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -559,7 +520,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -573,7 +533,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -587,7 +546,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -601,7 +559,6 @@
       "level": 3,
       "typical_year": 3,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -619,7 +576,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -637,7 +593,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -655,7 +610,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -673,7 +627,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -691,7 +644,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -709,7 +661,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -723,7 +674,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -737,7 +687,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -755,7 +704,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -773,7 +721,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -787,11 +734,8 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": false,
       "offered_terms": [
-        1,
-        2,
-        3
+        2
       ]
     },
     {
@@ -800,13 +744,7 @@
       "credits": 3,
       "level": 3,
       "typical_year": null,
-      "typical_part": null,
-      "offered_in_summer": false,
-      "offered_terms": [
-        1,
-        2,
-        3
-      ]
+      "typical_part": null
     },
     {
       "id": "CO3133",
@@ -815,9 +753,7 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
-        1,
         2,
         3
       ]
@@ -829,9 +765,7 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
-        1,
         2,
         3
       ]
@@ -843,7 +777,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -856,13 +789,7 @@
       "credits": 3,
       "level": 3,
       "typical_year": null,
-      "typical_part": null,
-      "offered_in_summer": false,
-      "offered_terms": [
-        1,
-        2,
-        3
-      ]
+      "typical_part": null
     },
     {
       "id": "CO3151",
@@ -870,13 +797,7 @@
       "credits": 3,
       "level": 3,
       "typical_year": null,
-      "typical_part": null,
-      "offered_in_summer": false,
-      "offered_terms": [
-        1,
-        2,
-        3
-      ]
+      "typical_part": null
     },
     {
       "id": "CO3153",
@@ -885,11 +806,8 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": false,
       "offered_terms": [
-        1,
-        2,
-        3
+        2
       ]
     },
     {
@@ -899,11 +817,9 @@
       "level": 3,
       "typical_year": 3,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
-        2,
-        3
+        2
       ]
     },
     {
@@ -913,7 +829,6 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -931,7 +846,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -945,7 +859,6 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -959,7 +872,6 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -973,7 +885,6 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -987,7 +898,6 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1001,7 +911,6 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1019,7 +928,6 @@
         1,
         2
       ],
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1032,13 +940,7 @@
       "credits": 0,
       "kind": "condition",
       "typical_year": null,
-      "typical_part": null,
-      "offered_in_summer": false,
-      "offered_terms": [
-        1,
-        2,
-        3
-      ]
+      "typical_part": null
     },
     {
       "id": "IM1013",
@@ -1047,7 +949,6 @@
       "level": 1,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1061,7 +962,6 @@
       "level": 1,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1075,7 +975,6 @@
       "level": 1,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1089,7 +988,6 @@
       "level": 1,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1103,7 +1001,6 @@
       "level": 3,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1117,7 +1014,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1131,7 +1027,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1145,7 +1040,6 @@
       "level": 1,
       "typical_year": 2,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1159,7 +1053,6 @@
       "level": 1,
       "typical_year": 2,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1174,7 +1067,11 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true
+      "offered_terms": [
+        1,
+        2,
+        3
+      ]
     },
     {
       "id": "MT1003",
@@ -1183,7 +1080,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1197,7 +1093,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1211,7 +1106,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1225,7 +1119,6 @@
       "level": 2,
       "typical_year": 2,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1239,7 +1132,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 1,
-      "offered_in_summer": false,
       "kind": "condition"
     },
     {
@@ -1249,7 +1141,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": false,
       "kind": "condition"
     },
     {
@@ -1259,7 +1150,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1273,7 +1163,6 @@
       "level": 1,
       "typical_year": 1,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1288,10 +1177,8 @@
       "level": 4,
       "typical_year": null,
       "typical_part": null,
-      "offered_in_summer": false,
       "offered_terms": [
-        1,
-        2
+        1
       ]
     },
     {
@@ -1301,7 +1188,6 @@
       "level": 1,
       "typical_year": 4,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1315,7 +1201,6 @@
       "level": 1,
       "typical_year": 2,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1329,7 +1214,6 @@
       "level": 1,
       "typical_year": 2,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1343,7 +1227,6 @@
       "level": 1,
       "typical_year": 3,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1357,7 +1240,6 @@
       "level": 1,
       "typical_year": 4,
       "typical_part": 1,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,
@@ -1371,7 +1253,6 @@
       "level": 1,
       "typical_year": 3,
       "typical_part": 2,
-      "offered_in_summer": true,
       "offered_terms": [
         1,
         2,

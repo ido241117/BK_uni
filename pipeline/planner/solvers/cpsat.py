@@ -23,6 +23,7 @@ from planner.model.facts import (
     course_level,
     credit_limits,
     graduation_needs,
+    is_offered,
     is_summer,
     level_enabled,
     offered_pairs,
@@ -40,7 +41,7 @@ from planner.model.facts import (
     with_pinned_retakes,
     required_year,
     semester_year,
-    summer_courses,
+    internship_courses,
     validate_input,
     year_thresholds,
 )
@@ -235,9 +236,11 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             elif semester_year(semesters[i - 1], cohort) < year:
                 model.add(var == 0)
 
-    # --- Ky he (H14): thuc tap luon duoc; mon khac chi khi sinh vien bat ky he --
+    # Offering applies to all three term types. Summer opt-in is independent, including internships.
     for (c, i), var in x.items():
-        if is_summer(semesters[i - 1]) and not summer_allowed(fixture, scenario, c, semesters[i - 1]):
+        semester = semesters[i - 1]
+        if not is_offered(fixture, scenario, c, semester) \
+                or (is_summer(semester) and not summer_allowed(fixture, scenario, c, semester)):
             model.add(var == 0)
 
     # --- Graduation courses (QD 285 art. 15.5): credits through the course's own term ----------
@@ -305,7 +308,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
                 model.add(under >= lo_pref - load[i]).only_enforce_if(used_after[i])
                 deviation.append(under)
     # S10: tin chi hoc o ky he (tru thuc tap). S7: ky he co hoc lech khoi khoang dep.
-    internships = summer_courses(fixture)
+    internships = internship_courses(fixture)
     summer_load = sum(credits[c] * x[c, i] for (c, i) in x
                       if is_summer(semesters[i - 1]) and c not in internships)
     s_lo, s_hi = summer_preferred_load(fixture)

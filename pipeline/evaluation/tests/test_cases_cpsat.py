@@ -22,6 +22,11 @@ def _cases() -> list[tuple[str, dict]]:
     return [(case_name(path), load(path)) for path in case_paths()]
 
 
+@pytest.mark.parametrize("name, case", _cases(), ids=[c[0] for c in _cases()])
+def test_constraint_cases_do_not_use_removed_summer_course_field(name: str, case: dict) -> None:
+    assert "summer_courses" not in case["instance"], name
+
+
 def _rows() -> list[tuple[str, dict, dict]]:
     out = []
     for name, case in _cases():

@@ -51,7 +51,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | Field | Meaning |
 |---|---|
 | `curriculum` | `code`, `name`, `cohort`, `duration_years`, `min_semester_credits`, `max_semester_credits`, optional `program` (selects the tuition rule) |
-| `rules` | Optional: `credits_min`, `credits_max` (override the curriculum bounds), `summer_credits_max` (default 12), `preferred_load` `[15, 18]` (S8), `summer_preferred_load` `[6, 9]` (S7), `summer_courses` (courses always allowed in summer: the external internship), `course_level` (H11 on), `year_by_credits` `[28, 56, 84]` (H11 by credits), `graduation_thresholds` `{"internship": 0.65, "specialized_project": 0.70, "thesis": 0.85}`, `offering_soft` (history is goal OH, not a rule) |
+| `rules` | Optional: `credits_min`, `credits_max` (override the curriculum bounds), `summer_credits_max` (default 12), `preferred_load` `[15, 18]` (S8), `summer_preferred_load` `[6, 9]` (S7), `course_level` (H11 on), `year_by_credits` `[28, 56, 84]` (H11 by credits), `graduation_thresholds` `{"internship": 0.65, "specialized_project": 0.70, "thesis": 0.85}`, `offering_soft` (history is goal OH, not a rule) |
 | `semesters` | Every term of the horizon, in order |
 | `courses` | `{code, name, credits}` |
 | `curriculum_courses` | `{course_code, recommended_year, recommended_term}` (the official plan's term; not a rule) |
@@ -59,9 +59,8 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `course_groups` | `{name, kind: required/elective, required_count, required_credits, members, pool_scope: listed/any, pool_course_credits, parent, specialization, max_count}`. `pool_scope: any` is the free elective (slots); `parent` + `specialization` mark a major's list refining a group; `max_count` is carried but not enforced |
 | `offerings` | `{unknown_policy: "assume-open", records: [{course_code, semester_code, status: confirmed/not-offered}]}` |
 | `conditions` | Condition courses (external requirements); every 0-credit course is treated as one too |
-| `summer_history` | Courses that ran in a summer before (absent = no filter) |
 | `summer_excluded` | Courses never in summer (projects) |
-| `offering_history` | `{course: ["1", "2", "3"]}` term parts where it has run (goal OH) |
+| `offering_history` | `{course: ["1", "2", "3"]}`: the planner form of `offered_terms`; applies to every term part, and to goal OH when offering is soft |
 | `graduation_courses` | `{kind: code or [codes]}` for the H12 thresholds |
 | `policy` | Optional: `grading`, `tuition`, `external` documents (instances/SCHEMA.md; the minimum graduation GPA is `grading.gpa.graduation_min`). Read by the ASP engine (GPA, tuition, external requirements); part of the evaluation cache key |
 
@@ -89,7 +88,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `in_progress_results` | `{course: "pass" | "fail"}` for **exactly** the in-progress courses | Hard |
 | `locked` | `[{course_code, semester_code}]` | Hard (H9) |
 | `not_offered` | `[{course_code, semester_code}]` | Hard (H8) |
-| `offered` | `[{course_code, semester_code}]`: lifts the summer-history rule and the OH warning for that pair | — |
+| `offered` | `[{course_code, semester_code}]`: overrides `offered_terms` and the OH warning for that pair | — |
 | `assumed_fail` | `[{course_code, semester_code}]`: taken and failed there, retaken later; the course must be in the program and not passed | Hard (HA) |
 | `retakes` | `[course_code]`: courses the student asks to retake, e.g. to improve a grade. Each needs a recorded attempt and is planned once more; the solver picks the term (a `locked` entry fixes it). A retake of a passed course adds load and tuition to its term but no credits | Hard (HR) |
 | `graduate_by` | Latest finishing term | Hard (H10) |

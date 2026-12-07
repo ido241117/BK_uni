@@ -43,7 +43,7 @@ load_max(T,M)   :- load_bound(T,_,M).
 formal_min(T,M) :- formal_load(T,M,_).
 
 % ---------- summers: closed unless the student opts in (allow_summer/1) --
-% (old student.lp; the study inputs carry no summer_course/1 facts)
+% (old student.lp; closed summers admit no courses)
 skip(I)         :- empty(s(I)), I > t.
 
 % ---------- record -----------------------------------------------------

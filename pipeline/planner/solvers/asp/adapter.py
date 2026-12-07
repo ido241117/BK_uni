@@ -32,7 +32,7 @@ from planner.model.facts import (
     with_pinned_retakes,
     preferences,
     preferred_load,
-    summer_courses,
+    internship_courses,
     summer_preferred_load,
     summer_specialized,
     base_credit_limits,
@@ -41,10 +41,12 @@ from planner.model.facts import (
     credit_limits,
     goals_note,
     graduation_needs,
+    is_offered,
     is_summer,
     level_enabled,
     offered_pairs,
     offered_terms,
+    offered_types,
     offering_soft,
     pinned,
     plan_semesters,
@@ -72,11 +74,10 @@ ALIASES_FILE = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-code-alias
 # measurements: docs/PLANNER-PARITY.md section 5). Timing notes: ADAPTER.md §5.
 THREADS = 4
 
-# What this solver implements (docs/PLANNER-PARITY.md). Not implemented: offered,
-# assumed_fail, frozen_semesters, semester_targets with its goal ST (CP-SAT only, decision of
-# 2026-11-28).
+# What this solver implements (docs/PLANNER-PARITY.md). Not implemented: assumed_fail,
+# frozen_semesters, semester_targets with its goal ST (CP-SAT only, decision of 2026-11-28).
 CAPABILITIES = {
-    "fields": frozenset({"locked", "not_offered", "graduate_by", "max_credits", "semester_limits",
+    "fields": frozenset({"locked", "not_offered", "offered", "graduate_by", "max_credits", "semester_limits",
                          "summer_opt_in", "skip_semesters", "interests", "retakes"}),
     "goals": frozenset({"S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
                         "RT", "FEE", "LO", "TA"}),
@@ -274,7 +275,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         out.append(f"pref_band({band[0]}, {band[1]}).")  # S8
     s_lo, s_hi = summer_preferred_load(fixture)
     out.append(f"summer_band({s_lo}, {s_hi}).")  # S7
-    out.extend(f"internship({_q(c)})." for c in sorted(summer_courses(fixture) & members))
+    out.extend(f"internship({_q(c)})." for c in sorted(internship_courses(fixture) & members))
     out.extend(f"summer_heavy({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c))  # S9
     passed_now = {sc["course_code"] for sc in fixture["student"]["student_courses"]
                   if sc["status"] == "completed"
@@ -284,19 +285,22 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     out.extend(f"prev({_q(c)}, {plan_index[sem]})." for c, sem in sorted((previous_plan or {}).items())
                if sem in plan_index)  # S3
 
-    # -- Offering and summers (H14, D5; same rule as facts.summer_allowed) -------------
-    # Regulation Offer from the data: a course without summer classes (allowed_terms without 3,
-    # or never run in summer while the history is a hard rule) is offered in parts 1 and 2 only.
-    # Courses that may always use a summer (rules.summer_courses, the internship) keep it.
-    always = summer_courses(fixture)
+    # -- Offering and summers ------------------------------------------------------------------
+    # offered_terms restricts parts 1, 2 and 3 alike. Named records and student reports override
+    # one pair through offer_x/3. Summer opt-in remains independent for every course.
     excluded = set(fixture.get("summer_excluded", []))
-    history = fixture.get("summer_history")
-    no_summer = {c for c in members if c not in always
-                 and (c in excluded or (not offering_soft(fixture) and history is not None and c not in history))}
-    for c in sorted(no_summer):
-        out.append(f"offered_slot({_q(c)}, 1). offered_slot({_q(c)}, 2).")
-    # Student input: the summers the student opts into; other summers only take summer_course/1.
-    out.extend(f"summer_course({_q(c)})." for c in sorted(always & members))
+    named = {(r["course_code"], r["semester_code"])
+             for r in [*fixture["offerings"]["records"], *(scenario.get("not_offered") or [])]}
+    named |= offered_pairs(scenario)
+    for code in sorted(members):
+        types = offered_types(fixture, code)
+        parts = types - ({"3"} if code in excluded else set())
+        out.extend(f"offered_slot({_q(code)}, {part})." for part in sorted(parts))
+        for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
+            by_type = sem[-1] in parts
+            final = is_offered(fixture, scenario, code, sem)
+            if final != by_type or (code, sem) in named:
+                out.append(f"offer_x({_q(code)}, {i}, {'true' if final else 'false'}).")
     out.extend(f"allow_summer({i})." for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1])
                if is_summer(sem) and sem in (scenario.get("summer_opt_in") or []))
 
@@ -320,13 +324,6 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         out.append(f"pin({_q(item['course_code'])}, {future_index(item['semester_code'], 'scenario.locked')}).")
     # Requested retakes (student.lp): the course is planned once more, even when passed.
     out.extend(f"must_retake({_q(code)})." for code in sorted(scenario.get("retakes") or []))
-    # Offering exceptions (exogenous.lp, treated as student input): offering records and the
-    # student's "not offered" reports withdraw single (course, term) pairs.
-    blocked = [r for r in fixture["offerings"]["records"] if r["status"] == "not-offered"]
-    blocked += scenario.get("not_offered", [])
-    for rec in blocked:
-        if rec["semester_code"] in plan_index and rec["course_code"] in members:
-            out.append(f"offer_x({_q(rec['course_code'])}, {plan_index[rec['semester_code']]}, false).")
     for sem in scenario.get("skip_semesters") or []:
         out.append(f"skip({future_index(sem, 'scenario.skip_semesters')}).")
 
@@ -520,7 +517,7 @@ def solve_asp(
     if solve_limit is not None:
         args.append(f"--solve-limit={solve_limit}")
     if ctx["allow_summer"]:
-        args.append("-c extra_sem=1")  # which course may use which summer: allow_summer/1, summer_course/1, offered_slot/2
+        args.append("-c extra_sem=1")  # summer use: allow_summer/1 and offered_slot/2
     ctl = clingo.Control(args)
     # Not ctl.load(): Clingo on Windows cannot open paths with accented characters.
     for path in SOURCES_BEFORE:

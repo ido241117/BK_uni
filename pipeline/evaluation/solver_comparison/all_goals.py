@@ -2,6 +2,7 @@
 
     python -m evaluation.solver_comparison.all_goals run      # -> results/all_goals_runs.json (~40 min)
     python -m evaluation.solver_comparison.all_goals report   # -> results/all_goals.md
+    python -m evaluation.solver_comparison.all_goals pin      # -> results/all_goals_pins.md (seconds)
 
 Unlike versus_cpsat.py (goals S1, S2, S11 only), every solver runs with the planner's own goal order
 (planner.model.facts.preference_order), and every plan is scored by an independent scorer written
@@ -18,11 +19,14 @@ When CP-SAT's plan scores better, the planner's check mode is run on it: if a ha
 planner rejects it, the row is a "gap" (the two solvers' rules differ), else a "goal mismatch".
 Part 2, all goals: ASP planner vs legacy ASP on INSTANCES, base variant, the full order with RT, FEE,
 LO, TA. One thread per solver; TIME_LIMIT seconds (part 1) and LEGACY_LIMIT (part 2) per run.
+`pin` re-checks the part-1 runs where the planner beats a CP-SAT optimum CP-SAT reports as proven: the
+planner's plan is locked into CP-SAT, which is solved again and its plan rescored.
 """
 from __future__ import annotations
 
 import copy
 import json
+import statistics
 import sys
 import time
 from datetime import datetime
@@ -35,7 +39,7 @@ from instances.policy import fee_tiers
 from planner.model.calendar import Calendar
 from planner.model.facts import (SOLVER_GOALS, assumed_fails, base_credit_limits, course_level, is_summer,
                                  offered_pairs, offered_terms, offering_soft, pinned, plan_semesters,
-                                 preference_order, preferences, preferred_load, retake_requests, summer_courses,
+                                 preference_order, preferences, preferred_load, retake_requests, internship_courses,
                                  summer_preferred_load, summer_specialized, with_pinned_retakes)
 from planner.model.normalize import normalize
 from planner.model.result import plan_map
@@ -43,6 +47,7 @@ from planner.model.result import plan_map
 RESULTS = Path(__file__).parent / "results"
 RUNS = RESULTS / "all_goals_runs.json"
 REPORT = RESULTS / "all_goals.md"
+PINS = RESULTS / "all_goals_pins.md"
 TIME_LIMIT = 10.0
 LEGACY_LIMIT = 20.0
 VARIANTS = ("base", "s5_s4_summer", "st", "recfirst_oh", "prev")
@@ -81,7 +86,7 @@ def score(fx: dict, sc: dict, plan: dict[str, str], prev: dict[str, str] | None)
         load[s] += cr[c]
     used = [s for s in sems if load[s] > 0]
     last = pos[used[-1]] if used else 0
-    intern = summer_courses(fx)
+    intern = internship_courses(fx)
     base_min = base_credit_limits(fx)[0]
     v: dict[str, int] = {"S1": last, "S2": sum(cr[c] for c in plan if c not in passed)}
     v["S3"] = sum(1 for c, s in (prev or {}).items() if s in pos and plan.get(c) != s)
@@ -251,6 +256,94 @@ def verdict(row: dict, other: str) -> str:
     return f"{other} better"
 
 
+def _proven(r: dict, k: str) -> bool:
+    return r[k]["status"] == "OPTIMAL"
+
+
+def _first_diff(r: dict, other: str) -> str:
+    a, o = r["asp"]["value"], r[other]["value"]
+    return next(r["order"][i] for i in range(len(a)) if a[i] != o[i])
+
+
+def _derived_part1(p1: list[dict]) -> list[str]:
+    both = [r for r in p1 if _proven(r, "asp") and _proven(r, "cpsat")]
+    unequal = [verdict(r, "cpsat") for r in both if r["asp"]["value"] != r["cpsat"]["value"]]
+    gaps = [r for r in p1 if r["gap"]]
+    rule = [r for r in gaps if {"grad", "surplus"} & set(r["gap"])]
+    unrep = [r for r in gaps if "unrepresentable" in r["gap"]]
+    none = sorted((r["cpsat"]["seconds"] for r in p1 if r["cpsat"]["value"] is None))
+    fast = [t for t in none if t < 1.0]
+    better = [r for r in p1 if verdict(r, "cpsat") == "planner better"]
+    pp = [r for r in p1 if _proven(r, "asp")]
+    cp_only = [r for r in p1 if _proven(r, "cpsat") and not _proven(r, "asp")]
+    return ["### Derived figures (part 1)", "",
+            f"- Both proven: {len(both)}; equal goal values in {len(both) - len(unequal)}; the other {len(unequal)}: "
+            f"gap {sum(v.startswith('gap') for v in unequal)}, planner better {unequal.count('planner better')}, "
+            f"goal mismatch {unequal.count('goal mismatch')}.",
+            f"- Gaps: {len(gaps)}; rejected by the graduation or surplus rule: {len(rule)}; unrepresentable: "
+            f"{len(unrep)} (variants: {', '.join(sorted({r['variant'] for r in unrep})) or 'none'}).",
+            f"- No CP-SAT plan: {len(none)} runs; {len(fast)} of them end within {max(fast, default=0):.2f} s, "
+            f"{len(none) - len(fast)} at the time limit.",
+            "- Planner better than CP-SAT: " + ("; ".join(
+                f"{r['instance']} {r['variant']} (CP-SAT {r['cpsat']['status']}, first differing goal "
+                f"{_first_diff(r, 'cpsat')})" for r in better) or "none") + ". Checked by `all_goals pin`.",
+            f"- Planner proven: {len(pp)} of {len(p1)}, median {statistics.median(r['asp']['seconds'] for r in pp):.2f} s "
+            f"when proven; CP-SAT proven: {sum(_proven(r, 'cpsat') for r in p1)}.",
+            f"- CP-SAT proven, planner not: {len(cp_only)}; the planner's best plan has CP-SAT's goal values in "
+            f"{sum(r['asp']['value'] == r['cpsat']['value'] for r in cp_only)}, is better in "
+            f"{sum(verdict(r, 'cpsat') == 'planner better' for r in cp_only)}."]
+
+
+def _derived_part2(p2: list[dict]) -> list[str]:
+    both = [r for r in p2 if _proven(r, "asp") and _proven(r, "legacy")]
+    rest = [r for r in p2 if r not in both]
+    v = [verdict(r, "legacy") for r in rest]
+    return ["### Derived figures (part 2)", "",
+            f"- Both proven: {len(both)} of {len(p2)}; equal goal values in "
+            f"{sum(r['asp']['value'] == r['legacy']['value'] for r in both)}.",
+            f"- The other {len(rest)}: planner proven in {sum(_proven(r, 'asp') for r in rest)}, legacy proven in "
+            f"{sum(_proven(r, 'legacy') for r in rest)}; planner better {v.count('planner better')}, equal "
+            f"{v.count('agree')}, legacy better {v.count('legacy better')}, no plan "
+            f"{sum(x.startswith('no') for x in v)}.",
+            f"- Proven: planner {sum(_proven(r, 'asp') for r in p2)}, legacy {sum(_proven(r, 'legacy') for r in p2)}."]
+
+
+def pin() -> None:
+    """Lock the planner's plan into CP-SAT for the part-1 runs where it beats a proven CP-SAT optimum."""
+    from planner.solvers.cpsat import solve_cpsat
+    data = json.loads(RUNS.read_text(encoding="utf-8"))
+    targets = [r for r in data["rows"] if r["part"] == 1 and _proven(r, "cpsat")
+               and verdict(r, "cpsat") == "planner better"]
+    b = benchmark()
+    L = ["# Pin check: planner plans that beat a proven CP-SAT optimum", "",
+         f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/all_goals_runs.json` (runs started "
+         f"{data['settings']['started']}) by `python -m evaluation.solver_comparison.all_goals pin`. Do not edit by hand.",
+         "", "Each planner plan is locked into CP-SAT (every course pinned to its term), CP-SAT is solved again "
+         f"({TIME_LIMIT:.0f} s) and its plan is rescored by the independent scorer. If CP-SAT returns the planner's "
+         "plan with the better values, CP-SAT's earlier proof of optimality was wrong.", "",
+         "| Instance | Variant | CP-SAT unpinned | Planner | Pinned CP-SAT status | Same plan | Pinned value |",
+         "|---|---|---|---|---|---|---|"]
+    for r in targets:
+        if r["variant"] == "prev":  # the previous plan came from a CP-SAT run and is not stored
+            L.append(f"| {r['instance']} | prev | {r['cpsat']['status']} {r['cpsat']['value']} | "
+                     f"{r['asp']['value']} | not checked | | |")
+            continue
+        fx, sc = b[r["instance"]]
+        f, s, prev = variants(fx, sc, None)[r["variant"]]
+        plan = r["asp"]["plan"]
+        s2 = copy.deepcopy(s)
+        s2["locked"] = [{"course_code": c, "semester_code": t} for c, t in sorted(plan.items())]
+        res = solve_cpsat(f, s2, prev, TIME_LIMIT)
+        got = plan_map(res) if res["semesters"] else None
+        L.append(f"| {r['instance']} | {r['variant']} | {r['cpsat']['status']} {r['cpsat']['value']} | "
+                 f"{r['asp']['value']} | {res['status']} | {got == plan} | {value(f, s, got, prev, True)} |")
+    if not targets:
+        L.append("| (none) | | | | | | |")
+    RESULTS.mkdir(exist_ok=True)
+    PINS.write_text("\n".join(L) + "\n", encoding="utf-8")
+    print(f"pins -> {PINS}")
+
+
 def report() -> None:
     data = json.loads(RUNS.read_text(encoding="utf-8"))
     rows, st = data["rows"], data["settings"]
@@ -295,15 +388,17 @@ def report() -> None:
         L.append(f"| {r['instance']} | {r['variant']} | {'>'.join(r['order'])} | {r['asp']['status']} {r['asp']['seconds']:.1f}s "
                  f"{r['asp']['value']} | {r['cpsat']['status']} {r['cpsat']['seconds']:.1f}s {r['cpsat']['value']} | "
                  f"{verdict(r, 'cpsat')} |")
+    L += [""] + _derived_part1(p1)
     L += ["", "## Part 2: all goals (with RT, FEE, LO, TA), planner vs legacy ASP", ""] + summary(p2, "legacy")
     L += ["", "| Instance | Order | Planner | Legacy | Verdict |", "|---|---|---|---|---|"]
     for r in p2:
         L.append(f"| {r['instance']} | {'>'.join(r['order'])} | {r['asp']['status']} {r['asp']['seconds']:.1f}s "
                  f"{r['asp']['value']} | {r['legacy']['status']} {r['legacy']['seconds']:.1f}s {r['legacy']['value']} | "
                  f"{verdict(r, 'legacy')} |")
+    L += [""] + _derived_part2(p2)
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"report -> {REPORT}")
 
 
 if __name__ == "__main__":
-    {"run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]()
+    {"run": run, "report": report, "pin": pin}[sys.argv[1] if len(sys.argv) > 1 else "report"]()

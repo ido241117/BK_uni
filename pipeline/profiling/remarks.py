@@ -42,11 +42,10 @@ def curriculum_remarks(p: dict[str, Any]) -> list[str]:
         if g["slack"] is not None and g["slack"] <= 1:
             out.append(f"Elective group {g['id']} ({g['name']}) leaves no choice: pool {g['pool_credits']} "
                        f"credits for {g['required_credits']} required.")
-    if off["offered_terms_known"] is not None and off["offered_terms_known"] < LOW_KNOWN_SHARE \
-            and (off["summer_history_known"] or 0) < LOW_KNOWN_SHARE:
+    if off["offered_terms_known"] is not None and off["offered_terms_known"] < LOW_KNOWN_SHARE:
         out.append(
-            f"Offering mostly unknown: regular-term offering known for {off['offered_terms_known']:.0%} of courses, "
-            f"summer history for {off['summer_history_known']:.0%}. Solvers must assume courses are open.")
+            f"Offering mostly unknown: offered_terms known for {off['offered_terms_known']:.0%} of courses. "
+            "Solvers must assume the remaining courses are open in all three term types.")
     if p["majors"]["mean_jaccard_overlap"] is not None and p["majors"]["mean_jaccard_overlap"] > HIGH_MAJOR_OVERLAP:
         out.append(f"Majors overlap: mean Jaccard {p['majors']['mean_jaccard_overlap']} between majors' course lists.")
     if q["typical_term_contradicts_prerequisite"]:

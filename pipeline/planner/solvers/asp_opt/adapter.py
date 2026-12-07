@@ -21,20 +21,46 @@ from typing import Any
 
 import clingo
 
+from instances.policy import fee_tiers
 from planner.model import facts as model_facts
 from planner.model.calendar import Calendar
-from planner.model.facts import (FixtureError, assumed_fails, base_credit_limits, course_level, credit_limits,
-                                 graduation_needs, is_summer, level_enabled, offered_pairs, offered_terms,
-                                 offering_soft, pinned, plan_semesters, preferences, preferred_load,
-                                 required_year, semester_year, summer_courses, summer_preferred_load,
-                                 summer_specialized, validate_input, with_pinned_retakes, year_thresholds)
-from instances.policy import fee_tiers
+from planner.model.facts import (
+    SCENARIO_FIELDS,
+    FixtureError,
+    assumed_fails,
+    base_credit_limits,
+    check_capabilities,
+    course_level,
+    credit_limits,
+    goals_note,
+    graduation_needs,
+    is_offered,
+    is_summer,
+    level_enabled,
+    offered_pairs,
+    offered_terms,
+    offered_types,
+    offering_soft,
+    pinned,
+    plan_semesters,
+    preferences,
+    preferred_load,
+    required_year,
+    semester_year,
+    summer_preferred_load,
+    summer_specialized,
+    validate_input,
+    with_pinned_retakes,
+    year_thresholds,
+)
 from planner.model.normalize import normalize
 from planner.model.result import make_result
+from planner.model.student_report import build_student_report
 
 ENCODING = Path(__file__).with_name("planner.lp")
 GOALS = ("ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
          "RT", "FEE", "LO", "TA")  # implemented
+CAPABILITIES = {"fields": frozenset(SCENARIO_FIELDS), "goals": frozenset(GOALS)}
 # course tags for goal TA (written by pipeline/tag_classifier; read as the legacy ASP adapter reads them)
 TAGS_FILE = Path(__file__).resolve().parents[3] / "instances" / "hcmut" / "course-tags.json"
 
@@ -130,22 +156,22 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
         if code in members:
             out.append(f"need_upto({_q(code)},{max(0, need - outside)}).")
 
-    # -- offering: courses without summer classes run in regular terms only --------------
-    always = summer_courses(fixture)
-    excluded = set(fixture.get("summer_excluded", []))
-    history = fixture.get("summer_history")
-    no_summer = {c for c in members if c not in always
-                 and (c in excluded or (not offering_soft(fixture) and history is not None and c not in history))}
+    # -- offering (H8): offer/2 from the term types, offer_x/3 the term exceptions ---------------
+    # facts.is_offered decides every pair; offer_x marks the pairs where it differs from the type
+    # rule, or where a record or a report names the pair (such a course is not interchangeable).
+    named = {(r["course_code"], r["semester_code"])
+             for r in [*fixture["offerings"]["records"], *(scenario.get("not_offered") or [])]}
+    named |= offered_pairs(scenario)
     for c in sorted(members):
-        out += [f"offer({_q(c)},{i})." for i in range(1, n + 1)
-                if c not in no_summer or not is_summer(cal.code(i))]
-    blocked = [r for r in fixture["offerings"]["records"] if r["status"] == "not-offered"]
-    blocked += scenario.get("not_offered", [])
-    out += [f"offer_x({_q(r['course_code'])},{plan_index[r['semester_code']]},false)."
-            for r in blocked if r["semester_code"] in plan_index and r["course_code"] in members]
-    out += [f"offer_x({_q(c)},{plan_index[s]},true)." for c, s in sorted(offered_pairs(scenario))
-            if s in plan_index]
-    out += [f"summer_course({_q(c)})." for c in sorted(always & members)]
+        types = offered_types(fixture, c)
+        for i in range(1, n + 1):
+            code = cal.code(i)
+            by_type = code[-1] in types and not (is_summer(code) and c in set(fixture.get("summer_excluded", [])))
+            if by_type:
+                out.append(f"offer({_q(c)},{i}).")
+            final = is_offered(fixture, scenario, c, code)
+            if final != by_type or (c, code) in named:
+                out.append(f"offer_x({_q(c)},{i},{'true' if final else 'false'}).")
 
     # -- loads ------------------------------------------------------------------------------
     base_min, base_max = base_credit_limits(fixture)
@@ -194,7 +220,7 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     if band:
         out.append(f"band({band[0]},{band[1]}).")                                          # S8
     out.append("sband({},{}).".format(*summer_preferred_load(fixture)))                     # S7
-    out += [f"heavy_c({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c)]  # S9
+    out += [f"heavy_c({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c, internship_exempt=False)]  # S9
     out += [f"wanted({_q(c)})." for c in preferences(scenario)["wanted_courses"]]            # S4
     out += [f"rcm({_q(r['course_code'])},{_q(r['related_course_code'])})."                  # S6
             for r in fixture["course_relations"] if r["type"] == "recommended" and r["course_code"] in members]
@@ -301,11 +327,13 @@ def run_generate(facts: str, ctx: dict[str, Any], time_limit: float = 30.0, thre
     t0 = time.perf_counter()
     ctl = ground(facts, ctx, "generate", args=tuple(args))
     ground_s = time.perf_counter() - t0
-    best, cost, proven = None, [], False
+    best, cost, priorities, proven = None, [], [], False
 
     def on_model(model: clingo.Model) -> None:
-        nonlocal best, cost, proven
-        best, cost, proven = list(model.symbols(shown=True)), list(model.cost), model.optimality_proven
+        nonlocal best, cost, priorities, proven
+        best = list(model.symbols(shown=True))
+        cost, priorities = list(model.cost), list(model.priority)
+        proven = model.optimality_proven
 
     t1 = time.perf_counter()
     timed_out = False
@@ -327,7 +355,8 @@ def run_generate(facts: str, ctx: dict[str, Any], time_limit: float = 30.0, thre
         elif s.name == "attempt" and s.arguments[1].number > ctx["t"]:
             attempts[s.arguments[0].string] = s.arguments[2].number
     return {"status": status, "plan": sorted(takes) if best is not None else None, "attempts": attempts,
-            "cost": cost, "timed_out": timed_out, "stopped_by": "proven" if proven or outcome.unsatisfiable
+            "cost": cost, "priorities": priorities, "timed_out": timed_out,
+            "stopped_by": "proven" if proven or outcome.unsatisfiable
             else "time_limit" if timed_out else "solve_limit",
             "ground_s": ground_s, "solve_s": solve_s, "total_s": ground_s + solve_s,
             "atoms": int(lp["atoms"]), "rules": int(lp["rules"])}
@@ -353,6 +382,14 @@ def solve(fixture: dict[str, Any], scenario: dict[str, Any], previous_plan: dict
     fails = [(c, pos[s]) for c, s in sorted(assumed_fails(sc).items()) if s in pos]
     result = make_result(fx, sc, "asp", run["status"], takes, previous_plan,
                          attempts=fails if takes is not None else None)
-    result["engine_report"] = {"stopped_by": run["stopped_by"], "attempts": run["attempts"],
-                               "ground_and_solve_ms": round(run["total_s"] * 1000)}
+    by_priority = {priority: goal for goal, priority in ctx["goals"]}
+    objective = [{"level": by_priority.get(priority, str(priority)), "priority": priority, "value": value}
+                 for priority, value in zip(run["priorities"], run["cost"])]
+    report, report_warnings = build_student_report(fx, sc, result, objective)
+    report.update({"stopped_by": run["stopped_by"], "attempts": run["attempts"],
+                   "ground_and_solve_ms": round(run["total_s"] * 1000)})
+    result["engine_report"] = report
+    unsupported = check_capabilities(fx, sc, "asp", CAPABILITIES["fields"], CAPABILITIES["goals"], previous_plan)
+    result["warnings"] = unsupported + report_warnings + result["warnings"]
+    result["assumptions"].append(goals_note(fx, sc, "asp", CAPABILITIES["goals"]))
     return result

@@ -3,7 +3,7 @@
 The HCMUT importers (``fetch_curriculum``) first assemble one program in the layout of
 the web database (``curriculum``, ``rules``, ``semesters``, ``courses``,
 ``curriculum_courses``, ``course_relations``, ``course_groups``, ``conditions``,
-``summer_history``, ``summer_excluded``, ``graduation_courses``, ``offerings``,
+``offering_history``, ``summer_excluded``, ``graduation_courses``, ``offerings``,
 ``student``, ``scenarios``; semester codes ``YYP``). ``from_planner_fixture`` turns that
 into a curriculum, a student table and requests; ``write_instance`` writes them.
 """
@@ -47,8 +47,6 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
     if set(typical) != {c["code"] for c in fx["courses"]}:
         raise ConversionError(f"{curriculum_id}: courses and curriculum_courses differ")
     conditions = set(fx.get("conditions", []))
-    history = fx.get("summer_history")
-    history = None if history is None else set(history)
     excluded = set(fx.get("summer_excluded", []))
     opened = fx.get("offering_history") or {}
 
@@ -66,11 +64,10 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
         course["typical_part"] = cc["recommended_term"]
         if code in opened:
             course["offered_terms"] = sorted(int(p) for p in opened[code])
-        # Summer: rules (allowed_terms, hard) vs history (offered_in_summer, may be soft).
+        # allowed_terms is a rule (no projects in summer). offered_terms (offering) comes from the
+        # offering history: run instances.importers.hcmut.offerings after an import.
         if code in excluded:
             course["allowed_terms"] = [1, 2]
-        if history is not None and summer_terms:
-            course["offered_in_summer"] = code in history
         courses.append(course)
 
     relations = []

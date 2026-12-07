@@ -1,12 +1,12 @@
 rules = ["offered", "summer"]
-claim = "A course the student reports as offered in an opened summer may go there despite the summer history."
+claim = "A student report overrides offered_terms for one course in an opened summer."
 base  = "two-chain"
 
 [instance]
 terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
 max_load       = 3
 summer_opt_in  = ["253"]
-summer_history = []                  # no course ran in a summer before
+offered_terms = { A = [1, 2], B = [1, 2] }
 offered        = { A = ["253"] }
 
 [solve]

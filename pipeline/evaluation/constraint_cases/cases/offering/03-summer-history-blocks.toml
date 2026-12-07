@@ -1,21 +1,21 @@
-rules = ["summer_history", "summer"]
-claim = "A course that has never run in summer is not placed in an opened summer."
+rules = ["offering", "summer"]
+claim = "A course whose offered_terms excludes summer is not placed in an opened summer."
 base  = "two-chain"
 
 [instance]
-terms          = ["251", "252", "253", "261", "262", "263", "271", "272"]
-courses        = { A = 3, B = 3, C = 3 }   # C is in no group: it is never planned
-max_load       = 3
-summer_opt_in  = ["253"]
-summer_history = ["C"]             # of the program's courses, only C has run in summer
+terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
+courses       = { A = 3, B = 3, C = 3 }   # C is in no group: it is never planned
+max_load      = 3
+summer_opt_in = ["253"]
+offered_terms = { A = [1, 2], B = [1, 2], C = [1, 2, 3] }
 
 [solve]
 layers  = ["goals", "bruteforce"]
 expect  = { graduation = "262", S2 = 6 }
 because = """
-1. The summer history is a hard rule: A and B have never run in summer, so 253 stays empty.
+1. offered_terms is a hard rule: A and B are not offered in summer, so 253 stays empty.
 2. One course per term (3-credit limit): 261 and 262.
 """
 
 [solve.without]
-summer_history = { graduation = "261", S2 = 6 }   # one course in 253, the other in 261
+offered_terms = { graduation = "261", S2 = 6 }   # one course in 253, the other in 261

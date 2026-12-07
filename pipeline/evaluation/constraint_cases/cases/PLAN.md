@@ -203,8 +203,8 @@ education (graduation requirements met outside the plan).
 | 74 | reject | | A plan without the free-elective credits is rejected | written: `free/01-slots-missing-rejected` |
 | 75 | accept | | A plan with the free-elective slots is accepted | written: `free/02-slots-planned-accepted` |
 | 76 | solve | g, b | Free-elective slots are planned like courses and take load | written: `free/03-slots-take-load` |
-| 77 | solve | g, b | The internship uses a summer the student did not open | written: `summer/05-internship-uses-closed-summer` |
-| 78 | accept | | The internship in a summer the student did not open is accepted | written: `summer/06-internship-in-closed-summer-accepted` |
+| 77 | solve | g, b | The internship does not use a summer the student did not open (a normal course since 2026-12-06; was: it uses it) | written: `summer/05-internship-no-closed-summer` |
+| 78 | reject | | The internship in a summer the student did not open is rejected (since 2026-12-06; was: accepted) | written: `summer/06-internship-in-closed-summer-rejected` |
 | 79 | solve | g, b | A course reported as offered in an opened summer may go there despite the history | written: `offering/07-reported-offered-opens-summer` |
 | 80 | accept | | A course reported as offered in an opened summer is accepted | written: `offering/08-reported-offered-accepted` |
 | 81 | reject | | A course that never ran in a summer is rejected in an opened summer | written: `offering/09-not-in-summer-history-rejected` |

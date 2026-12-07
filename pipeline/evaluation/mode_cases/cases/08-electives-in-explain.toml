@@ -11,7 +11,7 @@ electives      = [{ name = "E", credits = 3, members = ["E1", "E2"] }]
 max_load       = 3
 min_load       = 0
 summer_opt_in  = ["253"]
-summer_history = ["Z"]             # E1 and E2 have never run in summer
+offered_terms = { E1 = [1, 2], E2 = [1, 2], Z = [1, 2, 3] }
 
 [repair]
 expect  = []

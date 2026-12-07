@@ -6,10 +6,8 @@
 %
 % Student facts read here (all optional):
 %   extra_sem (constant)  1 = summer/extra terms may be used, 0 = not
-%   allow_summer(I)       the student opts into extra term I; in an extra term
-%                         without it, only courses with summer_course(E)
-%                         (curriculum: may always use a summer, e.g. the
-%                         internship) are scheduled
+%   allow_summer(I)       the student opts into extra term I; without it the
+%                         term stays empty for every course, including internships
 %   skip(J)               term J is taken off (0 credits)
 %   sem_min(I,X), load_cap(I,X)  load of term I at least / at most X credits
 %   pin(E,I)              course E must be scheduled in term I
@@ -26,14 +24,14 @@
 #defined pin/2.      #defined ban/1.      #defined ban/2.
 #defined must_retake/1.  #defined student_major/1.
 #defined budget_total/1. #defined interest/2.
-#defined allow_summer/1. #defined summer_course/1.
+#defined allow_summer/1.
 
 % Extra terms (e.g. summer) stay empty unless the student allows them.
 extra_allowed  :- extra_sem != 0.
 closed_term(I) :- I = t+1..horizon, extra_term(I), not extra_allowed.
 empty(s(I))    :- closed_term(I).
 empty(s(J))    :- skip(J), J > t.
-:- extra_term(I), I > t, not allow_summer(I), placed(E, I), not summer_course(E).
+:- extra_term(I), I > t, not allow_summer(I), placed(E, I).
 
 % Load wishes: a narrower bound than the allowed one (extension.lp
 % section 10).  A minimum applies only before the last used term.

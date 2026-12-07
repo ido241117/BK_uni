@@ -75,7 +75,6 @@ them): those are rules, in `policy/regulation.json`. The loader's view of the cu
 | `summer_terms`, `summer_max_load`, `preferred_load`, `summer_preferred_load`, `level_min_year`, `year_credit_thresholds` | Same-named fields of the regulation |
 | `min_load`, `max_load` | `min_main_load`, `max_main_load` of the regulation |
 | `duration_years` | The curriculum's |
-| `summer_always_allowed` | The milestone courses whose `kind` is in the regulation's `summer_always_allowed_kinds` |
 
 ### courses[]
 
@@ -86,12 +85,11 @@ them): those are rules, in `policy/regulation.json`. The loader's view of the cu
 | `level` | Course level (int), optional |
 | `typical_year`, `typical_part` | Term the official plan puts the course in; not a constraint |
 | `allowed_terms` | Term parts where the rules allow the course (hard); omitted = all |
-| `offered_terms` | Term parts where it has run in the past; omitted = unknown |
-| `offered_in_summer` | Has run in a summer term in the past (bool); omitted = unknown |
+| `offered_terms` | Term parts where it is offered (1, 2, 3 = summer); omitted = every part. Built from the offering history of the latest two academic years (`instances/importers/hcmut/offerings.py`) |
 | `note`, `fills_next_term` | As in `data/` |
 
-`allowed_terms` is a rule; `offered_terms` / `offered_in_summer` are history, which a
-solver may treat as hard or soft.
+`allowed_terms` is a rule; `offered_terms` is offering data (hard, or the soft goal OH with
+`rules.offering_soft`). docs/core/CONSTRAINTS.md 1.3.
 
 ### relations[]
 
@@ -211,7 +209,6 @@ or suspensions, or reaching `max_main_terms`, means withdrawal.
 | `level_min_year` | `{"<level>": <earliest study year>}`, optional. Uses `courses[].level` |
 | `year_credit_thresholds` | Optional, with `level_min_year`: accumulated credits that start study years 2, 3, 4, ... (e.g. `[28, 56, 84]`). Then the study year of a term is reached by credits earned before it, not by cohort year. Read by both solvers and the validator (`rules.year_by_credits`) |
 | `graduation_course_min_credit_percent` | `{kind: percent}`: share of the degree credits needed before the milestone course of that kind, counted through its own term |
-| `summer_always_allowed_kinds` | Milestone kinds that may use a summer without the student opting in (e.g. `internship`) |
 | `credits_per_year`, `max_year` | Year level = accumulated credits // `credits_per_year` + 1, capped (synthetic model) |
 | `warning.failed_share_above` | Failed credits above this share of registered credits |
 | `warning.outstanding_failed_credits_above` | Failed, never-passed credits above this |

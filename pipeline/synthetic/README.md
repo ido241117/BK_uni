@@ -46,6 +46,8 @@ Checks  checks.py          legality of every registration, determinism, common r
 | `anchors.py` | Anchor check: the pool against the real per-term records, which the generator never reads |
 | `cases.py` | Cut states, skipped terms, planner input of a state (`state_input`), case selection |
 | `run.py` | Driver of steps 1-2; writes `data/<pool>/` |
+| `show.py` | One student's record, readable (Markdown, or the LaTeX table of `docs/latex/main.tex`) |
+| `summary.py` | Summary figures of a pool (outcomes, attempts, drops, summers, transfer); writes `data/<pool>/summary.md` |
 | `sensitivity.py` | Sensitivity of the records to the parameters (section 6); writes `data/analysis/<name>/` |
 
 ## 2. How to run (from `pipeline/`)
@@ -58,6 +60,8 @@ python -m synthetic.cases --pool base --per-k 8 --seed 2026        # step 3 -> d
 python -m synthetic.checks pool --pool base
 python -m synthetic.checks predictive --n 2000
 python -m synthetic.anchors --pool base                            # -> data/base/anchors.md
+python -m synthetic.show 97                                        # one student's record, readable (benchmark pool)
+python -m synthetic.summary --pool main                            # -> data/main/summary.md
 python -m synthetic.recovery --n 500 --seed 1 --workers 4
 python -m synthetic.run --pool sens --n 1000 --seed 2 --workers 8 --per-student-params   # ~6 min
 python -m synthetic.sensitivity global --name main --pool sens                         # ~1 min
@@ -174,7 +178,7 @@ feature: a transferred course is simply a passed course in the student's state.
 |---|---|
 | Tests (`synthetic/tests`) | 65 pass: rule thresholds, standing counters, score model, project courses' mean, internship fail rate, fees, official plan (and that it catches a moved course), graduation needs every requirement, interests, English draws and transfers, Latin hypercube, plan-free agent (semester 1 with English 1 only when needed, chain lengths, legal ranking with failed courses first and required before electives, advised order, no SP course in semester 2, internship first in its window, summer load), drop probability and riskiest course dropped, official-plan follower, anchor parsing, condition courses never registered, internship placement and its summer, records deterministic and legal (and an illegal one caught), common random numbers, plan naming, cases, skipped terms, recovery on known data |
 | `official_plan.py` | No problems |
-| `checks pool --pool main` | No legality or CRN problems; records reproducible |
+| `checks pool --pool main` | No legality or CRN problems; records reproducible (true on 2026-12-03; no longer since the offering input changed on 2026-12-06, section 8) |
 | Pool `main` (200, seed 1) | 159 graduate, 41 withdraw (40 after 3 consecutive warnings, 1 at 12 semesters); 10 suspended semesters; 61% graduate within 8 semesters (91% of θ ≥ 0, 32% of θ < 0), 28% within 7; by ability tercile 39%, 100%, 100% graduate; 7.2% of first attempts fail (project courses 2.3%); 30.5% ever warned; a drop in 14.1% of main semesters 2+ (weakest third 32%, strongest 0.2%); 101 summer users study 2.16 summers each, 1-6 credits; median 104 credits after 6 main semesters; 119 students get the English transfer (96 at entrance) |
 | Anchor check (`anchors.py`, `data/main/anchors.md`) | 77% of first attempts within the 4 records' range (30 courses); loads 15-18 vs 13-19; largest gap SP1007 (median semester 3, real 3-7) |
 | Cohort evaluation (`evaluation/results/main/`) | Solver plans graduate in semester 6, official and baseline in 8; solver minus official: cost -6.88 M VND, expected failed credits -0.23 [-0.32, -0.15]; all 400 solves proven optimal |
@@ -226,3 +230,67 @@ Output: `data/analysis/free/` (`report.md`, `seeds.csv`, `oat.csv`, `global.csv`
 - **Rules not modelled** (`docs/ATTRITION.md`): discipline, voluntary leave, deferrals, the GPA ≥ 2.0 condition for graduation courses, the graduation CPA
   condition, language and other non-course conditions.
 - **One curriculum, one cohort.** Infeasible cases are made by mutation in `evaluation/partial_record_testset`.
+
+## 8. Known inconsistencies (2026-12-06)
+
+The code reads the planner's current input; the stored data (`data/`) and everything built from
+them were generated before that input changed. Nothing below is regenerated yet (user,
+2026-12-06); section 9 says how.
+
+| # | Inconsistency | Effect |
+|---|---|---|
+| 1 | **Offering.** Since 2026-12-06 each course has `offered_terms` (term types 1, 2, 3, from the 2024-25 and 2025-26 history plus the human reviews of `instances/hcmut/offering-reviews.json`; `docs/core/CONSTRAINTS.md` 1.3). The generator reads it like the solver does: registration legality goes through the validator (`facts.is_offered`), and each elective slot of the official and baseline plans takes the most preferred elective offered in its term (`plans._spec_from_slots`). The stored pools were generated without it. | Registrations in a term where the course is now not offered (`synthetic.checks.record_problems`, 2026-12-06): pool `main` 39, in 37 of 200 students (CO3129 14, CO3135 13, CO3133 6, CO3153 6); pool `sens-free` 239, in 222 of 1000 (CO3153 93, CO3129 57, CO3135 54, CO3133 35). No other problem. `checks pool` prints at most 20 of them and reports `records_reproducible: false`. |
+| 2 | **Data built from the old pools**: `data/main/summary.md`, `data/main/anchors.md`, `data/analysis/free/`, `evaluation/results/main/` and `sens-free/`, the frozen test set `evaluation/partial_record_testset/frozen/testset.json` (pool `main`), the frozen benchmark `evaluation/benchmark/synthetic.json` (steps 1-3 rerun in memory by the old code), and the numbers of `docs/latex/main.tex` that come from them (`docs/latex/NUMBERS.md`). | They describe the old records. Their tests still pass (`test_show` checks the benchmark's frozen cuts against the current generator), but a rebuild changes them. |
+| 3 | **Internship.** The generator registers it in a main term and carries it out in the next summer (event `internship` in `semesters.csv`, nothing else in that summer); it finds the internship through `graduation_courses.internship` and grades it with `project_mu`. Every solver treats it as a normal course for placement (`CONSTRAINTS.md` 1.2): the same offered terms and summer opt-in apply. | A solver plan from a cut record may put courses in the summer the record spends on the internship. Cut cases (`synthetic.cases`) mark that summer skipped (`skip_after`); other users of the records must do the same. |
+| 4 | **Improvement retakes.** The planner plans a requested retake of a passed course (HI, request `retakes`); the generator never makes one (section 7). | No synthetic case exercises HI. |
+| 5 | **Free electives.** Records use placeholders `ELECTIVE_j`, the planner slots `FREE_k`; `plans.to_slots` maps one to the other. | None while the mapping holds; a record with more free electives than slots keeps an `ELECTIVE_m` name the validator does not know. |
+| 6 | **This README.** Section 5 (anchor check) and section 7 speak of 4 real records; `data/main/anchors.md` compares against 5 (`docs/REAL-STUDENT-RECORD.md`). Section 2 names the sensitivity pool `sens` and `--name main`; the stored pool and `docs/latex/NUMBERS.md` use `sens-free` and `--name free`. | The section 5 anchor figures may come from 4 records; rerun `synthetic.anchors` before quoting them. |
+
+## 9. Updating the data
+
+**Guidelines.**
+- A pool is regenerated whole, never edited. Step 1 refuses an existing pool: move the old
+  folder away first (`data/` is ignored by git, so keep a copy to compare against).
+- Keep each pool's size and seed (in its `pool.json`): `main` n 200, seed 1; `sens-free` n 1000,
+  seed 2, `--per-student-params`. Then the new records differ from the old ones only by the input change.
+- Input first, data second: when the offering history or a review changes, rebuild
+  `offered_terms` before any pool.
+- Pilot first: a small pool must pass `checks pool` with no record problem before the full pools run.
+- The frozen test set and the frozen benchmark are what the solvers are compared on: rebuilding
+  them replaces the comparison basis. Decide that explicitly, then rebuild both from the new pool.
+- Afterwards every number of `docs/latex/main.tex` that comes from these outputs is re-read from
+  its command (`docs/latex/NUMBERS.md`), and sections 5, 6 and 8 here are updated.
+
+**Commands** (from `pipeline/`, in order; times from `docs/latex/NUMBERS.md`, 4 workers):
+
+```
+# 0. input (only when the offering history or a review changed)
+python -m profiling.offerings --pull                # backend running; -> profiling/reports/hcmut/
+python -m instances.importers.hcmut.offerings       # offered_terms in the curricula, reviews applied
+python -m pytest synthetic/tests -q
+python -m synthetic.official_plan                   # step 0 check
+
+# 1. pilot
+python -m synthetic.run --pool pilot --n 20 --seed 1 --workers 4
+python -m synthetic.checks pool --pool pilot        # record_problems must be []
+
+# 2. pools (old folders moved away)
+python -m synthetic.run --pool main --n 200 --seed 1 --workers 4                          # ~1 min
+python -m synthetic.checks pool --pool main                                               # ~10 min
+python -m synthetic.summary --pool main
+python -m synthetic.anchors --pool main
+python -m synthetic.run --pool sens-free --n 1000 --seed 2 --workers 4 --per-student-params
+python -m synthetic.sensitivity global --name free --pool sens-free
+python -m synthetic.sensitivity seeds  --name free --n 300 --seeds 1-10 --workers 4
+python -m synthetic.sensitivity oat    --name free --n 300 --seeds 1-3  --workers 4       # long
+python -m synthetic.sensitivity report --name free                                        # ~50 min in all
+
+# 3. downstream
+python -m evaluation.cohort.run --pool main --workers 4                                   # ~5 min
+python -m evaluation.cohort.run --pool sens-free --workers 4                              # ~10 min
+python -m evaluation.partial_record_testset.build --pool main   # replaces frozen/testset.json, review.md
+python -m evaluation.partial_record_testset.report
+python -m evaluation.benchmark.build                            # replaces evaluation/benchmark/synthetic.json
+python -m pytest instances planner evaluation synthetic profiling -q
+```
+

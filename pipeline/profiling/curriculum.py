@@ -160,9 +160,7 @@ def profile_curriculum(cur: dict[str, Any]) -> dict[str, Any]:
     n = len(regular)
     offering = {
         "offered_terms_known": sum(c.get("offered_terms") is not None for c in regular) / n if n else None,
-        "summer_history_known": sum("offered_in_summer" in c for c in regular) / n if n else None,
-        "summer_ever_offered": (sum(bool(c.get("offered_in_summer")) or 3 in (c.get("offered_terms") or [])
-                                    for c in regular) / n) if n else None,
+        "summer_ever_offered": (sum(3 in (c.get("offered_terms") or []) for c in regular) / n) if n else None,
         "summer_forbidden_by_rule": sum(c.get("allowed_terms") is not None and 3 not in c["allowed_terms"]
                                         for c in regular),
         "typical_term_known": sum(regular_index(c) is not None for c in regular) / n if n else None,

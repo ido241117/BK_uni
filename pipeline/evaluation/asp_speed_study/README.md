@@ -11,7 +11,7 @@ Which changes make an ASP encoding of the planner fast, measured on the same inp
 
 Every version reads the facts of the old adapter (`planner/solvers/asp/adapter.build_program`),
 so they all see the same data. Study scope: the shared core rules, goals S1, S2, S11
-(`evaluation/goals.py`), no `summer_course/1` facts (decisions in
+(`evaluation/goals.py`), with internships under the ordinary summer rules (decisions in
 `evaluation/constraint_cases/cases/PLAN.md` and the write-up in `docs/latex/main.tex`, section
 "Optimizing the ASP encoding"). The optimized encoding against CP-SAT is in
 `evaluation/solver_comparison/`.
@@ -23,6 +23,9 @@ so they all see the same data. Study scope: the shared core rules, goals S1, S2,
 | `python -m evaluation.asp_speed_study.version_grid` | `results/version_grid.md`: every version on the constraint cases (`n/a` where a version lacks a rule) | ~2.5 min |
 | `python -m evaluation.asp_speed_study.explain_speed` | `results/explain_speed.md`: the ASP planner's explain mode on an infeasible input, time to 1, 2, 3, 5 explanations, each re-verified (`docs/ASP-SPEED-FIXES.md`) | ~2 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `... report` | `results/ablation_runs.json`, `results/ablation.md` | ~1 h (4 processes) |
+| `python -m evaluation.asp_speed_study.planner_edits run` then `... report` | `results/planner_edits_runs.json`, `results/planner_edits.md`: the ASP planner with the closed-term capacity bound (F1) or the S6 guard of the symmetry exemptions removed, on the benchmark (`docs/ASP-SPEED-FIXES.md`) | ~12 min |
+| `python -m evaluation.asp_speed_study.planner_edits s8` | `results/planner_edits_s8.md`: the implied S8 bound removed, realistic tier, goals S1, S2, S11, S8 | ~5 min |
+| `python -m evaluation.asp_speed_study.explain_edits run` then `... report` | `results/explain_edits_runs.json`, `results/explain_edits.md`: explain mode without F2, F3 or the F5 limits | ~15 min |
 
 Set `PYTHONPATH` to `pipeline/` if the module is not found. `results/` is ignored by git: rerun
 the commands to regenerate it.
@@ -36,6 +39,8 @@ the commands to regenerate it.
 | `version_grid.py` | correctness: every version on `evaluation/constraint_cases` |
 | `explain_speed.py` | explain mode of the ASP planner (`planner/solvers/asp_opt`), not of a study version |
 | `ablation.py` | speed: every version on the realistic tier (`evaluation/benchmark/realistic.py`), against CP-SAT |
+| `explain_edits.py` | explain mode of the ASP planner with F2, F3 or the F5 limits switched off by text edits |
+| `planner_edits.py` | two rules of the ASP planner (`planner/solvers/asp_opt/planner.lp`), each removed by a text edit: optima, proofs and time on the benchmark |
 
 `engines/` also runs the legacy ASP for the rest of `evaluation/` (`constraint_cases/solvers.py`,
 `AspVersion("old")`) and the optimized version for the benchmark filter (`benchmark/build.py`).

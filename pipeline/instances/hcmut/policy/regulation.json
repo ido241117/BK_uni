@@ -13,7 +13,6 @@
     "preferred_load": "Not a regulation: preferred loads of the soft goals S8 (main) and S7 (summer), team decision 18-19/11",
     "level_min_year": "QD285 Dieu 15.4: a course of level L only from study year L",
     "graduation_course_min_credit_percent": "QD285 Dieu 15.5: internship, specialized project and thesis need 65, 70 and 85 % of the degree credits; which course is which comes from the curriculum (milestones, database course categories)",
-    "summer_always_allowed_kinds": "The internship may always use a summer semester (team decision 19/11)",
     "warning": "QD285 Dieu 37.1 (p.24)",
     "withdraw_after_consecutive": "QD285 Dieu 37.3 (p.24) / QD1260 Dieu 1.7 (p.5): more than 2 consecutive warnings or suspensions",
     "no_registration": "QD1260 Dieu 1.7 (p.5): not registering in a main semester -> withdrawal"
@@ -29,7 +28,6 @@
   "summer_preferred_load": [6, 9],
   "level_min_year": {"1": 1, "2": 2, "3": 3},
   "graduation_course_min_credit_percent": {"internship": 65, "specialized_project": 70, "thesis": 85},
-  "summer_always_allowed_kinds": ["internship"],
   "warning": {
     "failed_share_above": 0.5,
     "outstanding_failed_credits_above": 24,

@@ -70,9 +70,9 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 | `course_level(E, L)`, `not_before(E, J)` | Course level; a level-L course only from the first term of study year L (cohort year) | `rules.course_level` |
 | `need_before(E, Min)` | Instead of `not_before`, when the study year is reached by credits (`rules.year_by_credits`) | same |
 | `need_upto(C, Min)` | Internship / specialized project / thesis: `Min` credits through C's own term, C excluded | `graduation_courses`, `rules.graduation_thresholds` |
-| `offered_slot(E, 1..2)` | Course without summer classes: projects (`summer_excluded`) and, when the history is a rule, courses never run in summer (`summer_history`) | same |
+| `offered_slot(E, 1..3)` | `offered_terms` for every course and term part, with `summer_excluded` removing part 3; undeclared = every part | same |
 | `offer_x(E, I, false)` | Offering exception at one (course, term) | `offerings.records` with `not-offered`, `scenario.not_offered` |
-| `allow_summer(I)`, `summer_course(E)` | Summers the student opts into; courses that may always use a summer (the internship) | `summer_opt_in`, `rules.summer_courses` |
+| `allow_summer(I)` | Summers the student opts into; closed summers stay empty for every course, including the internship | `summer_opt_in` |
 | `load_bound(Type, 0, Max)`, `formal_load(Type, Min, Max)` | Allowed load (hard, no minimum) and the regulation's load (soft minimum, goal S11) | `planner.model.facts.credit_limits` |
 | `load_cap(I, X)`, `sem_min(I, X)` | Per-term load wishes | `max_credits`, `semester_limits` |
 | `pin(E, I)`, `skip(J)` | Pinned course, term kept empty | `locked`, `skip_semesters` |
@@ -133,8 +133,8 @@ Section numbers of `extension.lp` in brackets; the formulation's names in *itali
   `order_violation/3` for `soft_order/1`; `tag/2`, `oh/2`; symmetry breaking over
   interchangeable electives (`elective_class/3`); `elective_slot/2`, `slot_option/2`.
 
-`student.lp`: summers stay empty unless `extra_sem = 1`, and in a summer without `allow_summer` only
-`summer_course/1` courses may be placed; `skip/1`, `sem_min/2`, `load_cap/2`, `pin/2` (a pin
+`student.lp`: summers stay empty unless `extra_sem = 1` and the student gives `allow_summer` for
+that term; this applies to internships too. `skip/1`, `sem_min/2`, `load_cap/2`, `pin/2` (a pin
 does not make a course offered), `ban/1,2`, `must_retake/1`, `student_major/1`, `budget_total/1`,
 `score/2` from `interest/2`.
 
@@ -206,7 +206,7 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 | Prior module *M5* (2.5) | A `prior` relation is a prerequisite | Decision: prior = prerequisite |
 | Graduation GPA ≥ 2.50 as a constraint (2.5) | Report (`gpa_requirement_impossible`) | Every future attempt is ungraded, so the bound would reject all plans or none; parity with CP-SAT |
 | Course level by credits, `33·(level-1)` (2.5) | By cohort year (`not_before/2`); by credits only with `rules.year_by_credits` (not set for KHMT) | Decision: the rule of the data (`policy/regulation.json` `level_min_year`) |
-| Offer = true everywhere (2.1) | Courses without summer classes are offered in parts 1 and 2 only | The summer rule of both solvers (`facts.summer_allowed`) |
+| Offer = true everywhere (2.1) | `offered_terms` restricts parts 1, 2 and 3; `allowed_terms`/`summer_excluded` may forbid summer | The shared offering rule (`facts.is_offered`) |
 | External requirements left out (2.1) | Reported, never constrain a plan | Decision: reports only |
 | `|C_H| = 1` for groups A, B, D (2.5) | Enforced (`max_courses`); CP-SAT does not | Decision: ASP only (PLANNER-PARITY 2.3) |
 | Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `must_retake/1`, which the adapter emits from `scenario.retakes` | Search restriction |

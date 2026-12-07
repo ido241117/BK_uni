@@ -56,9 +56,8 @@ def case_input(cur, student, row: dict) -> tuple[dict, dict]:
                        split(row["skip"]))
 
 
-def solve_both(fx: dict, sc: dict, summer_courses: bool = False) -> dict:
-    """``summer_courses``: give the optimized ASP the internship's summer exception, which CP-SAT
-    and the validator always have (the test set needs it; this benchmark keeps it off)."""
+def solve_both(fx: dict, sc: dict) -> dict:
+    """Solve one planner input with CP-SAT and the optimized ASP under the same summer rules."""
     from planner.solvers.cpsat import solve_cpsat
     out = {}
     with study_goals():
@@ -68,7 +67,7 @@ def solve_both(fx: dict, sc: dict, summer_courses: bool = False) -> dict:
                         "value": list(objective(fx, sc, plan_map(r))) if r["semesters"] else None,
                         "invalid": validate_plan(fx, sc, r["semesters"]) if r["semesters"] else []}
     t0 = time.perf_counter()
-    facts, ctx = study_input(fx, sc, summer_courses=summer_courses)
+    facts, ctx = study_input(fx, sc)
     run = solve("opt", facts, ctx, time_limit=TIME_LIMIT)
     rows = plan_rows(run, ctx)
     with study_goals():

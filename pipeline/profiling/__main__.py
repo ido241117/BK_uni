@@ -72,8 +72,7 @@ def to_markdown(prof: dict[str, Any]) -> str:
                f"{fit['terms_needed_by_max_load']} / {fit['terms_needed_by_chain']} |",
                f"| Load needed on time (allowed) | {fit['mean_load_needed']} ({fit['min_load']}-{fit['max_load']}) |",
                f"| Typical term known | {_pct(off['typical_term_known'])} |",
-               f"| Offering known: regular / summer history | {_pct(off['offered_terms_known'])} / "
-               f"{_pct(off['summer_history_known'])} |",
+               f"| Offering known (offered_terms, parts 1/2/3) | {_pct(off['offered_terms_known'])} |",
                f"| Majors (mean overlap) | {p['majors']['count']} ({p['majors']['mean_jaccard_overlap']}) |",
                ""]
         if ch["elective_groups"]:

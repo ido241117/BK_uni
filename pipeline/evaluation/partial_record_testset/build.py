@@ -10,8 +10,8 @@ Steps (README.md beside this file; the records come from synthetic steps 1-2):
 4  Combinations  ``N_COMBOS`` factor combinations, seeded, no repeats, pairwise coverage first
 5  Cases         per combination a matching state (each student once), then the set factors:
                  load -> ``max_credits``, interests -> ``interests``
-6  Solve, filter CP-SAT and the optimized ASP encoding, goals S1, S2, S11, one thread, ``TIME_LIMIT``,
-                 the internship's summer exception on for both;
+6  Solve, filter CP-SAT and the optimized ASP encoding, goals S1, S2, S11, one thread, ``TIME_LIMIT``;
+                 every course, including the internship, follows the same offering and summer opt-in rules;
                  kept if both prove the same optimum and the validator accepts both plans
 7  Bind          horizon exact / plus1 -> ``graduate_by`` = the solver's graduation term / one main
                  semester later; re-solve and re-filter
@@ -175,10 +175,10 @@ def build(pool: str) -> dict:
     _, sems, tx = read_records(path)
     # offered in summer and allowed there (projects never go in summer, docs/CONSTRAINTS.md 1.2)
     summer_ok = {c["id"] for c in json.loads((PIPELINE / cfg["run"]["curriculum"]).read_text(encoding="utf-8"))["courses"]
-                 if c.get("offered_in_summer") and 3 in (c.get("allowed_terms") or [1, 2, 3])}
+                 if 3 in (c.get("offered_terms") or [1, 2, 3]) and 3 in (c.get("allowed_terms") or [1, 2, 3])}
 
-    def solve_both(fx, sc):          # the internship's summer exception on, as in CP-SAT and the validator
-        return bb.solve_both(fx, sc, summer_courses=True)
+    def solve_both(fx, sc):
+        return bb.solve_both(fx, sc)
     states = state_pool(cur, students, sems, tx)
     print(f"step 3: {len(states)} states from {n} students", flush=True)
     print(states.groupby(["progress", "fails"]).size().unstack(fill_value=0).to_string(), flush=True)

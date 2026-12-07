@@ -89,15 +89,11 @@ allowed under the conditions of article 15.3."
 - A summer term holds courses only if the student opted into it (`summer_opt_in`, a list of
   terms; reviewer, 19/11). Load: at most 12 credits, no minimum (1.1).
 - Which courses run in a summer is offering input (H8), not a summer rule.
-- The external internship (CO3335) is a normal course: in summer only when the student opted
-  in and it is offered, and its credits count in S7, S9 and S10 like any other (team,
-  2026-12-06). Implemented in the ASP planner, the validator, the report and the request
-  checks. **CP-SAT and the legacy ASP engine keep the old rule** (the internship may use any
-  summer and is left out of S7, S9, S10), through `rules.summer_courses` and the
-  `internship_exempt` default of `facts.summer_allowed` / `facts.summer_specialized`; their
-  KHMT plans that put CO3335 in a summer the student did not open are now rejected by the
-  validator. `summer_always_allowed_kinds` stays in `policy/regulation.json` because the
-  synthetic generator reads it (students do take the internship in summer).
+- The external internship (CO3335) has no placement exception in CP-SAT, legacy ASP or optimized
+  ASP: it may use a summer only when the student opted in and `offered_terms` (or a named-term
+  exception) offers it there. `graduation_courses.internship` is the sole internship identifier.
+  It carries no placement meaning. The optimized ASP counts internship credits in S7, S9 and
+  S10; CP-SAT and legacy ASP exclude those credits from the three summer soft-goal calculations.
 
 ### 1.3 Offering (H8)
 
@@ -133,7 +129,7 @@ in that term (`synthetic/plans._spec_from_slots`).
 > database offered only in summer inside the window (none in KHMT), 7 ran only in 243 and 22
 > in 243 and 253.
 
-**Rule** (`facts.is_offered`, used by the ASP planner and the validator; first match wins):
+**Rule** (`facts.is_offered`, used by CP-SAT, both ASP engines and the validator; first match wins):
 
 1. a rule forbids the term type (`allowed_terms`, as `summer_excluded`) → not offered;
 2. the student reports the term not offered → not offered; reported offered → offered;
@@ -142,9 +138,8 @@ in that term (`synthetic/plans._spec_from_slots`).
 
 A free-elective slot (`FREE_k`) is any course, so no history applies to it. With
 `rules.offering_soft` the history is not a rule but the soft goal OH. Whether a summer holds
-courses at all is H14 (opt-in). **CP-SAT keeps its own reading**: summer history hard, the
-regular term types only through OH; the loader still gives it `summer_history` (derived from
-`offered_terms`) and `summer_excluded`.
+courses at all is H14 (opt-in). `offered_terms` is the only recurring-offering source for all
+three term types; the input converter maps it to the planner's `offering_history` field.
 
 ### 1.4 Pins (H9)
 

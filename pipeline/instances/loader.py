@@ -180,12 +180,11 @@ def curriculum_view(cur: dict[str, Any], regulation: dict[str, Any]) -> dict[str
     planning rules of ``policy/regulation.json`` (hand-written), each value stored once.
 
     Adds ``planning`` (first term from the cohort; horizon = the main terms, plus one summer per
-    year when summers exist; loads, level rule, the courses always allowed in summer by their
-    milestone kind) and the ``min_credit_percent`` of each milestone, by its kind.
+    year when summers exist; loads and the level rule) and the ``min_credit_percent`` of each
+    milestone, by its kind.
     """
     main = regulation["max_main_terms"]
     summers = regulation["summer_terms"]
-    kinds_in_summer = set(regulation.get("summer_always_allowed_kinds") or [])
     percent = regulation.get("graduation_course_min_credit_percent") or {}
     planning: dict[str, Any] = {
         "first_term": f"{cur['cohort']}-1",
@@ -197,7 +196,6 @@ def curriculum_view(cur: dict[str, Any], regulation: dict[str, Any]) -> dict[str
         "summer_max_load": regulation.get("summer_max_load"),
         "preferred_load": regulation.get("preferred_load"),
         "summer_preferred_load": regulation.get("summer_preferred_load"),
-        "summer_always_allowed": sorted(m["course"] for m in cur["milestones"] if m.get("kind") in kinds_in_summer),
         "level_min_year": regulation.get("level_min_year"),
     }
     if regulation.get("year_credit_thresholds"):

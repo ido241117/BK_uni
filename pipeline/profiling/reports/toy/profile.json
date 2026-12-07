@@ -92,7 +92,6 @@
    },
    "offering": {
     "offered_terms_known": 0.0,
-    "summer_history_known": 0.0,
     "summer_ever_offered": 0.0,
     "summer_forbidden_by_rule": 0,
     "typical_term_known": 0.7142857142857143
@@ -114,7 +113,7 @@
    },
    "remarks": [
     "Calendar is tight: 6 nominal regular terms; lower bounds 3 (degree credits / max load) and 5 (longest prerequisite chain); slack 1 term(s). On-time graduation needs 6.0 credits per regular term on average (allowed 3-12).",
-    "Offering mostly unknown: regular-term offering known for 0% of courses, summer history for 0%. Solvers must assume courses are open."
+    "Offering mostly unknown: offered_terms known for 0% of courses. Solvers must assume the remaining courses are open in all three term types."
    ]
   }
  },

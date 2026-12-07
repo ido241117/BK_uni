@@ -25,12 +25,11 @@ WITHOUT = {
     "retake": lambda i: i.pop("retakes", None),
     "skip": lambda i: i.pop("skip", None), "max_credits": lambda i: i.pop("max_credits", None),
     "term_max": lambda i: i.pop("term_max", None), "graduate_by": lambda i: i.pop("graduate_by", None),
-    "summer_history": lambda i: i.pop("summer_history", None),
+    "offered_terms": lambda i: i.pop("offered_terms", None),
     "summer_excluded": lambda i: i.pop("summer_excluded", None),
     "specialization": lambda i: i.pop("specialization", None),
     "term_min": lambda i: i.pop("term_min", None), "frozen": lambda i: i.pop("frozen", None),
     "assumed_fail": lambda i: i.pop("assumed_fail", None),
-    "summer_course": lambda i: i.pop("summer_courses", None),
     "level": lambda i: i.pop("course_level", None), "offered": lambda i: i.pop("offered", None),
 }
 
@@ -43,7 +42,7 @@ RULE_PATTERNS = {
     "locked": r"khong nam o ky da khoa", "skip": r"is skipped by the student",
     "graduate_by": r"xep sau han tot nghiep", "level": r"cap \d can nam",
     "year_by_credits": r"accumulated credits before term",
-    "summer": r"sinh vien chua bat|chua tung mo ky he|do an khong xep vao ky he",
+    "summer": r"sinh vien chua bat",
     "milestone": r"TC tich luy den het ky hoc", "max_load": r"vuot toi da",
     "term_min": r"duoi toi thieu", "record": r"da dat nhung van xep lai",
     "once": r"xep nhieu hon mot ky", "retake": r"requested retake is not planned",
@@ -108,8 +107,6 @@ def to_input(inst: dict) -> tuple[dict, dict]:
         rules["year_by_credits"] = inst["year_by_credits"]
     if inst.get("course_level"):  # level by the cohort year (H11): level 2 from year 2, 3 from year 3
         rules["course_level"] = True
-    if inst.get("summer_courses"):  # courses that may always use a summer (the internship)
-        rules["summer_courses"] = list(inst["summer_courses"])
     if "free" in inst:  # free-elective block: required credits, filled by slots of `per` credits
         groups.append({"name": "Free", "kind": "elective", "pool_scope": "any",
                        "required_count": None, "required_credits": inst["free"]["credits"],
@@ -133,11 +130,15 @@ def to_input(inst: dict) -> tuple[dict, dict]:
     }
     if "milestone" in inst:
         fixture["graduation_courses"] = dict(zip(KINDS, inst["milestone"]))
+    if "internship" in inst:  # milestone identity only; adds no placement exception or threshold
+        fixture.setdefault("graduation_courses", {})["internship"] = inst["internship"]
     if inst.get("conditions"):  # external requirements (HC), never planned
         fixture["conditions"] = list(inst["conditions"])
-    for key in ("summer_history", "summer_excluded"):  # offering data: courses run / never run in summer
-        if key in inst:
-            fixture[key] = list(inst[key])
+    if "offered_terms" in inst:
+        fixture["offering_history"] = {c: [str(t) for t in terms]
+                                       for c, terms in inst["offered_terms"].items()}
+    if "summer_excluded" in inst:  # allowed terms: these courses never run in summer
+        fixture["summer_excluded"] = list(inst["summer_excluded"])
     scenario = {"id": "case", "in_progress_results": dict(inst.get("in_progress_results", {}))}
     if inst.get("summer_opt_in"):
         scenario["summer_opt_in"] = list(inst["summer_opt_in"])
@@ -154,7 +155,7 @@ def to_input(inst: dict) -> tuple[dict, dict]:
         scenario["frozen_semesters"] = list(inst["frozen"])
     if inst.get("assumed_fail"):
         scenario["assumed_fail"] = [{"course_code": c, "semester_code": s} for c, s in inst["assumed_fail"].items()]
-    if inst.get("offered"):  # the student reports a course as offered (lifts the summer history)
+    if inst.get("offered"):  # the student reports a course as offered (overrides offered_terms)
         scenario["offered"] = [{"course_code": c, "semester_code": s} for c, terms in inst["offered"].items()
                                for s in terms]
     if inst.get("retakes"):

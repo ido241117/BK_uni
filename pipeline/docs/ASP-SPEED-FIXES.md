@@ -39,11 +39,12 @@ off there; that is correct, but it also removes the reasoning that made the prob
 S11), 3 instances (`B-s016-cut3`, `B-s136-cut3-several_fails`, `B-s043-cut5-warned`) timed out in
 every run without F1. The best plan (S1 = 6) was found but not proven.
 
-**Cause.** O6 proves "some course must come after term T" when the load caps of the terms up to
-T sum to less than LB, the credits the plan needs. The planner's adapter passes the internship's
-summer exception (`summer_course/1`), as CP-SAT does; the study left it out. With the exception,
-a summer the student did not open is *usable* (for the internship), so O6 counted it with its
-full summer cap and the bound was too weak to fire.
+**Cause in this historical measurement.** O6 proves "some course must come after term T" when
+the load caps of the terms up to T sum to less than LB, the credits the plan needs. At the time,
+the planner's adapter passed an internship summer exception; the study left it out. A summer the
+student did not open was therefore *usable* for the internship, so O6 counted it with its full
+summer cap and the bound was too weak to fire. That placement exception has since been removed;
+the closed-term capacity rule below remains valid.
 
 **Fix** (`planner.lp`, next to O6):
 
@@ -58,16 +59,18 @@ closed_cr(S,Y) :- gen, usable(S), closed(S),
 cell(C,S) } 1`), so a closed term's load is at most the credits of its cells plus its fixed
 (assumed-failure) attempts. The bound only drops values no plan can reach.
 
-**Measured** (47 instances x 3 seeds, 30 s, without vs with F1, benchmark of 2026-12-04):
+**Measured** (47 instances x 3 seeds, 30 s, without vs with F1, benchmark of 2026-12-04;
+`python -m evaluation.asp_speed_study.planner_edits run` then `report` -> `results/planner_edits.md`):
 
 | | Without F1 | With F1 |
 |---|---|---|
 | Instances with a different optimum | | 0 |
 | Unproven runs | 9 (the 3 instances above, every seed) | 3 (`B-s043-cut5-warned`, every seed) |
-| `B-s016-cut3`, `B-s136-cut3-several_fails` | 30 s, not proven | 0.06-0.07 s, proven |
-| Median per-instance time ratio with/without | | 1.00 |
+| `B-s016-cut3`, `B-s136-cut3-several_fails` | 30 s, not proven | 0.07-0.08 s (median over seeds), proven |
+| Median time ratio with/without (per instance and seed) | | 1.00 |
 
-The largest ratios (up to 1.51) were on runs of about 0.06 s: noise. `B-s043-cut5-warned` (a warned
+Apart from these, only one instance's median time changes by more than 0.02 s (0.06 s with F1,
+0.08 s without). `B-s043-cut5-warned` (a warned
 student cut after 5 terms) is not proven with F1 either; the optimum is found at once. No further
 bound was added for it (decision of 2026-12-04: no implied bound per stalling check).
 
@@ -177,8 +180,9 @@ defaults, SAT with free switches). The driver does this; scripts that test check
 - 144/144 constraint-case rows on CP-SAT, ASP and legacy ASP
   (`python -m evaluation.constraint_cases.run_cases`).
 - 608 tests in `evaluation/tests` and `planner/tests`, including the mode tests.
-- Generate on 47 instances x 3 seeds: same optima as before F1, 0 unproven runs, median time
-  ratio 1.01 (F2, F3 and F5 do not touch generate mode).
+- Generate on 47 instances x 3 seeds (`evaluation/asp_speed_study/results/planner_edits.md`): 46 of
+  47 instances proven in every seed, median 0.06 s per run; `B-s043-cut5-warned` unproven (F1 above)
+  (F2, F3 and F5 do not touch generate mode).
 
 ## Open
 

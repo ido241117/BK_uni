@@ -77,7 +77,7 @@ class Instance:
             if s != code:
                 raise ValueError(f"term {code} is missing from semesters: list every term, summers included")
         rules = fx.get("rules") or {}
-        if rules.get("summer_courses") or rules.get("offering_soft") or scenario.get("assumed_fail") \
+        if rules.get("offering_soft") or scenario.get("assumed_fail") \
                 or scenario.get("frozen_semesters") or scenario.get("offered"):
             raise ValueError("input outside the reference's scope")
         self.terms = future
@@ -101,9 +101,8 @@ class Instance:
         self.blocked = {(r["course_code"], r["semester_code"]) for r in fx["offerings"]["records"]
                         if r["status"] == "not-offered"}
         self.blocked |= {(r["course_code"], r["semester_code"]) for r in scenario.get("not_offered", [])}
-        history = fx.get("summer_history")
-        excluded = set(fx.get("summer_excluded", []))
-        self.no_summer = {c for c in self.courses if c in excluded or (history is not None and c not in history)}
+        self.offered_terms = fx.get("offering_history") or {}
+        self.summer_excluded = set(fx.get("summer_excluded", []))
         self.opted = set(scenario.get("summer_opt_in") or [])
         self.skipped = set(scenario.get("skip_semesters") or [])
         self.pins = {(i["course_code"], i["semester_code"]) for i in scenario.get("locked", [])}
@@ -158,7 +157,9 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
     for c, s in plan.items():
         if c in inst.passed and c not in inst.retakes:
             v.add(("p4", c))
-        if (c, s) in inst.blocked or (_summer(s) and c in inst.no_summer):
+        offered = inst.offered_terms.get(c)
+        if ((c, s) in inst.blocked or (offered is not None and s[-1] not in offered)
+                or (_summer(s) and c in inst.summer_excluded)):
             v.add(("m1", c))
         if c not in inst.in_group and c not in inst.retakes:
             v.add(("surplus", c))

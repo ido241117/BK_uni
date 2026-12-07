@@ -22,7 +22,6 @@ from planner.model.facts import (
     preference_order,
     preferences,
     preferred_load,
-    summer_courses,
     summer_preferred_load,
     summer_specialized,
 )
@@ -63,12 +62,11 @@ def metrics(
         if not (r in plan and pos[plan[r]] < pos[plan[c]]):
             broken.append((r, c))
     done = passed | set(plan)
-    internships = summer_courses(fixture)
     base_min = base_credit_limits(fixture)[0]
     s_lo, s_hi = summer_preferred_load(fixture)
     summer_loads: dict[str, int] = {}
     for c, s in plan.items():
-        if is_summer(s) and c not in internships:
+        if is_summer(s):
             summer_loads[s] = summer_loads.get(s, 0) + credits[c]
     summer_dev = sum(max(0, v - s_hi) + max(0, s_lo - v) for v in summer_loads.values() if v > 0)
     band = preferred_load(fixture, scenario)
@@ -84,14 +82,14 @@ def metrics(
             if s != last:
                 deviation += max(0, band[0] - ld)
     return {
-        "S10": sum(credits[c] for c, s in plan.items() if is_summer(s) and c not in internships),
+        "S10": sum(credits[c] for c, s in plan.items() if is_summer(s)),
         "S7": summer_dev,
         "S7_loads": summer_loads,
         "S8": deviation,
         "S11": sum(max(0, base_min - load.get(s, 0)) for s in semesters
                    if not is_summer(s) and last and pos[s] < pos[last]),
-        "S9": sum(credits[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
-        "S9_courses": sorted(c for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
+        "S9": sum(credits[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c, internship_exempt=False)),
+        "S9_courses": sorted(c for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c, internship_exempt=False)),
         "S1": max((pos[s] for s in plan.values()), default=0),
         "S6": sorted(set(broken)),
         "S4": [c for c in preferences(scenario)["wanted_courses"] if c not in done],

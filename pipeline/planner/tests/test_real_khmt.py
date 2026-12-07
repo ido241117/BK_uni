@@ -50,10 +50,7 @@ def test_normalize_total_is_128_like_pdf(khmt):
 
 def test_real_plan_is_valid_and_respects_summer(khmt):
     r = solve_ok(khmt)
-    allowed = set(khmt["rules"]["summer_courses"])
-    for s in r["semesters"]:
-        if is_summer(s["semester_code"]):
-            assert set(s["courses"]) <= allowed
+    assert not [s for s in r["semesters"] if is_summer(s["semester_code"])]
 
 
 def test_specialization_restricts_group_c(khmt):

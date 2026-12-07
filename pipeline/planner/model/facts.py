@@ -135,6 +135,44 @@ def offered_pairs(scenario: dict[str, Any]) -> set[tuple[str, str]]:
     return {(i["course_code"], i["semester_code"]) for i in scenario.get("offered") or []}
 
 
+def offered_types(fixture: dict[str, Any], course: str) -> set[str]:
+    """Term types ("1", "2", "3" = summer) ``course`` is offered in, before per-term exceptions (H8).
+
+    ``offering_history`` (the planner form of the curriculum's ``offered_terms``) restricts every
+    term type, unless ``rules.offering_soft`` makes it the soft goal OH. A course without data is
+    offered in every type. A free-elective slot (``FREE_k``) is any course, so no history applies.
+    """
+    types = {"1", "2", "3"}
+    if not course.startswith("FREE_") and not offering_soft(fixture):
+        known = offered_terms(fixture, course)
+        if known is not None:
+            types &= known
+    return types
+
+
+def is_offered(fixture: dict[str, Any], scenario: dict[str, Any], course: str, semester: str) -> bool:
+    """H8: is ``course`` offered in the planned term ``semester``? Shared by all solvers and
+    the validator. First match wins:
+
+    1. a rule forbids the term type (``summer_excluded``: projects never in summer) -> no;
+    2. the student reports it not offered (``not_offered``) -> no, or offered (``offered``) -> yes;
+    3. an offering record for that term: ``not-offered`` -> no, ``confirmed`` -> yes;
+    4. otherwise the term type (last digit of the code) is in ``offered_types``.
+
+    Whether a summer may hold courses at all is a separate rule (H14, ``summer_opt_in``).
+    """
+    if is_summer(semester) and course in set(fixture.get("summer_excluded", [])):
+        return False
+    if any(r["course_code"] == course and r["semester_code"] == semester for r in scenario.get("not_offered") or []):
+        return False
+    if (course, semester) in offered_pairs(scenario):
+        return True
+    for r in fixture["offerings"]["records"]:
+        if r["course_code"] == course and r["semester_code"] == semester:
+            return r["status"] == "confirmed"
+    return semester[-1] in offered_types(fixture, course)
+
+
 def assumed_fails(scenario: dict[str, Any]) -> dict[str, str]:
     """W1 (23/11): {mon: ky} sinh vien gia dinh se RỚT o ky do: van hoc (tinh TC cua ky), khong dat, hoc lai sau."""
     return {i["course_code"]: i["semester_code"] for i in scenario.get("assumed_fail") or []}
@@ -190,34 +228,24 @@ def summer_preferred_load(fixture: dict[str, Any]) -> tuple[int, int]:
     return band[0], band[1]
 
 
-def summer_specialized(fixture: dict[str, Any], course: str) -> bool:
-    """S9: mon cap 3 tro len (nganh, chuyen nganh; QD 285 Phu luc 1) va khong phai thuc tap.
+def summer_specialized(fixture: dict[str, Any], course: str, *, internship_exempt: bool = True) -> bool:
+    """S9: mon cap 3 tro len (nganh, chuyen nganh; QD 285 Phu luc 1).
 
     Cap 1 la mon chung (dai cuong), cap 2 la co so nganh: ky he uu tien hai loai nay.
+    ``internship_exempt`` controls soft-goal scoring only. It never affects placement: every
+    solver applies the same opt-in and offering constraints to internships (CONSTRAINTS.md 1.2).
     """
     level = course_level(course)
-    return level is not None and level >= 3 and course not in summer_courses(fixture)
+    return level is not None and level >= 3 and not (internship_exempt and course in internship_courses(fixture))
 
 
 def summer_allowed(fixture: dict[str, Any], scenario: dict[str, Any], course: str, semester: str) -> bool:
-    """Mon ``course`` co duoc xep vao ky he ``semester`` khong (quyet dinh 19/11).
+    """A summer placement needs both student opt-in and an offering, for every course.
 
-    Thuc tap (``rules.summer_courses``) luon duoc. Mon khac chi khi sinh vien bat ky he
-    do (``scenario.summer_opt_in``) VA mon tung mo he trong lich su (``summer_history``;
-    fixture khong co lich su thi khong loc).
+    Offering exceptions and ``offered_terms`` are decided by :func:`is_offered`; neither an
+    internship nor a historical summer list can waive either requirement.
     """
-    if course in summer_courses(fixture):
-        return True
-    if course in set(fixture.get("summer_excluded", [])):  # do an khong hoc he (19/11)
-        return False
-    if semester not in (scenario.get("summer_opt_in") or []):
-        return False
-    if (course, semester) in offered_pairs(scenario):  # W2: sinh vien bao ky he nay co mo
-        return True
-    history = fixture.get("summer_history")
-    if offering_soft(fixture):  # Q9: lich su chi con la uu tien mem (muc "OH")
-        return True
-    return history is None or course in history
+    return semester in (scenario.get("summer_opt_in") or []) and is_offered(fixture, scenario, course, semester)
 
 
 def base_credit_limits(fixture: dict[str, Any]) -> tuple[int, int]:
@@ -257,9 +285,9 @@ def is_summer(semester_code: str) -> bool:
     return re.fullmatch(r"\d\d3", semester_code) is not None
 
 
-def summer_courses(fixture: dict[str, Any]) -> set[str]:
-    """Mon duoc xep vao ky he (H14: chi thuc tap ngoai truong)."""
-    return set((fixture.get("rules") or {}).get("summer_courses", []))
+def internship_courses(fixture: dict[str, Any]) -> set[str]:
+    """Courses marked as internships, used for milestones and legacy S7/S9/S10 scoring only."""
+    return {course for kind, course in graduation_pairs(fixture) if kind == "internship"}
 
 
 def graduation_needs(fixture: dict[str, Any]) -> dict[str, int]:
@@ -440,8 +468,6 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
             raise FixtureError(f"graduation_courses: loai la {kind}")
         if code not in in_curriculum:
             raise FixtureError(f"graduation_courses.{kind}: {code} khong thuoc chuong trinh")
-    for code in summer_courses(fixture):
-        need(code, "rules.summer_courses")
 
 
 # --- Capabilities (docs/PLANNER-PARITY.md) ------------------------------------------

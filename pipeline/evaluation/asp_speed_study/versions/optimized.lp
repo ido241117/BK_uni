@@ -15,8 +15,7 @@
 % a requested retake, must_retake/1, is planned once more even when passed,
 % and then adds load but no credits).  Since 2026-12-02 also the request
 % rules CP-SAT has (planner/solvers/cpsat.py): a student's minimum for a
-% term (sem_min/2, not in the last term), courses that may always use a
-% summer (summer_course/1, the internship), frozen terms (frozen/1: only
+% term (sem_min/2, not in the last term), frozen terms (frozen/1: only
 % pinned courses), assumed failures (afail(C,F): C is taken in F and failed,
 % its credits load F, it is retaken after F).  A pin of a passed course
 % arrives as a requested retake (facts.with_pinned_retakes); every school
@@ -68,11 +67,8 @@ comp(C) :- compulsory(G), in_group(G,C).
 closed(S) :- plan(S), type(S,summer), not allow_summer(S).
 closed(S) :- plan(S), skip(S).
 closed(S) :- plan(S), frozen(S).
-% open_for(C,S): term S may hold course C (a closed summer still takes the
-% courses that may always use a summer; a frozen term only its pins)
+% open_for(C,S): term S may hold course C (a frozen term only its pins)
 open_for(C,S) :- plannable(C), plan(S), not closed(S).
-open_for(C,S) :- plannable(C), plan(S), type(S,summer), not allow_summer(S),
-                 not skip(S), not frozen(S), summer_course(C).
 open_for(C,S) :- plannable(C), pin(C,S), frozen(S), not skip(S).
 usable(S) :- open_for(_,S).
 cell0(C,S) :- open_for(C,S), offered(C,S), not ban(C,S), not too_early(C,S).
@@ -151,7 +147,7 @@ related(C) :- pre(C,_,_).  related(C) :- co(C,_,_).
 related(A) :- pre(_,_,A).  related(A) :- co(_,_,A).
 related(C) :- need_before(C,_).  related(C) :- need_upto(C,_).
 related(C) :- pin(C,_).  related(C) :- offer_x(C,_,_).  related(C) :- hist(C,_,_).
-related(C) :- afail(C,_).  related(C) :- summer_course(C).
+related(C) :- afail(C,_).
 symc(C) :- open_c(C), elective(G), in_group(G,C), not comp(C), not related(C).
 differ(A,B) :- symc(A), symc(B), A != B, credits(A,X), credits(B,Y), X != Y.
 differ(A,B) :- symc(A), symc(B), A != B, in_group(G,A), not in_group(G,B).
@@ -217,6 +213,6 @@ s2_over(V) :- lb(B), ub(U), goal(s2,_), V = B+1..U,
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
 #defined formal_min/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.
-#defined sem_min/2. #defined summer_course/1. #defined frozen/1. #defined afail/2.
+#defined sem_min/2. #defined frozen/1. #defined afail/2.
 
 #show take/2. #show attempt/3.

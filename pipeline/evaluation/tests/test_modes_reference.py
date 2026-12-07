@@ -79,7 +79,7 @@ from evaluation.constraint_cases.case_input import case_name, case_paths, load  
 
 # Rules outside the reference (evaluation/mode_cases/README.md, "Out of scope"): the request rules
 # the reference does not model, the free-elective slots and courses reported as offered.
-OUT_OF_REFERENCE = {"term_min", "summer_course", "frozen", "assumed_fail", "free", "offered"}
+OUT_OF_REFERENCE = {"term_min", "frozen", "assumed_fail", "free", "offered"}
 from evaluation.mode_cases.reference import _calendar_after  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
 

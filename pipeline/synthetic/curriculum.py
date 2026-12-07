@@ -18,6 +18,7 @@ from typing import Any
 from instances.policy import fee_tiers, grade_cutoffs, term_fee
 from synthetic.regulations import load_rules
 from instances.loader import load_university
+from planner.model.facts import internship_courses, is_offered
 from planner.model.input import to_planner_fixture, university_policy
 from planner.model.normalize import normalize
 from evaluation.validate import validate_plan
@@ -96,7 +97,7 @@ class Curriculum:
         self.elective_semesters = cfg["baseline"]["elective_semesters"]
         self.curriculum_code = self.raw["curriculum"]["code"]
         rules = self.raw["rules"]
-        self.internships = set(rules.get("summer_courses", []))
+        self.internships = internship_courses(self.raw)
         self.english_courses = tuple(run["english_courses"])   # transfer credit, README section 3
         self.projects = set(run["project_courses"]) | self.internships   # graded with project_mu
         self.graduation_courses = set(self.raw.get("graduation_courses", {}).values())
@@ -169,6 +170,10 @@ class Curriculum:
 
     def is_summer(self, sem: str) -> bool:
         return sem.endswith("3")
+
+    def offered(self, course: str, sem: str) -> bool:
+        """The planner's offering rule (H8, facts.is_offered), as the validator applies it."""
+        return is_offered(self.raw, {}, course, sem)
 
     def fee(self, credits: int, summer: bool) -> float:
         """Tuition in million VND (policy/tuition.json). Zero credits -> no fee."""

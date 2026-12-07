@@ -19,7 +19,7 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 |---|---|---|
 | One input | `planner.model.input.to_planner_fixture` / `load_fixture`; the web backend sends the same shape | Same curriculum, student record, request and policy for every solver |
 | One normalization | `planner/model/normalize.py` | Same condition courses, specialization lists, free-elective slots, total credits |
-| Shared rule functions | `planner/model/facts.py`: `credit_limits`, `summer_allowed`, `graduation_needs`, `year_thresholds`, `preference_order`, … | Same bounds, summer rule, thresholds and goal order; no solver keeps its own rule values |
+| Shared rule functions | `planner/model/facts.py`: `credit_limits`, `is_offered`, `summer_allowed`, `graduation_needs`, `year_thresholds`, `preference_order`, … | Same bounds, offering and summer rules, thresholds and goal order; no solver keeps its own rule values |
 | One goal list | `facts.preference_order`, shared goal ids (CONSTRAINTS.md 2) | Same goals in the same order; solver-specific goals come after the shared ones |
 | Capability declarations | `CAPABILITIES` in each solver, `facts.check_capabilities` | A request field or goal a solver lacks gives a warning (or an error with `strict=True`), never a silent skip; each result lists the goals used |
 | Independent referee | `evaluation/validate.py` | Every plan of every solver is checked against the hard rules with code no solver shares |
@@ -34,7 +34,7 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 | Field | CP-SAT | ASP | Note |
 |---|---|---|---|
 | `in_progress_results`, `locked`, `not_offered`, `graduate_by`, `max_credits`, `semester_limits`, `summer_opt_in`, `skip_semesters` | ✓ | ✓ | |
-| `offered` | ✓ | — | CP-SAT only (team decision, 28/11) |
+| `offered` | ✓ | ✓ | Overrides `offered_terms` for the named course-term pair |
 | `assumed_fail` | ✓ | — | CP-SAT only (28/11) |
 | `frozen_semesters` | ✓ | — | CP-SAT only (28/11); removed from the web page |
 | `semester_targets` (goal ST) | ✓ | — | CP-SAT only (28/11) |
@@ -128,7 +128,8 @@ What differed before, and how it was resolved.
 | Rule values | ASP read 14–21 credits from a hand-kept `policy.lp` | Every bound from the input; `policy.lp` replaced by `planner/solvers/asp/policy.py` (compiles grading, tuition, graduation GPA, external requirements from the JSON) |
 | Regular-term minimum | Hard 14 in ASP, soft 11 (S11) in CP-SAT | Soft in both |
 | Graduation-course thresholds | CP-SAT counted strictly before the term; ASP and validator through the term | Through the course's own term, the course excluded, everywhere (also in the request report) |
-| Summer rule | ASP opened every summer to every course once any summer was opted in | Per-term opt-in, summer history and project exclusion from `facts.summer_allowed` in both |
+| Summer rule | ASP opened every summer to every course once any summer was opted in | Per-term opt-in, `offered_terms` and project exclusion in every solver |
+| Offering and internship placement | `summer_history` filtered only summer; CP-SAT and legacy ASP allowed internships into closed summers | `offered_terms` governs parts 1/2/3 everywhere; internships have no placement bypass |
 | Internship fills the next term; no-gap goal | ASP only | Removed |
 | Course level by credits | CP-SAT only, no canonical field | `planning.year_credit_thresholds`, both solvers and the validator |
 | Goals | Different lists; only S1 shared | One goal list; ASP implements every shared goal but ST |

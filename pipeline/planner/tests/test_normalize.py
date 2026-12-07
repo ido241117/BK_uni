@@ -123,17 +123,17 @@ def test_block_override_into_required_group_makes_course_required():
     assert "EL301" in required["members"] and "EL301" not in elective["members"]
 
 
-# --- 22/11: validator va lich su mo lop he --------------------------------------------------
+# --- Validator: offered_terms applies to summer too -------------------------------------------
 
 def _summer_plan_errors(fx, course):
     from evaluation.validate import validate_plan
-    fx["summer_history"] = []
+    fx["offering_history"] = {row["course_code"]: ["1", "2"] for row in fx["curriculum_courses"]}
     if "263" not in fx["semesters"]:
         fx["semesters"] = sorted([*fx["semesters"], "263"])
     scenario = copy.deepcopy(get_scenario(fx, "base"))
     scenario["summer_opt_in"] = ["263"]
     plan = [{"semester_code": "263", "courses": [course]}]
-    return [e for e in validate_plan(fx, scenario, plan) if "chua tung mo ky he" in e]
+    return [e for e in validate_plan(fx, scenario, plan) if "khong mo ky 263" in e]  # offering (H8)
 
 
 def test_validator_allows_free_slot_in_summer():
@@ -141,9 +141,9 @@ def test_validator_allows_free_slot_in_summer():
     assert _summer_plan_errors(fx, "FREE_3_1") == []
 
 
-def test_validator_summer_history_is_soft_when_offering_soft():
+def test_validator_offered_terms_are_soft_when_offering_soft():
     fx = toy_with_free_elective([])
-    assert _summer_plan_errors(copy.deepcopy(fx), "EL304") != []      # luat cu: cung
+    assert _summer_plan_errors(copy.deepcopy(fx), "EL304") != []
     fx["rules"] = {**(fx.get("rules") or {}), "offering_soft": True}
     assert _summer_plan_errors(fx, "EL304") == []
 

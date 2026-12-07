@@ -539,7 +539,7 @@ def test_time_limit_is_respected(khmt):
 # before RQ2004, i.e. RQ2004 alone in 271.
 def internship_small() -> dict:
     fx = small()
-    fx["rules"] = {"summer_courses": ["RQ2004"], "graduation_thresholds": {"internship": 0.8}}
+    fx["rules"] = {"graduation_thresholds": {"internship": 0.8}}
     fx["graduation_courses"] = {"internship": "RQ2004"}
     return fx
 

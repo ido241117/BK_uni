@@ -18,7 +18,7 @@ TEMPLATE = """You are planning the remaining study of one student in a universit
 - Every required course must be passed; each elective group must reach its course count and credits.
 - A prerequisite must be passed in an earlier term; a corequisite must be passed earlier or taken in the same term.
 - A course is planned at most once. A failed course must be taken again.
-- Main terms: at most {max_credits} credits. Summer terms (code ending in 3): only the summers listed under "Summers the student will study", at most {summer_max} credits, only courses marked "summer". Exception: the internship {intern} may go in any summer, listed or not. Projects never go in summer.
+- Main terms: at most {max_credits} credits. Summer terms (code ending in 3): only the summers listed under "Summers the student will study", at most {summer_max} credits, only courses marked "summer". The internship {intern} follows these same rules; projects never go in summer.
 - Course level (first digit of the code): level 1 any time, level 2 from study year 2, level 3 and above from study year 3. Term YYS is study year YY - {cohort_yy} + 1.
 - Graduation courses need a share of the {total} program credits passed, counted through the course's own term, the course itself excluded: internship {intern} ({intern_pct}%), specialized project {project} ({project_pct}%), thesis {thesis} ({thesis_pct}%).
 - Free-elective slots are the codes starting with FREE_ ({free_credits} credits each, no prerequisites).

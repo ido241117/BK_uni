@@ -1,14 +1,14 @@
 rules = ["summer"]
-claim = "A course that never ran in a summer is rejected in an opened summer."
+claim = "A course whose offered_terms excludes summer is rejected in an opened summer."
 base  = "two-chain"
 
 [instance]
 terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
 summer_opt_in  = ["253"]
-summer_history = ["B"]
+offered_terms = { A = [1, 2], B = [1, 2, 3] }
 
 [check]
 plan     = { 253 = ["A"], 261 = ["B"] }
 valid    = false
-violates = ["summer"]
-because  = "A never ran in a summer and nobody reports it offered in 253."
+violates = ["offering"]
+because  = "A is not offered in summer and nobody reports it offered in 253."

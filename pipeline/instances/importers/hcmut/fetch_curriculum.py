@@ -16,7 +16,7 @@ Quy tac doi tu database sang fixture (cung la quy tac backend se dung o T15):
 - Khoi ``pool_scope = any`` (tu chon tu do) giu nguyen; ``planner.model.normalize`` doi thanh o trong.
 - Nhom "E. Dieu kien tot nghiep" -> ``conditions`` (khong xep vao ky).
 - Nhom "D. Hoc phan tot nghiep" -> ``graduation_courses`` theo ten mon.
-- ``summer_history``: mon tung mo o mot ky he (ma ky ket thuc bang 3) trong lich su.
+- ``offering_history``: cac loai ky 1/2/3 mon da mo, nguon duy nhat cua ``offered_terms``.
 - ``summer_excluded``: mon co chu "do an" trong ten, khong xep vao ky he (nguoi duyet 19/11).
 - Quy tac lap ke hoach (11-25 TC/ky, he 12 TC, 15-18 TC, nguong 65/70/85 %, ...) khong lay tu
   database: chung nam trong ``policy/regulation.json`` (viet tay, 30/11).
@@ -126,8 +126,10 @@ def build(code: str) -> dict[str, Any]:
     summer_excluded = sorted(c for c, nm in names.items()
                              if "đồ án" in unicodedata.normalize("NFC", nm).lower()
                              and c not in internship)
-    summer_history = sorted({code_of[o["course_id"]] for o in pages(f"curricula/{cid}/opened-semesters")
-                             if o["semester_code"].endswith("3") and o["course_id"] in code_of})
+    offering_history: dict[str, set[str]] = {}
+    for offering in pages(f"curricula/{cid}/opened-semesters"):
+        if offering["course_id"] in code_of:
+            offering_history.setdefault(code_of[offering["course_id"]], set()).add(offering["semester_code"][-1])
     graduation = {graduation_kind(names[c]): c for c in grad_codes if graduation_kind(names[c])}
     cohort = cur["cohort"]
     sems = semesters_for(cohort)
@@ -160,7 +162,7 @@ def build(code: str) -> dict[str, Any]:
         "course_relations": sorted(relations, key=lambda r: (r["course_code"], r["related_course_code"])),
         "course_groups": out_groups,
         "conditions": conditions,
-        "summer_history": summer_history,
+        "offering_history": {c: sorted(terms) for c, terms in sorted(offering_history.items())},
         "summer_excluded": summer_excluded,
         "graduation_courses": graduation,
         "offerings": {"unknown_policy": "assume-open", "records": []},

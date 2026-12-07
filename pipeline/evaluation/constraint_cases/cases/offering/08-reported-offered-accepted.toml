@@ -5,10 +5,10 @@ base  = "two-chain"
 [instance]
 terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
 summer_opt_in  = ["253"]
-summer_history = ["B"]
+offered_terms = { A = [1, 2], B = [1, 2, 3] }
 offered        = { A = ["253"] }
 
 [check]
 plan    = { 253 = ["A"], 261 = ["B"] }
 valid   = true
-because = "A never ran in a summer, but the student reports it offered in 253."
+because = "A's offered_terms excludes summer, but the student reports it offered in 253."

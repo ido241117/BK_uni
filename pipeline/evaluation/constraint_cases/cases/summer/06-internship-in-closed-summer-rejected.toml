@@ -1,14 +1,15 @@
-rules = ["summer_course", "summer"]
-claim = "The internship in a summer the student did not open is accepted."
+rules = ["summer"]
+claim = "An internship-marked course in a summer the student did not open is rejected."
 base  = "two-chain"
 
 [instance]
 terms         = ["251", "252", "253", "261", "262", "263", "271", "272"]
 courses        = { A = 3, B = 3, I = 3 }
 required       = ["A", "B", "I"]
-summer_courses = ["I"]
+internship     = "I"
 
 [check]
-plan    = { 253 = ["I"], 261 = ["A", "B"] }
-valid   = true
-because = "I may always use a summer."
+plan     = { 253 = ["I"], 261 = ["A", "B"] }
+valid    = false
+violates = ["summer"]
+because  = "Summer 253 is not opened; the internship has no summer placement exception."

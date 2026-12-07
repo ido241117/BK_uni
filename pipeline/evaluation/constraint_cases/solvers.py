@@ -29,7 +29,7 @@ from planner.model.report import objective
 # versions/engine.lp (new) reads none of the request rules below. The optimized encoding implements
 # every rule (all hard constraints of docs/CONSTRAINTS.md but H6, 2026-12-02).
 ASP_UNSUPPORTED = {"old": {"frozen", "assumed_fail"},
-                   "new": {"term_min", "summer_course", "frozen", "assumed_fail"},
+                   "new": {"term_min", "frozen", "assumed_fail"},
                    "opt": set()}
 
 
@@ -52,10 +52,10 @@ def _asp_input(inst: dict, fx: dict, sc: dict) -> tuple[str, dict]:
     """Facts and context of the study input; the last one is kept, as every version of a row
     reads the same input."""
     from evaluation.asp_speed_study.engines import study_input
-    key = json.dumps([fx, sc, bool(inst.get("summer_courses"))], sort_keys=True)
+    key = json.dumps([fx, sc], sort_keys=True)
     if key not in _asp_cache:
         _asp_cache.clear()
-        _asp_cache[key] = study_input(fx, sc, summer_courses=bool(inst.get("summer_courses")))
+        _asp_cache[key] = study_input(fx, sc)
     return _asp_cache[key]
 
 

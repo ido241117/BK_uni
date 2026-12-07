@@ -125,7 +125,7 @@ def test_curriculum_view_takes_the_planning_rules_from_the_regulation():
     assert cur["planning"] == {
         "first_term": "2023-1", "horizon": 18, "summer_terms": True, "duration_years": 4,
         "min_load": 11, "max_load": 25, "summer_max_load": 12, "preferred_load": [15, 18],
-        "summer_preferred_load": [6, 9], "summer_always_allowed": ["CO3335"],
+        "summer_preferred_load": [6, 9],
         "level_min_year": {"1": 1, "2": 2, "3": 3}}
     assert {m["course"]: m["min_credit_percent"] for m in cur["milestones"]} == {
         "CO3335": 65, "CO4029": 70, "CO4337": 85}
@@ -163,6 +163,11 @@ def test_hcmut_layout_round_trip_reproduces_the_instance(case):
     curriculum, view, students, requests = _instance(*case)
     student_id = students["students"][0]["student_id"]
     fx = to_planner_fixture(view, students, student_id, requests)
+    expected_offerings = {c["id"]: [str(t) for t in c["offered_terms"]]
+                          for c in view["courses"] if c.get("offered_terms")}
+    assert fx.get("offering_history", {}) == expected_offerings
+    assert "summer_history" not in fx
+    assert "summer_courses" not in fx["rules"]
     conv = from_planner_fixture(fx, student_id, students["students"][0]["grading_policy"])
     conv["curriculum"]["_provenance"] = curriculum["_provenance"]
     assert conv == {"curriculum": curriculum, "students": students, "requests": requests}

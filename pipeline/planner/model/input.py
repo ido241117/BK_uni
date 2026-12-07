@@ -143,8 +143,6 @@ def to_planner_fixture(curriculum: dict[str, Any], students: dict[str, Any], stu
                      ("summer_preferred_load", "summer_preferred_load")):
         if p.get(src) is not None:
             rules[dst] = p[src]
-    if p.get("summer_always_allowed"):
-        rules["summer_courses"] = list(p["summer_always_allowed"])
     thresholds = {m["kind"]: m["min_credit_percent"] / 100 for m in curriculum["milestones"]
                   if m.get("kind") and m.get("min_credit_percent") is not None}
     if thresholds:
@@ -214,8 +212,6 @@ def to_planner_fixture(curriculum: dict[str, Any], students: dict[str, Any], stu
     conditions = [c["id"] for c in courses if c.get("kind") == "condition"]
     if conditions:
         fx["conditions"] = conditions
-    if any("offered_in_summer" in c for c in courses):
-        fx["summer_history"] = [c["id"] for c in courses if c.get("offered_in_summer")]
     excluded = [c["id"] for c in courses if c.get("allowed_terms") is not None and 3 not in c["allowed_terms"]]
     if excluded:
         fx["summer_excluded"] = excluded

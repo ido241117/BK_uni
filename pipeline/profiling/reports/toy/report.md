@@ -20,7 +20,7 @@ Chuong trinh do choi
 | Regular terms: nominal / by load / by chain | 6 / 3 / 5 |
 | Load needed on time (allowed) | 6.0 (3-12) |
 | Typical term known | 71% |
-| Offering known: regular / summer history | 0% / 0% |
+| Offering known (offered_terms, parts 1/2/3) | 0% |
 | Majors (mean overlap) | 0 (None) |
 
 | Elective group | Pool courses | Pool credits | Required credits | Slack |
@@ -32,7 +32,7 @@ Courses most others depend on: CS101 (7), CS102 (6), CS201 (5), CS302 (2), MA102
 ### Remarks
 
 - Calendar is tight: 6 nominal regular terms; lower bounds 3 (degree credits / max load) and 5 (longest prerequisite chain); slack 1 term(s). On-time graduation needs 6.0 credits per regular term on average (allowed 3-12).
-- Offering mostly unknown: regular-term offering known for 0% of courses, summer history for 0%. Solvers must assume courses are open.
+- Offering mostly unknown: offered_terms known for 0% of courses. Solvers must assume the remaining courses are open in all three term types.
 
 ## Students: toy-demo
 

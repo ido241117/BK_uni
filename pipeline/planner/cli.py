@@ -33,7 +33,6 @@ from planner.model.facts import (
     is_summer,
     offered_terms,
     plan_semesters,
-    summer_courses,
 )
 from planner.model.normalize import normalize
 from instances.importers.hcmut.relations import enrich
@@ -41,12 +40,12 @@ from planner.model.report import warning_items
 from planner.model.student_requests import pin_rule_breaks
 from instances.importers.hcmut.relations import load as load_snapshot
 from planner.model.result import diff
-from planner.solvers.asp.adapter import solve_asp
+from planner.solvers.asp_opt.adapter import solve as solve_asp_opt
 from planner.solvers.cpsat import solve_cpsat
 from evaluation.validate import validate_plan
 
-# "clingo" = engine ASP (pipeline/planner/solvers/asp/core) qua planner/solvers/asp/adapter.py (ADAPTER.md).
-SOLVERS = {"cpsat": solve_cpsat, "clingo": solve_asp}
+# "clingo" is the command-line name of the ASP planner (planner/solvers/asp_opt/planner.lp).
+SOLVERS = {"cpsat": solve_cpsat, "clingo": solve_asp_opt}
 DEFAULT_SNAPSHOT = Path(__file__).resolve().parents[1] / "instances" / "hcmut" / "raw" / "relations-snapshot.json"
 
 
@@ -272,23 +271,19 @@ def _explain_targets(fixture: dict[str, Any], scenario: dict[str, Any], requests
 
 def _course_facts(fixture: dict[str, Any], passed: set[str]) -> dict[str, Any]:
     """Giai doan 12 (M6, T61): du lieu de trang tu to ky duoc / khong duoc khi sinh vien chon mon, khong goi bo giai."""
-    internships = summer_courses(fixture)
     excluded = set(fixture.get("summer_excluded", []))
-    history = fixture.get("summer_history")
     out: dict[str, Any] = {}
     in_curriculum = {cc["course_code"] for cc in fixture["curriculum_courses"]}
     for code in sorted(in_curriculum - passed):
         rels = [r for r in fixture["course_relations"]
                 if r["course_code"] == code and r["related_course_code"] not in passed]
-        if code in internships:
-            summer = "internship"
-        elif code in excluded:
-            summer = "excluded"
-        elif history is None or code in history or code.startswith("FREE_"):
-            summer = "history"
-        else:
-            summer = "no_history"
         terms = offered_terms(fixture, code)
+        if code in excluded:
+            summer = "excluded"
+        elif terms is None or "3" in terms or code.startswith("FREE_"):
+            summer = "offered"
+        else:
+            summer = "not_offered"
         out[code] = {
             "prerequisites": sorted(r["related_course_code"] for r in rels if r["type"] == "prerequisite"),
             "corequisites": sorted(r["related_course_code"] for r in rels if r["type"] == "corequisite"),
@@ -403,7 +398,7 @@ def input_error(message: str, solver: str) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Bo giai lo trinh: JSON stdin -> JSON stdout")
-    parser.add_argument("--solver", choices=sorted(SOLVERS), default="cpsat")
+    parser.add_argument("--solver", choices=sorted(SOLVERS), default="clingo")
     parser.add_argument("--time-limit", type=float, default=30.0)
     parser.add_argument("--relations-snapshot", type=Path, default=DEFAULT_SNAPSHOT,
                         help="ban chup quan he mon (giai doan 3); 'none' de tat")

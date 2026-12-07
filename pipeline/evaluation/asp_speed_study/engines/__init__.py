@@ -10,8 +10,8 @@ Every version reads the facts of the old adapter (``planner/solvers/asp/adapter.
   new      versions/engine.lp + versions/bridge.lp (old facts -> new vocabulary)
 
 Study scope (memory: asp-optimization-study): the shared core rules; goals S1, S2, S11 only
-(``evaluation.goals.study_goals``), the same for every engine, the validator's scorer and CP-SAT; no
-``summer_course/1`` facts, so the internship follows the ordinary summer rules.
+(``evaluation.goals.study_goals``), the same for every engine, the validator's scorer and CP-SAT.
+Internships follow the ordinary summer rules.
 """
 from __future__ import annotations
 
@@ -42,36 +42,27 @@ BRIDGE = VERSIONS / "bridge.lp"
 # refused. must_retake/1 (a requested retake) is a school rule, so it is in the core (2026-12-02).
 # student_major/1 (the declared specialization) is read since 2026-12-02. The optimized encoding
 # reads all of them (2026-12-02: every hard constraint of docs/CONSTRAINTS.md but H6).
-NOT_IN_CORE = ("sem_min", "deadline", "summer_course", "frozen", "afail")
+NOT_IN_CORE = ("sem_min", "deadline", "frozen", "afail")
 OPT_REFUSED = ("deadline",)
 
 
 def study_facts(fixture: dict, scenario: dict, ctx: dict) -> list[str]:
-    """Facts for request fields the old adapter does not translate (CP-SAT only in production):
-    frozen terms (HF), assumed failures (HA) and courses the student reports
-    as offered (W2). Only inputs that use these fields get them, so the study inputs are unchanged.
-    The old engine reads offer_x(C, I, true) natively and ignores the others."""
+    """Facts for request fields the legacy adapter does not translate: frozen terms (HF) and
+    assumed failures (HA). Offering reports are translated by both production adapters."""
     index = ctx["plan_index"]
     out = [f"frozen({index[s]})." for s in scenario.get("frozen_semesters", []) if s in index]
     out += [f'afail("{i["course_code"]}", {index[i["semester_code"]]}).'
             for i in scenario.get("assumed_fail", []) if i["semester_code"] in index]
-    out += [f'offer_x("{i["course_code"]}", {index[i["semester_code"]]}, true).'
-            for i in scenario.get("offered", []) if i["semester_code"] in index]
     return out
 
 
-def study_input(fixture: dict, scenario: dict, goals: tuple[str, ...] = STUDY_GOALS,
-                summer_courses: bool = False) -> tuple[str, dict]:
-    """(facts, context) of the old adapter for the study: study goals, no summer_course/1 unless
-    ``summer_courses`` (the internship exception, tested by the case suite only), plus
-    ``study_facts``."""
+def study_input(fixture: dict, scenario: dict, goals: tuple[str, ...] = STUDY_GOALS) -> tuple[str, dict]:
+    """(facts, context) of the legacy adapter for the study, plus ``study_facts``."""
     fx = normalize(fixture)
     scenario = with_pinned_retakes(fx, scenario)
     validate_input(fx, scenario)
     with study_goals(goals):
         facts, ctx = old_adapter.build_program(fx, scenario)
-    if not summer_courses:
-        facts = "\n".join(line for line in facts.splitlines() if not line.startswith("summer_course("))
     ctx["fixture"] = fx
     extra = study_facts(fx, scenario, ctx)
     return facts + "\n" + "".join(f + "\n" for f in extra), ctx

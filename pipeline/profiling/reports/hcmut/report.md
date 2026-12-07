@@ -20,7 +20,7 @@ Khoa học Máy tính (Computer Science) - khóa 2023
 | Regular terms: nominal / by load / by chain | 8 / 6 / 4 |
 | Load needed on time (allowed) | 16.0 (11-25) |
 | Typical term known | 37% |
-| Offering known: regular / summer history | 100% / 100% |
+| Offering known (offered_terms, parts 1/2/3) | 100% |
 | Majors (mean overlap) | 5 (0.104) |
 
 | Elective group | Pool courses | Pool credits | Required credits | Slack |
