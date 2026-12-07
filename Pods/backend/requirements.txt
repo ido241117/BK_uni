@@ -1,6 +1,7 @@
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
 psycopg[binary]>=3.2,<4
+psycopg-pool>=3.2,<4
 ortools>=9.15,<10
 # Loi BK_uni (pipeline/planner): cli.py import san adapter ASP; doc PDF/Excel myBK khi dan/tai file.
 clingo>=5.7

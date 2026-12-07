@@ -75,10 +75,37 @@ def main():
             page.click("#import-button")
             page.wait_for_selector("#dashboard:not([hidden])", timeout=20000)
             step(page, "tong-quan", "Dán tiến độ (dữ liệu bịa): Tổng quan đầy đủ (hồ sơ, tín chỉ, khối, môn), lưu theo tài khoản")
+            # 07/12: Hiệu chỉnh như BK_uni: một nút ở đầu bảng → 3 nút mỗi môn → nháp → Lưu một lần; TC tính lại.
+            total_before = int(page.inner_text("#credit-total").split("/")[0])
+            assert page.locator("#course-groups select.status-fix").count() == 0, "Còn ô chọn ở từng dòng"
+            page.fill("#course-search", "CO1005")
+            page.locator("#course-search").dispatch_event("input")
+            page.click("#adjust-toggle")
+            page.locator("#course-groups button[aria-label='CO1005: Chưa học']").first.click()
+            page.wait_for_selector("#adjust-count:has-text('1 thay đổi chưa lưu')")
+            step(page, "hieu-chinh", "Hiệu chỉnh: bấm nút ở đầu bảng, mỗi môn có Đạt/Đang học/Chưa học; CO1005 → Chưa học (chưa lưu)")
+            page.click("#adjust-save")
+            page.wait_for_selector("#course-meta:has-text('Đã lưu')", timeout=10000)
+            assert int(page.inner_text("#credit-total").split("/")[0]) == total_before - 3, "Tổng TC không tính lại"
+            assert "Bạn sửa: Chưa học" in page.inner_text("#course-groups")
+            step(page, "hieu-chinh-luu", "Lưu: tổng TC giảm 3 (CO1005), nhãn 'Bạn sửa: Chưa học'; lõi sẽ xếp lại môn này")
+            page.fill("#course-search", "")
+            page.locator("#course-search").dispatch_event("input")
             page.locator("#course-groups details summary").first.click()
-            page.locator("#course-groups select.status-fix").first.select_option("not-started")
-            page.wait_for_selector("#course-meta:has-text('Đã sửa')", timeout=10000)
-            step(page, "hieu-chinh", "Môn & khối: Hiệu chỉnh một môn sang 'Chưa học' — lõi sẽ xếp lại môn này")
+            # 07/12: bấm tên môn trong bảng → Chi tiết môn; gõ không dấu tra môn ngoài CTĐT → đề cương.
+            page.locator("#course-groups .course-open").first.click()
+            page.wait_for_selector(".detail-dialog[open] .detail-section", timeout=20000)
+            step(page, "chi-tiet-tong-quan", "Tổng quan: bấm tên môn trong bảng → Chi tiết môn (quan hệ, kỳ đã mở, đề cương)")
+            page.locator(".detail-dialog[open] .icon-button").click()
+            page.fill("#course-search", "thi nghiem hoa huu co")
+            page.wait_for_selector("#catalog-hits .catalog-hit", timeout=10000)
+            page.locator("#catalog-hits .catalog-hit", has_text="CH2053").click()
+            page.wait_for_selector(".detail-dialog[open] .outline-part", timeout=20000)
+            assert "CH2053" in page.locator("#detail-title").inner_text()
+            step(page, "tra-mon-bat-ky", "Gõ 'thi nghiem hoa huu co' (không dấu): ra môn ngoài CTĐT, bấm CH2053 → đề cương")
+            page.locator(".detail-dialog[open] .icon-button").click()
+            page.fill("#course-search", "")
+            page.locator("#course-search").dispatch_event("input")
             page.click("[data-panel=grades]")
             step(page, "bang-diem", "Bảng điểm từ bản dán")
 
@@ -110,7 +137,16 @@ def main():
             page.click("#open-start")
             page.locator("#doing-results .chip", has_text="Rớt").first.click()
             step(page, "dang-hoc-rot", "Popup Môn đang học: Đậu/Rớt cho môn kỳ hiện tại (không chiếm bảng)")
-            page.click("#start-dialog .dialog-close")
+            # 07/12: trước đây "Lưu và tính lại" xóa sạch Đậu/Rớt rồi mới giải → chọn Rớt không có tác dụng.
+            before = len(sent)
+            page.click("#save-start")
+            page.wait_for_selector("#plan-message:not(:empty)", state="attached", timeout=10000)
+            page.wait_for_selector("#plan-message:empty", state="attached", timeout=90000)
+            assert len(sent) > before and '"fail"' in (sent[-1] or ""), "Lưu và tính lại làm mất lựa chọn Rớt"
+            assert page.locator("#plan-board .retake-mark").count() > 0, "Bảng không hiện môn học lại sau khi chọn Rớt"
+            step(page, "dang-hoc-rot-giai", "Lưu và tính lại: lõi nhận Rớt, bảng hiện lần học rớt và học lại")
+            if page.locator("#start-dialog[open]").count():
+                page.click("#start-dialog .dialog-close")
 
             page.locator("#plan-board .tl-row.thin .sem-menu").first.click()
             page.wait_for_selector("#sem-dialog[open]")
@@ -142,6 +178,28 @@ def main():
             page.wait_for_timeout(2500)
             step(page, "chi-tiet-mon", "Chi tiết môn: tiên quyết/song hành, kỳ đã mở, đề cương (từ DB Pods, chép từ BK_uni)")
             page.click("#menu-close")
+
+            # 07/12: chọn môn cho ô Tự chọn tự do (chưa giải): ô trừ ngay "còn X/9" → X-3; chọn đủ thì ô biến mất.
+            import re as _re
+            free = "#plan-board .bead:not([draggable])"
+
+            def free_left():
+                texts = page.locator(free, has_text="Tự chọn tự do").all_inner_texts()
+                found = [int(m.group(1)) for t in texts for m in [_re.search(r"còn (\d+)/9 TC", t)] if m]
+                return (found[0] if found else 0), len(texts)
+
+            left0, slots0 = free_left()
+            assert left0 >= 6, f"Cần ít nhất 6 TC tự chọn tự do để thử, có {left0}"
+            for pick, want in (("CH2023", left0 - 3), ("CH2053", left0 - 5)):
+                page.locator(free, has_text="Tự chọn tự do").first.click()
+                page.wait_for_selector("#pin-dialog[open]")
+                page.fill("#pin-search", pick)
+                page.locator("#pin-hits .remaining-item", has_text=pick).locator("button").first.click()
+                page.wait_for_selector(f"#plan-board .bead:has-text('{pick}')")
+                left, slots = free_left()
+                assert left == want, f"Chọn {pick}: còn {left} TC, mong {want}"
+            assert slots < slots0, "Ô tự chọn không giảm"
+            step(page, "o-tu-chon", f"Chọn CH2023 (3 TC), CH2053 (2 TC) cho ô Tự chọn tự do: còn {left0}/9 → {left}/9 TC, bớt ô ngay khi chưa giải")
 
             page.click("#open-compare")
             page.wait_for_selector("#compare-dialog[open]")

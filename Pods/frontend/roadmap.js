@@ -259,11 +259,49 @@ function list(title, items, className) {
 let blockInfo = {};
 const isSlot = (c) => Boolean(c.slot && c.block) && c.reason !== "free_elective" && !c.code.startsWith("FREE_");
 const isFree = (c) => c.code.startsWith("FREE_");
+// TC còn chưa chọn môn của từng khối, đếm trên bảng đang hiện (ô "Tự chọn" còn lại sau khi trừ môn vừa chọn).
+let slotLeft = {};
 function blockNeed(name) {
   const b = blockInfo[name];
-  if (!b) return "";
-  if (b.any_course || b.required_credits == null) return b.required_credits != null ? `khối cần ${b.required_credits} TC` : "";
-  return `khối cần ${b.required_credits} TC · còn thiếu ${Math.max(0, b.required_credits - b.done_credits)} TC`;
+  if (!b || b.required_credits == null) return "";
+  const left = name in slotLeft ? slotLeft[name] : (b.any_course ? null : Math.max(0, b.required_credits - b.done_credits));
+  if (left == null) return `khối cần ${b.required_credits} TC`;
+  return left > 0 ? `còn ${left}/${b.required_credits} TC chưa chọn môn` : `đủ ${b.required_credits} TC`;
+}
+// 07/12 (người dùng): chọn môn cho khối mà chưa giải thì ô "Tự chọn" của khối đó phải trừ ngay: còn 6/9 TC, chọn môn
+// 3 TC → còn 3/9; chọn thêm 3 TC → ô biến mất. Môn mới (draftNew) trừ vào ô cùng khối, ưu tiên ô cùng kỳ, rồi ô kỳ sau.
+// Lõi giải lại sẽ xếp đúng; đây chỉ là bản nháp trên trang.
+function consumeSlots(cards) {
+  const picked = {};
+  for (const card of cards.values()) {
+    if (!card.draftNew) continue;
+    const block = card.course.block;
+    if (!block || !blockInfo[block]) continue;  // môn bắt buộc/không thuộc khối tự chọn: không trừ ô nào
+    (picked[block] = picked[block] || []).push(card);
+  }
+  for (const [block, picks] of Object.entries(picked)) {
+    let need = picks.reduce((s, p) => s + (p.course.credits || 0), 0);
+    const sems = new Set(picks.map((p) => p.semester));
+    const slots = [...cards.entries()].filter(([, c]) => (isSlot(c.course) || isFree(c.course)) && (c.course.block || "Tự chọn tự do") === block)
+      .sort(([, a], [, b]) => (sems.has(b.semester) - sems.has(a.semester)) || (order(b.semester) - order(a.semester)));
+    for (const [key, slot] of slots) {
+      if (need <= 0) break;
+      const credits = slot.course.credits || 0;
+      if (credits <= need) { cards.delete(key); need -= credits; }
+      else { cards.set(key, {...slot, course: {...slot.course, credits: credits - need}}); need = 0; }
+    }
+  }
+  // Còn thiếu = khối cần − đã đạt − môn sinh viên đã chọn cho khối (đã giải hoặc vừa chọn). Không cộng các ô trên
+  // bảng: lõi có thể xếp thêm môn tự chọn để kỳ đủ TC tối thiểu, phần dư đó cũng mang nhãn "Tự chọn tự do".
+  const chosen = {};
+  for (const c of cards.values()) {
+    if (isSlot(c.course) || isFree(c.course) || !c.course.block || !blockInfo[c.course.block]) continue;
+    chosen[c.course.block] = (chosen[c.course.block] || 0) + (c.course.credits || 0);
+  }
+  slotLeft = {};
+  for (const [name, b] of Object.entries(blockInfo)) {
+    if (b.required_credits != null) slotLeft[name] = Math.max(0, b.required_credits - (b.done_credits || 0) - (chosen[name] || 0));
+  }
 }
 function warningsOf(course, semester) {
   if (!solvedResult || scenarioChanges().length) return [];
@@ -407,6 +445,7 @@ function bead(key, c, semester, opts = {}) {
     el("strong", "", free || slot ? "Tự chọn" : c.code));
   if (opts.moved) head.appendChild(el("span", "moved-dot", "•"));
   else if (opts.pinned) head.appendChild(el("span", "pin-mark", "ghim"));
+  if (c.reason === "retake") head.appendChild(el("span", "pin-mark retake-mark", "học lại"));
   b.append(head, el("span", "bead-name", slot || free ? `${c.block || "Tự chọn tự do"} · ${c.credits} TC` : (names[c.code] || c.name || "")));
   if (slot || free) {
     const need = blockNeed(c.block || "Tự chọn tự do");
@@ -588,9 +627,13 @@ function drawBoard(body) {
   if (!["OPTIMAL", "FEASIBLE", "SAT_NOT_PROVEN_OPTIMAL"].includes(r.status)) return;
   // Vị trí theo kết quả giải, rồi áp chỗ sinh viên vừa chuyển/chọn mà chưa giải (dấu •).
   const cards = new Map(), failedCards = [];
-  for (const s of r.semesters) for (const c of s.courses) {
+  // Môn sinh viên tự chọn (free_choices): lõi trả reason "required", không có khối với môn ngoài CTĐT → hiện "Bạn chọn".
+  const chosenCodes = new Set(scenario.free_choices.map((x) => x.course_code));
+  for (const s of r.semesters) for (const c0 of s.courses) {
+    const c = chosenCodes.has(c0.code) && !c0.slot
+      ? {...c0, reason: "chosen", block: c0.block || (knownCourses[c0.code] || {}).block || "Tự chọn tự do"} : c0;
     if (c.assumed_fail) failedCards.push({course: c, semester: s.semester_code});
-    else cards.set(isFree(c) ? `${c.code}@${s.semester_code}` : c.code, {course: c, semester: s.semester_code, moved: false});
+    else cards.set(isFree(c) || isSlot(c) ? `${c.code}@${s.semester_code}` : c.code, {course: c, semester: s.semester_code, moved: false});
   }
   const pending = [];
   for (const l of [...scenario.locked, ...scenario.free_choices]) {
@@ -598,9 +641,11 @@ function drawBoard(body) {
     if (card && card.semester !== l.semester_code) cards.set(l.course_code, {...card, semester: l.semester_code, moved: true});
     if (!card) {
       const k = knownCourses[l.course_code] || {};
-      cards.set(l.course_code, {course: {code: l.course_code, credits: k.credits || 0, reason: "chosen", block: k.block}, semester: l.semester_code, moved: true});
+      cards.set(l.course_code, {course: {code: l.course_code, credits: k.credits || 0, reason: "chosen", block: k.block || "Tự chọn tự do"},
+        semester: l.semester_code, moved: true, draftNew: true});
     }
   }
+  consumeSlots(cards);
   for (const a of scenario.assumed_fail) if (!failedCards.some((f) => f.course.code === a.course_code)) pending.push(`học lại ${a.course_code}`);
   boardCards = cards;
   currentPlacement = new Map([...cards.values()].filter((c) => !isFree(c.course)).map((c) => [c.course.code, c.semester]));
@@ -1060,7 +1105,9 @@ $("save-start").addEventListener("click", async () => {
     inProgress = result.in_progress;
     marked = [...result.in_progress];
     markedBlocks = {...(result.in_progress_blocks || {})};
-    scenario.in_progress_results = {};
+    // Giữ Đậu/Rớt sinh viên vừa chọn trong popup; chỉ bỏ môn không còn đang học (trước đây xóa sạch → chọn Rớt mất tác dụng).
+    scenario.in_progress_results = Object.fromEntries(Object.entries(scenario.in_progress_results).filter(([code]) => inProgress.includes(code)));
+    saveSettingsSoon();
     previousPlan = null; lastGraduation = null;
     $("start-message").textContent = result.skipped.length ? `Bỏ qua ${result.skipped.join(", ")} (đã đạt hoặc chưa có trong danh mục).` : "Đã lưu.";
     runPlan();

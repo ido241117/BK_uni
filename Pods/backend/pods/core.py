@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import sys
 import threading
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -284,14 +285,47 @@ def block_summary(built: dict[str, Any], dto: dict[str, Any]) -> dict[str, dict[
     return out
 
 
+RELATION_TYPES = ("prerequisite", "prior", "corequisite", "recommended")
+
+
+def course_relations(curriculum_code: str | None, code: str) -> dict[str, Any]:
+    """Quan hệ của một môn theo CTĐT (bản chụp BK_uni): môn này cần gì, và môn nào cần nó.
+    {"needs": {type: [mã]}, "needed_by": {type: [mã]}}; type như BK_uni: prerequisite (tiên quyết), prior (học trước),
+    corequisite (song hành), recommended (khuyến nghị). Không có CTĐT thì rỗng."""
+    out: dict[str, Any] = {"needs": {}, "needed_by": {}}
+    found = ci.find_curriculum(curriculum_code) if curriculum_code else None
+    course = ci.course_by_code(code)
+    if not found or not course:
+        return out
+    t = ci._tables()
+    code_of = {c["id"]: c["code"] for c in t["courses"]}
+    for r in t["course_relations"]:
+        if r["curriculum_id"] != found["id"] or r["type"] not in RELATION_TYPES:
+            continue
+        if r["course_id"] == course["id"] and r["related_course_id"] in code_of:
+            out["needs"].setdefault(r["type"], []).append(code_of[r["related_course_id"]])
+        elif r["related_course_id"] == course["id"] and r["course_id"] in code_of:
+            out["needed_by"].setdefault(r["type"], []).append(code_of[r["course_id"]])
+    for side in out.values():
+        for k in side:
+            side[k] = sorted(set(side[k]))
+    return out
+
+
+def _fold(text: str) -> str:
+    """Bỏ dấu tiếng Việt, chữ thường: "Giải tích" và "giai tich" khớp nhau (như `searchable` ở app.js)."""
+    out = unicodedata.normalize("NFD", text.lower()).replace("đ", "d")
+    return "".join(ch for ch in out if unicodedata.category(ch) != "Mn")
+
+
 def search_courses(query: str, limit: int = 20) -> list[dict[str, Any]]:
     """Tìm môn trong danh mục toàn trường theo mã hoặc tên (để chọn môn tự chọn tự do)."""
-    q = query.strip().lower()
+    q = _fold(query.strip())
     if len(q) < 2:
         return []
     out = []
     for c in ci._tables()["courses"]:
-        if (q in c["code"].lower() or q in (c["name"] or "").lower()) and c["credits"]:
+        if (q in c["code"].lower() or q in _fold(c["name"] or "")) and c["credits"]:
             out.append({"code": c["code"], "name": c["name"], "credits": c["credits"]})
             if len(out) >= limit:
                 break

@@ -74,7 +74,10 @@ class AccountTest(unittest.TestCase):
         self.client.cookies.delete("pods_local_session")
         restored = self.client.get("/api/session").json()["data"]
         self.assertIn("saved_at", restored)
-        self.assertEqual({k: v for k, v in restored.items() if k != "saved_at"}, fresh)
+        # Popup "Môn đang học" giờ ghi vào cùng danh sách hiệu chỉnh (07/12): khác đúng ở overrides (+ số gốc myBK).
+        self.assertEqual(restored["overrides"], {"CO3001": "in-progress"})
+        skip = {"saved_at", "overrides", "base"}
+        self.assertEqual({k: v for k, v in restored.items() if k not in skip}, {k: v for k, v in fresh.items() if k not in skip})
         uid = next(iter(self.store.users))
         self.client.delete("/api/me", headers=self.h)
         self.assertNotIn(uid, self.store.views)
@@ -137,6 +140,17 @@ class AccountTest(unittest.TestCase):
         self.assertIn(["Đánh giá", "Thi cuối kỳ: 50%"], body["outline"]["sections"])
         self.assertIsNone(self.client.get("/api/course-detail/XX9999").json()["outline"])
         self.assertEqual(self.client.get("/api/course-detail/bad;code").status_code, 422)
+        # 07/12: tra môn bất kỳ từ Tổng quan: có tên, TC; chưa có phiên thì chưa có khối/quan hệ theo CTĐT.
+        self.assertEqual((body["name"][:6], body["credits"]), ("Công n", 3))
+        self.assertEqual((body["block"], body["relations"]), (None, {"needs": {}, "needed_by": {}}))
+
+    def test_course_relations_follow_curriculum(self):
+        from pods import core
+        rel = core.course_relations("DH_CQ_MT_KHM_2023", "CO2003")
+        self.assertIn("CO3135", rel["needed_by"]["prerequisite"])  # môn cần CO2003 làm tiên quyết
+        self.assertTrue(rel["needs"])
+        self.assertEqual(core.course_relations(None, "CO2003"), {"needs": {}, "needed_by": {}})
+        self.assertEqual(core.course_relations("DH_CQ_MT_KHM_2023", "XX9999"), {"needs": {}, "needed_by": {}})
 
     def test_delete_me_removes_everything(self):
         self.login()

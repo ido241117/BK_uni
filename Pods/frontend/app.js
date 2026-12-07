@@ -121,35 +121,81 @@ $("schedule-more").addEventListener("click", () => { scheduleExpanded = !schedul
 function searchable(value) {
   return String(value || "").toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 }
+// Hiệu chỉnh như BK_uni (07/12): một nút "Hiệu chỉnh" ở đầu bảng; bật lên thì mỗi môn có 3 nút Đạt / Đang học /
+// Chưa học, thay đổi gom vào nháp ("N thay đổi chưa lưu"), "Lưu" gửi một lần PUT /api/course-statuses. Chọn đúng
+// trạng thái myBK = bỏ hiệu chỉnh. Lõi, TC khối, tổng TC và popup "Môn đang học" cùng dùng một danh sách.
+const STATE_LABEL = {completed: "Đạt", "in-progress": "Đang học", "not-started": "Chưa học"};
+let adjusting = false;
+const adjustDraft = new Map();  // mã → completed | in-progress | not-started | mybk
+const overridesNow = () => (currentData && currentData.overrides) || {};
+function myBkState(code, flag) {
+  const base = currentData && currentData.base && currentData.base.flags;
+  const f = base && code in base ? base[code] : flag;
+  return f === 1 || f === "1" ? "completed" : "not-started";
+}
+function savedState(code, flag) { return overridesNow()[code] || myBkState(code, flag); }
+function shownState(code, flag) {
+  const d = adjustDraft.get(code);
+  return d === "mybk" ? myBkState(code, flag) : d || savedState(code, flag);
+}
+function adjustChips(code, flag, saved) {
+  const wrap = el("div", "adjust-chips");
+  const now = shownState(code, flag);
+  for (const [value, label] of Object.entries(STATE_LABEL)) {
+    const b = el("button", "chip" + (now === value ? " active" : ""), label);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(now === value));
+    b.setAttribute("aria-label", `${code}: ${label}`);
+    b.addEventListener("click", () => {
+      if (value === saved) adjustDraft.delete(code);
+      else if (value === myBkState(code, flag)) adjustDraft.set(code, "mybk");
+      else adjustDraft.set(code, value);
+      drawAdjustBar();
+      drawCourses();
+    });
+    wrap.append(b);
+  }
+  if (adjustDraft.has(code)) wrap.append(el("span", "unsaved-tag", "Chưa lưu"));
+  return wrap;
+}
+function drawAdjustBar() {
+  $("adjust-toggle").hidden = adjusting;
+  $("adjust-bar").hidden = !adjusting;
+  $("adjust-count").textContent = adjustDraft.size ? `${adjustDraft.size} thay đổi chưa lưu` : "Chọn Đạt / Đang học / Chưa học cho từng môn";
+  $("adjust-save").disabled = !adjustDraft.size;
+}
+$("adjust-toggle").addEventListener("click", () => { adjusting = true; adjustDraft.clear(); drawAdjustBar(); drawCourses(); });
+$("adjust-cancel").addEventListener("click", () => { adjusting = false; adjustDraft.clear(); drawAdjustBar(); drawCourses(); });
+$("adjust-save").addEventListener("click", async () => {
+  if (!adjustDraft.size) return;
+  $("adjust-save").disabled = true;
+  try {
+    const response = await fetch("/api/course-statuses", {method: "PUT", headers: {"content-type": "application/json"},
+      body: JSON.stringify({changes: Object.fromEntries(adjustDraft)})});
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "Chưa lưu được.");
+    const n = adjustDraft.size;
+    currentData.overrides = body.overrides;
+    if (body.groups) { currentData.groups = body.groups; tableGroups = body.groups; }
+    if (body.summary) { currentData.academic_summary = body.summary; $("credit-total").textContent = body.summary.credits || "—"; }
+    adjusting = false; adjustDraft.clear(); drawAdjustBar(); drawCourses();
+    $("course-meta").textContent = `Đã lưu ${n} thay đổi${body.saved ? " vào tài khoản" : ""}. Tín chỉ đã tính lại; trang Lộ trình tính theo trạng thái này.`;
+  } catch (error) {
+    $("adjust-save").disabled = false;
+    $("course-meta").textContent = error.message;
+  }
+});
 function courseTableRow(item) {
   const row = el("tr");
   const label = item.isGroup ? "Yêu cầu khối" : courseState(item.flag);
   const status = el("span", item.isGroup ? "status-pill group-pill" : item.flag === 1 || item.flag === "1" ? "status-pill passed-pill" : "status-pill pending-pill", label);
   const stateCell = el("td");
   stateCell.append(status);
-  // Hiệu chỉnh (như trang Môn học BK_uni): sửa trạng thái môn, lõi tính theo trạng thái mới, lưu theo tài khoản.
   if (!item.isGroup && item.code) {
-    const fix = el("select", "status-fix");
-    fix.setAttribute("aria-label", `Hiệu chỉnh trạng thái ${item.code}`);
-    const now = (currentData && currentData.overrides || {})[item.code] || (item.flag === 1 || item.flag === "1" ? "completed" : "");
-    fix.append(new Option("Hiệu chỉnh…", ""), new Option("Đạt", "completed"), new Option("Đang học", "in-progress"), new Option("Chưa học", "not-started"));
-    fix.value = (currentData && currentData.overrides || {})[item.code] || "";
-    fix.title = now ? `Đang tính: ${{completed: "Đạt", "in-progress": "Đang học", "not-started": "Chưa học"}[now]}` : "";
-    fix.addEventListener("change", async () => {
-      if (!fix.value) return;
-      try {
-        const response = await fetch("/api/course-status", {method: "PUT", headers: {"content-type": "application/json"}, body: JSON.stringify({code: item.code, status: fix.value})});
-        const body = await response.json();
-        if (!response.ok) throw new Error(body.detail || "Chưa sửa được.");
-        currentData.overrides = {...(currentData.overrides || {}), [item.code]: fix.value};
-        for (const g of tableGroups) for (const c of g.courses || []) if (c.code === item.code) c.source_pass_flag = fix.value === "completed" ? 1 : 0;
-        drawCourses();
-        $("course-meta").textContent = `Đã sửa ${item.code}: ${fix.options[fix.selectedIndex].text}${body.saved ? " · đã lưu vào tài khoản" : ""}. Trang Lộ trình sẽ tính theo trạng thái này.`;
-      } catch (error) { $("course-meta").textContent = error.message; }
-    });
-    stateCell.append(fix);
-    const ov = (currentData && currentData.overrides || {})[item.code];
-    if (ov) status.textContent = {completed: "Bạn sửa: Đạt", "in-progress": "Bạn sửa: Đang học", "not-started": "Bạn sửa: Chưa học"}[ov];
+    const saved = savedState(item.code, item.flag);
+    const ov = overridesNow()[item.code];
+    if (ov) status.textContent = `Bạn sửa: ${STATE_LABEL[ov]}`;
+    if (adjusting) stateCell.replaceChildren(adjustChips(item.code, item.flag, saved));
   }
   const codeCell = el("td", "course-code", item.code || "—");
   if (!item.isGroup && item.code) {
@@ -159,9 +205,45 @@ function courseTableRow(item) {
     history.addEventListener("click", () => showCourseHistory(item.code));
     codeCell.append(history);
   }
-  row.append(codeCell, nameCell(item.name),
+  row.append(codeCell, item.isGroup || !item.code ? nameCell(item.name) : openableNameCell(item.code, item.name),
     el("td", "group-cell", item.groupName), el("td", "credit-cell", item.credits), stateCell);
   return row;
+}
+// Bấm tên môn: mở Chi tiết môn (đề cương, kỳ đã mở, quan hệ) — course-detail.js.
+function openableNameCell(code, name) {
+  const cell = el("td", "name-cell");
+  const button = el("button", "course-open");
+  button.type = "button";
+  button.title = "Xem chi tiết môn, đề cương";
+  button.append(el("span", "course-dot"), el("span", "course-name", name));
+  button.addEventListener("click", () => window.podsCourseDetail.open(code));
+  cell.append(button);
+  return cell;
+}
+// Ô tìm cũng tra cả danh mục toàn trường (môn ngoài CTĐT), để xem đề cương môn bất kỳ.
+let catalogTimer = null, catalogRequest = 0;
+function drawCatalogHits(query) {
+  clearTimeout(catalogTimer);
+  const box = $("catalog-hits");
+  const mine = ++catalogRequest;
+  if (query.length < 2) { box.replaceChildren(); return; }
+  catalogTimer = setTimeout(async () => {
+    try {
+      const {courses} = await (await fetch(`/api/course-search?q=${encodeURIComponent(query)}`, {cache: "no-store"})).json();
+      if (mine !== catalogRequest) return;
+      const inTable = new Set(tableGroups.flatMap((g) => (g.courses || []).map((c) => c.code)));
+      const hits = (courses || []).filter((c) => !inTable.has(c.code));
+      if (!hits.length) { box.replaceChildren(); return; }
+      const heading = el("h3", "", `Môn khác trong danh mục toàn trường (${hits.length})`);
+      box.replaceChildren(heading, ...hits.map((c) => {
+        const b = el("button", "catalog-hit");
+        b.type = "button";
+        b.append(el("strong", "", c.code), el("span", "", c.name), el("small", "", `${c.credits} TC${c.block ? " · " + c.block : ""}`));
+        b.addEventListener("click", () => window.podsCourseDetail.open(c.code));
+        return b;
+      }));
+    } catch (_) { if (mine === catalogRequest) box.replaceChildren(); }
+  }, 250);
 }
 function drawCourses() {
   const query = searchable($("course-search").value.trim());
@@ -192,11 +274,11 @@ function drawCourses() {
     }
     table.appendChild(body); wrap.appendChild(table); section.append(summary, wrap); sections.push(section);
   });
-  const message = !progressAvailable ? "Chưa lấy được tiến độ học tập." : tableGroups.length ? "Không tìm thấy môn hoặc khối phù hợp." : "myBK chưa trả danh sách khối.";
+  const message = !progressAvailable ? "Chưa lấy được tiến độ học tập." : tableGroups.length ? "Không có trong CTĐT của bạn; xem danh mục toàn trường bên dưới." : "myBK chưa trả danh sách khối.";
   replace($("course-groups"), sections.length ? sections : [empty(message)]);
   $("course-meta").textContent = query && sections.length ? `${sections.length} khối phù hợp` : "";
 }
-$("course-search").addEventListener("input", drawCourses);
+$("course-search").addEventListener("input", () => { drawCourses(); drawCatalogHits($("course-search").value.trim()); });
 function attemptLine(attempt) {
   const line = el("details", "grade-course"), summary = el("summary", "grade-course-summary");
   const left = el("span", "grade-course-title");
@@ -208,7 +290,7 @@ function attemptLine(attempt) {
   const info = el("div", "grade-course-detail");
   const number = attempt.grade === null || attempt.grade === undefined || attempt.grade === "" ? "Chưa có" : String(attempt.grade);
   const letter = attempt.letter === null || attempt.letter === undefined || attempt.letter === "" ? "Chưa có" : String(attempt.letter);
-  info.append(el("p", null, `Điểm tổng kết: ${number} · Điểm chữ: ${letter}`), el("p", "grade-detail-note", "Chưa lấy được điểm thành phần từ myBK."));
+  info.append(el("p", null, `Điểm tổng kết: ${number} · Điểm chữ: ${letter}`));
   line.append(summary, info);
   return line;
 }
@@ -352,6 +434,8 @@ function render(data) {
   if (data.source_status.schedule === "not_in_paste") replace($("schedule-list"), [tableEmpty("Trang Tiến độ dán vào không có thời khóa biểu. Chọn môn đang học ở trang Lộ trình (nút \"Môn đang học\").", 4)]);
   tableGroups = data.groups; openGroups.clear(); progressAvailable = data.source_status.progress === "success";
   $("course-search").value = "";
+  $("catalog-hits").replaceChildren();
+  adjusting = false; adjustDraft.clear(); drawAdjustBar();
   drawCourses();
   $("grade-count").textContent = data.source_status.grades === "success" ? `${data.attempts.length} lần học` : "Chưa có dữ liệu";
   gradeRows = data.attempts; openGradeTerms.clear(); gradesAvailable = data.source_status.grades === "success";

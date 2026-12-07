@@ -88,6 +88,10 @@ class CoreTest(unittest.TestCase):
         hits = core.search_courses("CO3")
         self.assertTrue(hits and all("CO3" in h["code"] or "co3" in h["name"].lower() for h in hits))
         self.assertLessEqual(len(hits), 20)
+        # Gõ không dấu vẫn ra môn có dấu.
+        plain = [h["code"] for h in core.search_courses("giai tich")]
+        self.assertEqual(plain, [h["code"] for h in core.search_courses("Giải tích")])
+        self.assertIn("MT1003", plain)
 
     def test_free_choice_outside_curriculum_is_planned(self):
         """Môn tự chọn tự do ngoài CTĐT (danh mục toàn trường) được xếp đúng kỳ sinh viên chọn."""
@@ -220,6 +224,39 @@ class ImportApiTest(unittest.TestCase):
         self.assertEqual((flags["CO3001"], flags["CO1005"]), (1, 0))
         self.assertEqual(view["overrides"], {"CO3001": "completed", "CO1005": "not-started", "CO2013": "in-progress"})
         self.assertEqual(put("ZZ9999", "completed").status_code, 422)
+
+    def test_adjust_mode_recomputes_credits_and_reverts(self):
+        """07/12: Hiệu chỉnh kiểu BK_uni: lưu nhiều môn một lần, TC khối và tổng TC tính lại, "mybk" quay về gốc."""
+        view0 = self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()}).json()["data"]
+        total0 = int(view0["academic_summary"]["credits"].split("/")[0])
+        group = next(g for g in view0["groups"] if any(c["code"] == "CO1005" for c in g["courses"]))
+        co1005 = next(c for c in group["courses"] if c["code"] == "CO1005")
+        self.assertEqual(co1005["source_pass_flag"], 1)
+        save = lambda changes: self.client.put("/api/course-statuses", headers=self.origin, json={"changes": changes})  # noqa: E731
+        body = save({"CO1005": "not-started", "CO2013": "in-progress"}).json()
+        self.assertEqual(body["overrides"], {"CO1005": "not-started", "CO2013": "in-progress"})
+        view = self.client.get("/api/session").json()["data"]
+        self.assertEqual(int(view["academic_summary"]["credits"].split("/")[0]), total0 - co1005["credits"])
+        g1 = next(g for g in view["groups"] if g["name"] == group["name"])
+        self.assertEqual(g1["earned"], max(0, group["earned"] - co1005["credits"]))  # không âm
+        self.assertIn("CO1005", [c["code"] for c in self.client.get("/api/core-student").json()["remaining"]])
+        # Quay về myBK: TC trở lại như cũ, lõi lại coi là đạt, nhãn "Bạn sửa" mất.
+        self.assertEqual(save({"CO1005": "mybk"}).json()["overrides"], {"CO2013": "in-progress"})
+        view = self.client.get("/api/session").json()["data"]
+        self.assertEqual(int(view["academic_summary"]["credits"].split("/")[0]), total0)
+        self.assertNotIn("CO1005", [c["code"] for c in self.client.get("/api/core-student").json()["remaining"]])
+        self.assertEqual(save({"bad;": "completed"}).status_code, 422)
+        self.assertEqual(save({"CO1005": "rot"}).status_code, 422)
+
+    def test_in_progress_popup_and_adjust_share_one_list(self):
+        """07/12: popup "Môn đang học" (Lộ trình) và Hiệu chỉnh (Tổng quan) dùng chung overrides."""
+        self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        self.client.put("/api/course-statuses", headers=self.origin, json={"changes": {"CO2013": "in-progress"}})
+        # Bỏ tick CO2013, tick CO3001 trong popup → Tổng quan thấy CO3001 Đang học, CO2013 hết "Bạn sửa".
+        self.client.put("/api/core-student", headers=self.origin, json={"in_progress": ["CO3001"]})
+        view = self.client.get("/api/session").json()["data"]
+        self.assertEqual(view["overrides"], {"CO3001": "in-progress"})
+        self.assertEqual(self.client.get("/api/core-student").json()["in_progress"], ["CO3001"])
 
     def test_rejects_bad_input(self):
         cases = [{}, {"text": "a", "pdf_base64": "a"}, {"text": "khong phai trang myBK"},
