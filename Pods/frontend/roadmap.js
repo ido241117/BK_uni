@@ -29,7 +29,7 @@ function semesterLabel(code) {
 // Kịch bản what-if: cùng tên trường với SolvePlanDto của BK_uni.
 const scenario = {in_progress_results: {}, summer_opt_in: [], skip_semesters: [], graduate_by: null,
   max_credits: null, locked: [], not_offered: [], free_choices: [], semester_targets: {}, assumed_fail: [],
-  offered: [], preferences: {wanted_courses: []}};
+  offered: [], preferences: {wanted_courses: []}, frozen_semesters: []};
 let names = {}, horizon = [], inProgress = [], previousPlan = null, lastGraduation = null, remaining = [];
 let source = null, marked = [];
 // 07/12: môn đang học chọn được bất kỳ môn toàn trường (như BK_uni) và chọn khối tính vào trong CTĐT của mình.
@@ -261,6 +261,7 @@ const isSlot = (c) => Boolean(c.slot && c.block) && c.reason !== "free_elective"
 const isFree = (c) => c.code.startsWith("FREE_");
 // TC còn chưa chọn môn của từng khối, đếm trên bảng đang hiện (ô "Tự chọn" còn lại sau khi trừ môn vừa chọn).
 let slotLeft = {};
+const slotPicks = {};  // mã môn vừa chọn → ô Tự chọn đã bấm để chọn (thay đúng ô đó)
 function blockNeed(name) {
   const b = blockInfo[name];
   if (!b || b.required_credits == null) return "";
@@ -280,7 +281,14 @@ function consumeSlots(cards) {
     (picked[block] = picked[block] || []).push(card);
   }
   for (const [block, picks] of Object.entries(picked)) {
-    let need = picks.reduce((s, p) => s + (p.course.credits || 0), 0);
+    let need = 0;
+    for (const p of picks) {  // ô sinh viên bấm để chọn môn: bỏ đúng ô đó trước
+      const key = slotPicks[p.course.code];
+      const slot = key && cards.get(key);
+      const credits = p.course.credits || 0;
+      if (slot && (isSlot(slot.course) || isFree(slot.course))) { cards.delete(key); need += Math.max(0, credits - (slot.course.credits || 0)); }
+      else need += credits;
+    }
     const sems = new Set(picks.map((p) => p.semester));
     const slots = [...cards.entries()].filter(([, c]) => (isSlot(c.course) || isFree(c.course)) && (c.course.block || "Tự chọn tự do") === block)
       .sort(([, a], [, b]) => (sems.has(b.semester) - sems.has(a.semester)) || (order(b.semester) - order(a.semester)));
@@ -313,6 +321,7 @@ function moveHint(code, target, placement) {
   const summer = isSummerCode(target);
   if (summer && !scenario.summer_opt_in.includes(target)) return {block: "Chưa bật học hè kỳ này"};
   if (!summer && scenario.skip_semesters.includes(target)) return {block: "Bạn nghỉ kỳ này"};
+  if ((scenario.frozen_semesters || []).includes(target)) return {block: "Kỳ đã khóa"};
   const facts = (solvedResult && solvedResult.course_facts) || {};
   const fact = facts[code];
   if (scenario.not_offered.some((x) => x.course_code === code && x.semester_code === target)) return {block: "Bạn báo kỳ này không mở"};
@@ -401,6 +410,7 @@ function pickCourse(c) {
     scenario[key] = scenario[key].filter((x) => x.course_code !== c.code && x.course_code !== picker.from);
   }
   scenario.free_choices.push({course_code: c.code, semester_code: semester});
+  if (picker.slotKey) slotPicks[c.code] = picker.slotKey;
   if (isSummerCode(semester) && !scenario.summer_opt_in.includes(semester)) scenario.summer_opt_in.push(semester);
   if (scenario.skip_semesters.includes(semester)) scenario.skip_semesters = scenario.skip_semesters.filter((x) => x !== semester);
   $("pin-dialog").close();
@@ -458,7 +468,7 @@ function bead(key, c, semester, opts = {}) {
   }
   b.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (slot || free) { selectedKey = null; closePop(); openPicker({semester, block: c.block || (free ? "Tự chọn tự do" : null), from: free ? null : c.code}); return; }
+    if (slot || free) { selectedKey = null; closePop(); openPicker({semester, block: c.block || (free ? "Tự chọn tự do" : null), from: free ? null : c.code, slotKey: key}); return; }
     selectedKey = selected ? null : key;
     closePop();
     drawBoard(lastBody);
@@ -600,9 +610,9 @@ function addButton(code) {
   return add;
 }
 function semMenuButton(code) {
-  const b = el("button", "text-action sem-menu", "⋯");
+  const b = el("button", "text-action sem-menu", "Cài kỳ");
   b.type = "button";
-  b.title = "Nghỉ / học hè, số TC muốn";
+  b.title = "Nghỉ / học hè, số TC muốn, khóa kỳ";
   b.setAttribute("aria-label", `Cài đặt ${semesterLabel(code)}`);
   b.addEventListener("click", (e) => { e.stopPropagation(); openSemesterSettings(code); });
   return b;
@@ -616,10 +626,34 @@ function openSemesterSettings(code) {
   $("sem-off-label").textContent = summer ? "Học hè kỳ này" : "Nghỉ kỳ này";
   $("sem-off").checked = summer ? scenario.summer_opt_in.includes(code) : scenario.skip_semesters.includes(code);
   $("sem-target").value = scenario.semester_targets[code] || "";
+  $("sem-freeze").checked = (scenario.frozen_semesters || []).includes(code);
+
+  $("sem-freeze-row").hidden = summer && !scenario.summer_opt_in.includes(code);
   $("sem-dialog").showModal();
 }
 $("sem-off").addEventListener("change", () => toggleOff(settingsFor, $("sem-off").checked));
 $("sem-target").addEventListener("change", () => setTarget(settingsFor, $("sem-target").value));
+// Khóa kỳ (08/12, theo người dùng): chụp nguyên kỳ lúc bấm (mọi môn và ô Tự chọn, ghim hay chưa) và giữ tới khi bỏ khóa:
+// ghim tất cả vào kỳ + frozen_semesters (lõi không thêm môn khác). Ô Tự chọn tự do (FREE_) cũng ghim; nếu sau đó lõi
+// cần ít ô hơn thì core.solve bỏ ghim ô không còn. Bỏ khóa: bỏ ghim các môn của kỳ đó, lõi xếp lại tự do.
+$("sem-freeze").addEventListener("change", () => {
+  const code = settingsFor, on = $("sem-freeze").checked;
+  scenario.frozen_semesters = (scenario.frozen_semesters || []).filter((x) => x !== code);
+  if (on) {
+    scenario.frozen_semesters.push(code);
+    for (const card of boardCards.values()) {
+      if (card.semester !== code) continue;  // chụp nguyên kỳ, kể cả ô Tự chọn chưa chọn môn (FREE_)
+      const list = scenario.free_choices.some((x) => x.course_code === card.course.code) ? "free_choices" : "locked";
+      if (!scenario[list].some((x) => x.course_code === card.course.code && x.semester_code === code)) {
+        scenario[list] = scenario[list].filter((x) => x.course_code !== card.course.code);
+        scenario[list].push({course_code: card.course.code, semester_code: code});
+      }
+    }
+  } else {
+    scenario.locked = scenario.locked.filter((x) => x.semester_code !== code);
+  }
+  changed(on ? `Khóa ${semesterLabel(code)}` : `Bỏ khóa ${semesterLabel(code)}`);
+});
 function drawBoard(body) {
   const out = $("plan-board");
   out.replaceChildren();
@@ -637,7 +671,9 @@ function drawBoard(body) {
   }
   const pending = [];
   for (const l of [...scenario.locked, ...scenario.free_choices]) {
-    const card = cards.get(l.course_code);
+    // Ô (FREE_/ô tự chọn) có key mã@kỳ, ghim khi khóa kỳ cũng mang đúng kỳ đó. Ô FREE_ lõi đã bỏ (ít ô hơn) thì không vẽ lại.
+    const card = cards.get(l.course_code) || cards.get(itemKey(l));
+    if (!card && isFree({code: l.course_code})) continue;
     if (card && card.semester !== l.semester_code) cards.set(l.course_code, {...card, semester: l.semester_code, moved: true});
     if (!card) {
       const k = knownCourses[l.course_code] || {};
@@ -694,7 +730,8 @@ function drawBoard(body) {
     const title = el("div", "tl-title");
     title.append(el("strong", "tl-code", semesterLabel(code)));
     if (summer) title.appendChild(el("span", "tag-summer", "Hè"));
-    title.appendChild(el("small", "muted", `${load}${target != null ? ` / muốn ${target}` : ""} TC`));
+    title.appendChild(el("small", target != null ? "target-tag" : "muted", `${load}${target != null ? ` / muốn ${target}` : ""} TC`));
+    if ((scenario.frozen_semesters || []).includes(code)) title.appendChild(el("span", "frozen-tag", "🔒 đã khóa"));
     side.appendChild(title);
     if (code === firstActive) side.appendChild(el("small", "muted next-label", "Kỳ tới"));
     title.appendChild(semMenuButton(code));
@@ -727,23 +764,51 @@ function drawBoard(body) {
   }
   out.appendChild(timeline);
   const help = el("details", "board-help");
-  help.append(el("summary", "", "Cách dùng bảng"), el("p", "table-footnote", "Bấm môn để ghim, đổi môn, báo không mở, giả định rớt, xem chi tiết; hàng sáng lên là chuyển vào được (bấm \"Chuyển vào đây\" hoặc kéo thả), hàng mờ là không. Dấu • cạnh mã: đã chuyển, chưa giải. ⋯ cạnh tên kỳ: nghỉ / học hè, số TC muốn. Sửa xong bấm Giải lại."));
+  help.append(el("summary", "", "Cách dùng bảng"), el("p", "table-footnote", "Bấm môn để ghim, đổi môn, báo không mở, giả định rớt, xem chi tiết; hàng sáng lên là chuyển vào được (bấm \"Chuyển vào đây\" hoặc kéo thả), hàng mờ là không. Dấu • cạnh mã: đã chuyển, chưa giải. \"Cài kỳ\" cạnh tên kỳ: nghỉ / học hè, số TC muốn, khóa kỳ. Sửa xong bấm Giải lại."));
   out.appendChild(help);
 }
-// Môn đang học (kỳ hiện tại): Đậu / Rớt nằm trong popup "Môn đang học", không chiếm bảng.
+// Popup "Môn đang học" (08/12, làm lại theo góp ý): MỘT danh sách, mỗi môn một dòng: tên · Đậu|Rớt · khối · ✕.
+// Thêm môn bằng ô "+ Thêm môn" (chỉ hiện kết quả khi gõ). Một nút "Lưu và giải lại": lưu danh sách + giữ Đậu/Rớt, rồi giải.
+// Phiên SSO: danh sách lấy từ thời khóa biểu, chỉ chọn Đậu/Rớt.
+function doingCodes() { return source === "import" ? marked : inProgress; }
 function drawDoing() {
   const box = $("doing-results");
   box.replaceChildren();
-  if (!inProgress.length) { box.appendChild(el("p", "table-footnote", "Chưa có môn đang học.")); return; }
-  box.appendChild(el("h3", "", "Kết quả dự kiến môn đang học"));
-  for (const code of inProgress) {
+  const codes = doingCodes();
+  updateCounts();
+  if (!codes.length) { box.appendChild(el("p", "table-footnote", "Chưa có môn đang học.")); return; }
+  for (const code of codes) {
+    const known = knownCourses[code] || {};
     const fail = scenario.in_progress_results[code] === "fail";
-    const row = el("div", "remaining-item");
-    row.append(el("span", "remaining-pick", `${code} ${names[code] || (knownCourses[code] || {}).name || ""}`));
-    const seg = el("div", "chip-row tight");
+    const row = el("div", "doing-row" + (fail ? " is-fail" : ""));
+    const name = el("span", "doing-name");
+    name.append(el("strong", "", code), el("span", "", ` ${names[code] || known.name || ""}`));
+    if (known.credits != null) name.appendChild(el("small", "muted", ` · ${known.credits} TC`));
+    const seg = el("div", "chip-row tight seg");
     seg.append(chip("Đậu", !fail, () => { delete scenario.in_progress_results[code]; changed(`${code}: đậu`); drawDoing(); }),
       chip("Rớt", fail, () => { scenario.in_progress_results[code] = "fail"; changed(`${code}: rớt`); drawDoing(); }));
-    row.appendChild(seg);
+    row.append(name, seg);
+    if (source === "import") {
+      if (blocks.length && known.credits) {  // môn 0 TC (sinh hoạt…) không tính khối
+        const select = el("select", "block-select compact");
+        select.setAttribute("aria-label", `Khối tính ${code}`);
+        select.appendChild(new Option("Khối: tự xếp", ""));
+        for (const bl of blocks) select.appendChild(new Option(bl.name, bl.id));
+        select.value = markedBlocks[code] || "";
+        select.addEventListener("change", () => { if (select.value) markedBlocks[code] = select.value; else delete markedBlocks[code]; });
+        row.appendChild(select);
+      }
+      const remove = el("button", "icon-button small-x", "✕");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Bỏ ${code} khỏi môn đang học`);
+      remove.addEventListener("click", () => {
+        marked = marked.filter((x) => x !== code);
+        delete markedBlocks[code];
+        delete scenario.in_progress_results[code];
+        drawDoing();
+      });
+      row.appendChild(remove);
+    }
     box.appendChild(row);
   }
 }
@@ -938,10 +1003,16 @@ $("open-compare").addEventListener("click", openCompare);
 
 let running = false, lastScenario = null, lastResult = null;
 function closeDialogs() { document.querySelectorAll("dialog.roadmap-dialog[open]").forEach((d) => d.close()); }
-function updateCounts() { $("start-count").textContent = marked.length ? `· ${marked.length}` : ""; }
+function updateCounts() { const n = doingCodes().length; $("start-count").textContent = n ? `· ${n}` : ""; }
 for (const [button, dialog] of [["open-start", "start-dialog"], ["open-scenario", "scenario-dialog"], ["open-plans", "plans-dialog"]]) {
   $(button).addEventListener("click", () => {
     if (dialog === "plans-dialog") loadPlans();
+    if (dialog === "start-dialog") {  // mở lại = bắt đầu từ danh sách đã lưu (đóng mà không lưu thì bỏ phần vừa sửa)
+      marked = [...inProgress];
+      $("remaining-search").value = "";
+      drawRemaining();
+      drawDoing();
+    }
     $(dialog).showModal();
   });
 }
@@ -1022,60 +1093,36 @@ async function loadSettings() {
   } catch (_) { /* dùng mặc định */ }
 }
 
-// Điểm xuất phát cho phiên dán/PDF: đánh dấu môn đang học (môn bất kỳ, chọn khối tính vào), đổi kỳ hiện tại.
+// Ô "+ Thêm môn đang học": gõ mới hiện kết quả (trong CTĐT trước, rồi môn khác trong trường), bấm để thêm vào danh sách.
 function courseLine(course) {
-  const item = el("div", "remaining-item");
-  const label = el("label", "remaining-pick");
-  const input = el("input");
-  input.type = "checkbox";
-  input.value = course.code;
-  input.checked = marked.includes(course.code);
-  input.addEventListener("change", () => {
-    toggle(marked, course.code);
-    if (!marked.includes(course.code)) delete markedBlocks[course.code];
-    drawRemaining();
-  });
+  const item = el("button", "remaining-item add-hit");
+  item.type = "button";
   const when = course.recommended_year ? ` · gợi ý năm ${course.recommended_year} kỳ ${course.recommended_term}` : "";
-  label.append(input, el("span", "", `${course.code} ${course.name} (${course.credits} TC${when})`));
-  item.appendChild(label);
-  if (input.checked && blocks.length) {
-    const select = el("select", "block-select");
-    select.setAttribute("aria-label", `Tính ${course.code} vào khối`);
-    select.appendChild(new Option("Để Pods tự xếp khối", ""));
-    for (const b of blocks) select.appendChild(new Option(`Tính vào: ${b.name}`, b.id));
-    select.value = markedBlocks[course.code] || "";
-    select.addEventListener("change", () => {
-      if (select.value) markedBlocks[course.code] = select.value; else delete markedBlocks[course.code];
-    });
-    item.appendChild(select);
-  }
+  item.append(el("strong", "", course.code), el("span", "", ` ${course.name}`), el("small", "muted", ` ${course.credits} TC${when}`), el("span", "add-plus", "＋"));
+  item.addEventListener("click", () => {
+    knownCourses[course.code] = course;
+    if (!marked.includes(course.code)) marked.push(course.code);
+    $("remaining-search").value = "";
+    searchHits = [];
+    drawRemaining();
+    drawDoing();
+  });
   return item;
 }
 function drawRemaining() {
-  const query = $("remaining-search").value.trim().toLowerCase();
+  const query = searchable($("remaining-search").value.trim());
   const box = $("remaining-list");
   box.replaceChildren();
+  if (!query) return;
+  const match = (c) => searchable(`${c.code} ${c.name}`).includes(query);
   const inPlan = new Set(remaining.map((c) => c.code));
-  const match = (c) => !query || c.code.toLowerCase().includes(query) || c.name.toLowerCase().includes(query);
-  // Môn đã tick nằm ngoài CTĐT luôn hiện trên cùng để còn bỏ tick / chọn khối.
-  const pickedOutside = marked.filter((code) => !inPlan.has(code) && knownCourses[code]).map((code) => knownCourses[code]);
-  const shown = remaining.filter(match);
-  const others = searchHits.filter((c) => !inPlan.has(c.code) && !marked.includes(c.code));
-  if (pickedOutside.length) {
-    box.appendChild(el("p", "remaining-heading", "Đã chọn, ngoài CTĐT"));
-    pickedOutside.forEach((c) => box.appendChild(courseLine(c)));
-  }
-  if (shown.length) {
-    if (pickedOutside.length || others.length) box.appendChild(el("p", "remaining-heading", "Trong CTĐT của bạn"));
-    shown.forEach((c) => box.appendChild(courseLine(c)));
-  }
-  if (others.length) {
-    box.appendChild(el("p", "remaining-heading", "Môn khác trong trường"));
-    others.forEach((c) => box.appendChild(courseLine(c)));
-  }
-  if (!pickedOutside.length && !shown.length && !others.length) {
-    box.appendChild(el("p", "table-footnote", query.length >= 2 ? "Không có môn khớp." : "Gõ mã hoặc tên để tìm cả môn ngoài CTĐT."));
-  }
+  const hits = [...remaining.filter(match), ...searchHits.filter((c) => !inPlan.has(c.code))]
+    .filter((c) => !marked.includes(c.code)).slice(0, 12);
+  if (!hits.length) { box.appendChild(el("p", "table-footnote", query.length >= 2 ? "Không có môn khớp." : "Gõ thêm…")); return; }
+  hits.forEach((c) => box.appendChild(courseLine(c)));
+}
+function searchable(value) {
+  return String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
 }
 $("remaining-search").addEventListener("input", () => {
   drawRemaining();
@@ -1097,19 +1144,23 @@ $("save-start").addEventListener("click", async () => {
   if (semester && !/^[0-9]{2}[123]$/.test(semester)) { $("start-message").textContent = "Kỳ hiện tại có dạng 3 số, vd 261."; return; }
   $("save-start").disabled = true;
   try {
-    const response = await fetch("/api/core-student", {method: "PUT", headers: {"content-type": "application/json"},
-      body: JSON.stringify({in_progress: marked, current_semester: semester || null,
-        blocks: Object.fromEntries(Object.entries(markedBlocks).filter(([code]) => marked.includes(code)))})});
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.detail || "Chưa lưu được.");
-    inProgress = result.in_progress;
-    marked = [...result.in_progress];
-    markedBlocks = {...(result.in_progress_blocks || {})};
-    // Giữ Đậu/Rớt sinh viên vừa chọn trong popup; chỉ bỏ môn không còn đang học (trước đây xóa sạch → chọn Rớt mất tác dụng).
-    scenario.in_progress_results = Object.fromEntries(Object.entries(scenario.in_progress_results).filter(([code]) => inProgress.includes(code)));
+    if (source === "import") {
+      const response = await fetch("/api/core-student", {method: "PUT", headers: {"content-type": "application/json"},
+        body: JSON.stringify({in_progress: marked, current_semester: semester || null,
+          blocks: Object.fromEntries(Object.entries(markedBlocks).filter(([code]) => marked.includes(code)))})});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Chưa lưu được.");
+      inProgress = result.in_progress;
+      marked = [...result.in_progress];
+      markedBlocks = {...(result.in_progress_blocks || {})};
+      if (result.skipped.length) $("plan-message").textContent = `Bỏ qua ${result.skipped.join(", ")} (đã đạt hoặc chưa có trong danh mục).`;
+    }
+    // Giữ Đậu/Rớt đã chọn (08/12: trước đây bị xóa khi lưu); chỉ bỏ môn không còn đang học.
+    scenario.in_progress_results = Object.fromEntries(Object.entries(scenario.in_progress_results).filter(([code]) => doingCodes().includes(code)));
     saveSettingsSoon();
     previousPlan = null; lastGraduation = null;
-    $("start-message").textContent = result.skipped.length ? `Bỏ qua ${result.skipped.join(", ")} (đã đạt hoặc chưa có trong danh mục).` : "Đã lưu.";
+    $("start-message").textContent = "";
+    $("start-dialog").close();
     runPlan();
   } catch (error) {
     $("start-message").textContent = error.message;
@@ -1140,9 +1191,9 @@ async function loadRoadmap() {
     $("roadmap-connected").hidden = false;
     if (source === "import") {
       $("start-point").hidden = false;
+      $("sem-inline").hidden = false;
       $("open-start").hidden = false;
       $("current-semester").value = student.current_semester || "";
-      drawRemaining();
     }
     await podsAccount.ready.catch(() => {});
     await loadSettings();

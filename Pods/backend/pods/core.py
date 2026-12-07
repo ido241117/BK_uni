@@ -5,6 +5,7 @@ Luồng: tiến độ sinh viên → `core_input.load_source` + `build_planner_i
 """
 from __future__ import annotations
 
+import re
 import sys
 import threading
 import unicodedata
@@ -339,10 +340,19 @@ def solve(payload: dict[str, Any], time_limit: float = TIME_LIMIT) -> dict[str, 
     if not _SLOTS.acquire(timeout=30):
         raise CoreBusy()
     try:
-        try:
-            return run(payload, "cpsat", time_limit, _relations_snapshot())
-        except FixtureError as exc:  # như cli.main: lỗi đầu vào thành INPUT_ERROR, không thành 500
-            return {"status": "INPUT_ERROR", "solver": "cpsat", "error": str(exc), "semesters": [],
-                    "graduation_semester": None, "violations": []}
+        for _ in range(20):
+            try:
+                return run(payload, "cpsat", time_limit, _relations_snapshot())
+            except FixtureError as exc:  # như cli.main: lỗi đầu vào thành INPUT_ERROR, không thành 500
+                # Khóa kỳ (08/12) ghim cả ô ảo "Tự chọn tự do" (FREE_k_j). Sinh viên chọn thêm môn tự chọn ở kỳ khác
+                # thì lõi sinh ít ô hơn, ô đã ghim có thể không còn: bỏ ghim ô đó rồi giải lại (ô thừa vốn không cần).
+                gone = re.search(r"scenario\.locked: ma mon '(FREE_[0-9_]+)' khong ton tai", str(exc))
+                scenario = payload.get("scenario") or {}
+                if gone and scenario.get("locked"):
+                    scenario["locked"] = [x for x in scenario["locked"] if x.get("course_code") != gone.group(1)]
+                    continue
+                return {"status": "INPUT_ERROR", "solver": "cpsat", "error": str(exc), "semesters": [],
+                        "graduation_semester": None, "violations": []}
+        raise RuntimeError("Bỏ ghim ô tự chọn quá nhiều lần")
     finally:
         _SLOTS.release()

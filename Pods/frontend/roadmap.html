@@ -51,15 +51,13 @@
     </div>
   </div>
   <dialog id="start-dialog" class="roadmap-dialog" aria-labelledby="start-title">
-    <div class="dialog-head"><h2 id="start-title">Môn đang học</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
-    <div id="doing-results"></div>
+    <div class="dialog-head"><h2 id="start-title">Môn đang học</h2><label id="sem-inline" class="sem-inline" hidden>kỳ <input id="current-semester" class="mini-input" inputmode="numeric" pattern="[0-9]{2}[123]" maxlength="3" aria-label="Kỳ hiện tại, vd 261"></label><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <div id="doing-results" class="doing-list"></div>
     <section id="start-point" hidden>
-      <p class="section-description">File tiến độ myBK không ghi môn đang học. Đánh dấu các môn bạn đang học kỳ này để Pods tính đúng (tìm được cả môn ngoài CTĐT, và chọn khối để tính vào); mặc định Pods giả định bạn sẽ đậu.</p>
-      <p><label for="current-semester">Kỳ hiện tại</label> <input id="current-semester" class="mini-input" inputmode="numeric" pattern="[0-9]{2}[123]" maxlength="3"> <small class="muted">vd 261 = HK1 2026–2027, 263 = hè</small></p>
-      <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm môn</span><input id="remaining-search" type="search" placeholder="Tìm mã hoặc tên môn, kể cả môn ngoài CTĐT..."></label>
+      <label class="search-box add-box"><span aria-hidden="true">＋</span><span class="sr-only">Thêm môn đang học</span><input id="remaining-search" type="search" placeholder="Thêm môn đang học: gõ mã hoặc tên"></label>
       <div id="remaining-list" class="remaining-list"></div>
-      <p><button id="save-start" class="roadmap-primary" type="button">Lưu và tính lại ✦</button> <span id="start-message" role="status"></span></p>
     </section>
+    <p class="dialog-foot"><button id="save-start" class="roadmap-primary" type="button">Lưu và giải lại ✦</button> <span id="start-message" role="status"></span></p>
   </dialog>
   <dialog id="pin-dialog" class="roadmap-dialog" aria-labelledby="pin-title">
     <div class="dialog-head"><h2 id="pin-title">Thêm môn</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
@@ -76,7 +74,7 @@
   <dialog id="scenario-dialog" class="roadmap-dialog" aria-labelledby="scenario-title">
     <div class="dialog-head"><h2 id="scenario-title">Mục tiêu &amp; ưu tiên</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
     <div id="result-options"></div>
-    <p class="table-footnote">Học hè, nghỉ kỳ, số TC muốn: bấm ⋯ cạnh tên kỳ trên bảng. Sửa xong bấm "Giải lại".</p>
+    <p class="table-footnote">Học hè, nghỉ kỳ, số TC muốn, khóa kỳ: bấm "Cài kỳ" cạnh tên kỳ trên bảng. Sửa xong bấm "Giải lại".</p>
     <div><h3>Môn bạn muốn học</h3><div id="wanted-options" class="chip-row"></div>
       <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm môn muốn học</span><input id="wanted-search" type="search" placeholder="Mã hoặc tên môn"></label>
       <div id="wanted-hits" class="free-hits"></div></div>
@@ -100,7 +98,7 @@
     <div class="dialog-head"><h2 id="sem-title">Kỳ</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
     <p><label><input id="sem-off" type="checkbox"> <span id="sem-off-label">Nghỉ kỳ này</span></label></p>
     <p><label for="sem-target">Số TC muốn học kỳ này</label> <input id="sem-target" class="mini-input" type="number" min="1" max="30" placeholder="để trống"></p>
-    <p class="table-footnote">Sửa xong bấm "Giải lại" để lõi tính.</p>
+    <p id="sem-freeze-row"><label><input id="sem-freeze" type="checkbox"> Khóa kỳ: giữ nguyên các môn đang xếp</label></p>
   </dialog>
   <dialog id="details-dialog" class="roadmap-dialog" aria-labelledby="details-title">
     <div class="dialog-head"><h2 id="details-title">Chi tiết kết quả</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>

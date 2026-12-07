@@ -109,53 +109,89 @@ def main():
             page.click("[data-panel=grades]")
             step(page, "bang-diem", "Bảng điểm từ bản dán")
 
-            # Môn đang học: đánh dấu qua popup "Môn đang học" của trang Lộ trình.
+            # ===================== Lộ trình: mỗi nút một bước, có kiểm tra =====================
+            import re as _re
+            page.on("dialog", lambda d: d.accept())  # confirm() của "không mở", "xóa phương án", "xóa dữ liệu"
+
+            def wait_solve():
+                page.wait_for_selector("#plan-message:not(:empty)", state="attached", timeout=10000)
+                page.wait_for_selector("#plan-message:empty", state="attached", timeout=90000)
+
+            def row_of(sem_label):
+                return page.locator("#plan-board .tl-row", has=page.locator(".tl-code", has_text=sem_label))
+
+            def codes_in(row):
+                return sorted(t.strip() for t in row.locator(".bead .bead-head strong").all_inner_texts())
+
             page.click("#roadmap-link")
             page.wait_for_selector("#plan-board .tl-row", timeout=60000)
+            page.wait_for_selector("#plan-kpi .kpi")
             step(page, "lo-trinh", "Vào Lộ trình: bảng chấm tròn bắt đầu từ kỳ tới, KPI ở trên")
 
+            # [Môn đang học] một danh sách; thêm môn bằng ô tìm (không có danh sách dài), Đậu/Rớt ngay dòng đó.
             page.click("#open-start")
+            page.wait_for_selector("#start-dialog[open]")
+            assert page.locator("#remaining-list > *").count() == 0, "Popup không được hiện sẵn danh sách dài"
+            assert page.locator("#start-dialog input[type=checkbox]").count() == 0
             page.fill("#remaining-search", "CO3001")
-            page.wait_for_timeout(800)
-            page.locator("#remaining-list input[type=checkbox]").first.check()
-            step(page, "mon-dang-hoc", "Popup môn đang học: tìm CO3001, đánh dấu, chọn khối")
+            page.locator("#remaining-list .add-hit", has_text="CO3001").first.click()
+            row = page.locator("#doing-results .doing-row", has_text="CO3001")
+            row.locator(".chip", has_text="Rớt").click()
+            assert "is-fail" in row.get_attribute("class")
+            step(page, "mon-dang-hoc", "Môn đang học: '+ Thêm' CO3001, chọn Rớt ngay trên dòng của nó")
+            before = len(sent)
             page.click("#save-start")
-            page.wait_for_selector("#plan-board .tl-row", timeout=60000)
-            # Trang có CSP chặn eval nên chờ bằng selector: lõi tính xong thì #plan-message rỗng.
-            page.wait_for_selector("#plan-message:not(:empty)", state="attached", timeout=10000)
-            page.wait_for_selector("#plan-message:empty", state="attached", timeout=90000)
+            wait_solve()
+            assert not page.locator("#start-dialog[open]").count(), "Lưu và giải lại phải đóng popup"
+            assert len(sent) > before and '"CO3001":"fail"' in (sent[-1] or "").replace(" ", ""), "Lưu và giải lại làm mất Rớt"
+            assert page.locator("#plan-board .bead", has=page.locator(".retake-mark")).filter(has_text="CO3001").count() > 0
+            step(page, "dang-hoc-rot-giai", "Lưu và giải lại: lõi nhận Rớt CO3001, bảng có CO3001 'học lại'")
+            page.click("#open-start")
+            assert "is-fail" in page.locator("#doing-results .doing-row", has_text="CO3001").get_attribute("class"), "Mở lại mất Rớt"
+            page.click("#start-dialog .dialog-close")
 
+            # [Chấm môn] chọn → hàng sáng/mờ → Chuyển vào đây
             bead = page.locator("#plan-board .bead[draggable=true]").nth(2)
             code = bead.locator(".bead-head strong").inner_text().strip()
             bead.click()
             page.wait_for_selector("#bead-pop")
-            step(page, "chon-mon", f"Bấm chấm {code}: chấm tô đặc, bảng thao tác; hàng sáng = chuyển được, hàng mờ = không (kèm lý do)")
+            step(page, "chon-mon", f"Bấm chấm {code}: bảng thao tác; hàng sáng = chuyển được, hàng mờ = không (kèm lý do)")
             page.locator(".move-here").last.click()
             page.wait_for_selector(".moved-dot")
-            step(page, "cham-tron", f"Bấm 'Chuyển vào đây': {code} sang kỳ mới, có dấu • (chưa giải), nút 'Thay đổi chưa giải'")
+            step(page, "cham-tron", f"'Chuyển vào đây': {code} sang kỳ mới, dấu • (chưa giải)")
 
-            page.click("#open-start")
-            page.locator("#doing-results .chip", has_text="Rớt").first.click()
-            step(page, "dang-hoc-rot", "Popup Môn đang học: Đậu/Rớt cho môn kỳ hiện tại (không chiếm bảng)")
-            # 07/12: trước đây "Lưu và tính lại" xóa sạch Đậu/Rớt rồi mới giải → chọn Rớt không có tác dụng.
-            before = len(sent)
-            page.click("#save-start")
-            page.wait_for_selector("#plan-message:not(:empty)", state="attached", timeout=10000)
-            page.wait_for_selector("#plan-message:empty", state="attached", timeout=90000)
-            assert len(sent) > before and '"fail"' in (sent[-1] or ""), "Lưu và tính lại làm mất lựa chọn Rớt"
-            assert page.locator("#plan-board .retake-mark").count() > 0, "Bảng không hiện môn học lại sau khi chọn Rớt"
-            step(page, "dang-hoc-rot-giai", "Lưu và tính lại: lõi nhận Rớt, bảng hiện lần học rớt và học lại")
-            if page.locator("#start-dialog[open]").count():
-                page.click("#start-dialog .dialog-close")
+            # [Bảng thao tác] Ghim / Bỏ ghim / Kỳ này không mở / Giả định rớt kỳ này
+            def pop_for(nth):
+                b = page.locator("#plan-board .bead[draggable=true]").nth(nth)
+                c = b.locator(".bead-head strong").inner_text().strip()
+                b.click()
+                page.wait_for_selector("#bead-pop")
+                return c
+            c1 = pop_for(4)
+            page.locator("#bead-pop .pop-action", has_text="Ghim vào kỳ").click()
+            assert page.locator("#plan-board .bead", has_text=c1).locator(".pin-mark, .moved-dot").count() > 0
+            pop_for_code = page.locator("#plan-board .bead[draggable=true]", has_text=c1).first
+            pop_for_code.click()
+            page.locator("#bead-pop .pop-action", has_text="Bỏ ghim").click()
+            c2 = pop_for(5)
+            page.locator("#bead-pop .pop-action", has_text="không mở môn này").click()
+            page.wait_for_selector(f"#plan-board .chip:has-text('{c2} không mở')")
+            c3 = pop_for(6)
+            page.locator("#bead-pop .pop-action", has_text="Giả định rớt kỳ này").click()
+            page.wait_for_selector(f"#plan-board .pending-line:has-text('học lại {c3}')")
+            step(page, "thao-tac-mon", f"Ghim/bỏ ghim {c1}; {c2} 'không mở' (chip trên hàng); {c3} giả định rớt (chờ xếp học lại)")
 
+            # [Cài kỳ] hè: bật học hè + số TC muốn hiện ngay trên dòng kỳ
             page.locator("#plan-board .tl-row.thin .sem-menu").first.click()
             page.wait_for_selector("#sem-dialog[open]")
             page.check("#sem-off")
             page.fill("#sem-target", "6")
             page.locator("#sem-target").dispatch_event("change")
-            step(page, "hoc-he", "Nút ⋯ cạnh tên kỳ hè: popup bật học hè, số TC muốn")
             page.click("#sem-dialog .dialog-close")
+            page.wait_for_selector("#plan-board .target-tag:has-text('muốn 6')")
+            step(page, "hoc-he", "Cài kỳ (hè): bật học hè, muốn 6 TC → dòng kỳ ghi '/ muốn 6 TC'")
 
+            # [Mục tiêu & ưu tiên] môn muốn học
             page.click("#open-scenario")
             page.fill("#wanted-search", "CO30")
             page.wait_for_selector("#wanted-hits .free-hit", timeout=10000)
@@ -163,60 +199,114 @@ def main():
             page.click("#scenario-dialog .dialog-close")
             page.click("#pending-button")
             page.wait_for_selector("#pending-dialog[open]")
-            step(page, "chua-giai", "Thay đổi chưa giải: chuyển môn, rớt, học hè, môn muốn học; bỏ được từng mục")
+            step(page, "chua-giai", "Thay đổi chưa giải: liệt kê từng thay đổi, bỏ được từng mục")
             page.click("#pending-dialog .dialog-close")
-
             page.click("#run-plan")
             page.wait_for_selector("#pending-button[hidden]", state="attached", timeout=90000)
             page.wait_for_selector("#plan-kpi .kpi")
-            step(page, "giai-lai", "Bấm Giải lại: lõi CP-SAT tính, KPI so với lần trước, dấu • mất")
+            assert page.locator(".moved-dot").count() == 0
+            step(page, "giai-lai", "Giải lại: lõi tính, KPI so với lần trước, dấu • mất")
 
+            # [Khóa kỳ] chụp nguyên kỳ lúc bấm, kể cả ô Tự chọn tự do chưa chọn môn (08/12 theo người dùng)
+            def keys_in(row):
+                return sorted(k.split("@")[0] for k in row.locator(".bead[data-key]").evaluate_all("els => els.map(e => e.dataset.key)"))
+            rows = page.locator("#plan-board .tl-row:not(.thin)")
+            filled = [i for i in range(rows.count()) if rows.nth(i).locator(".bead[data-key]").count()]
+            target = next((i for i in filled if rows.nth(i).locator(".bead[data-key^='FREE_']").count()), filled[0])
+            label = rows.nth(target).locator(".tl-code").inner_text().strip()
+            kept = keys_in(rows.nth(target))
+            rows.nth(target).locator(".sem-menu").click()
+            page.check("#sem-freeze")
+            page.click("#sem-dialog .dialog-close")
+            page.wait_for_selector("#plan-board .frozen-tag")
+            other = next(i for i in range(rows.count()) if i != target)
+            rows.nth(other).locator(".sem-menu").click()
+            page.fill("#sem-target", "9")
+            page.locator("#sem-target").dispatch_event("change")
+            page.click("#sem-dialog .dialog-close")
+            page.click("#run-plan")
+            page.wait_for_selector("#pending-button[hidden]", state="attached", timeout=90000)
+            after = keys_in(row_of(label))
+            assert after == kept, f"Kỳ đã khóa bị đổi: {kept} → {after}"
+            assert '"frozen_semesters"' in (sent[-1] or "")
+            step(page, "khoa-ky", f"Cài kỳ → Khóa {label} ({'có' if any(k.startswith('FREE_') for k in kept) else 'không có'} ô Tự chọn tự do): giải lại (kỳ khác muốn 9 TC) vẫn giữ đúng {len(kept)} môn/ô")
+
+            # [Chi tiết môn] từ bảng thao tác
             page.locator("#plan-board .bead[draggable=true]", has_text="CO").first.click()
             page.wait_for_selector("#bead-pop")
             page.locator("#bead-pop .pop-action", has_text="Chi tiết môn").click()
             page.wait_for_selector("#course-menu[open]")
-            page.wait_for_timeout(2500)
-            step(page, "chi-tiet-mon", "Chi tiết môn: tiên quyết/song hành, kỳ đã mở, đề cương (từ DB Pods, chép từ BK_uni)")
+            page.wait_for_timeout(2000)
+            step(page, "chi-tiet-mon", "Chi tiết môn: tiên quyết/song hành, kỳ đã mở, đề cương")
             page.click("#menu-close")
 
-            # 07/12: chọn môn cho ô Tự chọn tự do (chưa giải): ô trừ ngay "còn X/9" → X-3; chọn đủ thì ô biến mất.
-            import re as _re
+            # [Ô Tự chọn] bấm ô nào chọn môn thì ô đó biến mất ngay (chưa giải), "còn X/9" giảm
             free = "#plan-board .bead:not([draggable])"
 
-            def free_left():
+            def free_state():
                 texts = page.locator(free, has_text="Tự chọn tự do").all_inner_texts()
                 found = [int(m.group(1)) for t in texts for m in [_re.search(r"còn (\d+)/9 TC", t)] if m]
                 return (found[0] if found else 0), len(texts)
 
-            left0, slots0 = free_left()
+            left0, slots0 = free_state()
             assert left0 >= 6, f"Cần ít nhất 6 TC tự chọn tự do để thử, có {left0}"
-            for pick, want in (("CH2023", left0 - 3), ("CH2053", left0 - 5)):
+            for i, (pick, want) in enumerate((("CH2023", left0 - 3), ("CH2053", left0 - 5)), start=1):
                 page.locator(free, has_text="Tự chọn tự do").first.click()
                 page.wait_for_selector("#pin-dialog[open]")
                 page.fill("#pin-search", pick)
                 page.locator("#pin-hits .remaining-item", has_text=pick).locator("button").first.click()
                 page.wait_for_selector(f"#plan-board .bead:has-text('{pick}')")
-                left, slots = free_left()
+                left, slots = free_state()
                 assert left == want, f"Chọn {pick}: còn {left} TC, mong {want}"
-            assert slots < slots0, "Ô tự chọn không giảm"
-            step(page, "o-tu-chon", f"Chọn CH2023 (3 TC), CH2053 (2 TC) cho ô Tự chọn tự do: còn {left0}/9 → {left}/9 TC, bớt ô ngay khi chưa giải")
+                assert slots <= slots0 - i, f"Ô đã chọn môn vẫn còn hiện ({slots} ô)"
+            step(page, "o-tu-chon", f"Bấm ô Tự chọn tự do → chọn CH2023, CH2053: ô đó biến mất, còn {left0}/9 → {left}/9 TC")
+
+            # [Bỏ hết] quay về lần giải trước
+            page.click("#pending-button")
+            page.click("#pending-clear")
+            page.wait_for_selector("#pending-button[hidden]", state="attached")
+            assert page.locator(f"#plan-board .bead:has-text('CH2023')").count() == 0
+            step(page, "bo-het", "Thay đổi chưa giải → 'Bỏ hết': về đúng lần giải trước")
+
+            # [Phương án] lưu, mở, xóa
+            page.fill("#plan-name", "Thử khóa kỳ")
+            page.click("#save-plan")
+            page.wait_for_selector("#save-message:has-text('Đã lưu')")
+            page.click("#open-plans")
+            page.wait_for_selector("#plans-dialog[open] .chip:has-text('Thử khóa kỳ')")
+            step(page, "phuong-an", "Lưu phương án 'Thử khóa kỳ' → có trong Phương án đã lưu")
+            page.locator("#plans-dialog [aria-label='Xóa phương án Thử khóa kỳ']").click()
+            page.wait_for_selector("#plans-dialog .chip:has-text('Thử khóa kỳ')", state="detached")
+            page.click("#plans-dialog .dialog-close")
 
             page.click("#open-compare")
             page.wait_for_selector("#compare-dialog[open]")
             step(page, "so-sanh", "So sánh: Đang xem vs Kế hoạch giảng dạy (chỉ số + môn đổi kỳ)")
             page.click("#compare-dialog .dialog-close")
-
             page.click("#open-details")
             page.wait_for_selector("#details-dialog[open]")
-            step(page, "chi-tiet", "Chi tiết kết quả: yêu cầu của bạn, mong muốn mềm gồm S12")
+            step(page, "chi-tiet", "Chi tiết kết quả: yêu cầu của bạn (có khóa kỳ), mong muốn mềm")
             page.click("#details-dialog .dialog-close")
 
             page.wait_for_timeout(1200)  # chờ lưu cài đặt (800 ms)
             page.reload()
             page.wait_for_selector("#plan-board .tl-row", timeout=90000)
             page.wait_for_selector("#plan-kpi .kpi")
+            page.wait_for_selector("#plan-board .frozen-tag")
             restored = store.settings and next(iter(store.settings.values()))
-            step(page, "vao-lai", "Tải lại trang: kịch bản giữ theo tài khoản")
+            step(page, "vao-lai", "Tải lại trang: kịch bản (khóa kỳ, Rớt, học hè) giữ theo tài khoản")
+
+            # [Tài khoản] sáng/tối, đăng xuất, xóa dữ liệu
+            page.click("#theme")
+            assert page.get_attribute("html", "data-theme") in ("dark", "light")
+            page.locator("button", has_text="Đăng xuất").click()
+            page.wait_for_selector("#login-gate:not([hidden])")
+            page.request.post(BASE + "/api/auth/google", headers={"origin": BASE}, data={"credential": "good-sv-thu" + "x" * 20})
+            page.goto(BASE + "/")
+            page.locator("button", has_text="Xóa dữ liệu").click()
+            page.wait_for_selector("#login-gate:not([hidden])", timeout=15000)
+            assert not store.users and not store.progress and not store.settings, "Xóa dữ liệu chưa xóa hết"
+            step(page, "xoa-du-lieu", "Đăng xuất → về màn đăng nhập; đăng nhập lại → Xóa dữ liệu: kho trống")
         except Exception:
             OUT.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(OUT / "LOI.png"))

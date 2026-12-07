@@ -258,6 +258,28 @@ class ImportApiTest(unittest.TestCase):
         self.assertEqual(view["overrides"], {"CO3001": "in-progress"})
         self.assertEqual(self.client.get("/api/core-student").json()["in_progress"], ["CO3001"])
 
+    def test_frozen_semester_keeps_free_slots_when_slot_count_shrinks(self):
+        """08/12 (người dùng): khóa kỳ chụp nguyên kỳ, kể cả ô Tự chọn tự do (FREE_). Sau đó chọn thêm môn tự chọn
+        ở kỳ khác làm số ô FREE_ giảm: lõi bỏ ghim ô không còn, vẫn giải được, kỳ khóa không thêm môn khác."""
+        o = self.origin
+        self.client.post("/api/import", headers=o, json={"text": fake_khmt_paste()})
+        self.client.put("/api/course-statuses", headers=o, json={"changes": {"CO1005": "not-started"}})
+        self.client.put("/api/core-student", headers=o, json={"in_progress": ["CO3001"]})
+        base = {"in_progress_results": {"CO3001": "fail"}}
+        r = self.client.post("/api/core-plan", headers=o, json=base).json()["result"]
+        sem = next(s["semester_code"] for s in r["semesters"] if any(x["code"].startswith("FREE_") for x in s["courses"]))
+        codes = sorted(x["code"] for s in r["semesters"] if s["semester_code"] == sem for x in s["courses"])
+        body = {**base, "frozen_semesters": [sem], "locked": [{"course_code": c, "semester_code": sem} for c in codes]}
+        r2 = self.client.post("/api/core-plan", headers=o, json=body).json()["result"]
+        self.assertEqual(sorted(x["code"] for s in r2["semesters"] if s["semester_code"] == sem for x in s["courses"]), codes)
+        later = r["semesters"][-1]["semester_code"]
+        body["free_choices"] = [{"course_code": c, "semester_code": later} for c in ("CH2023", "CH2053", "CH2111", "CH1007")]
+        r3 = self.client.post("/api/core-plan", headers=o, json=body).json()["result"]
+        self.assertEqual(r3["status"], "OPTIMAL")
+        kept = {x["code"] for s in r3["semesters"] if s["semester_code"] == sem for x in s["courses"]}
+        self.assertLessEqual(kept, set(codes))  # không thêm môn lạ vào kỳ đã khóa
+        self.assertEqual({c for c in codes if not c.startswith("FREE_")}, {c for c in kept if not c.startswith("FREE_")})
+
     def test_rejects_bad_input(self):
         cases = [{}, {"text": "a", "pdf_base64": "a"}, {"text": "khong phai trang myBK"},
                  {"pdf_base64": "%%%"}, {"pdf_base64": "aGVsbG8="}, {"text": "x", "extra": 1}]
