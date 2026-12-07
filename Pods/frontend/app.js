@@ -56,38 +56,6 @@ function nextCalendarTerm(semester) {
   if (kind === 3 && year === 2099) return null;
   return kind === 3 ? `${year + 1}1` : `${year}${kind + 1}`;
 }
-let historyRequest = 0;
-async function showCourseHistory(course) {
-  const target = nextCalendarTerm(activeSemester);
-  const dialog = $("history-dialog");
-  const request = ++historyRequest;
-  $("history-title").textContent = course;
-  $("history-caption").textContent = activeSemester ? `6 kỳ gần đây đến ${activeSemester}` : "6 kỳ gần đây";
-  $("history-content").textContent = "Đang tải lịch sử…";
-  dialog.showModal();
-  if (!target) {
-    $("history-content").textContent = "Chưa xác định được kỳ đang xem.";
-    return;
-  }
-  try {
-    const response = await fetch(`/api/course-history/${encodeURIComponent(course)}?target_term=${encodeURIComponent(target)}`, {cache: "no-store"});
-    if (!response.ok) throw new Error();
-    const data = await response.json();
-    if (request !== historyRequest || !dialog.open) return;
-    const labels = {recorded: "Có ghi nhận", not_recorded: "Không thấy bản ghi", term_not_in_dataset: "Chưa có dữ liệu kỳ",
-                    course_not_found: "Chưa có dữ liệu môn", ambiguous_course_code: "Cần kiểm tra mã môn"};
-    const rows = (data.history || []).map(entry => {
-      const row = el("div", "history-row");
-      row.append(el("strong", null, entry.term), el("span", null, labels[entry.status] || "Chưa rõ"));
-      return row;
-    });
-    replace($("history-content"), rows.length ? rows : [el("p", null, "Chưa có dữ liệu lịch sử.")]);
-  } catch (_) {
-    if (request === historyRequest && dialog.open) $("history-content").textContent = "Chưa lấy được lịch sử. Bạn thử lại sau nhé.";
-  }
-}
-$("history-close").addEventListener("click", () => $("history-dialog").close());
-$("history-dialog").addEventListener("close", () => { historyRequest++; });
 
 function tableEmpty(message, columns) {
   const row = el("tr", "table-empty-row");
@@ -198,13 +166,6 @@ function courseTableRow(item) {
     if (adjusting) stateCell.replaceChildren(adjustChips(item.code, item.flag, saved));
   }
   const codeCell = el("td", "course-code", item.code || "—");
-  if (!item.isGroup && item.code) {
-    const history = el("button", "course-history-button", "Lịch sử");
-    history.type = "button";
-    history.setAttribute("aria-label", `Xem lịch sử mở môn ${item.code}`);
-    history.addEventListener("click", () => showCourseHistory(item.code));
-    codeCell.append(history);
-  }
   row.append(codeCell, item.isGroup || !item.code ? nameCell(item.name) : openableNameCell(item.code, item.name),
     el("td", "group-cell", item.groupName), el("td", "credit-cell", item.credits), stateCell);
   return row;
@@ -465,7 +426,6 @@ function showChooser() {
   $("welcome-title").textContent = "Tổng quan học tập.";
   $("password").value = "";
   activeSemester = null;
-  if ($("history-dialog").open) $("history-dialog").close();
   $("connect-message").textContent = "";
 }
 async function loadSession() {

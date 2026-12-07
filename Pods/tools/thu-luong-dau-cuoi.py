@@ -177,9 +177,9 @@ def main():
             page.locator("#bead-pop .pop-action", has_text="không mở môn này").click()
             page.wait_for_selector(f"#plan-board .chip:has-text('{c2} không mở')")
             c3 = pop_for(6)
-            page.locator("#bead-pop .pop-action", has_text="Giả định rớt kỳ này").click()
+            page.locator("#bead-pop .pop-action", has_text="Thử nếu rớt kỳ này").click()
             page.wait_for_selector(f"#plan-board .pending-line:has-text('học lại {c3}')")
-            step(page, "thao-tac-mon", f"Ghim/bỏ ghim {c1}; {c2} 'không mở' (chip trên hàng); {c3} giả định rớt (chờ xếp học lại)")
+            step(page, "thao-tac-mon", f"Ghim/bỏ ghim {c1}; {c2} 'không mở' (chip trên hàng); {c3} thử rớt (chờ xếp học lại)")
 
             # [Cài kỳ] hè: bật học hè + số TC muốn hiện ngay trên dòng kỳ
             page.locator("#plan-board .tl-row.thin .sem-menu").first.click()
@@ -268,6 +268,67 @@ def main():
             assert page.locator(f"#plan-board .bead:has-text('CH2023')").count() == 0
             step(page, "bo-het", "Thay đổi chưa giải → 'Bỏ hết': về đúng lần giải trước")
 
+            # [Kéo thả] chấm môn kéo sang hàng sáng (sự kiện HTML5 drag thật của trang)
+            bead = page.locator("#plan-board .bead[draggable=true]").nth(3)
+            code = bead.locator(".bead-head strong").inner_text().strip()
+            bead.click()
+            page.wait_for_selector("#bead-pop")
+            lit = page.locator("#plan-board .tl-row.lit .tl-code")
+            assert lit.count(), f"{code}: không có hàng nào chuyển được"
+            dest = lit.last.inner_text().strip()
+            page.keyboard.press("Escape")
+            dt = page.evaluate_handle("() => new DataTransfer()")
+            page.locator("#plan-board .bead[draggable=true]", has_text=code).first.dispatch_event("dragstart", {"dataTransfer": dt})
+            row_of(dest).dispatch_event("dragover", {"dataTransfer": dt})
+            row_of(dest).dispatch_event("drop", {"dataTransfer": dt})
+            page.wait_for_selector(".moved-dot")
+            assert code in codes_in(row_of(dest)), f"Kéo {code} sang {dest} không ăn"
+            step(page, "keo-tha", f"Kéo thả {code} sang {dest}: chuyển như 'Chuyển vào đây', dấu • (chưa giải)")
+            page.click("#pending-button")
+            page.click("#pending-clear")
+            page.wait_for_selector("#pending-button[hidden]", state="attached")
+
+            # [Đổi môn khác cùng khối] chọn môn cho một ô tự chọn (khối có tên), rồi đổi môn đó sang môn khác cùng khối
+            def pick_first(skip):
+                page.wait_for_selector("#pin-dialog[open]")
+                page.wait_for_selector("#pin-hits .remaining-item button", timeout=8000)
+                item = page.locator("#pin-hits .remaining-item").filter(has_not_text=skip).first
+                got = item.inner_text().split()[0]
+                item.locator("button").click()
+                page.wait_for_selector(f"#plan-board .bead:has-text('{got}')", timeout=8000)
+                return got
+            page.locator("#plan-board .bead:not([draggable])", has_text="nhóm").first.click()
+            first = pick_first("§")
+            page.locator("#plan-board .bead", has_text=first).first.click()
+            page.wait_for_selector("#bead-pop")
+            page.locator("#bead-pop .pop-action", has_text="Đổi môn khác cùng khối").click()
+            second = pick_first(first)
+            swapped = (first, second)
+            assert page.locator("#plan-board .bead", has_text=first).count() == 0, f"{first} vẫn còn sau khi đổi"
+            assert swapped, "Không thấy môn nào có 'Đổi môn khác cùng khối'"
+            assert page.locator("#pending-button:not([hidden])").count()
+            step(page, "doi-cung-khoi", f"Đổi môn khác cùng khối: {swapped[0]} → {swapped[1]} (chưa giải)")
+            page.click("#pending-button")
+            page.click("#pending-clear")
+            page.wait_for_selector("#pending-button[hidden]", state="attached")
+
+            # [Mục tiêu & ưu tiên] đưa ưu tiên thứ 2 lên đầu, đặt hạn tốt nghiệp kỳ chính muộn nhất → giải
+            import json as _json
+            prev = _json.loads(sent[-1])["preferences"]["order"]
+            page.click("#open-scenario")
+            page.wait_for_selector("#scenario-dialog[open]")
+            page.locator("#result-options .priority-row").nth(1).locator("button").click()
+            opts = page.locator("#graduate-by option").evaluate_all("os => os.map(o => o.value).filter(Boolean)")
+            page.select_option("#graduate-by", opts[-1])
+            step(page, "uu-tien", f"Mục tiêu & ưu tiên: đưa ưu tiên 2 lên đầu, hạn tốt nghiệp {opts[-1]}")
+            page.click("#scenario-dialog .dialog-close")
+            page.click("#run-plan")
+            page.wait_for_selector("#pending-button[hidden]", state="attached", timeout=90000)
+            body = _json.loads(sent[-1])
+            assert body["preferences"]["order"][0] == prev[1] and body["graduate_by"] == opts[-1], body["preferences"]
+            page.wait_for_selector("#plan-kpi .kpi")
+            step(page, "uu-tien-giai", f"Giải lại: lõi nhận thứ tự ưu tiên mới ({prev[1]} lên đầu) và hạn {opts[-1]}")
+
             # [Phương án] lưu, mở, xóa
             page.fill("#plan-name", "Thử khóa kỳ")
             page.click("#save-plan")
@@ -275,6 +336,14 @@ def main():
             page.click("#open-plans")
             page.wait_for_selector("#plans-dialog[open] .chip:has-text('Thử khóa kỳ')")
             step(page, "phuong-an", "Lưu phương án 'Thử khóa kỳ' → có trong Phương án đã lưu")
+            n_before = len(sent)
+            page.locator("#plans-dialog .chip:has-text('Thử khóa kỳ')").click()
+            page.wait_for_selector("#current-plan:has-text('Thử khóa kỳ')")
+            page.wait_for_selector("#pending-button[hidden]", state="attached", timeout=90000)
+            assert len(sent) > n_before, "Mở phương án không giải lại"
+            step(page, "mo-phuong-an", "Mở lại phương án 'Thử khóa kỳ': nạp kịch bản, tự giải lại, ghi 'Đang xem phương án'")
+            page.click("#open-plans")
+            page.wait_for_selector("#plans-dialog[open] .chip:has-text('Thử khóa kỳ')")
             page.locator("#plans-dialog [aria-label='Xóa phương án Thử khóa kỳ']").click()
             page.wait_for_selector("#plans-dialog .chip:has-text('Thử khóa kỳ')", state="detached")
             page.click("#plans-dialog .dialog-close")

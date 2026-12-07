@@ -64,7 +64,7 @@ const PREFERENCE_LABEL = {S1: "Học xong sớm nhất", S6: "Giữ khuyến ngh
   S11: "Kỳ chính đủ 11 TC (không học thừa để đủ)", S8: "Kỳ chính 15–18 TC", S5: "Các kỳ đều tải",
   S3: "Ít đổi so với lộ trình trước", S10: "Ưu tiên kỳ chính hơn kỳ hè", S12: "Đúng kỳ theo kế hoạch giảng dạy"};
 const REQUEST_KIND = {pin: "Ghim", target: "Số TC muốn", skip: "Nghỉ kỳ", frozen: "Khóa kỳ", wanted: "Môn muốn học",
-  graduate_by: "Hạn tốt nghiệp", not_offered: "Môn không mở", assumed_fail: "Giả định rớt", offered: "Báo có mở"};
+  graduate_by: "Hạn tốt nghiệp", not_offered: "Môn không mở", assumed_fail: "Thử rớt", offered: "Báo có mở"};
 const REQUEST_STATUS = {met: "Đáp ứng", warning: "Giữ, nhưng trái luật", partial: "Một phần", unmet: "Chưa đáp ứng"};
 let priorities = Object.keys(PRIORITY_LABEL).map((id) => ({id, on: true}));
 let lastBody = null, solvedKey = null, solvedResult = null, prevSolvedResult = null, changeLog = [];
@@ -89,7 +89,7 @@ const itemKey = (x) => `${x.course_code}@${x.semester_code}`;
 function scenarioChanges() {
   if (!solvedKey) return [];
   const before = JSON.parse(solvedKey), now = JSON.parse(scenarioKey(scenario)), out = [];
-  const lists = {locked: "Ghim", not_offered: "Không mở", free_choices: "Chọn môn", assumed_fail: "Giả định rớt", offered: "Báo có mở"};
+  const lists = {locked: "Ghim", not_offered: "Không mở", free_choices: "Chọn môn", assumed_fail: "Thử rớt", offered: "Báo có mở"};
   for (const [key, label] of Object.entries(lists)) {
     const a = new Set((before[key] || []).map(itemKey)), b = new Set((now[key] || []).map(itemKey));
     for (const k of b) if (!a.has(k)) out.push({label: `${label} ${k.replace("@", " ở ")}`, undo: () => { scenario[key] = scenario[key].filter((x) => itemKey(x) !== k); }});
@@ -109,7 +109,7 @@ function scenarioChanges() {
     if (ra[c] !== rb[c]) out.push({label: `${c}: ${rb[c] === "fail" ? "rớt" : "đậu"}`, undo: () => { if (ra[c]) scenario.in_progress_results[c] = ra[c]; else delete scenario.in_progress_results[c]; }});
   }
   for (const key of ["graduate_by", "max_credits"]) {
-    if ((before[key] ?? null) !== (now[key] ?? null)) out.push({label: key === "graduate_by" ? `Học xong trước: ${now[key] || "không đặt"}` : `TC tối đa: ${now[key] || "mặc định"}`,
+    if ((before[key] ?? null) !== (now[key] ?? null)) out.push({label: key === "graduate_by" ? `Học xong trước: ${now[key] || "không đặt"}` : `Trần TC mọi kỳ chính: ${now[key] || "mặc định"}`,
       undo: () => { scenario[key] = before[key] ?? null; }});
   }
   if (JSON.stringify(before.preferences || {}) !== JSON.stringify(now.preferences || {})) out.push({label: "Đổi ưu tiên / môn muốn học", undo: () => {
@@ -184,7 +184,7 @@ function drawScenario() {
   const items = [...scenario.locked.map((x) => ["locked", x]), ...scenario.free_choices.map((x) => ["free_choices", x]),
     ...scenario.not_offered.map((x) => ["not_offered", x]), ...scenario.assumed_fail.map((x) => ["assumed_fail", x]),
     ...scenario.offered.map((x) => ["offered", x])];
-  const verbs = {locked: "ghim", free_choices: "ghim", not_offered: "không mở", assumed_fail: "giả định rớt", offered: "báo có mở"};
+  const verbs = {locked: "ghim", free_choices: "ghim", not_offered: "không mở", assumed_fail: "thử rớt", offered: "báo có mở"};
   if (items.length) {
     pins.appendChild(el("h3", "", "Yêu cầu đang áp dụng"));
     const row = el("div", "chip-row");
@@ -200,7 +200,7 @@ $("graduate-by").addEventListener("change", (event) => { scenario.graduate_by = 
 $("max-credits").addEventListener("change", (event) => {
   const value = Number(event.target.value);
   scenario.max_credits = event.target.value && Number.isInteger(value) ? value : null;
-  changed(`TC tối đa mỗi kỳ chính: ${scenario.max_credits || "mặc định"}`);
+  changed(`Trần TC mọi kỳ chính: ${scenario.max_credits || "mặc định"}`);
 });
 let wantedTimer = null;
 $("wanted-search").addEventListener("input", () => {
@@ -326,7 +326,7 @@ function moveHint(code, target, placement) {
   const fact = facts[code];
   if (scenario.not_offered.some((x) => x.course_code === code && x.semester_code === target)) return {block: "Bạn báo kỳ này không mở"};
   const failed = scenario.assumed_fail.find((a) => a.course_code === code);
-  if (failed && order(target) <= order(failed.semester_code)) return {block: "Học lại phải sau kỳ giả định rớt"};
+  if (failed && order(target) <= order(failed.semester_code)) return {block: "Học lại phải sau kỳ thử rớt"};
   for (const p of (fact && fact.prerequisites) || []) {
     const at = placement.get(p);
     if (at && order(at) >= order(target)) return {block: `Cần xong ${p} trước`};
@@ -436,7 +436,7 @@ function beadDetails(c, semester, opts) {
   const lines = [names[c.code] || c.code, `${c.credits} TC · ${REASON_LABEL[c.reason] || c.reason || ""}${c.block ? ` (${c.block})` : ""}`];
   if (opts.pinned) lines.push("Đã ghim vào kỳ này");
   if (opts.moved) lines.push("Đã chuyển, chưa giải");
-  if (opts.failed) lines.push("Lần học này giả định rớt, học lại ở kỳ sau");
+  if (opts.failed) lines.push("Thử: nếu lần học này rớt thì học lại ở kỳ sau");
   if (scenario.not_offered.some((n) => n.course_code === c.code && n.semester_code === semester)) lines.push("Bạn báo kỳ này không mở");
   for (const w of warningsOf(c.code, semester)) lines.push(`Lưu ý: ${w.message || w.text}`);
   return lines.join("\n");
@@ -482,10 +482,10 @@ function failedBead(c, semester) {
   const head = el("span", "bead-head");
   const undo = el("button", "text-action", "↶");
   undo.type = "button";
-  undo.setAttribute("aria-label", `Bỏ giả định rớt ${c.code}`);
-  undo.addEventListener("click", () => { scenario.assumed_fail = scenario.assumed_fail.filter((a) => a.course_code !== c.code); changed(`Bỏ giả định rớt ${c.code}`); });
+  undo.setAttribute("aria-label", `Bỏ thử rớt ${c.code}`);
+  undo.addEventListener("click", () => { scenario.assumed_fail = scenario.assumed_fail.filter((a) => a.course_code !== c.code); changed(`Bỏ thử rớt ${c.code}`); });
   head.append(dot("filled error"), el("s", "", c.code), undo);
-  b.append(head, el("span", "bead-name error-text", "Rớt (giả định)"));
+  b.append(head, el("span", "bead-name error-text", "Rớt (thử)"));
   return b;
 }
 function pinTo(code, semester, message) {
@@ -531,11 +531,11 @@ function showActions(course, semester) {
     selectedKey = null; closePop();
     changed(`${course.code} không mở ở ${semester}`);
   });
-  action(failedHere ? "Bỏ giả định rớt" : "Giả định rớt kỳ này", () => {
+  action(failedHere ? "Bỏ thử rớt" : "Thử nếu rớt kỳ này", () => {
     if (failedHere) scenario.assumed_fail = scenario.assumed_fail.filter((x) => x.course_code !== course.code);
     else { scenario.assumed_fail.push(item); scenario.locked = scenario.locked.filter((x) => !sameItem(x, item)); }
     selectedKey = null; closePop();
-    changed(failedHere ? `Bỏ giả định rớt ${course.code}` : `Giả định rớt ${course.code} ở ${semester}`);
+    changed(failedHere ? `Bỏ thử rớt ${course.code}` : `Thử rớt ${course.code} ở ${semester}`);
   });
   if (chosen) action("Bỏ môn này khỏi lộ trình", () => {
     scenario.free_choices = scenario.free_choices.filter((x) => x.course_code !== course.code);
@@ -670,9 +670,11 @@ function drawBoard(body) {
     else cards.set(isFree(c) || isSlot(c) ? `${c.code}@${s.semester_code}` : c.code, {course: c, semester: s.semester_code, moved: false});
   }
   const pending = [];
+  const lockedSet = new Set(scenario.locked);
   for (const l of [...scenario.locked, ...scenario.free_choices]) {
-    // Ô (FREE_/ô tự chọn) có key mã@kỳ, ghim khi khóa kỳ cũng mang đúng kỳ đó. Ô FREE_ lõi đã bỏ (ít ô hơn) thì không vẽ lại.
-    const card = cards.get(l.course_code) || cards.get(itemKey(l));
+    // Ghim do khóa kỳ có cả ô (FREE_/ô tự chọn, key mã@kỳ). Chỉ ghim mới tra theo mã@kỳ: môn sinh viên chọn
+    // (free_choices) trùng mã với ô lõi tạm xếp thì vẫn là thẻ "Bạn chọn" riêng. Ô FREE_ lõi đã bỏ thì không vẽ lại.
+    const card = cards.get(l.course_code) || (lockedSet.has(l) ? cards.get(itemKey(l)) : undefined);
     if (!card && isFree({code: l.course_code})) continue;
     if (card && card.semester !== l.semester_code) cards.set(l.course_code, {...card, semester: l.semester_code, moved: true});
     if (!card) {
@@ -764,7 +766,7 @@ function drawBoard(body) {
   }
   out.appendChild(timeline);
   const help = el("details", "board-help");
-  help.append(el("summary", "", "Cách dùng bảng"), el("p", "table-footnote", "Bấm môn để ghim, đổi môn, báo không mở, giả định rớt, xem chi tiết; hàng sáng lên là chuyển vào được (bấm \"Chuyển vào đây\" hoặc kéo thả), hàng mờ là không. Dấu • cạnh mã: đã chuyển, chưa giải. \"Cài kỳ\" cạnh tên kỳ: nghỉ / học hè, số TC muốn, khóa kỳ. Sửa xong bấm Giải lại."));
+  help.append(el("summary", "", "Cách dùng bảng"), el("p", "table-footnote", "Bấm môn để ghim, đổi môn, báo không mở, thử rớt, xem chi tiết; hàng sáng lên là chuyển vào được (bấm \"Chuyển vào đây\" hoặc kéo thả), hàng mờ là không. Dấu • cạnh mã: đã chuyển, chưa giải. \"Cài kỳ\" cạnh tên kỳ: nghỉ / học hè, số TC muốn, khóa kỳ. Sửa xong bấm Giải lại."));
   out.appendChild(help);
 }
 // Popup "Môn đang học" (08/12, làm lại theo góp ý): MỘT danh sách, mỗi môn một dòng: tên · Đậu|Rớt · khối · ✕.
