@@ -24,6 +24,7 @@ from planner.model.facts import (
     preferred_load,
     summer_preferred_load,
     summer_specialized,
+    with_pinned_retakes,
 )
 from planner.model.normalize import normalize
 
@@ -246,6 +247,7 @@ RULE_OF_KIND = {
     "skip_consecutive": "QĐ 285 Điều 32.1",
     "target_over_law": "QĐ 285 Điều 15.3 (mức 11–25 do nhóm chọn)",
     "offering_history": "Lịch sử mở lớp (nhóm tự đặt, không phải quy định)",
+    "improvement_retake": "Yêu cầu học cải thiện của sinh viên",
 }
 
 TERM_NAME = {"1": "kỳ 1", "2": "kỳ 2", "3": "kỳ hè"}
@@ -274,6 +276,24 @@ def _extra_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[s
                 "text": f"Kỳ {sem}: bạn muốn {want} TC, vượt mức {law} TC; vẫn xếp theo ý bạn",
                 "message": f"Bạn muốn {want} TC, vượt mức {law} TC. Web vẫn xếp theo ý bạn, nhớ hỏi phòng đào tạo nhé.",
             })
+    # A requested retake of an already passed course earns no degree credits. It may follow all
+    # remaining degree coursework; respect the request and explain its cost instead of blocking it.
+    requests = with_pinned_retakes(fixture, scenario)
+    passed = _passed(fixture, scenario)
+    improvements = {c for c in requests.get("retakes", []) if c in passed and c in plan}
+    last_degree_work = max((semesters.index(s) for c, s in plan.items() if c not in improvements), default=-1)
+    for course in sorted(improvements):
+        semester = plan[course]
+        if semesters.index(semester) <= last_degree_work:
+            continue
+        out.append({
+            "kind": "improvement_retake", "course": course, "semester": semester,
+            "text": f"{course} học cải thiện ở kỳ {semester}, sau các môn còn lại của chương trình: "
+                    "vẫn xếp theo yêu cầu; không cộng thêm TC tích lũy nhưng vẫn tính TC đăng ký "
+                    "và có thể phát sinh học phí",
+            "message": "Môn học cải thiện này nằm sau các môn còn lại của chương trình. "
+                       "Không cộng thêm TC tích lũy; vẫn tính vào tải của kỳ và có thể phát sinh học phí.",
+        })
     if offering_soft(fixture):
         ok = offered_pairs(scenario)
         for c, sem in plan.items():

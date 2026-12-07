@@ -12,8 +12,9 @@ from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
 from planner.model.facts import FixtureError, validate_input
 from planner.model.normalize import normalize
-from planner.model.report import objective
+from planner.model.report import objective, warning_items
 from planner.solvers.asp.adapter import solve_asp
+from planner.solvers.asp_opt.adapter import solve as solve_asp_opt
 from planner.solvers.cpsat import solve_cpsat
 
 SOLVERS = {"asp": lambda fx, sc: solve_asp(fx, sc, None, 30.0, threads=1),
@@ -78,3 +79,53 @@ def test_retake_and_assumed_fail_are_exclusive() -> None:
     sc["assumed_fail"] = [{"course_code": "A", "semester_code": "261"}]
     with pytest.raises(FixtureError, match="also in assumed_fail"):
         validate_input(normalize(fx), sc)
+
+
+def test_post_degree_improvement_retake_warns_but_is_respected():
+    case = load(CASES / "pins" / "02-pin-of-passed-course-is-retake.toml")
+    fx, sc = to_input(case["instance"])
+    items = [i for i in warning_items(fx, sc, {"A": "262", "B": "261"})
+             if i["kind"] == "improvement_retake"]
+
+    assert len(items) == 1
+    assert items[0]["course"] == "A" and items[0]["semester"] == "262"
+    assert "vẫn xếp theo yêu cầu" in items[0]["text"]
+    assert "không cộng thêm TC tích lũy" in items[0]["text"]
+
+
+@pytest.mark.parametrize("solver", ["cpsat", "asp", "asp_opt"])
+def test_all_solvers_respect_post_degree_retake_and_return_warning(solver):
+    case = load(CASES / "pins" / "02-pin-of-passed-course-is-retake.toml")
+    fx, sc = to_input(case["instance"])
+    run = {"cpsat": solve_cpsat, "asp": solve_asp, "asp_opt": solve_asp_opt}[solver]
+    with study_goals():
+        result = run(fx, sc, None, 30.0)
+
+    assert result["status"] == "OPTIMAL"
+    assert result["semesters"] == [
+        {"semester_code": "261", "courses": ["B"], "credits": 3},
+        {"semester_code": "262", "courses": ["A"], "credits": 3},
+    ]
+    assert any("A học cải thiện ở kỳ 262" in w and "vẫn xếp theo yêu cầu" in w
+               for w in result["warnings"])
+
+
+def test_improvement_retake_before_degree_coursework_does_not_warn():
+    case = load(CASES / "pins" / "02-pin-of-passed-course-is-retake.toml")
+    fx, sc = to_input(case["instance"])
+    sc = {**sc, "locked": [], "retakes": ["A"]}
+
+    items = [i for i in warning_items(fx, sc, {"A": "261", "B": "262"})
+             if i["kind"] == "improvement_retake"]
+
+    assert items == []
+
+
+def test_failed_course_retake_does_not_get_improvement_warning():
+    fx, sc = _base()
+    fx["student"]["student_courses"] = [{"course_code": "A", "status": "failed"}]
+
+    items = [i for i in warning_items(fx, sc, {"A": "262", "B": "261"})
+             if i["kind"] == "improvement_retake"]
+
+    assert items == []

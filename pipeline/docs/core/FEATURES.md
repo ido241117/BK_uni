@@ -158,6 +158,7 @@ in `violations`; the web shows it as a red warning (a non-empty list means a sol
 | `skip_consecutive` | Two consecutive skipped regular terms | QĐ 285 Đ32.1 |
 | `target_over_law` | A credit target above 25 (regular) or 12 (summer) | QĐ 285 Đ15.3 (11–25 is the team's) |
 | `offering_history` | A placement in a term part where the course has not run (soft history) | Team (not a regulation) |
+| `improvement_retake` | A requested retake of a passed course follows all remaining degree coursework; it stays in the plan, warns that it adds load and possible tuition but no degree credits | Student request |
 
 `english`, `mos` and `offering_history` carry a `confirm` action: the student confirms (e.g.
 already has the certificate, the course is offered) and the warning goes away. The **request

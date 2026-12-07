@@ -126,7 +126,7 @@ PATCHES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {
          "sum(future_term, load, geq, B) :- plan_lb(B), B > 0.\n",
          "sum(planned, c, geq, B) :- plan_lb(B), B > 0.\n"),
     ]),
-    "grad": ("D5: graduation term from the requirements met by each term; no course after it (P2)", [
+    "grad": ("D5: degree completion by term; no degree work after it, but improvement retakes allowed", [
         ("extension.lp",
          "degree_complete :- total_met, not any_group_unmet.\n",
          "degree_complete :- total_met, not any_group_unmet.\n\n"
@@ -138,13 +138,13 @@ PATCHES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {
          "grad_miss(S) :- S = t..horizon, map(l, total_degree, L),\n"
          "    not L <= #sum{ C, E : in(E, credit(total_degree)), in(E, ok_by(S)), map(c, E, C) }.\n"
          "grad_term(S) :- S = t+1..horizon, grad_miss(S - 1), not grad_miss(S).\n"
-         ":- grad_term(T), in(X, s(I)), I > T.\n"),
+         "% Requested improvement retakes add no degree credits and may follow degree work.\n"
+         "improvement_attempt(X) :- in(X, s(I)), I > t, base(X, E), X = rt(E, _),\n"
+         "    must_retake(E), in(E, ok_hist).\n"
+         ":- grad_term(T), in(X, s(I)), I > T, not improvement_attempt(X).\n"),
         ("extension.lp",
          "formal_load(T, Min, _),\n                       max_used(M), I < M,",
          "formal_load(T, Min, _),\n                       grad_term(M), I < M,"),
-        ("optimize.lp",
-         "#minimize{ M@P : max_used(M), goal(s1, P) }.",
-         "#minimize{ M@P : grad_term(M), goal(s1, P) }."),
     ]),
 }
 PATCH_ORDER = ("carry", "once", "offer", "mile", "sums", "grad")

@@ -60,7 +60,7 @@ IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is
 | HF | Frozen terms (request `frozen_semesters`): no course except pinned ones | Request | ✓ | not implemented | ✓ | ✓ |
 | HA | Assumed failure (request `assumed_fail`): the course is taken in that term (its credits count in the term's load) but not passed, and must be retaken later; courses that need it move with it | Request (W1, 23/11) | ✓ | not implemented | ✓ | ✓ |
 | HM | A student-set minimum for a term (`semester_limits[term].min`) is hard | Request | ✓ | ✓ | ✓ | ✓ |
-| HI | Improvement retake (học cải thiện): a passed course is planned again only when the student requests it (request `retakes`); the solver chooses its term. It is then planned exactly once and treated as an open course: every per-term rule applies, it adds load (and tuition) but no credits. A requested retake that is also pinned has the student's term instead (H9) | Request | ✓ | ✓ | ✓ | ✓ |
+| HI | Improvement retake (học cải thiện): a passed course is planned again only when the student requests it (request `retakes`); the solver chooses its term. It is then planned exactly once and treated as an open course: every per-term rule applies, it adds load (and tuition) but no degree credits. A requested retake that is also pinned has the student's term instead (H9). It may follow all remaining degree coursework; the request stays hard and gives an `improvement_retake` informational warning instead of moving degree courses later. Earliest-plan optimization still includes the retake's term | Request | ✓ | ✓ | ✓ | ✓ |
 
 
 ### 1.1 Credits per term (H7)

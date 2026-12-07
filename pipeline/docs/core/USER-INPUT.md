@@ -90,7 +90,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `not_offered` | `[{course_code, semester_code}]` | Hard (H8) |
 | `offered` | `[{course_code, semester_code}]`: overrides `offered_terms` and the OH warning for that pair | — |
 | `assumed_fail` | `[{course_code, semester_code}]`: taken and failed there, retaken later; the course must be in the program and not passed | Hard (HA) |
-| `retakes` | `[course_code]`: courses the student asks to retake, e.g. to improve a grade. Each needs a recorded attempt and is planned once more; the solver picks the term (a `locked` entry fixes it). A retake of a passed course adds load and tuition to its term but no credits | Hard (HR) |
+| `retakes` | `[course_code]`: courses the student asks to retake, e.g. to improve a grade. Each needs a recorded attempt and is planned once more; the solver picks the term (a `locked` entry fixes it). A retake of a passed course adds load and tuition to its term but no degree credits. If it follows all remaining degree coursework, it is still respected and produces an `improvement_retake` warning explaining those effects | Hard (HI) |
 | `graduate_by` | Latest finishing term | Hard (H10) |
 | `max_credits` | Cap on every term | Hard |
 | `semester_limits` | `{term: {"min"?, "max"?}}` | Hard |
