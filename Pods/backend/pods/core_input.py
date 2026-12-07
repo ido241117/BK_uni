@@ -105,6 +105,30 @@ def find_curriculum(code: str) -> dict[str, Any] | None:
     return hits[0] if len(hits) == 1 else None
 
 
+def closest_curriculum(code: str) -> dict[str, Any] | None:
+    """Mã myBK không có trong bản chụp (vd CLC DH_CLC_MT_KHM_2023): lấy CTĐT cùng bậc, khoa, ngành, khóa gần nhất.
+
+    Mã có dạng BẬC_HỆ_KHOA_NGÀNH_KHÓA. Ưu tiên cùng khóa, rồi khóa gần nhất (hòa thì khóa cũ hơn). Chỉ để dùng tạm,
+    giao diện phải nói rõ là bản thay thế (07/12, theo người dùng).
+    """
+    parts = (code or "").strip().upper().split("_")
+    if len(parts) != 5 or not parts[4].isdigit():
+        return None
+    level, _system, faculty, major, year = parts
+    same = []
+    for c in _tables()["curricula"]:
+        p = (c.get("source_code") or "").split("_")
+        if len(p) == 5 and p[4].isdigit() and (p[0], p[2], p[3]) == (level, faculty, major):
+            same.append((abs(int(p[4]) - int(year)), int(p[4]), c))
+    return min(same, key=lambda t: (t[0], t[1]))[2] if same else None
+
+
+def list_curricula() -> list[dict[str, Any]]:
+    """Mọi CTĐT có trong bản chụp, để sinh viên tự chọn khi Pods không đoán được."""
+    return sorted(({"code": c.get("source_code") or c["code"], "name": c["name"]} for c in _tables()["curricula"]),
+                  key=lambda c: c["code"])
+
+
 def course_by_code(code: str) -> dict[str, Any] | None:
     for c in _tables()["courses"]:
         if c["code"] == code:

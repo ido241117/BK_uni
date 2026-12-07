@@ -1,7 +1,10 @@
 """Bản web local để kết nối myBK và kiểm tra tiến độ; chưa dùng cho production."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 import base64
+import logging
 import binascii
 import secrets
 import threading
@@ -10,7 +13,7 @@ import json
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any, Callable
+from typing import Annotated, Any, Callable, Literal
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response, Query
@@ -28,6 +31,7 @@ from .special_conditions import extract_special_conditions
 from .offering_history import history_for_course
 from .academic import normalize_mybk_academic_responses
 from .catalog_reader import read_catalog, read_public_curriculum
+from . import outline as outline_mod
 from .group_rules_preview import compare_source_group_rules
 from .problem_builder import build_experimental_problem
 from .solver_input import build_solver_input
@@ -75,6 +79,15 @@ class CourseAtSemester(BaseModel):
     semester_code: str = Field(pattern=SEM3)
 
 
+class CourseStatus(BaseModel):
+    code: str = Field(min_length=2, max_length=20)
+    status: Literal["completed", "in-progress", "not-started"]
+
+
+class PlannerSettings(BaseModel):
+    settings: dict[str, Any]
+
+
 class CorePlanRequest(BaseModel):
     """Kịch bản gửi lõi BK_uni: cùng tên trường với SolvePlanDto của backend BK_uni (mã kỳ 3 số, vd 261)."""
     model_config = ConfigDict(extra="forbid")
@@ -109,6 +122,12 @@ class CoreStudentUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     in_progress: list[str] = Field(default_factory=list, max_length=20)
     current_semester: str | None = Field(default=None, pattern=SEM3)
+    blocks: dict[str, str] = Field(default_factory=dict, max_length=20)  # mã môn → id khối CTĐT (07/12)
+
+
+class CurriculumChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(min_length=1, max_length=60)
 
 
 class GoogleLogin(BaseModel):
@@ -131,9 +150,66 @@ def import_view(student: dict[str, Any], parsed: dict[str, Any] | None = None) -
             "updated_at": parsed.get("updated_at"), "total_earned": parsed.get("total_earned"),
             "total_required": parsed.get("total_required"),
             "passed_count": sum(1 for r in student["imported_courses"] if r["status"] == "completed"),
-            "unknown_codes": student["unknown_codes"],
+            "unknown_codes": student["unknown_codes"], "curriculum_notice": core.curriculum_notice(student),
             "blocks": [{"name": b.get("name"), "required_credits": b.get("required_credits"),
                         "earned_credits": b.get("earned_credits")} for b in parsed.get("blocks") or []]}
+
+
+def dashboard_from_import(student: dict[str, Any], parsed: dict[str, Any]) -> dict[str, Any]:
+    """07/12 (người dùng: lưu hết, Tổng quan đầy đủ như SSO): bản dán/PDF → cùng dạng màn hình Tổng quan của SSO.
+
+    Có họ tên, MSSV, lớp, điểm từng môn như trang Tiến độ myBK; lưu theo tài khoản Google (pods_progress.view).
+    """
+    view = import_view(student, parsed)
+    info = parsed.get("student") or {}
+    name = (info.get("full_name") or "").strip()
+    groups = []
+    for b in parsed.get("blocks") or []:
+        courses = [{"code": c["code"], "name": (core.ci.course_by_code(c["code"]) or {}).get("name") or c.get("name") or c["code"],
+                    "credits": c.get("credits"), "source_pass_flag": 1 if c.get("passed") else 0,
+                    "score": c.get("score"), "letter": c.get("letter")} for c in b.get("courses") or []]
+        groups.append({"name": b.get("name"), "type": "TUCHON_TUDO" if b.get("kind") == "TD" else b.get("kind"),
+                       "required": b.get("required_credits"), "earned": b.get("earned_credits"), "courses": courses})
+    attempts = [{"code": c["code"], "semester": None, "grade": c["score"], "letter": c["letter"]}
+                for g in groups for c in g["courses"] if c["score"] or c["letter"]]
+    earned, required = parsed.get("total_earned"), parsed.get("total_required")
+    view.update({
+        "profile": {"name": name or None, "first_name": name.split()[-1].title() if name else None,
+                    "student_number": info.get("student_number"), "class_code": info.get("class_code"),
+                    "major": parsed.get("specialization") or student.get("curriculum_name"),
+                    "cohort": info.get("applied_from_year") or student.get("admission_year"), "department": info.get("faculty")},
+        "academic_summary": {"status": "success" if earned is not None else "missing",
+                             "credits": f"{earned}/{required}" if earned is not None else None,
+                             "gpa_10": info.get("gpa_10"), "gpa_4": info.get("gpa_4")},
+        "catalog": {"name": student.get("curriculum_name"), "status": "matched" if student.get("curriculum_code") else "not_found"},
+        "groups": groups, "attempts": attempts, "schedule": [], "semester": parsed.get("exported_semester"),
+        "source_status": {"progress": "success", "grades": "success" if attempts else "missing", "schedule": "not_in_paste"},
+        "overrides": {}})
+    return view
+
+
+def apply_overrides(student: dict[str, Any], overrides: dict[str, str]) -> None:
+    """Hiệu chỉnh trạng thái môn (như nút "Hiệu chỉnh" trang Môn học BK_uni): Đạt / Đang học / Chưa học."""
+    if not overrides:
+        return
+    base = student.get("imported_courses")
+    if base is None:  # phiên SSO: sửa thẳng danh sách môn
+        rows = [r for r in student["student_courses"] if r["course"]["code"] not in overrides]
+        for code, status in overrides.items():
+            course = core.ci.course_by_code(code)
+            if course and status in ("completed", "in-progress"):
+                rows.append({"course": course, "status": status, "passed_before": status == "completed"})
+        student["student_courses"] = rows
+        return
+    rows = [r for r in base if r["course"]["code"] not in overrides]
+    for code, status in overrides.items():
+        course = core.ci.course_by_code(code)
+        if course and status == "completed":
+            rows.append({"course": course, "status": "completed", "passed_before": True})
+    student["imported_courses"] = rows
+    doing = [c for c in student.get("in_progress") or [] if overrides.get(c, "in-progress") == "in-progress"]
+    doing += [c for c, st in overrides.items() if st == "in-progress" and c not in doing]
+    core.set_in_progress(student, doing, student.get("in_progress_blocks") or {})
 
 
 def core_student(context: dict[str, Any]) -> dict[str, Any]:
@@ -142,8 +218,17 @@ def core_student(context: dict[str, Any]) -> dict[str, Any]:
         return context["core_student"]
     academic = context.get("academic") or {}
     rows, unknown = core.student_courses_from_sso(academic)
-    return {"curriculum_code": context.get("curriculum_code"), "student_courses": rows, "unknown_codes": unknown,
-            "current_semester": core.short_semester(academic.get("current_semester"))}
+    program = context.get("curriculum_code") or ""
+    if context.get("curriculum_override"):  # sinh viên tự chọn CTĐT (PUT /api/curriculum)
+        code, name, mode = context["curriculum_override"], context.get("curriculum_override_name"), "manual"
+    else:
+        found, mode = core.resolve_curriculum(program)
+        code, name = (core.curriculum_code_of(found), found["name"]) if found else (None, None)
+    student = {"curriculum_code": code, "curriculum_name": name, "requested_program": program or None,
+               "curriculum_mode": mode, "student_courses": rows, "unknown_codes": unknown,
+               "current_semester": core.short_semester(academic.get("current_semester"))}
+    apply_overrides(student, context.get("overrides") or {})
+    return student
 
 
 class Sessions:
@@ -372,13 +457,19 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             student = store_mod.restore_progress(data)
         except Exception:  # DB lỗi hoặc CTĐT không còn: coi như chưa có tiến độ
             return None
+        try:  # màn hình đã lưu lúc đồng bộ/dán; tài khoản lưu trước 07/12 chưa có thì dựng bản tóm tắt
+            view = store.get_view(user["user_id"]) or import_view(student)
+        except Exception:
+            view = import_view(student)
         context = {"core_student": student, "curriculum_code": student["curriculum_code"], "progress": None,
                    "academic": {}, "identity": None}
-        request.state.pods_session = sessions.put(import_view(student), key, context)
+        request.state.pods_session = sessions.put(view, key, context)
         set_session_cookie(response, request.state.pods_session)
         return context
 
-    def save_progress(request: Request, context: dict[str, Any], user: dict[str, str] | None = None) -> bool:
+    def save_progress(request: Request, context: dict[str, Any], user: dict[str, str] | None = None,
+                      view: dict[str, Any] | None = None) -> bool:
+        """Lưu tiến độ (và màn hình Tổng quan nếu có `view`) vào tài khoản. Không có mật khẩu trong view."""
         user = user or current_user(request)
         if user is None:
             return False
@@ -389,7 +480,9 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             if "curriculum_name" not in student:
                 found = core.ci.find_curriculum(student["curriculum_code"])
                 student = {**student, "curriculum_name": found["name"] if found else None}
-            store.save_progress(user["user_id"], store_mod.compact_progress(student))
+            if view is not None:
+                view = {**view, "saved_at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+            store.save_progress(user["user_id"], store_mod.compact_progress(student), view)
             return True
         except Exception:
             return False
@@ -399,6 +492,18 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         if user is None:
             raise HTTPException(status_code=401, detail="Đăng nhập Google để lưu và xem phương án nhé.")
         return user
+    def note_missing(student: dict[str, Any]) -> None:
+        """2c (07/12): đếm mã CTĐT chưa có. Chỉ mã CTĐT, không gắn tài khoản."""
+        code = student.get("requested_program") or ""
+        if student.get("curriculum_mode") not in {"closest", "missing"} or not re.fullmatch(r"[A-Z0-9_]{1,60}", code):
+            return
+        logging.getLogger("pods").info("Mã CTĐT chưa có trong dữ liệu: %s (%s)", code, student["curriculum_mode"])
+        if store is not None:
+            try:
+                store.note_missing_program(code)
+            except Exception:
+                pass
+
     connection_slots = threading.BoundedSemaphore(2)
     solving_slot = threading.BoundedSemaphore(1)
     app.mount("/assets", StaticFiles(directory=FRONTEND), name="assets")
@@ -550,12 +655,22 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                 "curriculum_code": student["curriculum_code"], "current_semester": current,
                 "horizon": [s for s in built["semesters"] if s > current],
                 "in_progress": [r["course"]["code"] for r in student["student_courses"] if r["status"] == "in-progress"],
-                "names": {c["code"]: c["name"] for c in built["courses"]}}
+                "names": {c["code"]: c["name"] for c in built["courses"]},
+                "blocks": core.block_summary(built, payload.model_dump(exclude_none=True)),
+                "recommended": core.recommended_semesters(built)}
 
     @app.get("/api/course-search")
-    def course_search(q: str = "") -> dict[str, Any]:
-        """Danh mục môn toàn trường (dữ liệu công khai), để chọn môn cho ô tự chọn tự do."""
-        return {"courses": core.search_courses(q[:60])}
+    def course_search(request: Request, q: str = "") -> dict[str, Any]:
+        """Danh mục môn toàn trường (dữ liệu công khai), để chọn môn cho ô tự chọn tự do / ghim môn.
+        Có phiên thì ghi kèm khối của môn theo CTĐT của sinh viên (ngoài CTĐT = Tự chọn tự do)."""
+        courses = core.search_courses(q[:60])
+        context = sessions.get_context(request.cookies.get(COOKIE))
+        code = core_student(context).get("curriculum_code") if context else None
+        if code:
+            labels = core.course_block_labels(code)
+            for c in courses:
+                c["block"] = labels.get(c["code"], "Tự chọn tự do")
+        return {"courses": courses}
 
     @app.post("/api/import")
     def import_progress(payload: ImportRequest, request: Request, response: Response) -> dict[str, Any]:
@@ -582,12 +697,13 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             raise HTTPException(status_code=422, detail="Chưa đọc được nội dung này. Hãy copy cả trang Tiến độ myBK (Ctrl+A) rồi dán lại.") from None
         finally:
             del data
-        view = import_view(student, parsed)
+        view = dashboard_from_import(student, parsed)
         del parsed
+        note_missing(student)
         context = {"core_student": student, "curriculum_code": student["curriculum_code"], "progress": None,
                    "academic": {}, "identity": None}
         set_session_cookie(response, sessions.put(view, request.cookies.get(COOKIE), context))
-        return {"connected": True, "data": view, "saved": save_progress(request, context)}
+        return {"connected": True, "data": view, "saved": save_progress(request, context, view=view)}
 
     @app.get("/api/core-student")
     def get_core_student(request: Request, response: Response) -> dict[str, Any]:
@@ -602,7 +718,11 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                     "in_progress": [r["course"]["code"] for r in student["student_courses"] if r["status"] == "in-progress"]}
         return {"source": "import", "curriculum_code": student["curriculum_code"],
                 "current_semester": student["current_semester"], "in_progress": student["in_progress"],
-                "remaining": core.remaining_courses(student)}
+                "remaining": core.remaining_courses(student) if student["curriculum_code"] else [],
+                "blocks": core.curriculum_blocks(student["curriculum_code"]),
+                "in_progress_blocks": student.get("in_progress_blocks") or {},
+                "in_progress_courses": [{k: c[k] for k in ("code", "name", "credits")}
+                                        for c in map(core.ci.course_by_code, student["in_progress"]) if c]}
 
     @app.put("/api/core-student")
     def update_core_student(payload: CoreStudentUpdate, request: Request, response: Response) -> dict[str, Any]:
@@ -612,13 +732,67 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         student = context.get("core_student")
         if not student:
             raise HTTPException(status_code=409, detail="Phiên SSO đã lấy môn đang học từ thời khóa biểu.")
-        if any(not re.fullmatch(COURSE, code) for code in payload.in_progress):
+        if any(not re.fullmatch(COURSE, code) for code in [*payload.in_progress, *payload.blocks]):
             raise HTTPException(status_code=422, detail="Mã môn không hợp lệ.")
-        skipped = core.set_in_progress(student, payload.in_progress)
+        skipped = core.set_in_progress(student, payload.in_progress, payload.blocks)
         if payload.current_semester:
             student["current_semester"] = payload.current_semester
-        return {"in_progress": student["in_progress"], "skipped": skipped,
+        return {"in_progress": student["in_progress"], "in_progress_blocks": student["in_progress_blocks"],
+                "skipped": skipped,
                 "current_semester": student["current_semester"], "saved": save_progress(request, context)}
+
+    @app.put("/api/course-status")
+    def course_status(payload: CourseStatus, request: Request, response: Response) -> dict[str, Any]:
+        """Hiệu chỉnh trạng thái một môn (Đạt / Đang học / Chưa học); lõi tính theo trạng thái mới, lưu theo tài khoản."""
+        context = context_for(request, response)
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
+        code = payload.code.strip().upper()
+        if not re.fullmatch(COURSE, code) or core.ci.course_by_code(code) is None:
+            raise HTTPException(status_code=422, detail="Pods chưa có môn này trong danh mục.")
+        overrides = context.setdefault("overrides", {})
+        overrides[code] = payload.status
+        if context.get("core_student"):
+            apply_overrides(context["core_student"], {code: payload.status})
+        key = getattr(request.state, "pods_session", None) or request.cookies.get(COOKIE)
+        view = sessions.get(key)
+        if view is not None:
+            view.setdefault("overrides", {})[code] = payload.status
+            for g in view.get("groups") or []:
+                for c in g.get("courses") or []:
+                    if c.get("code") == code:
+                        c["source_pass_flag"] = 1 if payload.status == "completed" else 0
+        return {"code": code, "status": payload.status, "saved": save_progress(request, context, view=view)}
+
+    @app.get("/api/curricula")
+    def curricula() -> dict[str, Any]:
+        """Danh sách CTĐT có trong dữ liệu (công khai), để chọn khi Pods không có đúng CTĐT của sinh viên."""
+        return {"curricula": core.ci.list_curricula()}
+
+    @app.put("/api/curriculum")
+    def choose_curriculum(payload: CurriculumChoice, request: Request, response: Response) -> dict[str, Any]:
+        """2b (07/12): sinh viên tự chọn CTĐT để tính khi Pods không có đúng mã myBK của họ."""
+        context = context_for(request, response)
+        if context is None:
+            raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
+        found = core.ci.find_curriculum(payload.code.strip())
+        if found is None:
+            raise HTTPException(status_code=422, detail="Không có chương trình này trong dữ liệu Pods.")
+        key = getattr(request.state, "pods_session", None) or request.cookies.get(COOKIE)
+        view = dict(sessions.get(key) or {})
+        if context.get("core_student"):
+            student = context["core_student"]
+            core.use_curriculum(student, found, "manual")
+            context["curriculum_code"] = student["curriculum_code"]
+            view.update(curriculum_code=student["curriculum_code"], curriculum_name=student["curriculum_name"])
+        else:  # phiên SSO
+            context["curriculum_override"] = core.curriculum_code_of(found)
+            context["curriculum_override_name"] = found["name"]
+            student = core_student(context)
+        view["curriculum_notice"] = core.curriculum_notice(student)
+        view.pop("saved_at", None)
+        set_session_cookie(response, sessions.put(view, key, context))
+        return {"connected": True, "data": view, "saved": save_progress(request, context, view=view)}
 
     @app.post("/api/connect")
     def connect_mybk(payload: Credentials, request: Request, response: Response) -> dict[str, Any]:
@@ -636,6 +810,9 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
                 view = make_view(snapshot, catalog_lookup)
                 context = make_planning_context(snapshot)
                 del snapshot
+                sso_student = core_student(context)
+                view["curriculum_notice"] = core.curriculum_notice(sso_student)
+                note_missing(sso_student)
             except MyBKSourceError as error:
                 if error.reason == "current_semester_unavailable":
                     raise HTTPException(status_code=422, detail="myBK chưa xác định được học kỳ hiện tại. Bạn có thể mở phần chọn kỳ khác và nhập mã kỳ nhé.") from None
@@ -647,7 +824,7 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             except Exception:
                 raise HTTPException(status_code=502, detail="Chưa thể kết nối myBK lúc này. Vui lòng thử lại sau.") from None
             set_session_cookie(response, sessions.put(view, request.cookies.get(COOKIE), context))
-            return {"connected": True, "data": view, "saved": save_progress(request, context)}
+            return {"connected": True, "data": view, "saved": save_progress(request, context, view=view)}
         finally:
             connection_slots.release()
 
@@ -677,7 +854,8 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         context = sessions.get_context(request.cookies.get(COOKIE))
         saved = False
         if context is not None:
-            saved = save_progress(request, context, {"user_id": user_id, "email": who["email"]})
+            saved = save_progress(request, context, {"user_id": user_id, "email": who["email"]},
+                                  view=sessions.get(request.cookies.get(COOKIE)))
         return {"logged_in": True, "email": who["email"], "saved": saved}
 
     @app.post("/api/auth/logout")
@@ -699,6 +877,35 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         response.delete_cookie(COOKIE, path="/", samesite="strict")
         response.delete_cookie(auth.COOKIE, path="/", samesite="lax")
         return {"deleted": True}
+
+    # Chi tiết môn (như CourseDrawer của BK_uni): đề cương + kỳ đã mở, từ schema bk_uni trong DB Pods. Dữ liệu học vụ
+    # công khai, không cần đăng nhập.
+    @app.get("/api/course-detail/{course_code}")
+    def course_detail(course_code: str) -> dict[str, Any]:
+        code = course_code.strip().upper()
+        if not re.fullmatch(r"[A-Z0-9_]{2,20}", code):
+            raise HTTPException(status_code=422, detail="Mã môn không hợp lệ.")
+        found = store.course_detail(code) if store is not None else None
+        if not found:
+            return {"code": code, "opened": [], "outline": None}
+        o = found.get("outline")
+        return {"code": code, "opened": found.get("opened") or [],
+                "outline": {"version": o["version"], "applies_from": o["applies_from"],
+                            "sections": outline_mod.sections(o["content"] or {})} if o else None}
+
+    # Trạng thái trang Lộ trình theo tài khoản (như `GET/PUT /plans/settings` của BK_uni).
+    @app.get("/api/planner-settings")
+    def get_planner_settings(request: Request) -> dict[str, Any]:
+        user = require_user(request)
+        return {"settings": store.get_settings(user["user_id"])}
+
+    @app.put("/api/planner-settings")
+    def put_planner_settings(payload: PlannerSettings, request: Request) -> dict[str, Any]:
+        user = require_user(request)
+        if len(json.dumps(payload.settings)) > 50_000:
+            raise HTTPException(status_code=413, detail="Cài đặt quá lớn.")
+        store.save_settings(user["user_id"], payload.settings)
+        return {"saved": True}
 
     @app.get("/api/plans")
     def list_plans(request: Request) -> dict[str, Any]:

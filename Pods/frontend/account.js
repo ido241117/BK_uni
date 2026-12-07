@@ -3,6 +3,7 @@
 window.podsAccount = (() => {
   const box = document.getElementById("account");
   let state = {logged_in: false};
+  let config = {};
   const listeners = [];
 
   function button(text, onClick, className = "quiet-button") {
@@ -20,9 +21,10 @@ window.podsAccount = (() => {
     return result;
   }
   function loadGoogle(clientId) {
-    const holder = document.createElement("div");
-    holder.className = "google-button";
-    box.appendChild(holder);
+    // Trang chủ có ô đăng nhập lớn (#login-button) thì vẽ nút ở đó; trang khác vẽ trên thanh trên cùng.
+    const gate = document.getElementById("login-button");
+    const holder = gate || document.createElement("div");
+    if (!gate) { holder.className = "google-button"; box.appendChild(holder); }
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
     script.async = true;
@@ -31,7 +33,7 @@ window.podsAccount = (() => {
         try { await post("/api/auth/google", "POST", {credential}); location.reload(); }
         catch (error) { alert(error.message); }
       }});
-      google.accounts.id.renderButton(holder, {theme: "outline", size: "medium", text: "signin_with", shape: "pill"});
+      google.accounts.id.renderButton(holder, {theme: "outline", size: gate ? "large" : "medium", text: "signin_with", shape: "pill"});
     };
     document.head.appendChild(script);
   }
@@ -43,9 +45,10 @@ window.podsAccount = (() => {
   async function load() {
     if (!box) return state;
     try {
-      const [config, me] = await Promise.all([fetch("/api/config", {cache: "no-store"}).then((r) => r.json()),
+      const [cfg, me] = await Promise.all([fetch("/api/config", {cache: "no-store"}).then((r) => r.json()),
         fetch("/api/me", {cache: "no-store"}).then((r) => r.json())]);
       state = me;
+      config = cfg;
       box.replaceChildren();
       if (me.logged_in) {
         const email = document.createElement("span");
@@ -54,7 +57,7 @@ window.podsAccount = (() => {
         email.title = "Tiến độ và phương án được lưu theo tài khoản này";
         box.append(email, button("Đăng xuất", async () => { await post("/api/auth/logout"); location.href = "/"; }),
           button("Xóa dữ liệu", deleteData, "quiet-button danger"));
-      } else if (config.google_client_id) {
+      } else if (cfg.google_client_id) {
         loadGoogle(config.google_client_id);
       }
     } catch (_) { /* không có tài khoản thì vẫn dùng phiên tạm */ }
@@ -62,5 +65,5 @@ window.podsAccount = (() => {
     return state;
   }
   const ready = load();
-  return {ready, post, onChange: (fn) => listeners.push(fn), get state() { return state; }};
+  return {ready, post, onChange: (fn) => listeners.push(fn), get state() { return state; }, get config() { return config; }};
 })();

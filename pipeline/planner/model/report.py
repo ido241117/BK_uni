@@ -19,6 +19,7 @@ from planner.model.facts import (
     is_summer,
     plan_semesters,
     preference_order,
+    teaching_plan_targets,
     preferences,
     preferred_load,
     summer_courses,
@@ -98,6 +99,10 @@ def metrics(
         "S5": max(load.values(), default=0),
         "S5_min": min(load.values(), default=0),
         "S3": sum(1 for c, s in (previous_plan or {}).items() if plan.get(c) != s),
+        "S12": sum(1 for c, t in teaching_plan_targets(fixture).items()
+                   if t in pos and c not in passed and c in credits and plan.get(c) != t),
+        "S12_courses": sorted(c for c, t in teaching_plan_targets(fixture).items()
+                              if t in pos and c not in passed and c in credits and plan.get(c) != t),
     }
 
 
@@ -160,6 +165,10 @@ def preferences_report(
         band = preferred_load(fixture, scenario)
         out.append({"id": "S8", "detail": f"Kỳ chính lệch khỏi khoảng {band[0]}–{band[1]} TC tổng cộng {m['S8']} TC",
                     "satisfied": m["S8"] == 0})
+    if "S12" in order:
+        off = m["S12_courses"]
+        out.append({"id": "S12", "detail": "Mọi môn còn lại đúng kỳ theo kế hoạch giảng dạy" if not off
+                    else f"{len(off)} môn không đúng kỳ theo kế hoạch giảng dạy", "satisfied": not off})
     if previous_plan:
         out.append({"id": "S3", "detail": f"{m['S3']} môn đổi so với lộ trình trước", "satisfied": True})
     return out

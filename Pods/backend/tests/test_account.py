@@ -66,6 +66,26 @@ class AccountTest(unittest.TestCase):
         plan = self.client.post("/api/core-plan", headers=self.h, json={}).json()
         self.assertEqual(plan["result"]["status"], "OPTIMAL")
 
+    def test_saved_view_is_shown_unchanged_after_session_ends(self):
+        # 07/12: vào lại thấy y nguyên màn hình lúc vừa dán; đổi môn đang học không làm mất màn hình đã lưu.
+        self.login()
+        fresh = self.client.post("/api/import", headers=self.h, json={"text": fake_khmt_paste()}).json()["data"]
+        self.client.put("/api/core-student", headers=self.h, json={"in_progress": ["CO3001"]})
+        self.client.cookies.delete("pods_local_session")
+        restored = self.client.get("/api/session").json()["data"]
+        self.assertIn("saved_at", restored)
+        self.assertEqual({k: v for k, v in restored.items() if k != "saved_at"}, fresh)
+        uid = next(iter(self.store.users))
+        self.client.delete("/api/me", headers=self.h)
+        self.assertNotIn(uid, self.store.views)
+
+    def test_missing_program_counted_without_account_link(self):
+        self.login()
+        self.client.post("/api/import", headers=self.h, json={"text": fake_khmt_paste().replace(KHMT, "DH_CLC_MT_KHM_2023")})
+        self.assertEqual(self.store.missing_programs, {"DH_CLC_MT_KHM_2023": 1})
+        saved = next(iter(self.store.progress.values()))
+        self.assertEqual((saved["curriculum_code"], saved["curriculum_mode"]), (KHMT, "closest"))
+
     def test_paste_before_login_is_saved_on_login(self):
         self.client.post("/api/import", headers=self.h, json={"text": fake_khmt_paste()})
         self.assertTrue(self.login().json()["saved"])
@@ -92,6 +112,31 @@ class AccountTest(unittest.TestCase):
         self.login()
         r = self.client.post("/api/plans", headers=self.h, json={"name": "x", "scenario": {"hack": 1}, "result": {}})
         self.assertEqual(r.status_code, 422)
+
+    def test_planner_settings_per_account(self):
+        self.assertEqual(self.client.get("/api/planner-settings").status_code, 401)
+        self.login("sv1")
+        self.assertIsNone(self.client.get("/api/planner-settings").json()["settings"])
+        body = {"settings": {"scenario": {"locked": [{"course_code": "CO3001", "semester_code": "271"}]}, "priorities": []}}
+        self.assertEqual(self.client.put("/api/planner-settings", headers=self.h, json=body).status_code, 200)
+        self.assertEqual(self.client.get("/api/planner-settings").json()["settings"], body["settings"])
+        self.client.post("/api/auth/logout", headers=self.h)
+        self.login("sv2")  # người khác không thấy
+        self.assertIsNone(self.client.get("/api/planner-settings").json()["settings"])
+        self.client.request("DELETE", "/api/me", headers=self.h)
+        self.login("sv1")
+        self.client.request("DELETE", "/api/me", headers=self.h)
+        self.assertEqual(self.store.settings, {})
+
+    def test_course_detail_from_store(self):
+        self.store.course_details["CO3001"] = {"opened": ["251", "252"], "outline": {"version": "14.1", "applies_from": "261",
+            "content": {"summary": {"vi": "Tóm tắt"}, "assessment": {"weights": {"final_exam": 50}}}}}
+        body = self.client.get("/api/course-detail/co3001").json()
+        self.assertEqual(body["opened"], ["251", "252"])
+        self.assertIn(["Tóm tắt", "Tóm tắt"], body["outline"]["sections"])
+        self.assertIn(["Đánh giá", "Thi cuối kỳ: 50%"], body["outline"]["sections"])
+        self.assertIsNone(self.client.get("/api/course-detail/XX9999").json()["outline"])
+        self.assertEqual(self.client.get("/api/course-detail/bad;code").status_code, 422)
 
     def test_delete_me_removes_everything(self):
         self.login()

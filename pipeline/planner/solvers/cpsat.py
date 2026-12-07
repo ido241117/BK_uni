@@ -22,11 +22,14 @@ Ma muc mem trong code giu nguyen (API cua trang Goi y BK_uni dung cac ma nay); d
   formulation S7 (TC ky he lech khoang dep)  = code "S7"
   formulation S8 (ky chinh lech 15-18 TC)    = code "S8"
   formulation S9 (mon cap 3+, do an o ky he) = code "S9"
+  formulation S12 (bam ke hoach giang day)   = code "S12" (07/12, uu tien thap nhat)
   chua co trong formulation: "S1" (ra truong som), "S10" (TC ky he), "S11" (ky chinh duoi 11 TC),
   "OH" (xep vao loai ky mon chua tung mo).
 """
 
 from __future__ import annotations
+
+import time
 
 from typing import Any
 
@@ -55,11 +58,15 @@ from planner.model.facts import (
     required_year,
     semester_year,
     summer_courses,
+    teaching_plan_targets,
     validate_input,
     year_thresholds,
 )
 from planner.model.normalize import normalize
 from planner.model.result import make_result
+
+
+OBJECTIVE_LIMIT = 2 ** 62  # duoi gioi han int64 cua CP-SAT, chua cho cong don
 
 
 def solve_cpsat(
@@ -346,6 +353,9 @@ def solve_cpsat(
             if (terms_ok is not None and semesters[i - 1][-1] not in terms_ok and pins.get(c) != i
                     and (c, semesters[i - 1]) not in offered_pairs(scenario)):
                 off_history.append(var)
+    # S12: mon con mo co ky ke hoach giang day nam trong lo trinh nhung khong xep dung ky do.
+    # Ky ke hoach da qua thi khong tinh (khong phat sinh vien hoc tre hay hoc som hon).
+    plan_targets = [(c, index[t]) for c, t in teaching_plan_targets(fixture).items() if c in taken and t in index]
     # S3: mon doi ky so voi ban truoc.
     prev = [(c, index[s]) for c, s in (previous_plan or {}).items() if s in index]
     terms = {
@@ -362,27 +372,48 @@ def solve_cpsat(
         "S9": (summer_specialized_load, sum(credits[c] for c in planned)),
         "S8": (sum(deviation), n * (max_cap + (band[0] if band else 0))),
         "S11": (sum(deficits), n * base_min),
+        "S12": (sum(1 - x[c, i] for c, i in plan_targets), len(plan_targets)),
     }
     # Muc tieu: cac muc gop thanh mot tong co trong so; trong so muc k = tich (ub_j + 1) cua cac muc
     # thap hon, nen muc cao luon thang muc thap (thu tu tu dien).
-    objective, weight = 0, 1
+    # 07/12: tich trong so co the vuot int64 (CP-SAT bao MODEL_INVALID, truoc day hien thanh TIMEOUT), vd thu tu
+    # mac dinh co S3 + S12. Khi do chia thanh nhieu chang: giai chang muc cao, chot gia tri, roi toi uu chang
+    # sau. Van dung thu tu tu dien; ca thuong chi mot chang nen ket qua y nhu truoc.
+    stages, objective, weight = [], 0, 1
     for name in reversed(preference_order(fixture, scenario)):
         expr, ub = terms[name]
+        if weight * (ub + 1) > OBJECTIVE_LIMIT and weight > 1:
+            stages.append(objective)
+            objective, weight = 0, 1
         objective += weight * expr
         weight *= ub + 1
-    model.minimize(objective)
+    stages.append(objective)
+    stages.reverse()  # chang muc cao nhat truoc
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit
     solver.parameters.num_workers = 1  # mot luong de so sanh cong bang va lap lai duoc
     if linearization_level is not None:
         solver.parameters.linearization_level = linearization_level
-    code = solver.solve(model)
-
-    if code == cp_model.INFEASIBLE:
-        return make_result(fixture, scenario, "cp-sat", "UNSAT", None, previous_plan)
-    if code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return make_result(fixture, scenario, "cp-sat", "TIMEOUT", None, previous_plan)
-    takes = [(c, i) for (c, i), var in x.items() if solver.value(var)]
-    status = "OPTIMAL" if code == cp_model.OPTIMAL else "SAT_NOT_PROVEN_OPTIMAL"
+    started = time.monotonic()
+    best, proven = None, True
+    for k, stage in enumerate(stages):
+        model.minimize(stage)
+        solver.parameters.max_time_in_seconds = max(1.0, time_limit - (time.monotonic() - started)) if k else time_limit
+        code = solver.solve(model)
+        if code == cp_model.INFEASIBLE and best is None:
+            return make_result(fixture, scenario, "cp-sat", "UNSAT", None, previous_plan)
+        if code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            if best is None:
+                return make_result(fixture, scenario, "cp-sat", "TIMEOUT", None, previous_plan)
+            proven = False
+            break
+        best = [(c, i) for (c, i), var in x.items() if solver.value(var)]
+        proven = proven and code == cp_model.OPTIMAL
+        if k + 1 < len(stages):
+            model.add(stage <= int(solver.objective_value))
+            model.clear_hints()
+            for var in x.values():
+                model.add_hint(var, solver.value(var))
+    takes = best
+    status = "OPTIMAL" if proven else "SAT_NOT_PROVEN_OPTIMAL"
     return make_result(fixture, scenario, "cp-sat", status, takes, previous_plan, attempts=sorted(fails.items()))

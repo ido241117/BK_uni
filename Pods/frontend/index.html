@@ -26,7 +26,7 @@
       <header class="topbar">
         <span class="mobile-brand">pods <span>✿</span></span>
         <div class="top-label">Không gian học tập <span>/</span> Tổng quan</div>
-        <div class="header-actions"><a id="roadmap-link" class="header-roadmap" href="/roadmap" hidden>Lộ trình <span>✦</span></a><button id="theme" class="icon-button" type="button" aria-label="Đổi chế độ sáng tối">☾</button><button id="disconnect" class="quiet-button" type="button" hidden>Ngắt kết nối</button><div id="account" class="account"></div></div>
+        <div class="header-actions"><a id="roadmap-link" class="header-roadmap" href="/roadmap" hidden>Lộ trình <span>✦</span></a><button id="theme" class="icon-button" type="button" aria-label="Đổi chế độ sáng tối">☾</button><button id="update-progress" class="quiet-button" type="button" hidden>Cập nhật tiến độ</button><div id="account" class="account"></div></div>
       </header>
       <main class="content">
         <section class="welcome">
@@ -34,21 +34,39 @@
           <div class="welcome-sparkle" aria-hidden="true">✳</div>
         </section>
 
-        <section id="connect-section" class="connect-layout">
+        <section id="login-gate" class="login-gate" hidden>
+          <div class="login-card">
+            <span class="login-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 18C4 12 8 5 15 6c7 0 11 5 10 12-1 6-7 10-13 8-2 0-4 0-6 2l1-5C6 21 6 19 6 18Z"/><path d="M11 15h.1m8 0h.1m-6 4c2 2 4 2 6 0"/></svg></span>
+            <h1>Đăng nhập Pods</h1>
+            <p>Gợi ý lộ trình học phần từ tiến độ myBK của bạn.</p>
+            <div id="login-button" class="login-button"></div>
+            <p class="form-message" id="login-message" role="status" aria-live="polite"></p>
+            <p class="login-note">Tiến độ bạn đưa lên được lưu theo tài khoản để lần sau vào thấy ngay. Xóa được bất cứ lúc nào.</p>
+          </div>
+        </section>
+
+        <section id="connect-section" class="connect-layout" hidden>
           <div class="connect-card">
-            <div class="card-kicker"><span class="small-star">✳</span> BẮT ĐẦU TỪ ĐÂY</div>
+            <div class="card-kicker"><span class="small-star">✳</span> <span id="connect-kicker">ĐƯA TIẾN ĐỘ LÊN</span></div>
             <h2>Đưa tiến độ myBK lên nhé!</h2>
-            <p>Mở myBK, vào trang <strong>Tiến độ học tập</strong>, bấm Ctrl+A rồi Ctrl+C và dán vào ô dưới. Hoặc chọn file PDF tiến độ tải từ myBK.</p>
+            <p>Chọn một trong hai cách.</p>
+            <div class="method-choice" role="group" aria-label="Cách đưa tiến độ lên">
+              <button class="method-tab" type="button" data-method="paste" aria-pressed="true"><strong>Dán từ myBK</strong><small>Copy trang Tiến độ myBK</small></button>
+              <button class="method-tab" type="button" data-method="sso" aria-pressed="false" hidden><strong>Kết nối myBK</strong><small>Đăng nhập SSO HCMUT</small></button>
+            </div>
+            <div id="method-paste">
+            <p class="method-help">Mở myBK, vào trang <strong>Tiến độ học tập</strong>, bấm Ctrl+A rồi Ctrl+C và dán vào ô dưới.</p>
             <form id="import-form" novalidate>
               <label for="paste">Nội dung trang Tiến độ</label>
               <textarea id="paste" rows="6" maxlength="500000" placeholder="Dán (Ctrl+V) toàn bộ trang Tiến độ myBK vào đây…"></textarea>
-              <label for="pdf">Hoặc chọn file PDF</label>
-              <input id="pdf" type="file" accept="application/pdf,.pdf">
+              <!-- 07/12: cất đọc PDF theo người dùng (chỉ SSO và dán); backend vẫn nhận pdf_base64. -->
+              <input id="pdf" type="file" accept="application/pdf,.pdf" hidden>
               <button class="primary-button" id="import-button" type="submit">Đọc tiến độ <span>✦</span></button>
               <p class="form-message" id="import-message" role="status" aria-live="polite"></p>
             </form>
-            <div class="privacy-note"><span>⌁</span><p>Pods chỉ giữ mã chương trình, khóa và trạng thái từng môn trong phiên 30 phút. Họ tên, MSSV, lớp, điểm trung bình bị bỏ ngay khi đọc.</p></div>
-            <details id="sso-choice" class="sso-choice" hidden><summary>Đồng bộ bằng tài khoản HCMUT (SSO)</summary>
+            <div class="privacy-note"><span>⌁</span><p>Tiến độ đọc được lưu vào tài khoản của bạn để lần sau vào thấy ngay. Bấm "Xóa dữ liệu" để xóa hết.</p></div>
+            </div>
+            <div id="method-sso" hidden>
             <form id="connect-form" novalidate>
               <label for="username">Tài khoản SSO</label>
               <input id="username" name="username" autocomplete="username" required maxlength="256" placeholder="Tài khoản BKNetID">
@@ -62,10 +80,22 @@
               <button class="primary-button" id="connect-button" type="submit">Kết nối myBK <span>✦</span></button>
               <p class="form-message" id="connect-message" role="status" aria-live="polite"></p>
             </form>
-            <div class="privacy-note"><span>⌁</span><p>Mật khẩu chỉ dùng để đăng nhập SSO của trường một lần, không lưu, không ghi log. Phiên tự kết thúc sau 30 phút.</p></div>
-            </details>
+            <div class="privacy-note"><span>⌁</span><p>Mật khẩu chỉ dùng để đăng nhập SSO của trường một lần, không lưu, không ghi log. Dữ liệu lấy về (họ tên, điểm, thời khóa biểu) được lưu vào tài khoản để lần sau vào thấy ngay; bấm "Xóa dữ liệu" để xóa hết.</p></div>
+            </div>
+            <button id="cancel-update" class="text-action cancel-update" type="button" hidden>← Giữ tiến độ đang có</button>
           </div>
           <div class="hello-card"><div class="hello-orbit orbit-one"></div><div class="hello-orbit orbit-two"></div><div class="hello-bubble" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M20 53C15 33 30 17 49 18c22 0 35 16 32 34-3 19-21 28-38 25-8-1-15 1-20 6l2-14c-4-5-5-10-5-16Z"/><path d="M37 47h.1m25 0h.1M42 59c5 5 12 5 17 0"/></svg></div><span class="hello-spark one">✷</span><span class="hello-spark two">✦</span><p class="hello-caption">Mọi hành trình đều bắt đầu<br>từ một bước nhỏ.</p></div>
+        </section>
+
+        <section id="curriculum-notice" class="source-warning curriculum-notice" role="status" hidden>
+          <p id="notice-text"></p>
+          <p id="notice-outside" class="notice-outside" hidden></p>
+          <button id="notice-choose" class="text-action" type="button">Chọn CTĐT khác</button>
+          <div id="curriculum-picker" class="curriculum-picker" hidden>
+            <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm chương trình đào tạo</span><input id="curriculum-search" type="search" placeholder="Tìm theo mã hoặc tên ngành, vd KHM hoặc Máy tính"></label>
+            <div id="curriculum-results" class="curriculum-results"></div>
+            <p id="curriculum-message" class="form-message" role="status"></p>
+          </div>
         </section>
 
         <section id="import-summary" class="connect-card import-summary" hidden>

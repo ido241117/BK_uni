@@ -76,6 +76,90 @@ def missing_program_message(program: str) -> str:
             f"{len(ci._tables()['curricula'])} chương trình đại học chính quy (đại trà).")
 
 
+def resolve_curriculum(program: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Mã CTĐT myBK → (CTĐT trong bản chụp, cách tìm). Cách tìm: None = đúng mã (hoặc bảng đối chiếu mã),
+    "closest" = dùng tạm CTĐT gần nhất (vd CLC → đại trà cùng ngành, khóa), "missing" = không đoán được."""
+    found = ci.find_curriculum(program) or ci.find_curriculum(_program_map().get(program, ""))
+    if found:
+        return found, None
+    found = ci.closest_curriculum(program)
+    return (found, "closest") if found else (None, "missing")
+
+
+def curriculum_code_of(curriculum: dict[str, Any]) -> str:
+    return curriculum.get("source_code") or curriculum["code"]
+
+
+def use_curriculum(student: dict[str, Any], curriculum: dict[str, Any] | None, mode: str | None) -> None:
+    """Gắn CTĐT dùng để tính cho tiến độ (đổi CTĐT thì khối đã chọn cho môn đang học không còn hợp lệ)."""
+    student["curriculum_code"] = curriculum_code_of(curriculum) if curriculum else None
+    student["curriculum_name"] = curriculum["name"] if curriculum else None
+    student["curriculum_mode"] = mode
+    if student.get("in_progress_blocks"):
+        set_in_progress(student, student.get("in_progress") or [], {})
+
+
+def curriculum_notice(student: dict[str, Any]) -> dict[str, Any] | None:
+    """Cảnh báo khi không dùng đúng CTĐT của sinh viên: mã myBK, CTĐT đang dùng tạm, môn đã đạt không có trong đó."""
+    mode = student.get("curriculum_mode")
+    if not mode:
+        return None
+    outside: list[str] = []
+    if student.get("curriculum_code"):
+        curriculum = ci.find_curriculum(student["curriculum_code"])
+        inside = {it["course"]["code"] for it in ci.load_source(curriculum, [], {})["items"]} if curriculum else set()
+        outside = sorted(r["course"]["code"] for r in student.get("imported_courses") or student["student_courses"]
+                         if r["status"] == "completed" and r["course"]["code"] not in inside)
+    return {"requested": student.get("requested_program"), "used": student.get("curriculum_code"),
+            "used_name": student.get("curriculum_name"), "mode": mode, "outside": outside}
+
+
+def curriculum_blocks(curriculum_code: str | None) -> list[dict[str, str]]:
+    """Khối trong CTĐT của sinh viên, để chọn "tính vào khối" cho môn đang học (như ô T46 trang Môn học BK_uni)."""
+    curriculum = ci.find_curriculum(curriculum_code or "")
+    if curriculum is None:
+        return []
+    groups = ci.load_source(curriculum, [], {})["groups"]
+    name = {g["id"]: g["name"] for g in groups}
+    out = [{"id": ci.REQUIRED_BLOCK, "name": "Bắt buộc"}]
+    for g in groups:
+        parent = name.get(g["parent_group_id"]) if g.get("parent_group_id") else None
+        label = g["name"] if not parent or g["name"].startswith(parent) else f"{parent} › {g['name']}"
+        out.append({"id": g["id"], "name": label})
+    return out
+
+
+@lru_cache(maxsize=64)
+def course_block_labels(curriculum_code: str) -> dict[str, str]:
+    """Mã môn → khối của môn trong CTĐT này (để hiện khi sinh viên tự ghim môn). Môn ngoài CTĐT: Tự chọn tự do.
+
+    Quét toàn bản chụp 07/12: 150 trường hợp môn nằm ở hơn một khối (không lồng nhau), đều là khối của các chuyên
+    ngành khác nhau: khi đó hiện tên gốc của khối cha chung (vd "Chuyên ngành - nhóm C ..."). Còn ca không có khối cha
+    chung thì mới ghép tên "A / B" (quét 132 CTĐT ngày 07/12: không còn ca nào).
+    """
+    curriculum = ci.find_curriculum(curriculum_code)
+    if curriculum is None:
+        return {}
+    src = ci.load_source(curriculum, [], {})
+    groups = {g["id"]: g for g in src["groups"]}
+    parents = lambda g: {p for p in [groups[g].get("parent_group_id")] if p}  # noqa: E731
+    by_course: dict[str, set[str]] = {}
+    for g in src["groups"]:
+        for course_id in g["member_course_ids"]:
+            by_course.setdefault(course_id, set()).add(g["id"])
+    out = {}
+    for it in src["items"]:
+        gs = by_course.get(it["course"]["id"], set())
+        leaves = {g for g in gs if not any(g in parents(h) for h in gs if h != g)}
+        if len(leaves) > 1:
+            # 07/12 (người dùng: hiện tên gốc): môn nằm ở khối con của nhiều chuyên ngành → tên gốc khối cha chung.
+            common = set.intersection(*(parents(g) for g in leaves))
+            if len(common) == 1:
+                leaves = common
+        out[it["course"]["code"]] = " / ".join(sorted(groups[g]["name"] for g in leaves)) if leaves else "Bắt buộc"
+    return out
+
+
 def student_from_import(parsed: dict[str, Any]) -> dict[str, Any]:
     """Kết quả bộ đọc myBK → tiến độ cho lõi (`context["core_student"]`).
 
@@ -83,14 +167,14 @@ def student_from_import(parsed: dict[str, Any]) -> dict[str, Any]:
     Mã CTĐT myBK = `curricula.source_code`; không khớp thì tra `mybk-program-map.json` như backend BK_uni.
     """
     program = parsed.get("official_program_code") or ""
-    curriculum = ci.find_curriculum(program) or ci.find_curriculum(_program_map().get(program, ""))
-    if curriculum is None:
-        raise ValueError(missing_program_message(program or "(file không ghi mã chương trình)"))
+    curriculum, mode = resolve_curriculum(program)
     rows, unknown = student_courses_from_import(parsed)
-    return {"curriculum_code": curriculum.get("source_code") or curriculum["code"],
-            "curriculum_name": curriculum["name"], "admission_year": parsed.get("cohort_hint"),
-            "imported_courses": rows, "student_courses": rows, "in_progress": [],
-            "unknown_codes": unknown, "current_semester": ci.current_semester()}
+    # 07/12: mã không có (vd CLC) không còn báo lỗi: dùng tạm CTĐT gần nhất, hoặc để sinh viên tự chọn.
+    student = {"requested_program": program or None, "admission_year": parsed.get("cohort_hint"),
+               "imported_courses": rows, "student_courses": rows, "in_progress": [], "in_progress_blocks": {},
+               "unknown_codes": unknown, "current_semester": ci.current_semester()}
+    use_curriculum(student, curriculum, mode)
+    return student
 
 
 def remaining_courses(student: dict[str, Any]) -> list[dict[str, Any]]:
@@ -104,18 +188,27 @@ def remaining_courses(student: dict[str, Any]) -> list[dict[str, Any]]:
             for it in items if it["course"]["code"] not in done]
 
 
-def set_in_progress(student: dict[str, Any], codes: list[str]) -> list[str]:
-    """Đánh dấu môn đang học kỳ hiện tại (dán/PDF không có thông tin này). Trả mã bị bỏ qua."""
+def set_in_progress(student: dict[str, Any], codes: list[str], blocks: dict[str, str] | None = None) -> list[str]:
+    """Đánh dấu môn đang học kỳ hiện tại (dán/PDF không có thông tin này). Trả mã bị bỏ qua.
+
+    Môn bất kỳ trong danh mục toàn trường, kể cả ngoài CTĐT (như BK_uni). `blocks`: mã môn → id khối của CTĐT
+    sinh viên ("required" = Bắt buộc) để lõi tính môn vào khối đó (`counted_block`); id lạ thì để lõi tự xếp.
+    """
     done = {sc["course"]["code"] for sc in student["imported_courses"] if sc["status"] == "completed"}
-    extra, skipped = [], []
+    valid = {b["id"] for b in curriculum_blocks(student.get("curriculum_code"))} if blocks else set()
+    extra, skipped, chosen = [], [], {}
     for code in dict.fromkeys(codes):
         course = ci.course_by_code(code)
         if course is None or code in done:
             skipped.append(code)
-        else:
-            extra.append({"course": course, "status": "in-progress", "passed_before": False})
+            continue
+        row = {"course": course, "status": "in-progress", "passed_before": False}
+        if blocks and blocks.get(code) in valid:
+            row["counted_block"] = chosen[code] = blocks[code]
+        extra.append(row)
     student["student_courses"] = student["imported_courses"] + extra
     student["in_progress"] = [r["course"]["code"] for r in extra]
+    student["in_progress_blocks"] = chosen
     return skipped
 
 
@@ -162,6 +255,33 @@ def build_input(curriculum_code: str, student_courses: list[dict[str, Any]], dto
     found = [ci.course_by_code(item["course_code"]) for item in dto.get("free_choices") or []]
     src["freeCourses"] = [c for c in found if c]
     return ci.build_planner_input(src, dto)
+
+
+def recommended_semesters(built: dict[str, Any]) -> dict[str, str]:
+    """Mã môn → kỳ theo kế hoạch giảng dạy (cùng công thức S12 của lõi), cho bảng so sánh "Kế hoạch giảng dạy"."""
+    from planner.model.facts import teaching_plan_targets
+    return teaching_plan_targets(built)
+
+
+def block_summary(built: dict[str, Any], dto: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Khối tự chọn cấp trên (tên khối như lõi trả ở `course.block`): cần bao nhiêu TC, đã đạt bao nhiêu (kể cả môn
+    đang học giả định đậu), các môn chưa đạt trong khối. Để ô "Tự chọn · khối" cho sinh viên tự chọn môn (07/12)."""
+    results = dto.get("in_progress_results") or {}
+    done = {sc["course_code"] for sc in built["student"]["student_courses"]
+            if sc["status"] == "completed" or (sc["status"] == "in-progress" and results.get(sc["course_code"], "pass") == "pass")}
+    info = {c["code"]: c for c in built["courses"]}
+    out = {}
+    for g in built["course_groups"]:
+        if g["kind"] != "elective" or g.get("parent"):
+            continue
+        members = g.get("members") or []
+        out[g["name"]] = {
+            "required_credits": g.get("required_credits"), "required_count": g.get("required_count"),
+            "done_credits": sum(info[c]["credits"] for c in members if c in done and c in info),
+            "any_course": g.get("pool_scope") == "any",
+            "members": [{"code": c, "name": info[c]["name"], "credits": info[c]["credits"]}
+                        for c in members if c not in done and c in info]}
+    return out
 
 
 def search_courses(query: str, limit: int = 20) -> list[dict[str, Any]]:

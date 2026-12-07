@@ -154,9 +154,14 @@ class CorePlanApiTest(unittest.TestCase):
         for bad in ({"hack": 1}, {"graduate_by": "2026"}, {"locked": [{"course_code": "x;drop", "semester_code": "261"}]}):
             self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json=bad).status_code, 422, bad)
 
-    def test_unknown_curriculum_is_422(self):
+    def test_unknown_curriculum_asks_to_choose(self):
+        # 07/12: mã không có và không đoán được thì không gãy, báo để sinh viên tự chọn CTĐT.
         self.connect()  # phiên giả có mã CTĐT "CTDT", không có trong bản chụp
-        self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json={}).status_code, 422)
+        response = self.client.post("/api/core-plan", headers=self.origin, json={})
+        self.assertEqual((response.status_code, response.json()["status"]), (200, "curriculum_missing"))
+        chosen = self.client.put("/api/curriculum", headers=self.origin, json={"code": KHMT}).json()
+        self.assertEqual(chosen["data"]["curriculum_notice"]["mode"], "manual")
+        self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json={}).json()["curriculum_code"], KHMT)
 
 
 def fake_khmt_paste() -> str:
@@ -186,8 +191,9 @@ class ImportApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         view = response.json()["data"]
         self.assertEqual((view["source"], view["curriculum_code"], view["admission_year"]), ("import", KHMT, 2023))
-        self.assertNotIn("SINH VIEN BIA", response.text)
-        self.assertNotIn("2399999", response.text)
+        # 07/12 (người dùng: lưu hết): Tổng quan đường dán đầy đủ như SSO, có hồ sơ, khối, điểm từng môn.
+        self.assertEqual((view["profile"]["name"], view["profile"]["student_number"]), ("SINH VIEN BIA", "2399999"))
+        self.assertTrue(view["groups"] and view["attempts"])
         student = self.client.get("/api/core-student").json()
         self.assertIn("CO3001", [c["code"] for c in student["remaining"]])
         self.assertNotIn("CO1005", [c["code"] for c in student["remaining"]])
@@ -200,17 +206,98 @@ class ImportApiTest(unittest.TestCase):
         self.assertEqual(result["status"], "OPTIMAL")
         self.assertIn("CO3001", {c["code"] for s in result["semesters"] for c in s["courses"]})
 
+    def test_course_status_override_feeds_core(self):
+        self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        put = lambda code, status: self.client.put("/api/course-status", headers=self.origin, json={"code": code, "status": status})  # noqa: E731
+        self.assertEqual(put("CO3001", "completed").status_code, 200)
+        self.assertNotIn("CO3001", [c["code"] for c in self.client.get("/api/core-student").json()["remaining"]])
+        self.assertEqual(put("CO1005", "not-started").status_code, 200)
+        self.assertIn("CO1005", [c["code"] for c in self.client.get("/api/core-student").json()["remaining"]])
+        self.assertEqual(put("CO2013", "in-progress").status_code, 200)
+        self.assertIn("CO2013", self.client.get("/api/core-student").json()["in_progress"])
+        view = self.client.get("/api/session").json()["data"]
+        flags = {c["code"]: c["source_pass_flag"] for g in view["groups"] for c in g["courses"]}
+        self.assertEqual((flags["CO3001"], flags["CO1005"]), (1, 0))
+        self.assertEqual(view["overrides"], {"CO3001": "completed", "CO1005": "not-started", "CO2013": "in-progress"})
+        self.assertEqual(put("ZZ9999", "completed").status_code, 422)
+
     def test_rejects_bad_input(self):
         cases = [{}, {"text": "a", "pdf_base64": "a"}, {"text": "khong phai trang myBK"},
                  {"pdf_base64": "%%%"}, {"pdf_base64": "aGVsbG8="}, {"text": "x", "extra": 1}]
         for body in cases:
             self.assertEqual(self.client.post("/api/import", headers=self.origin, json=body).status_code, 422, body)
 
-    def test_unknown_program_is_422(self):
+    def test_unknown_program_lets_student_choose(self):
         text = fake_khmt_paste().replace(KHMT, "DH_CQ_XX_BIA_2023")
-        response = self.client.post("/api/import", headers=self.origin, json={"text": text})
-        self.assertEqual(response.status_code, 422)
-        self.assertIn("DH_CQ_XX_BIA_2023", response.json()["detail"])
+        view = self.client.post("/api/import", headers=self.origin, json={"text": text}).json()["data"]
+        self.assertEqual((view["curriculum_code"], view["curriculum_notice"]["mode"]), (None, "missing"))
+        self.assertEqual(view["curriculum_notice"]["requested"], "DH_CQ_XX_BIA_2023")
+        self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json={}).json()["status"], "curriculum_missing")
+        self.assertEqual(self.client.put("/api/curriculum", headers=self.origin, json={"code": "KHONG_CO"}).status_code, 422)
+        self.assertIn(KHMT, {c["code"] for c in self.client.get("/api/curricula").json()["curricula"]})
+        view = self.client.put("/api/curriculum", headers=self.origin, json={"code": KHMT}).json()["data"]
+        self.assertEqual((view["curriculum_code"], view["curriculum_notice"]["mode"]), (KHMT, "manual"))
+        self.assertEqual(view["total_earned"] is not None, True)  # giữ số liệu của lần dán
+        self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json={}).json()["result"]["status"], "OPTIMAL")
+
+    def test_pin_any_course_into_semester_with_block(self):
+        # 07/12: sinh viên tự ghim môn vào kỳ; khối theo CTĐT của sinh viên, ngoài CTĐT = Tự chọn tự do.
+        self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        hit = {c["code"]: c for c in self.client.get("/api/course-search?q=CO3001").json()["courses"]}["CO3001"]
+        self.assertEqual(hit["block"], core.course_block_labels(KHMT)["CO3001"])
+        khmt = core.ci.find_curriculum(KHMT)
+        inside = {it["course"]["code"] for it in core.ci.load_source(khmt, [], {})["items"]}
+        outside = next(c["code"] for c in core.ci._tables()["courses"] if c["credits"] and c["code"] not in inside)
+        horizon = self.client.post("/api/core-plan", headers=self.origin, json={}).json()["horizon"]
+        main = [s for s in horizon if not s.endswith("3")]
+        pins = [{"course_code": "CO3001", "semester_code": main[1]}, {"course_code": outside, "semester_code": main[0]}]
+        plan = self.client.post("/api/core-plan", headers=self.origin, json={"free_choices": pins}).json()["result"]
+        where = {c["code"]: s["semester_code"] for s in plan["semesters"] for c in s["courses"]}
+        self.assertEqual((where.get("CO3001"), where.get(outside)), (main[1], main[0]), plan.get("status"))
+
+    def test_plan_has_block_summary_for_slots(self):
+        self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        body = self.client.post("/api/core-plan", headers=self.origin, json={}).json()
+        slots = {c["block"] for s in body["result"]["semesters"] for c in s["courses"] if c.get("slot")}
+        self.assertTrue(slots)
+        self.assertTrue(slots <= set(body["blocks"]), slots - set(body["blocks"]))
+        c_group = body["blocks"]["Chuyên ngành - nhóm C (học kỳ 7 và 8)"]
+        self.assertEqual(c_group["required_credits"], 15)
+        self.assertTrue(body["blocks"]["Tự chọn tự do"]["any_course"])
+
+    def test_default_order_does_not_overflow_objective(self):
+        # 07/12, tìm khi bấm thử trên web: thứ tự mặc định + học hè + rớt + ghim làm tích trọng số vượt int64,
+        # CP-SAT báo MODEL_INVALID và lõi hiện "Hết thời gian" sau chưa tới 1 giây.
+        self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        self.client.put("/api/core-student", headers=self.origin, json={"in_progress": ["CO3001"]})
+        body = {"in_progress_results": {"CO3001": "fail"}, "summer_opt_in": ["263"], "semester_targets": {"263": 6},
+                "locked": [{"course_code": "SP1035", "semester_code": "292"}]}
+        result = self.client.post("/api/core-plan", headers=self.origin, json=body).json()["result"]
+        self.assertIn(result["status"], ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL"))
+        self.assertEqual(result["violations"], [])
+
+    def test_clc_uses_closest_curriculum_with_notice(self):
+        text = fake_khmt_paste().replace(KHMT, "DH_CLC_MT_KHM_2023")
+        view = self.client.post("/api/import", headers=self.origin, json={"text": text}).json()["data"]
+        notice = view["curriculum_notice"]
+        self.assertEqual((view["curriculum_code"], notice["mode"], notice["requested"]), (KHMT, "closest", "DH_CLC_MT_KHM_2023"))
+        self.assertIsInstance(notice["outside"], list)
+
+    def test_in_progress_any_course_with_block(self):
+        self.client.post("/api/import", headers=self.origin, json={"text": fake_khmt_paste()})
+        student = self.client.get("/api/core-student").json()
+        self.assertEqual(student["blocks"][0], {"id": "required", "name": "Bắt buộc"})
+        khmt = core.ci.find_curriculum(KHMT)
+        inside = {it["course"]["code"] for it in core.ci.load_source(khmt, [], {})["items"]}
+        outside = next(c["code"] for c in core.ci._tables()["courses"] if c["credits"] and c["code"] not in inside)
+        block = student["blocks"][-1]["id"]
+        upd = self.client.put("/api/core-student", headers=self.origin,
+                              json={"in_progress": ["CO3001", outside], "blocks": {outside: block, "CO3001": "khong-co"}}).json()
+        self.assertEqual(upd["in_progress"], ["CO3001", outside])
+        self.assertEqual(upd["in_progress_blocks"], {outside: block})  # id khối lạ: để lõi tự xếp
+        again = self.client.get("/api/core-student").json()
+        self.assertEqual([c["code"] for c in again["in_progress_courses"]], ["CO3001", outside])
+        self.assertEqual(self.client.post("/api/core-plan", headers=self.origin, json={}).status_code, 200)
 
     def test_core_student_requires_session(self):
         self.assertEqual(self.client.get("/api/core-student").status_code, 401)

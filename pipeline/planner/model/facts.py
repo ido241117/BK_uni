@@ -21,8 +21,8 @@ STATUSES = ("not-started", "in-progress", "completed", "failed")
 # Thu tu uu tien mong muon mem (ke hoach muc 3.2). S5 chi xet khi bat balanced_load;
 # S7 (it hoc he) va S9 (he uu tien mon dai cuong, co so nganh) khi sinh vien bat it nhat mot ky he; S8 (ky chinh 15-18 TC) khi co
 # preferred_load.
-DEFAULT_ORDER = ("S1", "S6", "S4", "S9", "S7", "S2", "S11", "S8", "S5", "S3", "S10")
-RECOMMENDATIONS_FIRST_ORDER = ("S6", "S1", "S4", "S9", "S7", "S2", "S11", "S8", "S5", "S3", "S10")
+DEFAULT_ORDER = ("S1", "S6", "S4", "S9", "S7", "S2", "S11", "S8", "S5", "S3", "S10", "S12")
+RECOMMENDATIONS_FIRST_ORDER = ("S6", "S1", "S4", "S9", "S7", "S2", "S11", "S8", "S5", "S3", "S10", "S12")
 DEFAULT_SUMMER_PREFERRED_LOAD = (6, 9)  # nguoi duyet chon 19/11
 DEFAULT_SUMMER_MAX = 12  # nguoi duyet chon 19/11; QD 285 khong quy dinh
 # Sprint 11 (22/11). "ST": lech so TC sinh vien muon o tung ky (uu tien cao nhat).
@@ -31,7 +31,8 @@ DEFAULT_SUMMER_MAX = 12  # nguoi duyet chon 19/11; QD 285 khong quy dinh
 # Giai doan 12 (23/11, muc 12.3): S2 (khong hoc du tu chon) va S8 (ky chinh 15-18 TC) sinh vien xep duoc.
 # Hai muc nay mac dinh BAT (giu cho cu trong INTERNAL_PRIORITIES) tru khi nam trong ``preferences.disabled``.
 USER_PRIORITIES = ("S1", "S6", "S4", "S5", "S10", "OH", "S3", "S2", "S8")
-INTERNAL_PRIORITIES = ("S9", "S7", "S2", "S11", "S8")
+# S12 (07/12, nguoi dung): bam ke hoach giang day, uu tien thap nhat (chi chon giua cac lo trinh hoa diem).
+INTERNAL_PRIORITIES = ("S9", "S7", "S2", "S11", "S8", "S12")
 DEFAULT_ON = ("S2", "S8")
 
 
@@ -261,6 +262,24 @@ def course_level(code: str) -> int | None:
 def required_year(level: int) -> int:
     """QD 285 Dieu 15.4: cap 1 moi nam; cap 2 tu nam 2; cap 3 tro len tu nam 3."""
     return 1 if level <= 1 else 2 if level == 2 else 3
+
+
+def teaching_plan_targets(fixture: dict[str, Any]) -> dict[str, str]:
+    """S12: ma mon -> ky theo ke hoach giang day (nam ``recommended_year``, ky ``recommended_term`` cua khoa).
+
+    Nam y cua khoa K la ky ``(K mod 100 + y - 1)`` + so ky, vd khoa 2023 nam 3 ky 1 = 251. Mon khong ghi nam/ky
+    thi khong co dich. Nguoi dung 07/12: mon nao dat duoc dung ky ke hoach thi tot; ky da qua, hoac rut ngan tien
+    do lam lech, thi khong sao (chi la muc mem thap nhat).
+    """
+    cohort = (fixture.get("curriculum") or {}).get("cohort")
+    if not isinstance(cohort, int):
+        return {}
+    out = {}
+    for cc in fixture["curriculum_courses"]:
+        year, term = cc.get("recommended_year"), cc.get("recommended_term")
+        if isinstance(year, int) and year >= 1 and term in (1, 2, 3):
+            out[cc["course_code"]] = f"{cohort % 100 + year - 1:02d}{term}"
+    return out
 
 
 def semester_year(semester_code: str, cohort: int) -> int:
