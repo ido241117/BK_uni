@@ -132,7 +132,7 @@ Types: **R** regulation (cite the article) · **T** team or planner policy · **
 | A7 | English 1–4 are passed as courses or as transfer credit once the requirement is met; the certificate (`ENG_GC`) itself is not modelled | X | **Design rule** (decision 2026-12-09): left out for simplicity; milestones and other requirements already block graduation | A student who never meets the requirement still graduates |
 | A8 | No seat limits, sections or timetable clashes | X | — | Every legal, offered course can always be registered |
 | A9 | Agent registers every legal, still-needed course up to its load cap, ranked by chain length and level | B | Team design | Optimistic: real students register less |
-| A10 | Agent knows its true fail risk | B | Team design | Unrealistic; decision I.4 |
+| A10 | Agent knows its true fail risk | B | Team design, kept for simplicity (I.4) | Unrealistic: drops better targeted than real ones; failed attempts may be slightly underestimated |
 | A11 | Recommended orders act as prerequisites for the agent; no SP course in semester 2 | B | Adjusted after comparing with the real records | The real records shaped this rule, so they are not an independent check for it |
 | A12 | Traits independent of each other (e.g. ability and preferred load) | B | Team design | Simplification |
 | A13 | Score = ability − difficulty + noise, linear, clipped to 0–10 | S | Standard additive student–course model | — |
@@ -163,13 +163,13 @@ The score with a workload term, where L is the credits registered in that semest
 \mathit{score} = \operatorname{clip}_{[0,10]}\bigl(\mu + \alpha(\theta_s - b_c) + \beta_y (y-1) + \beta_r [a>1] - \beta_L \max(0,\, L - 18) + \varepsilon\bigr)
 ```
 
-The term changes `grades.expected_score`, `grades.fail_probability`, the agent's drop risk (which then needs the bundle's load) and the re-scoring in `evaluation/plan_quality/evaluate.py`. Open: the threshold 18 (the top of the preferred band `preferred_load` [15, 18] in `regulation.json`) and whether the agent's drop risk should see the term (decision I.5).
+The term changes `grades.expected_score`, `grades.fail_probability`, the agent's drop risk (which then needs the bundle's load) and the re-scoring in `evaluation/plan_quality/evaluate.py`. Decided (I.5): the threshold is 18 for every student, so a semester of 19 credits or more is heavy (the top of `preferred_load` [15, 18] in `regulation.json`); the agent's drop risk includes the term, since the agent knows its true risk (I.4).
 
 ### Agent and population
 
 | ID | Flaw | Why it matters | Change | Status |
 | --- | --- | --- | --- | --- |
-| D4 | Agent knows its true fail risk (A10) | Drops are better targeted than any real student could manage | Perceived risk (true difficulty plus noise), or keep and state it | Decision I.4 |
+| D4 | Agent knows its true fail risk (A10) | Drops are better targeted than any real student could manage | Keep and state it as a limitation | Decided (I.4) |
 | D5 | Generator shares the planner's underload treatment (A4) | Records never contain a suspension after underload | Was: a strict-reading switch | Dropped (I.1): stated as a limitation |
 | D6 | English certificate does not block graduation (A7) | Confirmed in code: `ENG_GC` is a condition course and conditions are dropped from the program | Keep; document as a design rule | **Resolved** (design rule) |
 | D12 | Every student declares a major | The fall-back specialization (no declared major) never appears | Add `p_no_major` | Approved |
@@ -179,7 +179,7 @@ The term changes `grades.expected_score`, `grades.fail_probability`, the agent's
 | ID | Flaw | Change | Status |
 | --- | --- | --- | --- |
 | D13 | Stored pools predate the offering input (pool `main` 39 registrations in a term where the course is not offered, `sens-free` 239) | Regenerate after the code changes (README section 9) | Approved, run needs a yes |
-| D14 | One local offering choice remains: an elective slot of the official or baseline plan with no offered member takes the most preferred member anyway (`plans._spec_from_slots`), and the validator reports it | All offering comes from the centralized input; decide what an unfillable slot does (decision I.6) | Decision |
+| D14 | One local offering choice remains: an elective slot of the official or baseline plan with no offered member takes the most preferred member anyway (`plans._spec_from_slots`), and the validator reports it | Raise an error instead (unreachable with the current data) | Decided (I.6) |
 
 ### Internship (D16, decided 2026-12-09: obsolete special rules)
 
@@ -197,11 +197,11 @@ The term changes `grades.expected_score`, `grades.fail_probability`, the agent's
 | ID | Flaw | Change | Status |
 | --- | --- | --- | --- |
 | D7 | "Never used as input" overstates it: the real records shaped two agent rules (A11) | Reword: "not used to fit parameters; used to adjust two agent rules" | Text |
-| D8 | "Prior predictive check" compares with targets we chose, and the failed course-mean target was not acted on | Rename it "plausibility check"; adjust the course spread or drop the target | Text + config |
+| D8 | "Prior predictive check" compares with targets nobody can justify (`[targets]`, added 2026-11-27 without a source: course means 5.8–7.2, score sd 1.4–2.2, fail rate 5–20%, clipped ≤ 3%), and the failed course-mean target was not acted on | Replace pass/fail targets by a descriptive report: share of courses whose synthetic average is **below 6.5** (a hard course: the average student gets C or lower; 6.5 itself is C+, so not hard), the hardest courses by name, score mean and sd, share of failed first attempts; set beside the 10-point scores of the real records, as a description. Delete `[targets]` and the pass/fail logic | Decided 2026-12-09 |
 | D9 | Cohort table comes from the older objective order (S1 first) | Rerun with the current order (S11, S1, S2) after regeneration | Run |
 | D10 | The test set's frozen data was deleted on 2026-12-09 | Rebuild `evaluation/solver_vs_llm` from the new pool | Run |
 | D11 | Sign error in "What the results say" item 5; 0.19 vs 0.20; R² explanation blames course draws, which are fixed per pool | Correct, or remove with the global analysis (Part G) | Text |
-| D15 | A degree-completing final semester under 11 credits still gets `below_minimum`, while the planner exempts it from `low_credits` (team, 28/11/2026) | Suppress the label in that semester | Decision I.7 |
+| D15 | A degree-completing final semester under 11 credits still gets `below_minimum`, while the planner exempts it from `low_credits` (team, 28/11/2026) | Suppress the label in that semester | Decided (I.7) |
 
 ## Part E. Verification and validation (Sargent)
 
@@ -274,34 +274,32 @@ The sensitivity analysis shrinks from about four pages to one or two, and asks a
 | Seed variability (10 seeds) | Keep, one short paragraph or small table | Shows how much one pool varies between random draws |
 | One parameter at a time (14 parameters × 6 outputs) | Delete (code, data, text) | Describes the generator, not the planner; would need a 35-minute rerun after regeneration |
 | Global regression (Latin hypercube, SRC) | Delete (code, data, text) | Describes the generator; its R² and yes/no-outcome issues invite questions with little benefit |
-| Solver part | Replace with the grid below | The only part about the planner |
+| Solver part | Replace with the break-even scan below | The only part about the planner |
 
 Deleting rather than moving to the appendix: an appendix table still has to be regenerated and defended after every generator change.
 
-### The new core: a two-assumption grid
+### The new core: a break-even scan (decided 2026-12-09)
 
-Only two assumptions can change the solver-versus-official result: the year effect β\_y and the workload effect β\_L (D1).
+Only two assumptions can change the solver-versus-official result: the year effect β\_y and the workload effect β\_L (D1). Neither has data behind it, so no range is chosen in advance; the result is the value at which the conclusion flips.
 
 1. Fix the plans: the solver plans (after the rerun in D9) and the official plans for every student of the pool.
-2. Re-score them in each cell of a 3 × 3 grid, β\_y ∈ {−0.3, 0, +0.3} and β\_L ∈ {0, 0.1, 0.2} points per credit above 18, with common random numbers. No new solver runs are needed; only the grading changes.
-3. Compute the solver-minus-official difference in expected failed credits per cell, with a bootstrap interval over students.
-4. Find the break-even β\_L at which the difference turns positive, for each β\_y.
+2. Re-score them with common random numbers while scanning β\_L upward from 0 in small steps (points per credit above 18), at β\_y = 0, until the solver-minus-official difference in expected failed credits changes sign. No new solver runs are needed; only the grading changes.
+3. Report the break-even β\_L with a bootstrap interval over students, and what it means in plain terms (e.g. "solver plans lose their advantage only if a 22-credit semester costs more than X points per course").
+4. Do the same for β\_y at β\_L = 0 (with the formula used here, a negative β\_y means later years are harder).
+5. The scan stops when the sign changes, or at a bound where the penalty is no longer meaningful (scores pushed to 0); if no sign change occurs before that bound, report that instead.
 
-The β\_L values are assumptions: at 0.2 points per credit, a 25-credit semester lowers every score by 1.4 points. The break-even is the useful result because it needs no true value: a reader can judge whether it is realistic.
+The break-even is the useful result because it needs no true value: a reader can judge whether it is realistic. Keep the sign wording of β\_y consistent everywhere; the current item 5 of "What the results say" has it reversed.
 
 ### Result table (to fill)
 
-| β\_y \\ β\_L | 0 | 0.1 | 0.2 | Break-even β\_L |
+| Assumption scanned | Other held at | Break-even value | Interval | Meaning in plain terms |
 | --- | --- | --- | --- | --- |
-| −0.3 (later years harder) |  |  |  |  |
-| 0 |  |  |  |  |
-| +0.3 (later years easier) |  |  |  |  |
+| β\_L | β\_y = 0 |  |  |  |
+| β\_y | β\_L = 0 |  |  |  |
 
-With the formula used here, a negative β\_y means later years are harder. Keep this wording consistent everywhere; the current item 5 of "What the results say" has it reversed.
+### Not done
 
-### Optional, low effort
-
-Run the cohort comparison with both agent modes, plan-free and official-plan following, as a structural check: does the conclusion depend on how students behave?
+A second cohort run with the official-plan agent (`[agent] mode = "official"`): the thesis uses one agent model. The mode stays in the code and is made consistent with the new agent model (Phase 2).
 
 ## Part H. New Section 4 outline
 
@@ -310,7 +308,7 @@ Run the cohort comparison with both agent modes, plan-free and official-plan fol
 3. **4.3 Assumptions** — the assumption register and the parameter table (Part C)
 4. **4.4 Verification and validation** — Sargent's categories, comparison with the real records, face validity (Part E)
 5. **4.5 Coverage of planning situations** — the coverage table (Part F)
-6. **4.6 Sensitivity of the cohort comparison** — the β\_y × β\_L grid (Part G)
+6. **4.6 Sensitivity of the cohort comparison** — the break-even scans of β\_L and β\_y (Part G)
 7. **4.7 Limitations** — one paragraph, including Sargent's statement of limits
 8. **Appendix** — full ODD description and the example student
 
@@ -331,12 +329,12 @@ Every run below needs an explicit yes before it starts; a pilot comes before eve
 ### Phase 1. Decisions (yours)
 
 - [x] **I.1 Suspension and leave** (decided 2026-12-09): neither is modelled in records (A5); skipped terms are builder requests. D5 dropped
-- [ ] **I.2 Sensitivity.** Recommendation: keep seeds and the β grid; delete one-at-a-time and global (code, `data/analysis/free/`, text)
-- [ ] **I.3 Parameter recovery.** Recommendation: drop it; add the direct score-distribution test
-- [ ] **I.4 Fail risk the agent sees (D4).** Recommendation: keep the true risk and state it (A10); the old sensitivity found the drop rates barely move graduation or timing (measured on the old pools)
-- [ ] **I.5 Workload term details (D1).** Threshold 18 or the student's own preferred maximum; whether the agent's drop risk includes it
-- [ ] **I.6 Unfillable elective slot (D14).** Unreachable with the current data (checked 2026-12-09: every slot term has offered members; per major at least 6 offered in term 1 and 7 in term 2, against 2 group-C slots in semester 7 and 3 in semester 8). Recommendation: replace the silent fallback by an error, so no local offering choice remains
-- [ ] **I.7 D15** (suppress `below_minimum` in a degree-completing semester): yes or no
+- [x] **I.2 Sensitivity** (decided 2026-12-09): keep seeds and the break-even scan (replaces the β grid); delete one-at-a-time and global (code, `data/analysis/free/`, text)
+- [x] **I.3 Parameter recovery** (decided 2026-12-09): drop it; add the direct score-distribution test
+- [x] **I.4 Fail risk the agent sees (D4)** (decided 2026-12-09): keep the true risk for simplicity and state it as a limitation (A10): real students cannot know their exact risk, so drops in the records are better targeted than real ones and failed attempts may be slightly underestimated; the old sensitivity found the drop rates barely move graduation or timing (measured on the old pools)
+- [x] **I.5 Workload term details (D1)** (decided 2026-12-09): fixed threshold for everyone, heavy = 19 credits or more (`max(0, L - 18)`, top of `preferred_load` [15, 18] in `regulation.json`); the agent's fail-risk estimate includes the penalty, because it knows its true risk (I.4)
+- [x] **I.6 Unfillable elective slot (D14)** (decided 2026-12-09: error instead of fallback). Unreachable with the current data (checked 2026-12-09: every slot term has offered members; per major at least 6 offered in term 1 and 7 in term 2, against 2 group-C slots in semester 7 and 3 in semester 8). Recommendation: replace the silent fallback by an error, so no local offering choice remains
+- [x] **I.7 D15** (decided 2026-12-09): suppress `below_minimum` in a degree-completing semester, as the planner does
 - [x] **I.8 Internship priority** (decided 2026-12-09): ranked as an ordinary required course; its chain value (2) already puts it early, and the "once a year" reason is gone (offered in terms 1 and 2)
 - [x] **D16 Internship** (decided 2026-12-09): a normal course under the offering input; practice summer and placement window obsolete
 
@@ -350,8 +348,9 @@ Every run below needs an explicit yes before it starts; a pilot comes before eve
 - [ ] Extreme-condition tests (Part E)
 - [ ] Offering fallback (D14), per I.6
 - [ ] D15, per I.7
-- [ ] Rename the prior predictive check to "plausibility check" (D8): `checks.py`, `[targets]`, README
+- [ ] D8: replace the predictive check's pass/fail targets by the descriptive report (hard course = synthetic average < 6.5) beside the real records' scores (`anchors.py`); delete `[targets]`; update README and tests
 - [ ] Delete recovery and the one-at-a-time and global analyses (per I.2, I.3); add the score-distribution test
+- [ ] Last, after the free agent is final: make `[agent] mode = "official"` consistent with it (no internship window or summer exclusion, internship priority as an ordinary course, workload-aware drop risk, offering input, no suspension); same tests as the free agent where they apply
 - [ ] Update README, DESIGN, AGENT-MODEL for each change, and `docs/ATTRITION.md` (§2 mentions `suspended_next`; §5 the synthetic internship summer)
 
 ### Phase 3. Runs (each needs a yes)
@@ -359,9 +358,9 @@ Every run below needs an explicit yes before it starts; a pilot comes before eve
 - [ ] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py`
 - [ ] `synthetic.official_plan`
 - [ ] Pilot pool (n 20) and `checks pool`: no record problem, in particular no offering problem (D13)
-- [ ] Pool `main` (n 200, seed 1), `summary`, `anchors`; seeds analysis; pool `sens-free` only if I.2 keeps the global analysis
+- [ ] Pool `main` (n 200, seed 1), `summary`, `anchors`; seeds analysis (no `sens-free` pool: the global analysis is deleted, I.2)
 - [ ] Cohort evaluation with the current objective order (D9)
-- [ ] β\_y × β\_L grid and break-even values (Part G)
+- [ ] Break-even scans of β\_L and β\_y (Part G)
 - [ ] Rebuild the `solver_vs_llm` test set (D10) and the new solver instance set (`docs/Solver benchmark plan.md`)
 
 ### Input builder (separate from the generator)
