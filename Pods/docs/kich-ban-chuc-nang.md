@@ -64,3 +64,18 @@ Lượt chạy 08/12 (tối): 284 unit test qua, E2E 31/31 bước qua.
 
 - Năm 1 (chưa đạt môn nào hoặc mới xong 1 kỳ): lõi trả **TIMEOUT** với giới hạn 20 s (`TIME_LIMIT`, `core.py`), cả CTĐT KHMT 2024 lẫn 2026. Nâng lên 60 s thì OPTIMAL nhưng mất ~58 s. Năm 2, năm 3: OPTIMAL bình thường.
 - Nguyên nhân: còn gần hết môn → bài toán lớn. Lỗi lõi, chưa sửa (CLAUDE.md: chỉ ghi lại). Hướng có thể: hết giờ thì thử lại với giới hạn dài hơn, hoặc cho lõi trả lời giải tốt nhất đang có.
+
+## 7. Kịch bản lõi của trang Lộ trình (`tools/kich-ban-lo-trinh.py`, 08/12)
+
+Dữ liệu JSON bịa, chạy qua đúng hàm của `POST /api/core-plan`. Lượt 08/12: 5/6 đạt.
+
+| Mã | Nút bấm | Mong đợi | Kết quả |
+|---|---|---|---|
+| K1 | Môn đang học → Rớt môn tự chọn tự do (IM3047) + môn nhóm C đang dư → Lưu và giải lại | thiếu 3 TC Tự chọn tự do → lõi xếp thêm 1 ô | **SAI**: lõi không xếp (lỗi lõi bên dưới) |
+| K2 | Môn đang học → Rớt môn bắt buộc → Lưu và giải lại | học lại kỳ sau, môn cần nó dời theo | Đạt |
+| K3 | Chấm môn bắt buộc → Kỳ này không mở → Giải lại | môn dời sang kỳ khác | Đạt |
+| K4 | Môn tự chọn → Kỳ này không mở → Giải lại | khối vẫn đủ TC (môn khác hoặc kỳ khác) | Đạt (lõi dời kỳ) |
+| K5 | Cài kỳ: Khóa + học hè 6 TC; Mục tiêu: hạn tốt nghiệp → Giải lại | kỳ khóa giữ nguyên, hè có môn, kịp hạn | Đạt |
+| K6 | Chấm môn tương lai → Thử nếu rớt kỳ này → Giải lại | xếp học lại ở kỳ sau | Đạt |
+
+**Lỗi lõi K1 (chưa sửa, theo CLAUDE.md chỉ ghi lại):** `normalize.py` bước 3 đã trừ TC học vượt nhóm tự chọn (môn đã đạt) khi tính số ô `FREE_`; `cpsat.py` H13 (`share = sum(excess_vars)`) cộng phần vượt đó **lần nữa** → ô `FREE_` còn lại bị coi là đủ. Gặp thật trên tài khoản thử 08/12: rớt IM3047 + CO3017 nhưng lộ trình không thêm ô Tự chọn tự do. Sửa gợi ý: normalize ghi lại phần vượt đã dùng, H13 trừ phần đó khỏi `share`.

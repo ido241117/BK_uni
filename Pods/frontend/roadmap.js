@@ -524,7 +524,11 @@ function showActions(course, semester) {
     } else pinTo(course.code, semester, `Ghim ${course.code} vào ${semester}`);
   });
   action(`Kỳ ${semesterLabel(semester)} không mở môn này`, () => {
-    if (!confirm(`${course.code} không mở ở kỳ ${semesterLabel(semester)}?\nLần Giải sau, lõi sẽ xếp môn này sang kỳ khác.`)) return;
+    // Bắt buộc: lõi dời sang kỳ khác. Tự chọn (môn thuộc khối): bỏ chọn môn ở kỳ này, khối trả về cho lõi tự lấp
+    // (môn khác trong khối, hoặc chính môn này ở kỳ khác). Kiểm bằng tools/kich-ban-lo-trinh.py K3, K4.
+    const elective = course.block && blockInfo[course.block];
+    if (!confirm(`${course.code} không mở ở kỳ ${semesterLabel(semester)}?\nLần Giải sau, ` +
+      (elective ? `khối ${course.block} được xếp lại (môn khác hoặc kỳ khác).` : "lõi sẽ xếp môn này sang kỳ khác."))) return;
     scenario.locked = scenario.locked.filter((x) => !sameItem(x, item));
     scenario.free_choices = scenario.free_choices.filter((x) => !sameItem(x, item));
     if (!scenario.not_offered.some((x) => sameItem(x, item))) scenario.not_offered.push(item);
