@@ -2,7 +2,7 @@
 
 What step 4 (`evaluate.py`), step 5 (`sensitivity.py`) and step 6 (`checks.py`) compute, how,
 and how to read each number. Figures and tables of a run: `evaluation/results/<pool>/solver-<label>/report.md`
-(`visualize.py`). Design background: [DESIGN.md](../../synthetic/DESIGN.md) Part A, B3, B4.
+(`visualize.py`). Design background: [DESIGN.md](../../synthetic/DESIGN.md) Part A, B4.
 
 Everything here works for any solver (`solvers.py`): the solver's plan is read in the common
 format (`{term: [courses]}` plus a common status), and every metric is computed by the

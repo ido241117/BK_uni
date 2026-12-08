@@ -1,6 +1,6 @@
 # Synthetic student generator restructuring plan
 
-Dec 9, 2026 · @Q
+Dec 9, 2026 · @Q · revised the same day against the code (`pipeline/synthetic/`)
 
 ## How this plan is organised
 
@@ -15,9 +15,10 @@ Section 4 is rebuilt around two published frameworks: the ODD protocol (Grimm et
 | E. Verification and validation | Is the code right; is the model fit for its purpose | Sargent |
 | F. Coverage | Do the records include every situation the planner must handle | Sargent's operational validity, for this purpose |
 | G. Sensitivity analysis | Which unverifiable assumptions could change the cohort comparison | Revised, much smaller design |
-| H. New outline and checklist | The new Section 4 and the order of work | — |
+| H. New outline | The new Section 4 | — |
+| I. Checklist | Order of work, decisions, status | — |
 
-Nothing in this plan needs data beyond your 3–4 own records. Methods that need real transcripts (calibration, ABC, matching published rates) are left out on purpose.
+Nothing in this plan needs data beyond the 5 real records (`docs/REAL-STUDENT-RECORD.md`). Methods that need real transcripts (calibration, ABC, matching published rates) are left out on purpose.
 
 ## Part A. Purpose and design questions
 
@@ -33,60 +34,71 @@ Sargent's main point is that a model is valid only for a stated purpose. The gen
 
 | Use | Where in the thesis | What the records must be | What can be claimed |
 | --- | --- | --- | --- |
-| U1. Test inputs for the solvers | Benchmark (5.4), partial-record test set (5.8) | Legal, varied, covering every planning situation | Solver correctness and speed on realistic inputs |
-| U2. Cohort illustration | Cohort evaluation (5.9, 6.4) | Plausible, with the score model's assumptions stated | "Under these assumptions, solver plans compare with the official plan as follows" |
+| U1. Test inputs for the solvers | Solver benchmark (new instance set, `docs/Solver benchmark plan.md`), test set of partial records (`evaluation/solver_vs_llm`) | Legal, varied, covering every planning situation | Solver correctness and speed on realistic inputs |
+| U2. Cohort illustration | Cohort evaluation (`evaluation/plan_quality`) | Plausible, with the score model's assumptions stated | "Under these assumptions, solver plans compare with the official plan as follows" |
 
 U1 is the main use and the one the current generator already serves well. U2 is where claims must be worded carefully.
 
+### Records, not inputs (decision 2026-12-09)
+
+The generator produces **student records** only: what happened up to a cut (courses, grades, warnings, graduation or withdrawal). **Student inputs** (future requests: skipped terms, deadline, load limit, pinned courses, retakes) are added afterwards by a structured builder with a factor design and a label for every injected request (`evaluation/solver_vs_llm`, the families of `docs/Solver benchmark plan.md`), never drawn at random inside the generator. The planner input of a case = the record's state + trait-derived defaults (major, summer opt-in, interests; `cases.state_input`) + the builder's requests, which override the defaults.
+
 ### Design questions
 
-Each design question below is answered by one part of the plan.
-
-1. What must a record contain for the planner to accept it as input? The state at a cut: passed courses, open failed courses, enrolled courses, last finished term, skipped terms, and the traits the planner reads (major, summer opt-in, interests). Answered in Part B.
-2. Which rules must every record obey? The regulations of QD 285, QD 1260 and the curriculum. Answered in Part C (type R).
-3. How does a student choose courses each term? The agent. Answered in Part B and Part C (type B).
-4. How are grades produced? The score model. Answered in Part B and Part C (type S).
-5. Which planning situations must the records include? Answered in Part F.
-6. What is deliberately not modelled? Answered in Part C and the limitations.
+1. What must a record contain for the planner to accept it as input? The state at a cut: passed courses, open failed courses, last finished term, and the traits that give the default inputs (major, summer opt-in, interests). Requests are not part of a record (see above). Part B.
+2. Which rules must every record obey? The regulations of QD 285, QD 1260 and the curriculum, including the centralized offering input. Part C (type R).
+3. How does a student choose courses each term? The agent. Parts B and C (type B).
+4. How are grades produced? The score model. Parts B and C (type S).
+5. Which planning situations must the records include? Part F.
+6. What is deliberately not modelled? Part C (type X) and the limitations.
 
 ### Patterns the records must reproduce
 
-ODD 2020 asks that the patterns used to judge the model be stated before the model is described. With no data, these are qualitative patterns, checked by the validator, by comparison with your own records and by face validity.
+ODD 2020 asks that the patterns used to judge the model be stated before the model is described. With no data, these are qualitative patterns, checked by the validator, by comparison with the real records and by face validity.
 
 | Pattern | Checked by |
 | --- | --- |
-| P1. Every registration in every record is legal under the regulations | Validator, already run on every pool |
-| P2. Term loads lie in the range seen in your own records (about 13–22 credits in main semesters) | Comparison with own records |
+| P1. Every registration in every record is legal under the regulations and the offering input | Validator (`synthetic.checks pool`) |
+| P2. Term loads lie in the range seen in the real records (about 13–22 credits in main semesters) | Anchor comparison |
 | P3. Graduation is spread over several durations, most students near the planned 8 main semesters, some later, some withdrawn | Pool summary |
-| P4. Failed courses, retakes, warnings and suspensions all occur, in a minority of students | Pool summary |
+| P4. Failed courses, retakes and warnings all occur, in a minority of students | Pool summary |
 | P5. A reader who knows the program finds the records plausible | Face validity (Part E) |
 
 ## Part B. Design choices (ODD elements 2–7)
 
 Most of this content already exists in Section 4; the change is to gather it under the ODD headings and add the two missing pieces, a state table and the order of events within a term.
 
-| ODD element | Design choice | Where it is now | Change |
-| --- | --- | --- | --- |
-| 2. Entities, state, scales | Students (traits + dynamic state) and courses (credits, difficulty b\_c, level, relations); time step = one term, main semesters and summers; horizon 12 main semesters | Traits table; state scattered over 4.3 | Add one state table: accumulated credits, failed-credit balance, GPA/CPA, year level, warning and suspension streaks, English status |
-| 3. Process overview and scheduling | One pass per term, students independent of each other | Steps table; agent bullets | Add the ordered list of events in a term (below); say students do not interact, so update order does not matter |
-| 4. Design concepts | See the table below | Not stated | Add the short table |
-| 5. Initialization | Traits drawn at entry; semester 1 fixed by the university; English transfer at entry for some students | 4.2, 4.3 | Keep |
-| 6. Input data | Curriculum, regulation.json, official plan; no time series | 4.3, step 0 | Keep |
-| 7. Submodels | Score model, agent, attrition, internship, transfer credit | 4.2, 4.3 | Add one line of rationale per submodel and point to the assumption register |
+| ODD element | Design choice | Change |
+| --- | --- | --- |
+| 2. Entities, state, scales | Students (traits + dynamic state) and courses (credits, difficulty b\_c, level, relations, offered terms); time step = one term, main semesters and summers; horizon 12 main semesters | Add the state table below |
+| 3. Process overview and scheduling | One pass per term, students independent of each other | Add the order of events (below); say students do not interact, so update order does not matter |
+| 4. Design concepts | See the table below | Add the short table |
+| 5. Initialization | Traits drawn at entry; semester 1 fixed by the university; English transfer at entry for some students | Keep |
+| 6. Input data | Curriculum (offered terms included), regulation.json, official plan; no time series | Keep |
+| 7. Submodels | Score model, agent, attrition, transfer credit | One line of rationale per submodel, pointing to the assumption register |
 
-### Order of events within a term
+### State of a student (from `simulate.State`, `regulations.Standing`)
 
-1. Check the English requirement and apply transfer credit if newly met.
-2. If the term is a main semester, list every still-needed course that is legal now.
-3. Rank the list and register greedily up to the load cap.
-4. Possibly drop the riskiest course.
-5. Grade every registered course with the score model.
-6. Update credits, GPA and CPA.
-7. Apply attrition rules: warning, suspension, withdrawal.
-8. Check graduation.
-9. If the internship was registered, mark the following summer as internship practice.
+| Variable | Meaning |
+| --- | --- |
+| passed, failed\_open | Courses passed; courses whose latest attempt failed and that are still owed |
+| attempts, best | Attempts per course; best score per course (highest grade counts) |
+| shock | The last main semester had a fail or a warning (raises the drop rate) |
+| main\_semesters | Main semesters elapsed |
+| consecutive\_warnings | Warning streak (withdrawal above 2) |
+| English status | Main semester after which the requirement is met, or never |
+| Derived each term | Accumulated credits, term GPA, CPA, credit-based year level (CPA thresholds), calendar year (score model) |
 
-This order is a draft from the current text; confirm it against `simulate.py` before writing it in.
+### Order of events within a term (checked against `simulate.run_student`)
+
+1. If the English requirement is met by now, the English courses not yet passed become transfer credit; check graduation.
+2. The agent chooses the bundle: main semester 1 fixed; otherwise rank the legal still-needed courses and register greedily up to the load cap; possibly drop the riskiest course. A summer user does the same within the summer load.
+3. Empty bundle: a summer is skipped; a main semester means withdrawal (no registration, QD 1260 Art. 1.7).
+4. Grade every registered course with the score model; update passed, failed, best scores.
+5. Check graduation (a graduating term gets no warning).
+6. Main semesters only: term GPA, CPA, academic warning; withdrawal after a third consecutive warning or at 12 main semesters.
+
+This is the order after Phase 2. The current code also has a practice-summer step for the internship and a suspension step (both obsolete, D16 and I.1).
 
 ### Design concepts
 
@@ -97,7 +109,7 @@ This order is a draft from the current text; confirm it against `simulate.py` be
 | Adaptation | Drop rate rises after a failed course or a warning |
 | Objectives | The agent registers as much legal, still-needed load as its cap allows |
 | Learning | None |
-| Prediction and sensing | The agent knows its true fail risk from the score model (unrealistic; see Part D) |
+| Prediction and sensing | The agent knows its true fail risk from the score model (A10) |
 | Interaction | None: no peers, no seat limits, no advisor |
 | Stochasticity | Separate random streams per draw type, keyed on seed, student and term; common random numbers across plans |
 | Collectives | None |
@@ -105,30 +117,31 @@ This order is a draft from the current text; confirm it against `simulate.py` be
 
 ## Part C. Assumption register
 
-Every assumption gets a type and a source, so a reader sees at once which parts rest on regulations and which are your guesses. One rule decides the type: the generator should agree with the regulations, but not copy the planner's own choices, because a shared choice cannot be tested by data that already agrees with it.
+Every assumption gets a type and a source, so a reader sees at once which parts rest on regulations and which are our choices. One rule decides the type: the generator should agree with the regulations, but not copy the planner's own choices, because a shared choice cannot be tested by data that already agrees with it.
 
 Types: **R** regulation (cite the article) · **T** team or planner policy · **B** behaviour assumption · **S** score-model assumption · **X** simplification (left out on purpose).
 
 | ID | Assumption | Type | Source | Risk or note |
 | --- | --- | --- | --- | --- |
 | A1 | Semester 1 holds CO1005, CO1023, MT1003, PH1003 (+ English 1 if needed) | R | University schedule | — |
-| A2 | Prerequisites, corequisites, course levels, credit milestones | R | QD 285 Art. 2.1, 15.4, 24; QD 1260 Art. 1.2c | Level gate kept although QD 1260 abolishes it (reviewer decision) |
+| A2 | Prerequisites, corequisites, course levels, credit milestones, offered terms | R | QD 285 Art. 2.1, 15.4, 24; QD 1260 Art. 1.2c; offering input (`offered_terms`) | Level gate kept although QD 1260 abolishes it (reviewer decision) |
 | A3 | Academic warning and withdrawal conditions | R | QD 285 Art. 37 | Simplified: non-credit conditions of year level omitted |
-| A4 | Underload below 11 credits gives a warning, not a suspension | T | Team reading of QD 285 Art. 37.2 | **Shared with the planner**; records never contain the strict-reading states |
-| A5 | Degree-completing final semester exempt from underload | T | Team assumption | **Shared with the planner** |
-| A6 | Internship registered in semester 6, practice in the following summer | R/T | Official plan; QD 1260 opens it only in summer | Deviation from QD 1260 stated |
-| A7 | English certificate converts English 1–4 to transfer credit; graduation requires it | R | Curriculum | Check in code that it blocks graduation (Part D) |
-| A8 | No seat limits, sections or timetable clashes | X | — | Every legal course can always be registered |
+| A4 | A main semester under 11 credits is labelled `below_minimum`; it is neither an academic warning nor a suspension | T | Team reading of QD 285 Art. 37.2 (the text forces a suspension) | **Shared with the planner**; records never contain a suspension |
+| A5 | No suspension and no leave: a record registers in every main semester until graduation or withdrawal | X | QD 285 Art. 37.2 suspends only for underload (soft, A4) or discipline (out of scope); approved leave (QD 285 Art. 32.1) is a student request, so it belongs to the inputs, not the records | Decided 2026-12-09 (I.1) |
+| A6 | The internship is a normal course: the same offering (CO3335: terms 1 and 2), prerequisites and credit milestone (65%) as any course; no practice summer, no placement window | R | Curriculum, offering input, QD 1260 Art. 1.2c | Decided 2026-12-09 (D16). Still special only in grading: `project_mu` and the 5.5 pass mark (A13) |
+| A7 | English 1–4 are passed as courses or as transfer credit once the requirement is met; the certificate (`ENG_GC`) itself is not modelled | X | **Design rule** (decision 2026-12-09): left out for simplicity; milestones and other requirements already block graduation | A student who never meets the requirement still graduates |
+| A8 | No seat limits, sections or timetable clashes | X | — | Every legal, offered course can always be registered |
 | A9 | Agent registers every legal, still-needed course up to its load cap, ranked by chain length and level | B | Team design | Optimistic: real students register less |
-| A10 | Agent knows its true fail risk | B | Team design | Unrealistic (Part D) |
-| A11 | Recommended orders act as prerequisites for the agent; no SP course in semester 2 | B | Adjusted after comparing with own records | Own records shaped this rule, so they are not an independent check |
+| A10 | Agent knows its true fail risk | B | Team design | Unrealistic; decision I.4 |
+| A11 | Recommended orders act as prerequisites for the agent; no SP course in semester 2 | B | Adjusted after comparing with the real records | The real records shaped this rule, so they are not an independent check for it |
 | A12 | Traits independent of each other (e.g. ability and preferred load) | B | Team design | Simplification |
 | A13 | Score = ability − difficulty + noise, linear, clipped to 0–10 | S | Standard additive student–course model | — |
-| A14 | A heavier semester does not lower grades | S | Team design | **Key flaw**: decides the cohort result (Part D) |
-| A15 | Year effect β\_y = 0 at base | S | Team design | Decides the sign of the solver result (Part G) |
-| A16 | No improvement retakes of passed courses | X | — | Your own records have some |
+| A14 | A heavier semester lowers grades only through β\_L (D1), 0 at base | S | Team design | Decides the cohort result (Part G) |
+| A15 | Year effect β\_y = 0 at base; "year" is the calendar year since enrollment | S | Team design | Decides the sign of the solver result (Part G) |
+| A16 | No improvement retakes of passed courses | X | User decision 2026-12-03 | 3 of the 5 real records have some |
 | A17 | Free electives are placeholder courses | X | — | — |
 | A18 | One curriculum, one cohort | X | Scope | — |
+| A19 | Every student declares a major, except a share `p_no_major` who take the fall-back specialization | B | Team design (D12) | — |
 
 All numeric parameters (score model, drop rates, load preferences) are listed with value, range and the word "assumption" in one table, which replaces the current traits and parameter tables.
 
@@ -138,11 +151,11 @@ The most important flaw is in the score model, not the agent: grades do not depe
 
 ### Score model
 
-| ID | Flaw | Why it matters | Change | Effort |
+| ID | Flaw | Why it matters | Change | Status |
 | --- | --- | --- | --- | --- |
-| D1 | No workload effect (A14) | "Same failure rate, 2 semesters earlier" follows from the model, not from the plans | Add a workload term (formula below) as a ranged parameter; vary it in Part G | Medium |
-| D2 | "Study year" in the score is undefined (calendar year or credit-based year level) | The year effect means different things under each reading | Define it in one sentence | Low |
-| D3 | Plans scored once, as first attempts; a failure never delays later courses | Underestimates the cost of tight plans whose prerequisite chains break | State as a limitation; a re-planning simulation is future work | Low (text) |
+| D1 | No workload effect (A14) | "Same failure rate, 2 semesters earlier" follows from the model, not from the plans | Add a workload term as a ranged parameter, base 0; vary it in Part G | Approved |
+| D2 | "Study year" in the score is undefined | Two notions exist in the code: the score uses the calendar year since enrollment (`Context.year`), the CPA thresholds use the credit-based year level | State both in one sentence each | Text |
+| D3 | Plans scored once, as first attempts; a failure never delays later courses | Underestimates the cost of tight plans whose prerequisite chains break | State as a limitation; the replay option exists but is not the main evaluation | Text |
 
 The score with a workload term, where L is the credits registered in that semester:
 
@@ -150,58 +163,77 @@ The score with a workload term, where L is the credits registered in that semest
 \mathit{score} = \operatorname{clip}_{[0,10]}\bigl(\mu + \alpha(\theta_s - b_c) + \beta_y (y-1) + \beta_r [a>1] - \beta_L \max(0,\, L - 18) + \varepsilon\bigr)
 ```
 
-### Agent
+The term changes `grades.expected_score`, `grades.fail_probability`, the agent's drop risk (which then needs the bundle's load) and the re-scoring in `evaluation/plan_quality/evaluate.py`. Open: the threshold 18 (the top of the preferred band `preferred_load` [15, 18] in `regulation.json`) and whether the agent's drop risk should see the term (decision I.5).
 
-| ID | Flaw | Why it matters | Change | Effort |
+### Agent and population
+
+| ID | Flaw | Why it matters | Change | Status |
 | --- | --- | --- | --- | --- |
-| D4 | Agent knows its true fail risk (A10) | Drops are better targeted than any real student could manage | Use a perceived risk: true difficulty plus noise; or keep and state it | Low |
-| D5 | Generator shares the planner's underload treatment (A4, A5) | Records never contain states the planner's policy would not produce, such as a suspension after underload | Add a generator switch for the strict reading, used only to produce extra coverage cases | Low–medium |
-| D6 | English certificate may not block graduation (A7) | 25% "never" meet it, yet graduation is barely affected by the English parameters | Check in code; fix if graduation ignores it | Low |
+| D4 | Agent knows its true fail risk (A10) | Drops are better targeted than any real student could manage | Perceived risk (true difficulty plus noise), or keep and state it | Decision I.4 |
+| D5 | Generator shares the planner's underload treatment (A4) | Records never contain a suspension after underload | Was: a strict-reading switch | Dropped (I.1): stated as a limitation |
+| D6 | English certificate does not block graduation (A7) | Confirmed in code: `ENG_GC` is a condition course and conditions are dropped from the program | Keep; document as a design rule | **Resolved** (design rule) |
+| D12 | Every student declares a major | The fall-back specialization (no declared major) never appears | Add `p_no_major` | Approved |
+
+### Offering
+
+| ID | Flaw | Change | Status |
+| --- | --- | --- | --- |
+| D13 | Stored pools predate the offering input (pool `main` 39 registrations in a term where the course is not offered, `sens-free` 239) | Regenerate after the code changes (README section 9) | Approved, run needs a yes |
+| D14 | One local offering choice remains: an elective slot of the official or baseline plan with no offered member takes the most preferred member anyway (`plans._spec_from_slots`), and the validator reports it | All offering comes from the centralized input; decide what an unfillable slot does (decision I.6) | Decision |
+
+### Internship (D16, decided 2026-12-09: obsolete special rules)
+
+| Leftover | Where | Change |
+| --- | --- | --- |
+| Practice summer: the summer after the internship holds nothing (event `internship`) | `simulate.py`, `checks.record_problems`, `cases.skip_after`, `show.py` legend, README, DESIGN B1/B6, AGENT-MODEL | Remove |
+| Placement window: only a main semester followed by a summer, within semesters 1–8; `force_internship`; the `all_left` retry | `plans.internship_allowed`, `plans.due`, `agent.py`; used by the replay in `evaluation/plan_quality/evaluate.py` | Remove; the offering input decides |
+| Summer bundles leave the internship out | `agent.py` (free and official modes) | Remove (offering already excludes summer) |
+| Ranked right after failed courses ("its window comes once a year") | `agent.py`, both modes | Remove: ranked as an ordinary required course (I.8) |
+| Official and baseline plans: "carried out in the summer after" | `config.toml [baseline]` comment, DESIGN B1 | Remove the wording |
+| `cases.skip_after` | With the practice summer and the suspension gone it returns nothing | Delete; cases carry no skipped terms (requests come from the builder) |
 
 ### Evaluation and reporting
 
-| ID | Flaw | Change | Effort |
+| ID | Flaw | Change | Status |
 | --- | --- | --- | --- |
-| D7 | "Never used as input" overstates it: own records shaped two agent rules (A11) | Reword: "not used to fit parameters; used to adjust two agent rules" | Low |
-| D8 | "Prior predictive check" compares with targets you chose, and the failed course-mean target was not acted on | Rename it "plausibility check"; adjust the course spread or drop the target | Low |
-| D9 | Cohort table comes from the older objective order (S1 first) | Rerun with the current order (S11, S1, S2) | Medium |
-| D10 | Test-set filter dropped 19 cases, all students without summers | Rebuild with the planner, or state the bias | Low–medium |
-| D11 | Sign error in "What the results say" item 5 (l.1586); 0.19 vs 0.20 (l.1533); R² explanation blames course draws, which are fixed per pool | Correct, or remove with the global analysis (Part G) | Minutes |
+| D7 | "Never used as input" overstates it: the real records shaped two agent rules (A11) | Reword: "not used to fit parameters; used to adjust two agent rules" | Text |
+| D8 | "Prior predictive check" compares with targets we chose, and the failed course-mean target was not acted on | Rename it "plausibility check"; adjust the course spread or drop the target | Text + config |
+| D9 | Cohort table comes from the older objective order (S1 first) | Rerun with the current order (S11, S1, S2) after regeneration | Run |
+| D10 | The test set's frozen data was deleted on 2026-12-09 | Rebuild `evaluation/solver_vs_llm` from the new pool | Run |
+| D11 | Sign error in "What the results say" item 5; 0.19 vs 0.20; R² explanation blames course draws, which are fixed per pool | Correct, or remove with the global analysis (Part G) | Text |
+| D15 | A degree-completing final semester under 11 credits still gets `below_minimum`, while the planner exempts it from `low_credits` (team, 28/11/2026) | Suppress the label in that semester | Decision I.7 |
 
 ## Part E. Verification and validation (Sargent)
 
 Verification is already strong; validation can only be subjective, which Sargent accepts when no real-system data exists, provided the thesis says so and claims no more.
 
-- **Verification:** did we build the model right? Does the code do what we specified?
-- **Validation:** did we build the right model? Is it accurate enough for its purpose (Part A)?
-
 | Sargent's category | Question for this generator | Method | Status |
 | --- | --- | --- | --- |
-| Data validity | Is the curriculum data correct: courses, credits, relations, official plan? | Step 0, `official_plan.py` | Done |
+| Data validity | Is the curriculum data correct: courses, credits, relations, offered terms, official plan? | Step 0, `official_plan.py`, offering reviews | Done |
 | Conceptual model validity (a) | Are the rules consistent with the regulations? | Assumption register with an article for every type-R row (Part C) | To write |
 | Conceptual model validity (b) | Are the behaviour and score assumptions reasonable? | Stated in the register; judged by face validity | To write |
-| Verification | Does the code implement the rules as specified? | 71 tests; validator on every registration; reruns give identical records; common random numbers checked | Done |
-| Verification: extreme conditions | Does the model behave sensibly at the edges? | Very low ability: never graduates; very high ability: graduates in 7–8 main semesters; load cap 11: takes longer; no summer user ever studies in summer | To add (cheap) |
+| Verification | Does the code implement the rules as specified? | Unit tests (63 test functions on 2026-12-09); validator on every registration; reruns give identical records; common random numbers checked | Done; rerun after changes |
+| Verification: extreme conditions | Does the model behave sensibly at the edges? | Very low ability: never graduates; very high ability: graduates in 7–8 main semesters; load cap 11: takes longer; no summer user ever studies in summer | To add |
 | Verification: traces | Can one student be followed step by step? | `synthetic.show 97`, the example student | Done |
 | Operational validity (a) | Do the records cover every situation the planner must handle? | Coverage table (Part F) | To write |
-| Operational validity (b) | How close are synthetic records to real ones? | Side-by-side description with your own records (below) | Partly done |
-| Operational validity (c) | Do the records look plausible to people who know the program? | Face validity with 1–2 people (below) | To do |
+| Operational validity (b) | How close are synthetic records to real ones? | Side-by-side description with the 5 real records | Rerun after regeneration |
+| Operational validity (c) | Do the records look plausible to people who know the program? | Face validity with 1–2 people | To do |
 
-### Comparison with your own records
+### Comparison with the real records
 
-With 3–4 records written by the authors themselves, this is a description, not a statistical test. Show, for each real record and for the synthetic pool: term loads, semester of first attempt for the required courses, number of main semesters and summers used. State plainly that the records are the authors' own and that they shaped two agent rules (A11).
+With 5 records, this is a description, not a statistical test. Show, for each real record and for the synthetic pool: term loads, semester of first attempt for the required courses, number of main semesters and summers used. State plainly that the records shaped two agent rules (A11).
 
 ### Face validity with 1–2 people
 
-1. Prepare 3–4 real records and 6–8 synthetic ones in the same format, with names and IDs removed and the order shuffled.
+1. Prepare the 5 real records and 6–8 synthetic ones in the same format, with names and IDs removed and the order shuffled.
 2. Ask each reviewer, a lecturer if possible, to mark anything that looks implausible and say why.
 3. Ask them to guess which records are real.
 4. Optionally, show 3–5 solver plans and ask whether a student could follow them.
 5. Report the comments and the guesses as qualitative evidence. Two reviewers cannot support a statistical claim.
 
-### What moves out of validation
+### Parameter recovery (proposal, decision I.3)
 
-Parameter recovery shows that the score model could be fitted from transcripts if they existed. It does not show the model is realistic, so it moves to the appendix as a check of the fitting procedure, or is dropped.
+Parameter recovery shows that the score model could be fitted from transcripts if they existed. It does not show the model is realistic, and no transcripts will be fitted in this project. Proposal: drop `recovery.py`, its test and its README row, and replace its one verification use (scores are drawn as specified) by a direct unit test: the mean and standard deviation of many draws match the formula.
 
 ### The statement of limits
 
@@ -209,48 +241,46 @@ Without real-system data, operational validity is judged subjectively, and Sarge
 
 ## Part F. Coverage of planning situations
 
-Coverage is the most direct evidence that the generator serves its purpose: the records must include every situation the planner is built to handle. Most situations are already covered; a few are covered only by the hand-made constraint and mode cases, and the thesis should say so.
+Coverage is the most direct evidence that the pipeline serves its purpose: records and inputs together must include every situation the planner is built to handle. Record situations come from the generator; request situations come from the input builder (Part A). The counts must come from the new instance set and the rebuilt test set; the old counts came from the deleted benchmark.
 
-| Situation the planner must handle | Covered by synthetic records? | Count or note | Otherwise covered by |
+| Situation the planner must handle | Records (generator) | Inputs (builder) | Otherwise covered by |
 | --- | --- | --- | --- |
-| Enrollment (no record yet) | Yes | 5 benchmark cases | — |
-| Clean record, mid-degree | Yes | 14 benchmark cases | — |
-| One failed attempt | Yes | 13 benchmark cases | — |
-| Several failed attempts | Yes | 6 benchmark cases | — |
-| Academic warning | Yes | 7 benchmark cases | — |
-| Failed course still open | Yes | 17 benchmark cases | — |
-| Skipped term stated | Yes | 6 benchmark cases | — |
-| Summer opt-in vs none | Yes | 22 of 45 opted in | — |
-| Early, middle, late progress | Yes | Test-set factor, pairwise covered | — |
-| English transfer vs none | Yes | Test-set factor | — |
-| Deadline, load limit, interests set | Yes | Test-set set factors | — |
-| Infeasible request | Yes | 10 mutated test-set cases | Mode cases |
-| Every declared major | Partly | Majors drawn uniformly; count per major not reported | Report the count |
-| No declared major | No | Every synthetic student declares one | KHMT demo instance |
-| Suspended semester | Rare | 10 suspensions in pool `main` | D5 strict-reading switch |
-| Requested retake, improvement retake | No | Not generated (A16) | Constraint cases |
-| Assumed failure, frozen term | No | Not in the benchmark | Constraint and mode cases |
+| Enrollment (no record yet) | Yes (cut k = 0) | — | — |
+| Clean record, mid-degree | Yes | — | — |
+| One failed attempt | Yes | — | — |
+| Several failed attempts | Yes | — | — |
+| Academic warning | Yes | — | — |
+| Failed course still open | Yes | — | — |
+| Early, middle, late progress | Yes (natural factor) | — | — |
+| English transfer vs none | Yes (natural factor) | — | — |
+| Every declared major | Yes; report the count per major | — | — |
+| No declared major | After D12 | — | — |
+| Summer opt-in vs none | Trait default | Set factor | — |
+| Interests | Trait default | Set factor | — |
+| Deadline, load limit | — | Set factors | — |
+| Skipped main semester | — | To add (factor; planner rule HS: two consecutive warn, at most 4 leave terms) | Constraint and mode cases |
+| Infeasible request | — | Mutated cases | Mode cases |
+| Requested retake, improvement retake | No (A16) | To add | Constraint cases |
+| Assumed failure, frozen term | — | To add | Constraint and mode cases |
 
-In the thesis this table replaces the scattered counts in 5.4 and 5.8. The counts come from the current benchmark and test set; recount them if either is rebuilt.
+In the thesis this table replaces the scattered counts in the benchmark and test-set sections.
 
-## Part G. Revised sensitivity analysis
+## Part G. Revised sensitivity analysis (proposal, decision I.2)
 
-The sensitivity analysis shrinks from about four pages to one or two, and asks a single question: which assumptions we cannot check could change the comparison between solver plans and the official plan? Analyses that only describe the generator move to the appendix or are deleted.
+The sensitivity analysis shrinks from about four pages to one or two, and asks a single question: which assumptions we cannot check could change the comparison between solver plans and the official plan?
 
-### What stays, what goes
-
-| Current part | Decision | Reason |
+| Current part | Proposal | Reason |
 | --- | --- | --- |
 | Seed variability (10 seeds) | Keep, one short paragraph or small table | Shows how much one pool varies between random draws |
-| One parameter at a time (14 parameters × 6 outputs) | Appendix or delete | Describes the generator, not the planner |
-| Global regression (Latin hypercube, SRC) | Appendix or delete | Describes the generator; its R² and yes/no-outcome issues invite questions with little benefit |
+| One parameter at a time (14 parameters × 6 outputs) | Delete (code, data, text) | Describes the generator, not the planner; would need a 35-minute rerun after regeneration |
+| Global regression (Latin hypercube, SRC) | Delete (code, data, text) | Describes the generator; its R² and yes/no-outcome issues invite questions with little benefit |
 | Solver part | Replace with the grid below | The only part about the planner |
 
-If the one-at-a-time table or the global regression stays in the appendix, fix the errors listed in D11.
+Deleting rather than moving to the appendix: an appendix table still has to be regenerated and defended after every generator change.
 
 ### The new core: a two-assumption grid
 
-Only two assumptions can change the solver-versus-official result: the year effect β\_y and the new workload effect β\_L (D1).
+Only two assumptions can change the solver-versus-official result: the year effect β\_y and the workload effect β\_L (D1).
 
 1. Fix the plans: the solver plans (after the rerun in D9) and the official plans for every student of the pool.
 2. Re-score them in each cell of a 3 × 3 grid, β\_y ∈ {−0.3, 0, +0.3} and β\_L ∈ {0, 0.1, 0.2} points per credit above 18, with common random numbers. No new solver runs are needed; only the grading changes.
@@ -273,54 +303,82 @@ With the formula used here, a negative β\_y means later years are harder. Keep 
 
 Run the cohort comparison with both agent modes, plan-free and official-plan following, as a structural check: does the conclusion depend on how students behave?
 
-### New outline of the sensitivity subsection
-
-1. Question: which unverifiable assumptions could change the comparison?
-2. Design: the β\_y × β\_L grid, re-scoring fixed plans with common random numbers.
-3. Results: the grid table and the break-even values; seed variability in one sentence.
-4. Limitations: the ranges are assumptions; plans are scored as first attempts, so failures never delay later courses (D3).
-
-## Part H. New Section 4 outline and work checklist
-
-The new Section 4 follows the order of this plan; details of the generator move to an appendix so the main text stays short.
-
-### New outline
+## Part H. New Section 4 outline
 
 1. **4.1 Purpose and patterns** — purpose statement, the two uses, patterns P1–P5 (Part A)
 2. **4.2 Model description** — short ODD summary: entities and state, order of events in a term, submodels (Part B)
 3. **4.3 Assumptions** — the assumption register and the parameter table (Part C)
-4. **4.4 Verification and validation** — Sargent's categories, comparison with own records, face validity (Part E)
+4. **4.4 Verification and validation** — Sargent's categories, comparison with the real records, face validity (Part E)
 5. **4.5 Coverage of planning situations** — the coverage table (Part F)
 6. **4.6 Sensitivity of the cohort comparison** — the β\_y × β\_L grid (Part G)
 7. **4.7 Limitations** — one paragraph, including Sargent's statement of limits
-8. **Appendix** — full ODD description, example student, parameter recovery, and, if kept, the one-at-a-time and global analyses
+8. **Appendix** — full ODD description and the example student
 
-### Work checklist, in order of effort
+## Part I. Checklist
 
-Text only (hours):
+Every run below needs an explicit yes before it starts; a pilot comes before every full run.
 
-- [ ] Fix the sign error, the 0.19/0.20 mismatch and the R² sentence (D11)
-- [ ] Reword "never used as input" (D7) and rename the prior predictive check (D8)
-- [ ] Define "study year" in the score model (D2)
-- [ ] Write the purpose statement and patterns (Part A)
-- [ ] Write the assumption register with regulation articles (Part C)
-- [ ] Write the coverage table, adding the count per major (Part F)
-- [ ] State the limitations: no workload effect yet, first-attempt scoring, subjective validation (D3)
+### Phase 0. Cleanup (done 2026-12-09, uncommitted)
 
-Code checks (a day):
+- [x] Dead code: `run_student`'s unused `registrable` argument and the chain behind it (`agent.free_registrable`, `plans.registrable`, the second value of `agent.make_policy`); an unused local in `Curriculum.__init__`
+- [x] Stale config: the empty `[rules]` section; the `[baseline]` comment that the internship "fills the next term"
+- [x] Broken paths: `docs/CONSTRAINTS.md` → `docs/core/CONSTRAINTS.md` (`grades.py`, README)
+- [x] Obsolete docs: `synthetic/REPORT.md` deleted (dated status log of deleted benchmark, renamed test set, nonexistent `evaluation/cohort`); `DESIGN.md` rewritten to the current state (history paragraphs, the `fills_next` and solver-measurement history, the removed cut mix, the test-set and "changes made" sections removed; section ids B1–B6 kept, `evaluation/plan_quality` cites them)
+- [x] README: benchmark and frozen-data rows and guidelines removed; false final-semester exemption removed; English certificate stated as a design rule (D6); stale suspension count moved to the stale-data note
+- [x] Legacy benchmark labels: `show.py` "former benchmark pool" → "example pool"; README `show` command
+- [x] `AGENT-MODEL.md`: dated status label; "four records" → five; anchor figures marked as measured against 4 records on the old pool
 
-- [ ] Confirm the order of events in a term against `simulate.py` (Part B)
-- [ ] Check that the English certificate blocks graduation (D6)
-- [ ] Add the extreme-condition tests (Part E)
+### Phase 1. Decisions (yours)
 
-Analyses (days):
+- [x] **I.1 Suspension and leave** (decided 2026-12-09): neither is modelled in records (A5); skipped terms are builder requests. D5 dropped
+- [ ] **I.2 Sensitivity.** Recommendation: keep seeds and the β grid; delete one-at-a-time and global (code, `data/analysis/free/`, text)
+- [ ] **I.3 Parameter recovery.** Recommendation: drop it; add the direct score-distribution test
+- [ ] **I.4 Fail risk the agent sees (D4).** Recommendation: keep the true risk and state it (A10); the old sensitivity found the drop rates barely move graduation or timing (measured on the old pools)
+- [ ] **I.5 Workload term details (D1).** Threshold 18 or the student's own preferred maximum; whether the agent's drop risk includes it
+- [ ] **I.6 Unfillable elective slot (D14).** Unreachable with the current data (checked 2026-12-09: every slot term has offered members; per major at least 6 offered in term 1 and 7 in term 2, against 2 group-C slots in semester 7 and 3 in semester 8). Recommendation: replace the silent fallback by an error, so no local offering choice remains
+- [ ] **I.7 D15** (suppress `below_minimum` in a degree-completing semester): yes or no
+- [x] **I.8 Internship priority** (decided 2026-12-09): ranked as an ordinary required course; its chain value (2) already puts it early, and the "once a year" reason is gone (offered in terms 1 and 2)
+- [x] **D16 Internship** (decided 2026-12-09): a normal course under the offering input; practice summer and placement window obsolete
 
-- [ ] Add the workload term β\_L to the score model (D1)
-- [ ] Rerun the cohort with the current objective order (D9)
-- [ ] Re-score the plans on the β\_y × β\_L grid and report break-even values (Part G)
-- [ ] Optional: perceived fail risk for the agent (D4), strict-reading switch (D5), test-set rebuild (D10)
+### Phase 2. Code (after Phase 1; py_compile and targeted unit tests only)
 
-People (a week, mostly waiting):
+- [ ] Remove suspension code: `Standing.suspended_next`, `serve_suspension`, the suspension counter and reason, the `under_min_load` argument, the `suspended` branch of `simulate.py`, the suspension metrics of `summary.py`, `sensitivity.py`, `show.py` and their tests
+- [ ] Remove the internship leftovers (D16) in the generator and in the replay of `evaluation/plan_quality/evaluate.py`; delete `cases.skip_after`
+- [ ] Invariant test: every record has a studied row in each main semester until it ends (no gaps)
+- [ ] Workload term β\_L (D1), base 0, in `grades.py`, the agent's drop risk (per I.5) and `evaluation/plan_quality/evaluate.py`; config entry with range
+- [ ] `p_no_major` and the fall-back specialization (D12)
+- [ ] Extreme-condition tests (Part E)
+- [ ] Offering fallback (D14), per I.6
+- [ ] D15, per I.7
+- [ ] Rename the prior predictive check to "plausibility check" (D8): `checks.py`, `[targets]`, README
+- [ ] Delete recovery and the one-at-a-time and global analyses (per I.2, I.3); add the score-distribution test
+- [ ] Update README, DESIGN, AGENT-MODEL for each change, and `docs/ATTRITION.md` (§2 mentions `suspended_next`; §5 the synthetic internship summer)
+
+### Phase 3. Runs (each needs a yes)
+
+- [ ] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py`
+- [ ] `synthetic.official_plan`
+- [ ] Pilot pool (n 20) and `checks pool`: no record problem, in particular no offering problem (D13)
+- [ ] Pool `main` (n 200, seed 1), `summary`, `anchors`; seeds analysis; pool `sens-free` only if I.2 keeps the global analysis
+- [ ] Cohort evaluation with the current objective order (D9)
+- [ ] β\_y × β\_L grid and break-even values (Part G)
+- [ ] Rebuild the `solver_vs_llm` test set (D10) and the new solver instance set (`docs/Solver benchmark plan.md`)
+
+### Input builder (separate from the generator)
+
+- [ ] Add request factors: skipped main semester (within rule HS), requested retake, assumed failure, frozen term; every injected request labelled
+
+### Phase 4. Text (`docs/latex/main.tex`, `docs/latex/NUMBERS.md`)
+
+- [ ] Section 4 per Part H: purpose and patterns, ODD summary, assumption register, V&V, coverage, sensitivity, limitations
+- [ ] Remove suspension from the synthetic sections (pipeline overview, attrition paragraph, cases, pool paragraph, sensitivity table and text), and state why: QD 285 Art. 37.2 suspends only for underload or discipline; underload is soft, as in the planner, and discipline is out of scope; approved leave is a request, handled by the input builder
+- [ ] Remove the internship practice summer and placement window from the synthetic sections (D16)
+- [ ] State the record/input split (Part A) where the test set and benchmark are introduced
+- [ ] Fix stale paths and users in the pipeline overview: `evaluation/partial_record_testset` → `evaluation/solver_vs_llm`, the deleted frozen benchmark
+- [ ] D2, D3, D7, D11 corrections
+- [ ] Every new number traced to its command in `NUMBERS.md`
+
+### Phase 5. People
 
 - [ ] Face validity: real and synthetic records to 1–2 reviewers (Part E)
 

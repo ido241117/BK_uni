@@ -1,6 +1,6 @@
 # Student agent model
 
-**Status (2026-12-03, second revision):** the agent follows **no plan** (`agent.py`, `[agent] mode =
+The agent follows **no plan** (`agent.py`, `[agent] mode =
 "free"`). Each main semester it ranks the courses it may legally take and registers them in that
 order. Decisions behind it (user, 2026-12-03):
 - The real per-term records (`docs/REAL-STUDENT-RECORD.md`) are **anchor students**
@@ -108,11 +108,13 @@ grades the registered courses and the attrition rules apply (`README.md` section
 | `p_summer` | 0.5 (0.25-0.75) | Share of summer users |
 | Summer load | U{2..6} | Credits a summer user takes in a summer |
 
-All of these are placeholders. Four records cannot estimate a rate.
+All of these are placeholders. Five records cannot estimate a rate.
 
 ## 5. Anchor check (`anchors.py`, pool `main`, 200 students, seed 1)
 
-Written to `data/main/anchors.md`. The generator does not read the records, so the comparison is a
+Written to `data/main/anchors.md`. The figures below were measured on 2026-12-03 against the 4
+records available then, on the pool made before the offering input (`README.md` section 8); rerun
+`synthetic.anchors` before quoting them. The generator does not read the records, so the comparison is a
 real test.
 - **First attempts:** on average 77% of the synthetic first attempts fall within the 4 records' range,
   over the 30 required courses every record places. SP1007 is the largest gap: median semester 3,

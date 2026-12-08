@@ -1,11 +1,10 @@
 """Semester loop for one student under a course-selection policy.
 
 Used by step 2 (the agent's records, ``agent.py``) and by the replay-after-a-fail
-option of step 4 (``evaluate.py``). No solver is called here.
+option of ``evaluation/plan_quality/evaluate.py``. No solver is called here.
 
 A policy is ``policy(state, k, semester, sem_index) -> (bundle, source)`` with ``k`` the
 index of this main semester (suspended and internship semesters included).
-``registrable(state, k, semester) -> courses`` remains accepted by the policy API.
 School underload is reported in ``load_warning`` and never automatically suspends a student.
 """
 
@@ -87,7 +86,7 @@ def cpa(state: State, credits: dict[str, int], scale) -> float | None:
     return sum(p * w for p, w in rows) / total if total else None
 
 
-def run_student(ctx: Context, student, policy, registrable=None):
+def run_student(ctx: Context, student, policy):
     """Returns (outcome dict, semester rows, transcript rows)."""
     cur = ctx.cur
     spec = student.specialization

@@ -96,7 +96,6 @@ class Curriculum:
         self.specializations = list(cfg["population"]["specializations"])
         self.elective_semesters = cfg["baseline"]["elective_semesters"]
         self.curriculum_code = self.raw["curriculum"]["code"]
-        rules = self.raw["rules"]
         self.internships = internship_courses(self.raw)
         self.english_courses = tuple(run["english_courses"])   # transfer credit, README section 3
         self.projects = set(run["project_courses"]) | self.internships   # graded with project_mu

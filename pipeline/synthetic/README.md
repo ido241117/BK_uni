@@ -10,7 +10,7 @@ Downstream users:
 | User | What it takes |
 |---|---|
 | `evaluation/plan_quality/` | Pools (steps 1-2): solves and evaluates full plans and cut records with any solver (default: the optimized ASP encoding) |
-| `evaluation/solver_vs_llm/` | Pool `main`: the frozen test set of partial student records for all solvers (and an LLM next) |
+| `evaluation/solver_vs_llm/` | Pool `main`: the test set of partial student records for all solvers and an LLM (`build.py`; its frozen data was deleted 2026-12-09 and awaits a rebuild) |
 
 **What it can claim:** the generator is built correctly (tests, checks, parameter recovery),
 applies the university's attrition rules as written (`docs/ATTRITION.md`), and states every
@@ -59,7 +59,7 @@ python -m synthetic.cases --pool base --per-k 8 --seed 2026        # step 3 -> d
 python -m synthetic.checks pool --pool base
 python -m synthetic.checks predictive --n 2000
 python -m synthetic.anchors --pool base                            # -> data/base/anchors.md
-python -m synthetic.show 97                                        # one student's record, readable (benchmark pool)
+python -m synthetic.show 97                                        # one student's record, readable (example pool: n 200, seed 2026)
 python -m synthetic.summary --pool main                            # -> data/main/summary.md
 python -m synthetic.recovery --n 500 --seed 1 --workers 4
 python -m synthetic.run --pool sens --n 1000 --seed 2 --workers 8 --per-student-params   # ~6 min
@@ -86,7 +86,7 @@ Cost (4 cores, 4 workers): steps 1-2 for 200 students in about 20 s.
 
 **Attrition: `docs/ATTRITION.md` is the ground truth.** Warning at the end of each main semester
 (failed share > 50%, outstanding failed credits > 24, semester GPA, cumulative GPA by year
-level); a main semester under 11 credits emits `load_warning = "below_minimum"` rather than automatically forcing suspension, because the student can report reasons in the school's review (the same soft-load policy as the solvers). Withdrawal after more than 2 consecutive warnings or suspensions, past 12 main semesters, or with no registration in a main semester. As a separate team exception, a semester completing the degree may be light without a low-load warning.
+level); a main semester under 11 credits emits `load_warning = "below_minimum"`, which is not an academic warning and does not suspend the student, because the student can report reasons in the school's review (the same soft-load policy as the solvers). Withdrawal after more than 2 consecutive warnings, past 12 main semesters, or with no registration in a main semester.
 
 **Scores.** `score = clip(mu + a(θ − b_c) + year_effect·(year−1) + retake_effect·[attempt>1] + ε, 0, 10)`,
 rounded to 0.1; θ ~ N(0,1); b_c = difficulty_sd · z_c, z_c ~ N(0,1) shared by all students;
@@ -163,7 +163,11 @@ feature: a transferred course is simply a passed course in the student's state.
   thresholds, completion) and cost no fee; they are not in any GPA. A student who met the
   requirement at entrance starts every plan with the four courses passed (the official and
   baseline plans of `evaluation/plan_quality` drop them).
-- **Not modelled**: the graded exemptions by TOEIC level (`docs/CONSTRAINTS.md` 5.7: 400 exempts
+- **Design rule, not modelled:** the English certificate itself (condition course `ENG_GC`). It is
+  left out for simplicity: English 1-4 are passed as courses or as transfer credit, and the
+  milestones and other requirements already block graduation. A student who never meets the
+  requirement takes the four courses and can graduate.
+- **Not modelled**: the graded exemptions by TOEIC level (`docs/core/CONSTRAINTS.md` 5.7: 400 exempts
   basic English, ... 600 English 4), certificate validity, and the duration reduction for exempted
   credits (QD1260 Điều 1.1: ⌊8 × 8 / 128⌋ = 0 semesters here).
 
@@ -174,12 +178,10 @@ feature: a transferred course is simply a passed course in the student's state.
 | Tests (`synthetic/tests`) | 65 pass: rule thresholds, standing counters, score model, project courses' mean, internship fail rate, fees, official plan (and that it catches a moved course), graduation needs every requirement, interests, English draws and transfers, Latin hypercube, plan-free agent (semester 1 with English 1 only when needed, chain lengths, legal ranking with failed courses first and required before electives, advised order, no SP course in semester 2, internship first in its window, summer load), drop probability and riskiest course dropped, official-plan follower, anchor parsing, condition courses never registered, internship placement and its summer, records deterministic and legal (and an illegal one caught), common random numbers, plan naming, cases, skipped terms, recovery on known data |
 | `official_plan.py` | No problems |
 | `checks pool --pool main` | No legality or CRN problems; records reproducible (true on 2026-12-03; no longer since the offering input changed on 2026-12-06, section 8) |
-| Pool `main` (200, seed 1) | 159 graduate, 41 withdraw (40 after 3 consecutive warnings, 1 at 12 semesters); 10 suspended semesters; 61% graduate within 8 semesters (91% of θ ≥ 0, 32% of θ < 0), 28% within 7; by ability tercile 39%, 100%, 100% graduate; 7.2% of first attempts fail (project courses 2.3%); 30.5% ever warned; a drop in 14.1% of main semesters 2+ (weakest third 32%, strongest 0.2%); 101 summer users study 2.16 summers each, 1-6 credits; median 104 credits after 6 main semesters; 119 students get the English transfer (96 at entrance) |
+| Pool `main` (200, seed 1) | 159 graduate, 41 withdraw (40 after 3 consecutive warnings, 1 at 12 semesters); 61% graduate within 8 semesters (91% of θ ≥ 0, 32% of θ < 0), 28% within 7; by ability tercile 39%, 100%, 100% graduate; 7.2% of first attempts fail (project courses 2.3%); 30.5% ever warned; a drop in 14.1% of main semesters 2+ (weakest third 32%, strongest 0.2%); 101 summer users study 2.16 summers each, 1-6 credits; median 104 credits after 6 main semesters; 119 students get the English transfer (96 at entrance) |
 | Anchor check (`anchors.py`, `data/main/anchors.md`) | 77% of first attempts within the 4 records' range (30 courses); loads 15-18 vs 13-19; largest gap SP1007 (median semester 3, real 3-7) |
-| Cohort evaluation (`evaluation/results/main/`) | Solver plans graduate in semester 6, official and baseline in 8; solver minus official: cost -6.88 M VND, expected failed credits -0.23 [-0.32, -0.15]; all 400 solves proven optimal |
 | Prior predictive (`--n 2000`) | 3 of 4 targets pass; `course_means_in_range` fails as before (10th percentile of normal-course means 5.72, target ≥ 5.8; now computed without the project courses, whose mean is set). The targets are assumed ranges; they need expert input or data |
 | Parameter recovery (n = 500, seed 1; 2026-12-03, project courses at `project_mu`) | Discrimination 1.20 (true 1.2), noise 1.17 (1.2), retake effect 0.53 (0.5), year effect 0.036 (0), difficulty spread 0.57 (0.60 realized, project courses included), intercept 6.38 (6.3; the courses actually taken are easier on average) |
-| Benchmark build (`evaluation/benchmark/build.py`, 2026-12-04, plan-free agent) | 64 candidates, all kept (both solvers proved the same optimum); 45 chosen |
 
 ## 6. Sensitivity (`sensitivity.py`, rerun 2026-12-03 with the plan-free agent)
 
@@ -235,7 +237,7 @@ them were generated before that input changed. Nothing below is regenerated yet 
 | # | Inconsistency | Effect |
 |---|---|---|
 | 1 | **Offering.** Since 2026-12-06 each course has `offered_terms` (term types 1, 2, 3, from the 2024-25 and 2025-26 history plus the human reviews of `instances/hcmut/offering-reviews.json`; `docs/core/CONSTRAINTS.md` 1.3). The generator reads it like the solver does: registration legality goes through the validator (`facts.is_offered`), and each elective slot of the official and baseline plans takes the most preferred elective offered in its term (`plans._spec_from_slots`). The stored pools were generated without it. | Registrations in a term where the course is now not offered (`synthetic.checks.record_problems`, 2026-12-06): pool `main` 39, in 37 of 200 students (CO3129 14, CO3135 13, CO3133 6, CO3153 6); pool `sens-free` 239, in 222 of 1000 (CO3153 93, CO3129 57, CO3135 54, CO3133 35). No other problem. `checks pool` prints at most 20 of them and reports `records_reproducible: false`. |
-| 2 | **Data built from the old pools**: `data/main/summary.md`, `data/main/anchors.md`, `data/analysis/free/`, `evaluation/results/main/` and `sens-free/`, the frozen test set `evaluation/solver_vs_llm/frozen/testset.json` (pool `main`), the frozen benchmark `evaluation/benchmark/synthetic.json` (steps 1-3 rerun in memory by the old code), and the numbers of `docs/latex/main.tex` that come from them (`docs/latex/NUMBERS.md`). | They describe the old records. Their tests still pass (`test_show` checks the benchmark's frozen cuts against the current generator), but a rebuild changes them. |
+| 2 | **Data built from the old pools**: `data/main/summary.md`, `data/main/anchors.md`, `data/analysis/free/`, `evaluation/results/main/` and `sens-free/`, and the numbers of `docs/latex/main.tex` that come from them (`docs/latex/NUMBERS.md`). The pool `main` also had 10 suspended semesters, from a forced-suspension rule since removed. | They describe the old records; a rebuild changes them. |
 | 3 | **Internship.** The generator registers it in a main term and carries it out in the next summer (event `internship` in `semesters.csv`, nothing else in that summer); it finds the internship through `graduation_courses.internship` and grades it with `project_mu`. Every solver treats it as a normal course for placement (`CONSTRAINTS.md` 1.2): the same offered terms and summer opt-in apply. | A solver plan from a cut record may put courses in the summer the record spends on the internship. Cut cases (`synthetic.cases`) mark that summer skipped (`skip_after`); other users of the records must do the same. |
 | 4 | **Improvement retakes.** The planner plans a requested retake of a passed course (HI, request `retakes`); the generator never makes one (section 7). | No synthetic case exercises HI. |
 | 5 | **Free electives.** Records use placeholders `ELECTIVE_j`, the planner slots `FREE_k`; `plans.to_slots` maps one to the other. | None while the mapping holds; a record with more free electives than slots keeps an `ELECTIVE_m` name the validator does not know. |
@@ -251,8 +253,8 @@ them were generated before that input changed. Nothing below is regenerated yet 
 - Input first, data second: when the offering history or a review changes, rebuild
   `offered_terms` before any pool.
 - Pilot first: a small pool must pass `checks pool` with no record problem before the full pools run.
-- The frozen test set and the frozen benchmark are what the solvers are compared on: rebuilding
-  them replaces the comparison basis. Decide that explicitly, then rebuild both from the new pool.
+- The test set of `evaluation/solver_vs_llm` is what the solvers and the LLM are compared on:
+  build it from the new pool only when that is decided explicitly.
 - Afterwards every number of `docs/latex/main.tex` that comes from these outputs is re-read from
   its command (`docs/latex/NUMBERS.md`), and sections 5, 6 and 8 here are updated.
 
@@ -283,7 +285,7 @@ python -m synthetic.sensitivity report --name free                              
 # 3. downstream
 python -m evaluation.plan_quality.run --pool main --workers 4                                   # ~5 min
 python -m evaluation.plan_quality.run --pool sens-free --workers 4                              # ~10 min
-python -m evaluation.solver_vs_llm.build --pool main   # replaces frozen/testset.json, review.md
+python -m evaluation.solver_vs_llm.build --pool main   # writes frozen/testset.json, review.md
 python -m evaluation.solver_vs_llm.report
 python -m pytest instances planner evaluation synthetic profiling -q
 ```

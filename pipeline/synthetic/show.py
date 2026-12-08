@@ -8,8 +8,7 @@
 
 The record is regenerated with the current ``config.toml`` (steps 1-2 for this student only; draws
 are keyed on seed and student, so it is the same record a full pool run gives). Defaults: 200
-students, seed 2026 (the pool of the former benchmark, deleted 2026-12-09; main.tex's example
-student 97 comes from it).
+students, seed 2026 (the example pool: main.tex's example student 97 comes from it).
 """
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ import argparse
 import sys
 from pathlib import Path
 
-POOL_N, POOL_SEED = 200, 2026   # the former benchmark pool; main.tex's example student 97
+POOL_N, POOL_SEED = 200, 2026   # the example pool; main.tex's example student 97
 
 
 def record_of(sid: int, n: int = POOL_N, seed: int = POOL_SEED):

@@ -140,12 +140,6 @@ def internship_allowed(cur: Curriculum, semester: str, remaining, k: int) -> boo
             or set(remaining) <= cur.internships)
 
 
-def registrable(cur: Curriculum, ps: PlanSpec, state, student, semester: str, k: int) -> list[str]:
-    """Every still-needed course that can be registered now (main semester, within 25)."""
-    this, back = due(cur, ps, state, student, k, semester, force_internship=True)
-    return fit(cur, state, student, semester, back + this, MAX_MAIN_CREDITS)
-
-
 def fit(cur: Curriculum, state, student, semester: str, ranked: list[str], cap: int,
         summer_opt_in=None) -> list[str]:
     """Greedy: legal courses in rank order within ``cap`` credits, then repair."""

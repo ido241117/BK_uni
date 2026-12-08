@@ -44,12 +44,6 @@ score_sd = [1.4, 2.2]
 fail_rate = [0.05, 0.20]
 clip_mass_max = 0.03
 
-[rules]
-# School underload/overload uses a soft reference load, not automatic forced suspension.
-# A degree-completing final regular semester retains only a low-load warning exemption.
-# School underload/overload is a soft deviation reported in load_warning, not automatic suspension.
-
-
 [population]
 specializations = ["CNDL", "CNPM", "MMANM", "TTNT", "XLA"]   # sampled uniformly
 preferred_max_mean = { base = 18.0, low = 16.0, high = 20.0 }  # credits
@@ -96,6 +90,6 @@ closed_in_semester2 = ["SP"]
 # (curriculum_courses), electives at the semester in the group name, backlog
 # and retakes first. Free-elective slots and the C split are our choice
 # (the curriculum gives only "semester 7 and 8" for group C). The internship is registered
-# at its recommended semester 6 and fills the next term (DESIGN.md B1).
+# at its recommended semester 6 and carried out in the summer after it (DESIGN.md B1).
 # Keys are curriculum group ids: G2-G5 = groups A-D, G6 = free elective.
 elective_semesters = { G2 = [5], G3 = [6], G4 = [7, 7, 7, 8, 8], G5 = [7], G6 = [6, 7, 8] }

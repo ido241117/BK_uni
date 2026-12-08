@@ -34,7 +34,7 @@ from functools import lru_cache
 import numpy as np
 
 from synthetic.grades import fail_probability
-from synthetic.plans import (MAX_MAIN_CREDITS, due, fit, internship_allowed, official_spec, registrable,
+from synthetic.plans import (MAX_MAIN_CREDITS, due, fit, internship_allowed, official_spec,
                              slot_credits)
 
 _STREAM_AGENT = 3
@@ -171,12 +171,6 @@ def free_summer(ctx, student, state, semester: str, k: int, order, tastes) -> li
     return fit(cur, state, student, semester, r, student.summer_load, opt_in) if r else []
 
 
-def free_registrable(ctx, student, state, semester: str, k: int, order, tastes) -> list[str]:
-    """Every still-needed course that can be registered now (main semester, within 25)."""
-    r = ranked(ctx, student, state, semester, k, order, tastes, force=True)
-    return fit(ctx.cur, state, student, semester, r, MAX_MAIN_CREDITS) if r else []
-
-
 # --- plan follower (mode "official") ------------------------------------------------------
 
 def main_bundle(ctx, ps, state, student, semester: str, k: int) -> tuple[list[str], str]:
@@ -281,7 +275,7 @@ def deviate(ctx, student, state, semester: str, k: int, sem_index: int, bundle, 
 # --- policy ----------------------------------------------------------------------------------
 
 def make_policy(ctx, student, official):
-    """(policy, registrable) for ``simulate.run_student``."""
+    """The term policy for ``simulate.run_student``."""
     from synthetic.plans import elective_order
     cur = ctx.cur
     order = elective_order(cur, student, ctx.seed)
@@ -296,7 +290,7 @@ def make_policy(ctx, student, official):
             return deviate(ctx, student, state, semester, k, sem_index,
                            *main_bundle(ctx, ps, state, student, semester, k))
 
-        return policy, (lambda state, k, sem: registrable(cur, ps, state, student, sem, k))
+        return policy
     if mode != "free":
         raise ValueError(f"[agent] mode must be 'free' or 'official', got {mode!r}")
     tastes = taste(ctx, student)
@@ -308,11 +302,10 @@ def make_policy(ctx, student, official):
         return deviate(ctx, student, state, semester, k, sem_index,
                        *free_main(ctx, student, state, semester, k, official, order, tastes))
 
-    return policy, (lambda state, k, sem: free_registrable(ctx, student, state, sem, k, order, tastes))
+    return policy
 
 
 def record(ctx, student, official: dict):
     """One run of the student through the program (step 2)."""
     from synthetic.simulate import run_student
-    policy, reg = make_policy(ctx, student, official)
-    return run_student(ctx, student, policy, reg)
+    return run_student(ctx, student, make_policy(ctx, student, official))
