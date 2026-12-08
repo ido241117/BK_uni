@@ -161,7 +161,9 @@ def solve_cpsat(
         if group.get("_free_slots") and members:
             # H13: khoi tu chon tu do = cac o FREE_k; du TC = so o x TC/o, phan du nhom tu chon bu vao.
             per = credits[members[0]]
-            share = sum(excess_vars) if len(free_groups) == 1 else 0
+            # 08/12: normalize da tru phan vuot cua mon da dat (``_free_excess_used``) khi tao o; chi phan vuot moi
+            # (mon se hoc) duoc bu them. Truoc day cong lai ca phan cu: rot IM3047 + du nhom C -> khong xep o con thieu.
+            share = (sum(excess_vars) - fixture.get("_free_excess_used", 0)) if len(free_groups) == 1 else 0
             model.add(sum(per * done(c) for c in members) + share >= per * len(members))
             continue
         if group["kind"] == "required":

@@ -107,6 +107,18 @@ class CoreTest(unittest.TestCase):
                           if c["code"].startswith("FREE_") or c.get("block") == "Tự chọn tự do")
             self.assertEqual(planned, 9 - done)
 
+    def test_block_need_matches_core_when_elective_failed(self):
+        """08/12 (người dùng: "đủ hay thiếu ở các khối phải thống nhất"): rớt IM3047 (ngoài CTĐT) + CO3017 khi nhóm C
+        đang dư 3 TC. Trang (block_summary) báo Tự chọn tự do còn thiếu 3 TC; lõi phải xếp đúng 3 TC, không hơn
+        (không độn cho kỳ đủ 15–18 TC), không kém (trước 08/12 cpsat H13 cộng phần dư nhóm C hai lần → 0 TC)."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("kb", Path(__file__).resolve().parents[2] / "tools" / "kich-ban-lo-trinh.py")
+        kb = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(kb)
+        kb.results.clear()
+        kb.k1()
+        self.assertTrue(kb.results[-1][3], kb.results[-1][4])
+
     def test_free_choice_outside_curriculum_is_planned(self):
         """Môn tự chọn tự do ngoài CTĐT (danh mục toàn trường) được xếp đúng kỳ sinh viên chọn."""
         in_curriculum = {c["code"] for c in self.payload()["courses"]}

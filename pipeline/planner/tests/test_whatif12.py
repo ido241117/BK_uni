@@ -58,8 +58,11 @@ def test_s2_s8_are_on_by_default_and_can_be_disabled(toy):
 
 def test_user_can_put_s8_before_s1(toy):
     toy["rules"]["preferred_load"] = [15, 18]
+    order = preference_order(toy, scen(toy, preferences={"order": ["S2", "S8", "S1"]}))
+    assert order.index("S2") < order.index("S8") < order.index("S1")
+    # 08/12 (nguoi dung): S8 khong duoc dung tren S2 (khong hoc du de ky du 15-18 TC): tu dong xep ngay sau S2.
     order = preference_order(toy, scen(toy, preferences={"order": ["S8", "S1", "S2"]}))
-    assert order.index("S8") < order.index("S1") < order.index("S2")
+    assert order.index("S1") < order.index("S2") < order.index("S8")
     r = solve_cpsat(toy, scen(toy, preferences={"order": ["S8", "S1", "S2"]}))
     assert r["status"] in OK
 

@@ -145,6 +145,10 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
                            "_free_slots": True})
         fx.setdefault("_free_outside_credits", 0)
         fx["_free_outside_credits"] += used_outside
+        # 08/12: phan vuot nhom tu chon (mon DA DAT) da tru vao so o o tren; bo giai/validator cong phan vuot
+        # (ke ca mon se hoc) vao o thi phai tru lai phan nay, khong thi dem hai lan (o FREE_ con lai bi coi la du).
+        fx.setdefault("_free_excess_used", 0)
+        fx["_free_excess_used"] += used_excess
     if planned_free:
         for code in planned_free:
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None, "recommended_term": None})

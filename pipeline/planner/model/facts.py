@@ -102,6 +102,14 @@ def preference_order(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[
             "S8": preferred_load(fixture, scenario) is not None,
         }
     order = [s for s in order if not (s in DEFAULT_ON and s in disabled)]
+    # 08/12 (nguoi dung): "hoc du chuong trinh thi thoi, ky it hon 11 TC thi bao, khong nhet them mon". S8 (ky chinh
+    # 15-18 TC) va S11 (ky chinh du 11 TC) chi duoc dan cac mon CAN hoc cho deu, khong duoc them mon de du: luon
+    # xep sau S2 (tong TC, khong hoc du). Sinh vien muon hoc nhieu hon thi dat so TC muon tung ky (ST, dung dau).
+    if "S2" in order:
+        for name in ("S8", "S11"):
+            if name in order and order.index(name) < order.index("S2"):
+                order.remove(name)
+                order.insert(order.index("S2") + 1, name)
     if scenario.get("semester_targets"):
         order.insert(0, "ST")
     return [s for s in order if active.get(s, True)]

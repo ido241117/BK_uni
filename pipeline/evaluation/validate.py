@@ -192,7 +192,8 @@ def validate_plan(
         members = group["members"]
         if group.get("_free_slots") and members:
             per = credits[members[0]]
-            have = sum(per for c in members if c in done) + (excess if len(free_groups) == 1 else 0)
+            have = sum(per for c in members if c in done) + (
+                excess - fixture.get("_free_excess_used", 0) if len(free_groups) == 1 else 0)  # 08/12: như cpsat H13
             if have < per * len(members):
                 errors.append(f"khoi '{group['name']}': {have}/{per * len(members)} TC tu chon tu do")
             continue

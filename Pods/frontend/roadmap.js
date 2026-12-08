@@ -57,11 +57,11 @@ function chip(label, active, onClick) {
 // ===== Trang Gợi ý BK_uni chép sang (07/12, theo người dùng) =====================================
 // Như SemesterBoard + index.tsx của BK_uni: mọi thao tác chỉ sửa kịch bản; **bấm "Giải lại" mới gọi lõi**.
 // Thẻ đã chuyển mà chưa giải có chấm ●; danh sách "Thay đổi chưa giải" bỏ được từng mục.
-const PRIORITY_LABEL = {S1: "Ra trường sớm nhất", S8: "Mỗi kỳ chính 15–18 TC", S2: "Không học dư môn tự chọn"};
+const PRIORITY_LABEL = {S1: "Ra trường sớm nhất", S8: "Mỗi kỳ chính 15–18 TC (chỉ dàn môn cần học, không thêm môn)", S2: "Không học dư môn tự chọn"};
 const HIDDEN_ORDER = ["S6", "S4", "OH", "S3"];
 const PREFERENCE_LABEL = {S1: "Học xong sớm nhất", S6: "Giữ khuyến nghị học trước", S4: "Môn bạn muốn học",
   S9: "Kỳ hè ưu tiên môn đại cương, cơ sở ngành", S7: "Kỳ hè có học thì 6–9 TC", S2: "Không học thừa tín chỉ",
-  S11: "Kỳ chính đủ 11 TC (không học thừa để đủ)", S8: "Kỳ chính 15–18 TC", S5: "Các kỳ đều tải",
+  S11: "Kỳ chính đủ 11 TC (không học thừa để đủ)", S8: "Kỳ chính 15–18 TC (không thêm môn để đủ)", S5: "Các kỳ đều tải",
   S3: "Ít đổi so với lộ trình trước", S10: "Ưu tiên kỳ chính hơn kỳ hè", S12: "Đúng kỳ theo kế hoạch giảng dạy"};
 const REQUEST_KIND = {pin: "Ghim", target: "Số TC muốn", skip: "Nghỉ kỳ", frozen: "Khóa kỳ", wanted: "Môn muốn học",
   graduate_by: "Hạn tốt nghiệp", not_offered: "Môn không mở", assumed_fail: "Thử rớt", offered: "Báo có mở"};
@@ -474,9 +474,9 @@ function bead(key, c, semester, opts = {}) {
   b.append(head, el("span", "bead-name", slot || free ? `${c.block || "Tự chọn tự do"} · ${c.credits} TC` : (names[c.code] || c.name || "")));
   if (slot || free) {
     if (opts.extra) {
-      b.appendChild(el("small", "bead-need extra", "thêm cho kỳ đủ TC"));
-      b.title = "Khối này đã đủ. Lõi thêm môn để kỳ chính (trừ kỳ cuối) đủ tối thiểu 11 TC (QĐ 285 Điều 15.3), " +
-        "hoặc để kỳ gần mức 15–18 TC bạn ưu tiên. Chọn môn nào cũng được; tắt ưu tiên 'Kỳ chính 15–18 TC' nếu muốn kỳ nhẹ hơn.";
+      // 08/12: lõi không còn tự độn môn (S8/S11 xếp sau S2). Ô dư chỉ còn khi sinh viên đặt "TC muốn" cho kỳ (ST).
+      b.appendChild(el("small", "bead-need extra", "thêm theo TC bạn muốn"));
+      b.title = "Khối này đã đủ. Môn này thêm vì bạn đặt số TC muốn cho kỳ này (Cài kỳ). Bỏ số TC muốn thì lõi không thêm.";
     } else {
       const need = opts.firstNeed ? blockNeed(c.block || "Tự chọn tự do") : "khối còn thiếu";
       if (need) b.appendChild(el("small", "bead-need", need));

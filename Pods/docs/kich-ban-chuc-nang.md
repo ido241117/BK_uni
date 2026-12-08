@@ -86,3 +86,10 @@ Dữ liệu JSON bịa, chạy qua đúng hàm của `POST /api/core-plan`. Lư�
 - Rớt môn tự chọn: trả lại **khối**, không bắt học lại đúng môn. Lõi có xếp lại môn rớt thì trang hiện là ô "Tự chọn" của khối, ghi "thay <mã> (rớt)", bấm để chọn môn khác. Môn bắt buộc rớt vẫn "học lại".
 - Popup Môn đang học: bỏ ô chọn khối (khối theo CTĐT, lõi tự tính, môn dư sang Tự chọn tự do); chỉ hiện tên khối để biết.
 - `tools/tao-ban-dan-thu.py`: bản dán có đủ khối thật của CTĐT (Bắt buộc, các nhóm tự chọn, Tự chọn tự do) thay cho "Khối bịa".
+
+## 9. Sửa lõi 08/12 (người dùng đồng ý)
+
+- **Không học dư để kỳ đủ TC:** mức 11 TC cứng thật ra đã tắt từ 19/11 (`facts.credit_limits`: chỉ cứng khi sinh viên tự đặt). Lõi độn môn vì thứ tự ưu tiên Pods gửi (`S1, S8, S2…`) đặt S8 (kỳ chính 15–18 TC) trên S2 (không học dư). Nay `facts.preference_order` luôn xếp S8, S11 ngay sau S2: chỉ dàn môn CẦN học, không thêm môn; kỳ dưới 11 TC thì cảnh báo. Muốn học nhiều hơn: đặt "TC muốn cho riêng kỳ này".
+- **Đếm hai lần TC vượt nhóm tự chọn:** `normalize` ghi `_free_excess_used`; `cpsat.py` H13 và `evaluation/validate.py` trừ phần đó. K1 nay đạt.
+- Test: lõi 128 qua (không tính ASP); Pods 279 qua; `kich-ban-lo-trinh.py` 6/6; E2E 31/31. `test_whatif12.test_user_can_put_s8_before_s1` sửa theo luật mới.
+- Tài khoản thử báo lỗi (rớt CO3017, CO4029, IM3047): trước 262 = 15 TC (độn 4 môn); nay 262 = CO4029 + 1 môn Tự chọn tự do (5 TC, có cảnh báo dưới 11 TC), 271 = CO4337.
