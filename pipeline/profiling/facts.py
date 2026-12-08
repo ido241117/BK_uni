@@ -3,7 +3,7 @@
     cd pipeline
     python -m profiling.facts          # -> profiling/reports/hcmut/facts.md and stdout
 
-Reads instances/hcmut (curriculum CS-2023-KHMT, policy/*.json, students/) and instances/toy.
+Reads instances/hcmut (curriculum CS-2023-KHMT, policy/*.json, students/).
 The report's split of the compulsory group into a_1..a_5, b_{3,1}, d follows the curriculum PDF
 (instances/hcmut/raw/2023_MT_KHMT.pdf); the lists below are those of main.tex, Table "Groups", and
 are checked against the curriculum file. The majors carry the English names of tuition.json.
@@ -122,8 +122,6 @@ def facts() -> list[str]:
          "## Other files", "",
          f"- Oracle students (hand-computed GPAs): {len(load(HCMUT / 'students' / 'khmt2023-oracle.json')['students'])}.",
     ]
-    toy = load(ROOT / "toy" / "curricula" / "TOY-2025" / "curriculum.json")
-    L.append(f"- Toy curriculum: {len(toy['courses'])} courses, {len(toy['groups'])} groups.")
     return L
 
 

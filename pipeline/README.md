@@ -88,7 +88,6 @@ validates a folder and prints a summary. Both instances validate.
 | `hcmut` / `CS-2023-KHMT` | 96 courses (5 condition courses: ENG_GC, SA4001, PE1003, PE1005, MI1003), 32 relations, 6 groups, 5 majors; `official_plan.json` (elective slots of the PDF plan). The only HCMUT curriculum: `cs_2023` was merged into it and deleted on 2026-11-28 |
 | `hcmut` students | `khmt2023-oracle`: 7 students, 25 attempts, hand-computed CGPAs (`expected`); `khmt2023-demo`: 1 student, 32 attempts |
 | `hcmut` requests, raw | `khmt2023-demo`: 1 request; `raw/relations-snapshot.json`: 96 programs (database snapshot) |
-| `toy` / `TOY-2025` | 14 courses, 14 relations, 2 groups, 0 majors; 1 student (6 attempts); 5 requests |
 
 Shared policy lives in `instances/hcmut/policy/`: `grading.json` (grade scale, GPA,
 retakes), `tuition.json` (fees by program and term type), `external.json` (requirements
@@ -205,7 +204,7 @@ yet a finding about the planner.
 - `validate.py`: independent plan validator in plain Python. It does not use `facts.py`,
   the solvers or clingo, so a solver bug cannot confirm itself. It checks legality, not
   optimality. The only shared code is `normalize.py` (reshaping, no rules).
-- `run_scenarios.py`: runs every request in a case file (default: the toy instance),
+- `run_scenarios.py`: runs every request in a case file (default: the KHMT demo request),
   validates each plan and prints the diffs.
 - `compare.py`: ASP vs CP-SAT on the same input: status, objective, time. It compares last
   term, total credits and number of changes, not individual courses, because two correct
@@ -299,7 +298,7 @@ From `pipeline/`, with the venv active.
 python -m instances.loader instances/hcmut                    # validate an instance
 python -m profiling instances/hcmut                           # profile it
 python -m planner.cli --solver cpsat < case.json              # solve one case (JSON in, JSON out)
-python -m evaluation.run_scenarios                            # all toy requests, validated
+python -m evaluation.run_scenarios                            # the KHMT demo requests, validated
 python -m evaluation.solver_comparison.compare                                  # ASP vs CP-SAT
 python -m synthetic.official_plan                             # step 0
 python -m synthetic.run --pool base --n 200 --seed 1 --workers 8          # steps 1-2

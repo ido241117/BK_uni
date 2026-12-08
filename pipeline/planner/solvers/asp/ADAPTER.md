@@ -55,7 +55,7 @@ Database ──► PlannerService.loadSource ──► buildPlannerInput ──�
 ```bash
 cd pipeline
 .venv/Scripts/python -m planner.cli --solver clingo --time-limit 30 < input.json   # như backend
-.venv/Scripts/python -m evaluation.run_scenarios --facts base                       # xem facts của một request toy
+.venv/Scripts/python -m evaluation.run_scenarios --facts base                       # xem facts của request KHMT demo
 .venv/Scripts/python -m evaluation.solver_comparison.compare                                          # so engine ASP với CP-SAT
 ```
 

@@ -67,7 +67,7 @@ def solve(fixture: dict, sc: dict | None = None) -> dict:
 # --- Lich ---------------------------------------------------------------------
 
 def test_calendar_counts_summers_even_if_fixture_skips_them():
-    cal = Calendar(["251", "252", "261"])  # toy.json khong liet ke ky he
+    cal = Calendar(["251", "252", "261"])  # fixture khong liet ke ky he
     assert [cal.index(c) for c in ("251", "252", "253", "261", "263", "271")] == [1, 2, 3, 4, 6, 7]
     assert [cal.code(i) for i in (1, 3, 4, 9)] == ["251", "253", "261", "273"]
     assert Calendar(["262"]).enroll_part == 2

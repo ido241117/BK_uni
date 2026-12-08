@@ -30,6 +30,38 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-09 (+07:00) · Claude · data
+
+- **Area:** data, evaluation, docs
+- **Commit:** `<fill in after commit>`
+
+### What changed
+- `instances/toy` deleted (user decision: obsolete), with `profiling/reports/toy/`.
+- `planner/model/input.py`: constant `TOY` removed; `evaluation/run_scenarios.py` and
+  `evaluation/solver_comparison/compare.py` now default to the KHMT demo request.
+- `evaluation/benchmark/realistic.py`: benchmark instance R1 (toy) removed; R2 and R3 keep their names.
+- `profiling/facts.py`: the toy line removed (also from `profiling/reports/hcmut/facts.md`).
+- Deleted, without a rerun, every result measured with R1: `ablation*`, `planner_edits*`
+  (`evaluation/asp_speed_study/results/`), `versus_cpsat*`, `all_goals*` (`evaluation/solver_comparison/results/`);
+  the old LaTeX build `docs/latex/build/`; caches of the deleted tests. `planner/README.md`: the output
+  example (toy output) replaced by a template.
+
+### Tests
+- Deleted every test that read the toy: `planner/tests/test_cases_k.py`, `test_normalize.py`,
+  `test_whatif12.py` (whole files); toy tests in `test_planner.py`, `test_sprint11.py`, `test_cli.py`,
+  `test_parity.py`, `test_real_khmt.py`, `instances/tests/test_instances.py`,
+  `profiling/tests/test_profiling.py` (renamed `test_profile_of_committed_instances`).
+- Ran: none yet (user: complete code consistency first). Static check only: pyflakes on the changed files.
+
+### Docs updated
+- `docs/latex/main.tex` (toy sentences removed; numbers measured with R1 still stale, listed in
+  `docs/latex/NUMBERS.md`), `README.md`, `planner/README.md`, `docs/GUIDELINES.md`,
+  `docs/core/FEATURES.md` (hand-checked K cases section removed), `docs/core/PLANNER-PARITY.md`,
+  `evaluation/README.md`, `evaluation/benchmark/README.md`, `evaluation/solver_comparison/README.md`,
+  `evaluation/constraint_cases/cases/PLAN.md`, `planner/solvers/asp/README.md`, `ADAPTER.md`.
+
+---
+
 ## 2026-12-08 16:46 (+07:00) · OpenCode · solver
 
 - **Area:** solver, data, evaluation, docs
@@ -204,7 +236,7 @@ Copy this template to the top of the entries:
 - Updated: `planner/tests/test_solve_asp.py` (fact strings).
 - Ran: `python -m pytest -q`, result: 356 passed (356 before the change).
 - Ran: 67 instances (the 47 of `evaluation/asp_ablation/realistic.benchmark()`, scenario variants on
-  the toy and KHMT inputs with summer opt-in, pins, skips, load limits, not-offered terms, a deadline
+  the demo inputs with summer opt-in, pins, skips, load limits, not-offered terms, a deadline
   and study years by credits) through `solve_asp` with 1 thread and a conflict limit, before and
   after: facts equal up to the renaming, ground atoms and the full results identical.
 - Ran: `python -m evaluation.asp_ablation.run_cases`, result: 55 rows, 27 versions, 0 failures; the
@@ -321,13 +353,12 @@ are written by hand in `policy/`. The loader derives everything else (instances/
   `summer_preferred_load`, `level_min_year`, `graduation_course_min_credit_percent`,
   `summer_always_allowed_kinds`. `min_main_load` (11) and `max_main_terms` (12, giving the
   horizon of 18 terms) were stored twice before; now only here.
-- `curricula/*/curriculum.json` (KHMT and toy): `planning` removed (`duration_years`, a
+- `curricula/*/curriculum.json` (every curriculum): `planning` removed (`duration_years`, a
   database field, moved to the top level), `milestones[].min_credit_percent` removed. Milestones
   keep course and kind (database course categories).
 - `curricula/CS-2023-KHMT/official_plan.json`: `required` lists removed. All 37 equalled the
   database recommended terms; the loader adds them (`with_required_courses`). Elective slots
   and the printed credits stay (only the PDF has them).
-- `instances/toy/policy/regulation.json`: new, with the toy's former planning values.
 - `instances/loader.py`: `curriculum_view` (the curriculum plus the regulation's planning
   rules, the in-memory shape every consumer read before), `validate_regulation`,
   `with_required_courses`. It rejects `planning`, milestone percentages and official-plan

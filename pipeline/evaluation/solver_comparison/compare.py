@@ -1,7 +1,7 @@
 """So sanh engine ASP (Clingo) va CP-SAT: cung dau vao, doi chieu trang thai, muc tieu, thoi gian.
 
     cd pipeline
-    .venv/Scripts/python -m evaluation.solver_comparison.compare                 # 5 kich ban cua toy.json
+    .venv/Scripts/python -m evaluation.solver_comparison.compare                 # cac kich ban cua khmt2023-demo
     .venv/Scripts/python -m evaluation.solver_comparison.compare --benchmark     # du lieu sinh ngau nhien
 
 Hai bo giai co the tra hai lo trinh KHAC nhau ma van dung, mien la cung gia tri

@@ -41,4 +41,3 @@ Written by `python -m profiling.facts` from the instance files. Do not edit by h
 ## Other files
 
 - Oracle students (hand-computed GPAs): 7.
-- Toy curriculum: 14 courses, 2 groups.

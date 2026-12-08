@@ -3,7 +3,7 @@ cong khai ngay 18/11/2026). Sinh vien trong fixture la BIA.
 
 Chi chay CP-SAT o day: Clingo khong chung minh xong toi uu trong 30 giay o co nay
 (xem docs/luu-tru/2026-11-15-planner-3-so-sanh.md). Doi chieu cheo hai bo giai van chay
-tren toy.json va du lieu sinh ngau nhien trong test_planner.py.
+tren du lieu sinh ngau nhien trong test_planner.py.
 """
 
 from __future__ import annotations
@@ -19,12 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from planner.model.facts import FixtureError, get_scenario, is_summer  # noqa: E402
 from planner.model.input import KHMT, load_fixture  # noqa: E402
 from planner.model.normalize import normalize  # noqa: E402
-from evaluation.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
 from planner.model.result import plan_map  # noqa: E402
-from planner.solvers.asp.adapter import solve_asp  # noqa: E402
 from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
-
 
 
 @pytest.fixture()
@@ -80,36 +77,3 @@ def test_validator_rejects_regular_course_in_summer(khmt):
     plan.insert(0, {"semester_code": "253", "courses": [regular]})
     errors = validate_plan(khmt, get_scenario(khmt, "base"), plan)
     assert any("ky he 253" in e for e in errors)
-
-
-# --- K6: nguong tin chi mon tot nghiep (QD 285 Dieu 15.5), tren toy.json ------
-# Tong TC chuong trinh toy = 30 bat buoc + 6 tu chon = 36. Gan CS401 (2 TC) la khoa luan
-# Thesis milestone ratio (82.5% for KHMT 2023): ceil(36 * 0.825) = 30 TC. Truoc 262 co 16 TC; ky toi da 12.
-# All solvers and the validator (docs/PLANNER-PARITY.md, 2026-11-28): credits before the
-# term plus the other courses of that term (CS401 excluded). CS401 in 262: at most 16 + 10 =
-# 26 < 30; in 271: up to 16 + 12 + 10 = 38 -> CS401 earliest 271. Answer: graduation 271, 20 TC.
-
-@pytest.mark.parametrize("name, graduation", [("cpsat", "271"), ("clingo", "271")])
-def test_k6_thesis_threshold(name, graduation):
-    toy = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
-    toy["graduation_courses"] = {"thesis": "CS401"}
-    toy["rules"] = {"graduation_thresholds": {"thesis": 0.825}}
-    scenario = get_scenario(toy, "base")
-    r = (solve_cpsat if name == "cpsat" else solve_asp)(toy, scenario)
-    assert validate_plan(toy, scenario, r["semesters"]) == []
-    assert r["graduation_semester"] == graduation
-    assert sum(s["credits"] for s in r["semesters"]) == 20
-    assert plan_map(r)["CS401"] == graduation
-
-
-def test_k6_validator_rejects_thesis_too_early():
-    toy = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
-    toy["graduation_courses"] = {"thesis": "CS401"}
-    toy["rules"] = {"graduation_thresholds": {"thesis": 0.825}}
-    plan = [  # CS401 o 271: 16 + 9 (262) + 3 (EL302) = 28 TC
-        {"semester_code": "262", "courses": ["CS301", "CS302", "MA102"]},
-        {"semester_code": "271", "courses": ["CS401", "EL302"]},
-        {"semester_code": "272", "courses": ["EL304", "MA201"]},
-    ]
-    errors = validate_plan(toy, get_scenario(toy, "base"), plan)
-    assert "CS401: can 30 TC tich luy den het ky hoc (khong tinh mon nay), moi co 28" in errors

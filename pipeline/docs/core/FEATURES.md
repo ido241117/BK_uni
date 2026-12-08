@@ -252,30 +252,7 @@ sources and the shared planner code, part of the evaluation cache key), `solve` 
 
 ---
 
-## Hand-checked cases
-
-Answers worked out by hand on the toy curriculum (`instances/toy`, 3–12 credits per term)
-before the code, confirmed by the reviewer where marked; `planner/tests/test_cases_k.py` and
-`test_real_khmt.py` run them on **both** solvers.
-
-| Case | Input | Expected answer | Confirmed |
-|---|---|---|---|
-| K1 | Request `base` | Finishes in 271, 20 credits | 18/11 |
-| K2 | Validator; CS202 failed (corequisite of CS301); hand plan CS301 in 262, CS202 retaken in 271 | Corequisite violation at CS301 (the web's former reading let it pass) | 18/11 |
-| K2b | Solver, same input as K2 | CS202 in 262, with or before CS301; still 271, 23 credits | 18/11 |
-| K3 | `base`, at most 9 credits a term | Finishes in 272 | 18/11 |
-| K4 | `base`, wants EL303 | EL303 planned, still 271 | 18/11 |
-| K5 | `base`, course levels on, cohort 2025 (26x = year 2, 27x = year 3) | 262 (year 2) may not hold level 3 (CS3xx, EL3xx) or 4 (CS401); MA201 needs MA102 passed first, so 262 holds only MA102 (3 credits). CS401 after CS301 (271 at the earliest), so **finishes in 272**, still 20 credits | 18/11 |
-| K5b | As K5, cohort 2024 (26x = year 3) | As `base`: 271, 20 credits | 18/11 |
-| K6 | `base`, CS401 as thesis at 82.5 %. Total = 30 mandatory + 6 elective = 36, so 30 credits needed | Counting through CS401's own term, CS401 excluded (23/11; every solver since 28/11): in 262 at most 16 + 10 = 26 < 30, in 271 up to 38, so **finishes in 271, 20 credits**. The validator rejects CS401 in 271 next to EL302 only (16 + 9 + 3 = 28). (Before: CP-SAT counted strictly before the term and gave 272) | Pending |
-| K7 | `base`, S6 on, recommendation CS401 before EL302 | Kept without delay: drop EL302, take EL303 (with CS301 in 262) + EL304. **271, 20 credits**, S6 met, whichever S6 order | 18/11 |
-| K7b | `base`, S6 on, recommendation CS401 before CS301 (a cycle with the prerequisite) | Must break; still 271, 20 credits; S6 **not met**, pair CS301–CS401 reported | 18/11 |
-| K7c | `base`, S6 on, default order, recommendation MA102 before CS301 | MA102 failed: retake in 262 at the earliest; keeping it puts CS301 in 271 and CS401 in 272. Default S1 wins: **271, 20 credits**; S6 not met, pair MA102–CS301 | 18/11 |
-| K7d | As K7c, `recommendations_first: true` | S6 wins: **272, 20 credits**, S6 met. E.g. 262 MA102, CS302 · 271 CS301, MA201, EL302, EL304 · 272 CS401; "one term later to keep recommendations" | 18/11 |
-| K8 | `base` plus summer 263, at most 9 credits a term, summer **not** opted in | As K3: 272; 263 empty | Pending |
-| K8b | As K8, summer 263 **opted in** | 262 and 271 hold 18 < 20, so the summer takes at least 2 credits. S9 above S7: levels 1–2 first, so MA201 or MA102 (3 credits) rather than CS401 (2, level 4). **271**, summer MA201 or MA102; S7 reports 3 credits, below 6–9 | Pending (answer changed 19/11 when S9 > S7) |
-| K8d | As K8b, MA201 marked as a project (no summer) | Summer only MA102. **271** | Pending |
-| K8c | As K8b, CS401 at 3 credits (21 in total, the summer must hold 3) | 3-credit courses allowed in summer: MA201, MA102 (levels 1–2) or EL3xx, CS401 (3–4). S9 picks levels 1–2: **271**, summer MA201 or MA102 | Pending |
+## Real program check
 
 Real program (KHMT 2023, made-up student): both solvers graduate in 262 with valid plans and
 the same shared-goal values (2026-11-28; it was 271 before the thesis threshold counted its own

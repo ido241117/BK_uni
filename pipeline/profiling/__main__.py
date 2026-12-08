@@ -2,7 +2,7 @@
 
     cd pipeline
     python -m profiling instances/hcmut                     # -> profiling/reports/hcmut/
-    python -m profiling instances/toy --out some/folder
+    python -m profiling instances/hcmut --out some/folder
 
 Reads only the canonical files (instances/SCHEMA.md): every curriculum (with the planning
 rules of policy/regulation.json), the optional database snapshot raw/relations-snapshot.json

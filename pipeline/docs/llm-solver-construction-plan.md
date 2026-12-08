@@ -718,7 +718,7 @@ boundary. Avoid speedup claims from the frozen reference timings.
 
 ### 10.1 Offline unit and integration tests
 
-All core tests run without live inference. Use toy fixtures, known plans, and a scripted
+All core tests run without live inference. Use small fixtures, known plans, and a scripted
 fake transport.
 
 **Prompt and case fidelity**
@@ -730,7 +730,7 @@ fake transport.
 - all three `course_not_offered` cases include every blocking pair;
 - skipped terms, deadline, max credits, summer data, and scenario interests propagate;
 - no reference plan/objective, hidden generator field, or future record enters the prompt;
-- relevant rule values change when a toy fixture value changes.
+- relevant rule values change when a small fixture value changes.
 
 **Parser and candidate conversion**
 

@@ -11,7 +11,7 @@ import pytest
 PIPELINE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PIPELINE))
 
-from profiling.__main__ import main, profile_university  # noqa: E402
+from profiling.__main__ import profile_university  # noqa: E402
 from profiling.catalog import profile_catalog  # noqa: E402
 from profiling.curriculum import dependents, longest_chain, prerequisite_graph, profile_curriculum  # noqa: E402
 from profiling.facts import facts  # noqa: E402
@@ -157,12 +157,10 @@ def test_students_outcomes_from_result_or_grade():
     assert s["highest_fail_rate"] == [{"course": "A", "fail_rate": 0.5}]
 
 
-def test_cli_on_committed_instances(tmp_path):
+def test_profile_of_committed_instances():
     prof = profile_university(PIPELINE / "instances" / "hcmut")
     k = prof["curricula"]["CS-2023-KHMT"]
     assert k["relations"]["by_type"] == {"prerequisite": 11, "recommended": 18, "prior": 2, "corequisite": 1}
     assert k["relations"]["hard"] == 14
     assert {"course": "CO2003", "dependents": 2} in k["relations"]["top_dependents"]
     assert prof["catalog"]["programs"] == 96 and prof["catalog"]["programs_without_hard_relations"] == 36
-    assert main([str(PIPELINE / "instances" / "toy"), "--out", str(tmp_path)]) == 0
-    assert (tmp_path / "report.md").read_text(encoding="utf-8").startswith("# Input profile: toy")

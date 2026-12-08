@@ -222,7 +222,7 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 ```bash
 cd pipeline
 .venv/Scripts/python -m planner.cli --solver clingo --time-limit 30 < input.json
-.venv/Scripts/python -m evaluation.run_scenarios --facts base      # the facts of a toy request
+.venv/Scripts/python -m evaluation.run_scenarios --facts base      # the facts of the KHMT demo request
 .venv/Scripts/python -m pytest planner/tests/test_solve_asp.py planner/tests/test_parity.py
 ```
 

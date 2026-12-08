@@ -90,10 +90,10 @@ Mỗi kịch bản là một bộ giả định đặt lên cùng một hồ sơ
 
 ```json
 {
-  "id": "fail-cs201",
-  "in_progress_results": { "CS201": "fail", "CS202": "pass" },
-  "locked":      [ { "course_code": "EL303", "semester_code": "262" } ],
-  "not_offered": [ { "course_code": "CS302", "semester_code": "262" } ]
+  "id": "<id kich ban>",
+  "in_progress_results": { "<ma mon dang hoc>": "fail", "<ma mon dang hoc khac>": "pass" },
+  "locked":      [ { "course_code": "<ma mon>", "semester_code": "<ky>" } ],
+  "not_offered": [ { "course_code": "<ma mon>", "semester_code": "<ky>" } ]
 }
 ```
 
@@ -132,27 +132,21 @@ Luật nằm trong `planner/solvers/asp/core/*.lp`; quy định của trường 
 
 ### 4.1 JSON kết quả
 
-Ghi ra file bằng `--json output/planner.json`. Một phần tử cho mỗi kịch bản:
+Ghi ra file bằng `--json output/planner.json`. Một phần tử cho mỗi kịch bản (dạng chung; giá trị trong `<...>` là chỗ điền):
 
 ```json
 {
-  "scenario_id": "fail-cs201",
-  "label": "Rot CS201 dang hoc",
-  "curriculum": "TOY-2025",
+  "scenario_id": "<id kich ban>",
+  "label": "<nhan kich ban>",
+  "curriculum": "<id chuong trinh>",
   "status": "OPTIMAL",
-  "assumptions": [
-    "Mon dang hoc CS201: gia dinh rot",
-    "Moi mon xep trong tuong lai duoc gia dinh se dau",
-    "Mon khong co thong tin mo lop duoc gia dinh la co mo (assume-open)"
-  ],
+  "assumptions": ["<moi gia dinh mot dong>"],
   "semesters": [
-    { "semester_code": "262", "courses": ["CS201", "MA102"], "credits": 7 },
-    { "semester_code": "271", "courses": ["CS301", "CS302", "EL304", "MA201"], "credits": 12 },
-    { "semester_code": "272", "courses": ["CS401", "EL303"], "credits": 5 }
+    { "semester_code": "<ky>", "courses": ["<ma mon>", "..."], "credits": 0 }
   ],
-  "graduation_semester": "272",
+  "graduation_semester": "<ky>",
   "violations": [],
-  "diff_vs_base": ["+ CS201 them vao ky 262", "~ CS301 doi 262 -> 271"]
+  "diff_vs_base": ["<moi thay doi so voi lo trinh co so mot dong>"]
 }
 ```
 
@@ -170,18 +164,6 @@ Ghi ra file bằng `--json output/planner.json`. Một phần tử cho mỗi k�
 `validate.py` nhận JSON gốc, kịch bản và lộ trình, rồi tự kiểm tra lại mọi ràng buộc cứng bằng Python. Nó không import `model/facts.py`, `solvers/asp/adapter.py`, `solvers/cpsat.py` hay Clingo, nên lỗi trong adapter hoặc encoding sẽ lộ ra dưới dạng vi phạm. `violations` rỗng nghĩa là lộ trình hợp lệ.
 
 Giới hạn: validator chỉ kiểm tra tính hợp lệ, không kiểm tra tối ưu. Nó và solver cùng dựa trên một cách hiểu quy chế, nên nếu cách hiểu đó sai thì cả hai sai giống nhau.
-
-### 4.4 Kết quả trên fixture mẫu
-
-Sinh viên đang ở kỳ 261, đã đậu MA101, CS101, CS102, rớt MA102, đang học CS201 và CS202.
-
-| Kịch bản | Trạng thái | Học xong | Lộ trình |
-|---|---|---|---|
-| `base` | OPTIMAL | 271 | 262: CS301, CS302, MA102 · 271: CS401, EL302, EL304, MA201 |
-| `lock-electives` | OPTIMAL | 272 | 262: CS301, CS302, EL303, EL304 · 271: CS401, MA102 · 272: MA201 |
-| `fail-cs201` | OPTIMAL | 272 | 262: CS201, MA102 · 271: CS301, CS302, EL304, MA201 · 272: CS401, EL303 |
-| `cs302-not-offered` | OPTIMAL | 272 | 262: CS301, MA102 · 271: CS302, EL304, MA201 · 272: CS401, EL302 |
-| `lock-impossible` | UNSAT | — | EL301 thiếu tiên quyết MA201 |
 
 ## 5. Cách chạy
 
@@ -213,7 +195,6 @@ Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt
 
 | Dữ liệu | Clingo | CP-SAT (1 luồng) | Mục tiêu |
 |---|---|---|---|
-| 5 kịch bản `toy.json` (14 môn) | OPTIMAL/UNSAT, 4–25 ms | OPTIMAL/UNSAT, 2–14 ms | Khớp cả 5 |
 | Sinh ngẫu nhiên 20 môn, 8 kỳ | OPTIMAL, 18–37 ms | OPTIMAL, 48–63 ms | Khớp cả 3 |
 | 40, 60, 80 môn, 8 kỳ | Có lộ trình nhưng **không chứng minh xong tối ưu trong 20 giây** | OPTIMAL, 80–250 ms | Cùng giá trị ở cả 9 bài |
 

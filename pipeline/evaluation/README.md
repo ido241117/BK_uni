@@ -10,7 +10,7 @@ Run every command from `pipeline/`.
 | `run_scenarios.py` | What does the planner return on each scenario of a fixture? | `instances/` fixtures | printed results |
 | `constraint_cases/` | Does each solver get the hand answer on small cases, one rule per case? | `cases/<rule>/*.toml` | `results/report.md` |
 | `mode_cases/` | Are the ASP engine's check, repair and explain answers right? | `cases/*.toml`, brute-force reference | pytest |
-| `benchmark/` | (shared data) Realistic instances: toy, HCMUT demo student, frozen synthetic students | `synthetic/` records | `synthetic.json` |
+| `benchmark/` | (shared data) Realistic instances: HCMUT demo student, frozen synthetic students | `synthetic/` records | `synthetic.json` |
 | `asp_speed_study/` | Which encoding changes make ASP fast? (old vs patched vs new ASP); how fast is explain mode? | `benchmark/`, `constraint_cases/` | `results/ablation.md`, `results/version_grid.md`, `results/explain_speed.md` |
 | `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? The ASP planner with every goal vs CP-SAT and legacy ASP: same optimum? | `benchmark/` | `results/versus_cpsat.md`, `results/all_goals.md` |
 | `partial_record_testset/` | The frozen test set: partial student records that every solver (and later the LLM) answers | `synthetic/` records | `frozen/testset.json` |

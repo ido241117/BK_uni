@@ -61,7 +61,7 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 
 | # | Issue | Evidence | Recommendation |
 |---|---|---|---|
-| P1 | **ASP does not prove optimality on real-size cases** | KHMT demo student: not proven after 180 s with 1 thread (about 30 s before 28/11, when ASP planned under the hard 14–21 credits of the former `policy.lp`). Its best plan had the optimal CP-SAT values of every shared goal in every case measured (toy, KHMT, two synthetic students) | Compare at a fixed budget (the evaluation's conflict limit) and report "not proven" honestly; or profile the encoding first, then tune (grounding of the credit sums, symmetry) |
+| P1 | **ASP does not prove optimality on real-size cases** | KHMT demo student: not proven after 180 s with 1 thread (about 30 s before 28/11, when ASP planned under the hard 14–21 credits of the former `policy.lp`). Its best plan had the optimal CP-SAT values of every shared goal in every case measured (KHMT, two synthetic students) | Compare at a fixed budget (the evaluation's conflict limit) and report "not proven" honestly; or profile the encoding first, then tune (grounding of the credit sums, symmetry) |
 | P4 | **`year_credit_thresholds` slows CP-SAT** | Both solvers and the validator support the hard gate, and current CS-2023-KHMT now sets `[28, 56, 84]` (M = 28; reviewer decision 2026-12-07). A previous from-enrollment measurement with those values did not prove optimality within 60 s (graduation 271, unproven); QĐ 285 supplies the rule and QĐ 1260 subsequently repealed its basis, which the project deliberately overrides | Reformulate the CP-SAT constraint (one accumulated-credit variable per term with `only_enforce_if`, instead of a sum per course and term), then measure at the review/rerun gate |
 | P5 | **Raw objective values differ** | S1 is a term index in ASP, a plan position in CP-SAT (constant offset) | Always compare through `planner.model.report.objective` (recomputed from the plan), as the tests do |
 
@@ -92,14 +92,11 @@ CP-SAT should add them as reports, and tuition as goal FEE. *Reasoning, not buil
 
 | Check | Test |
 |---|---|
-| Same status, graduation term and shared-goal values on every toy request; every plan valid | `test_parity.py::test_both_solvers_agree_on_the_toy_requests` |
-| Hand-checked cases K1–K8d on both solvers | `test_cases_k.py`, `test_real_khmt.py` |
-| Same rule on both solvers: course level by credits, 0-credit courses never planned | `test_parity.py` |
-| Unsupported input warned, or rejected in strict mode; goals used stated | `test_parity.py` |
+| Same rule on both solvers: course level by credits | `test_parity.py` |
 | Policy compiled for ASP equals the former hand-kept policy | `test_parity.py::test_policy_compiler_reproduces_the_former_policy_lp` |
 | Validator as referee | every solver test calls `validate_plan` |
 
-Measured on 2026-11-28: toy (5 requests) identical shared-goal values, all plans valid; KHMT
+Measured on 2026-11-28: KHMT
 demo both graduate in 262 with the same shared-goal values; two synthetic students from
 enrollment both graduate in 252 with the same shared-goal values.
 

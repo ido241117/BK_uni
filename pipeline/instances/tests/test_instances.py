@@ -22,11 +22,10 @@ from planner.model.input import (  # noqa: E402
     term_to_hcmut,
     to_planner_fixture,
 )
-from instances.loader import InstanceError, curriculum_view, load_university  # noqa: E402
+from instances.loader import curriculum_view, load_university  # noqa: E402
 from instances.policy import fee_tiers, grade_cutoffs, term_fee  # noqa: E402
 
 INSTANCES = PIPELINE / "instances"
-TOY = ("toy", "TOY-2025", "toy-demo")
 KHMT = ("hcmut", "CS-2023-KHMT", "khmt2023-demo")
 
 
@@ -58,9 +57,8 @@ def test_hcmut_term_codes_round_trip():
 # --- committed instances -----------------------------------------------------
 
 
-@pytest.mark.parametrize("university", ["hcmut", "toy"])
-def test_committed_instances_validate(university):
-    uni = load_university(INSTANCES / university)
+def test_committed_instances_validate():
+    uni = load_university(INSTANCES / "hcmut")
     assert uni.curricula
 
 
@@ -73,48 +71,6 @@ def test_khmt_instance_counts():
     assert {m["refines_group"] for m in cur["majors"]} == {"G4"}  # elective group C
     free = [g for g in cur["groups"] if g.get("scope") == "any"]
     assert len(free) == 1 and free[0]["slot_credits"] == 3
-
-
-# --- validator catches broken input ------------------------------------------
-
-
-@pytest.fixture()
-def toy_copy(tmp_path):
-    dst = tmp_path / "toy"
-    shutil.copytree(INSTANCES / "toy", dst)
-    return dst
-
-
-def _edit(path: Path, fn):
-    obj = _read(path)
-    fn(obj)
-    path.write_text(json.dumps(obj), encoding="utf-8")
-
-
-@pytest.mark.parametrize("break_it, expected", [
-    (lambda c: c["relations"].append({"course": "CS101", "type": "prerequisite", "any_of": ["NOPE"]}), "unknown course 'NOPE'"),
-    (lambda c: c["relations"].append({"course": "CS101", "type": "required", "any_of": ["MA101"]}), "unknown type"),
-    (lambda c: c["relations"].append({"course": "CS101", "type": "prerequisite", "any_of": []}), "at least one course"),
-    (lambda c: c["courses"].append(dict(c["courses"][0])), "duplicate course id"),
-    (lambda c: c["groups"][0]["course_ids"].append("NOPE"), "unknown course 'NOPE'"),
-    (lambda c: c.update(planning={"min_load": 3}), "planning rules are in policy/regulation.json"),
-    (lambda c: c["milestones"].append({"course": "CS101", "kind": "thesis", "min_credit_percent": 85}),
-     "percentage is in policy/regulation.json"),
-    (lambda c: c["courses"][0].update(offered_terms=[4]), "subset"),
-])
-def test_validator_rejects_broken_curriculum(toy_copy, break_it, expected):
-    _edit(toy_copy / "curricula/TOY-2025/curriculum.json", break_it)
-    with pytest.raises(InstanceError, match=expected):
-        load_university(toy_copy)
-
-
-def test_validator_rejects_broken_regulation(toy_copy):
-    _edit(toy_copy / "policy/regulation.json", lambda r: r.update(min_main_load=20))
-    with pytest.raises(InstanceError, match="min_main_load > max_main_load"):
-        load_university(toy_copy)
-    (toy_copy / "policy/regulation.json").unlink()
-    with pytest.raises(InstanceError, match="regulation.json: missing"):
-        load_university(toy_copy)
 
 
 def test_curriculum_view_takes_the_planning_rules_from_the_regulation():
@@ -130,20 +86,6 @@ def test_curriculum_view_takes_the_planning_rules_from_the_regulation():
         "year_credit_thresholds": [28, 56, 84]}
     assert {m["course"]: m["min_credit_percent"] for m in cur["milestones"]} == {
         "CO3335": 65, "CO4029": 70, "CO4337": 82.5}
-    toy = load_university(INSTANCES / "toy").curricula["TOY-2025"]["curriculum"]["planning"]
-    assert (toy["first_term"], toy["horizon"], toy["summer_terms"], toy["min_load"], toy["max_load"]) == \
-        ("2025-1", 6, False, 3, 12)
-
-
-def test_validator_rejects_broken_student_and_request(toy_copy):
-    _edit(toy_copy / "students/toy-demo.json", lambda s: s["attempts"][0].update(term="261", result="done"))
-    _edit(toy_copy / "requests/toy-demo.json", lambda r: r[0].update(student_id="ghost"))
-    with pytest.raises(InstanceError) as exc:
-        load_university(toy_copy)
-    text = str(exc.value)
-    assert "term must look like YYYY-P" in text
-    assert "unknown result 'done'" in text
-    assert "unknown student 'ghost'" in text
 
 
 # --- converters --------------------------------------------------------------
@@ -157,11 +99,10 @@ def _instance(university: str, curriculum_id: str, name: str):
             _read(root / "students" / f"{name}.json"), _read(root / "requests" / f"{name}.json"))
 
 
-@pytest.mark.parametrize("case", [TOY, KHMT], ids=["toy", "khmt"])
-def test_hcmut_layout_round_trip_reproduces_the_instance(case):
+def test_hcmut_layout_round_trip_reproduces_the_instance():
     """Instance -> planner input (HCMUT web layout) -> instance gives back the committed files
     (the planning rules of the input are dropped: they belong to policy/regulation.json)."""
-    curriculum, view, students, requests = _instance(*case)
+    curriculum, view, students, requests = _instance(*KHMT)
     student_id = students["students"][0]["student_id"]
     fx = to_planner_fixture(view, students, student_id, requests)
     expected_offerings = {c["id"]: [str(t) for t in c["offered_terms"]]
@@ -172,14 +113,6 @@ def test_hcmut_layout_round_trip_reproduces_the_instance(case):
     conv = from_planner_fixture(fx, student_id, students["students"][0]["grading_policy"])
     conv["curriculum"]["_provenance"] = curriculum["_provenance"]
     assert conv == {"curriculum": curriculum, "students": students, "requests": requests}
-
-
-def test_hcmut_layout_rejects_gaps_in_semesters():
-    _, view, students, requests = _instance(*TOY)
-    fx = to_planner_fixture(view, students, "toy-demo", requests)
-    fx["semesters"].remove("261")
-    with pytest.raises(ConversionError, match="not consecutive"):
-        from_planner_fixture(fx, "toy-demo")
 
 
 def test_fetch_curriculum_writes_a_loadable_instance(tmp_path, monkeypatch):

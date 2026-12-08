@@ -262,7 +262,6 @@ that replaced it has not been mutation-tested. `semester_targets` (goal ST) is a
 
 | # | Instance | Layers | Status |
 |---|---|---|---|
-| R1 | `instances/toy` demo | g, c | written: `../../benchmark/realistic.py` |
 | R2 | HCMUT demo student (`khmt2023-demo`) | g, c | written: `../../benchmark/realistic.py` |
 | R3 | 5 synthetic students, records cut after 2, 4, 5, 6, 7 terms (`../../benchmark/synthetic.json`, from the agent records) | g, c | written: `../../benchmark/realistic.py` |
 

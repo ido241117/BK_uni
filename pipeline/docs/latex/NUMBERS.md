@@ -19,6 +19,20 @@ noise (for example `explain_speed`: 1.1 s and 1.6 s for one explanation in two r
 remain historical evidence, not values from a fresh rerun under the current configuration. A rerun
 must use the reviewed code and parameter `year_credit_thresholds = [28,56,84]`.
 
+**Stale since 2026-12-09: the toy instance was deleted.** `instances/toy` and benchmark instance
+R1 no longer exist. Every result file measured with R1 was deleted the same day, without a rerun:
+`ablation.md`, `ablation_runs.json`, `planner_edits.md`, `planner_edits_runs.json`,
+`planner_edits_s8.md` (`evaluation/asp_speed_study/results/`), `versus_cpsat.md`,
+`versus_cpsat_runs.json`, `all_goals.md`, `all_goals_runs.json`, `all_goals_pins.md`
+(`evaluation/solver_comparison/results/`), and the old LaTeX build `docs/latex/build/`. The numbers
+below that cite those files have no source until the commands rerun: Section 5.4.1 (all), 5.4.2 and
+5.4.3 (all from `versus_cpsat.md`, `planner_edits.md`, `planner_edits_s8.md`), Section 7 (Table
+"Methods": 7; 47; 21 x 5; benchmark "7 + 40"; core comparison 47; all goals 21 instances), Section 8
+(Table "Versus" and its paragraph, Table "All goals" and its bullets, pin check, part 2, speed summary
+"46 of 47"; the test counts "730 tests, 608", since the tests that read the toy were deleted). The
+tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `ablation`,
+`versus_cpsat`, `planner_edits`, `planner_edits_s8`, `all_goals` (with `pin`), then this audit.
+
 **Kinds of source**
 
 | Kind | Meaning |
@@ -71,7 +85,6 @@ The timing commands (`ablation`, `versus_cpsat`, `all_goals`, `planner_edits`, `
 | schema 3 | input | `facts.md`: "Schema version 3" |
 | 96 courses, 32 relations, 6 groups, 5 majors (CS-2023-KHMT) | input | `facts.md`, first line |
 | seven students with hand-computed GPAs | input | `facts.md`: "Oracle students ... 7" |
-| toy instance: 14 courses, 2 groups | input | `facts.md`: "Toy curriculum" |
 | 730 tests passed (2026-12-05) | report | `pytest instances planner evaluation synthetic profiling`: "730 passed" |
 
 ## Section 2 (Extended Study Regulations)
@@ -141,7 +154,7 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | seven instances, one thread, 30 s, three seeds, `--rand-freq=0.01` | report | `ablation.md`, "Settings" |
 | 840 ASP runs; CP-SAT proves in at most 0.64 s | report | `ablation.md`, "Derived figures" |
 | Table "Ablation": every Proven, Proof, Reached, Atoms, Rules cell | report | `ablation.md`, tables "Goals S1" and "Goals S1-S2-S11" |
-| old proves toy and four synthetic students in every seed, the student cut after 5 terms in two | report | `ablation.md`, per-instance table S1-S2-S11, row `old` |
+| old proves four synthetic students in every seed, the student cut after 5 terms in two | report | `ablation.md`, per-instance table S1-S2-S11, row `old` |
 | 18 to 21 of 21 runs reach CP-SAT's optimum | report | `ablation.md`, "Derived figures" |
 | KHMT: at least 41 credits, best plan 41; 57 open electives | report | `python -m evaluation.benchmark.describe R2-khmt` (LB 41, 57 candidates); CP-SAT optimum `[3, 41, 0]` in `ablation.md`, "Reference" |
 | 14 % of the atoms, 17 % of the rules | report | `ablation.md`, "Derived figures": -14.3 %, -16.7 % |

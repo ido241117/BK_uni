@@ -1,6 +1,5 @@
-"""Realistic tier of the study (evaluation/constraint_cases/cases/PLAN.md R1-R3) and the part 2 benchmark: no hand answer.
+"""Realistic tier of the study (evaluation/constraint_cases/cases/PLAN.md R2-R3) and the part 2 benchmark: no hand answer.
 
-    R1 toy       instances/toy demo request, scenario base
     R2 khmt      HCMUT CS-2023 demo student (instances/hcmut/requests/khmt2023-demo.json)
     R3-<case>    5 synthetic students, one per k = 2, 4, 5, 6, 7
     B-<case>     40 synthetic students, 5 per k = 0..7 (part 2 benchmark)
@@ -22,7 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from planner.model.facts import get_scenario
-from planner.model.input import KHMT, TOY, load_fixture
+from planner.model.input import KHMT, load_fixture
 
 FROZEN = Path(__file__).parent / "synthetic.json"
 
@@ -52,8 +51,6 @@ def benchmark() -> dict[str, tuple[dict, dict]]:
 def instances() -> dict[str, tuple[dict, dict]]:
     """name -> (fixture, scenario)."""
     out = {}
-    toy = load_fixture(TOY)
-    out["R1-toy"] = (toy, get_scenario(toy, "base"))
     khmt = load_fixture(KHMT)
     out["R2-khmt"] = (khmt, get_scenario(khmt, "base"))
     out.update({n: copy.deepcopy(v) for n, v in _synthetic().items() if n.startswith("R3-")})

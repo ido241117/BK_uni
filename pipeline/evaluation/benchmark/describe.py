@@ -1,7 +1,7 @@
 """Describe benchmark instances: open elective candidates and the S2 lower bounds of the optimized encoding.
 
     cd pipeline
-    python -m evaluation.benchmark.describe              # the realistic tier R1-R3
+    python -m evaluation.benchmark.describe              # the realistic tier R2-R3
     python -m evaluation.benchmark.describe R2-khmt      # one instance
 
 First the frozen benchmark file (synthetic.json): candidates kept and discarded, and the mix of the

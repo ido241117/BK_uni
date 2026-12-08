@@ -12,10 +12,8 @@ import pytest
 
 from evaluation.validate import validate_plan
 from instances.loader import load_university
-from planner.model.facts import assumptions, FixtureError
-from planner.model.input import INSTANCES, TOY, load_fixture, to_planner_fixture, university_policy
-from planner.model.normalize import normalize
-from planner.model.report import objective
+from planner.model.facts import assumptions
+from planner.model.input import INSTANCES, to_planner_fixture, university_policy
 from planner.model.result import plan_map
 from planner.solvers.asp.adapter import solve_asp
 from planner.solvers.asp.policy import compile_policy
@@ -66,51 +64,6 @@ def test_external_requirements_follow_the_cohort():
     assert 'external_requirement("mos", certificate, cumulative, blocking).' in new
     assert '"mos"' not in old and '"english_graduation"' not in old   # from 2021 and 2020 on
     assert 'external_milestone("physical_education", end_of_year, 2, 2).' in new
-
-
-# --- Capabilities (D9) ------------------------------------------------------------------------
-
-def test_unsupported_input_is_warned_or_rejected():
-    toy = load_fixture(TOY)
-    sc = dict(toy["scenarios"][0], interests=["AI"])
-    r = solve_cpsat(toy, sc)
-    assert any("cp-sat ignores the input field interests" in w for w in r["warnings"])
-    with pytest.raises(FixtureError, match="cp-sat does not support: interests"):
-        solve_cpsat(toy, sc, strict=True)
-    sc = dict(toy["scenarios"][0], frozen_semesters=["262"])
-    r = solve_asp(toy, sc, threads=1)
-    assert any("asp ignores the input field frozen_semesters" in w for w in r["warnings"])
-    with pytest.raises(FixtureError, match="asp does not support: frozen_semesters"):
-        solve_asp(toy, sc, threads=1, strict=True)
-
-
-def test_the_goals_used_are_stated():
-    toy = load_fixture(TOY)
-    r = solve_cpsat(toy, toy["scenarios"][0])
-    note = next(a for a in r["assumptions"] if a.startswith("Goals used by cp-sat"))
-    assert note.startswith("Goals used by cp-sat, highest priority first: S11, S1, S6")
-    assert "not implemented: RT, FEE, LO, TA" in note
-
-
-# --- Same plans quality on the toy requests (D2-D7) -----------------------------------------
-# Every toy request: same status, same graduation term, the same values of the shared goals
-# (report.objective), and both plans pass the validator.
-
-@pytest.mark.parametrize("scenario_id", ["base", "lock-electives", "fail-cs201", "cs302-not-offered",
-                                         "lock-impossible"])
-def test_both_solvers_agree_on_the_toy_requests(scenario_id):
-    toy = load_fixture(TOY)
-    sc = next(s for s in toy["scenarios"] if s["id"] == scenario_id)
-    results = {name: run(toy, sc) for name, run in SOLVERS.items()}
-    assert results["asp"]["status"] == results["cpsat"]["status"]
-    assert results["asp"]["graduation_semester"] == results["cpsat"]["graduation_semester"]
-    norm = normalize(toy)
-    values = []
-    for r in results.values():
-        if r["semesters"]:  # an UNSAT request has no plan to check
-            assert validate_plan(norm, sc, r["semesters"]) == []
-        values.append(objective(norm, sc, plan_map(r)) if r["semesters"] else None)
-    assert values[0] == values[1]
 
 
 # --- Course level by accumulated credits (D6, rules.year_by_credits) -------------------------
@@ -197,50 +150,6 @@ def test_engine_gpa_matches_the_oracle():
         fx["graduation_courses"] = {}
         r = solve_asp(fx, fx["scenarios"][0], None, 10.0, threads=1)
         assert r["engine_report"]["gpa"]["gpa_4"] == pytest.approx(float(e["cgpa"])), e["student_id"]
-
-
-# --- A 0-credit course is an external requirement, never planned (2026-11-28) ---------------
-# toy course MA101 set to 0 credits without being listed in ``conditions`` (web-style input):
-# normalize makes it a condition, so neither solver plans it and the validator does not ask for it.
-
-@pytest.mark.parametrize("name", list(SOLVERS))
-def test_zero_credit_course_is_never_planned(name):
-    toy = copy.deepcopy(load_fixture(TOY))
-    code = next(c for c in toy["course_groups"][0]["members"])
-    next(c for c in toy["courses"] if c["code"] == code)["credits"] = 0
-    toy["student"]["student_courses"] = [sc for sc in toy["student"]["student_courses"] if sc["course_code"] != code]
-    norm = normalize(toy)
-    assert code in norm["conditions"] and code not in {cc["course_code"] for cc in norm["curriculum_courses"]}
-    sc = toy["scenarios"][0]
-    r = SOLVERS[name](toy, sc)
-    assert code not in plan_map(r)
-    assert validate_plan(toy, sc, r["semesters"]) == []
-
-
-def test_loader_rejects_a_zero_credit_course_that_is_not_a_condition(tmp_path):
-    import shutil
-    from instances.loader import InstanceError
-    dst = tmp_path / "toy"
-    shutil.copytree(INSTANCES / "toy", dst)
-    path = dst / "curricula" / "TOY-2025" / "curriculum.json"
-    cur = json.loads(path.read_text(encoding="utf-8"))
-    cur["courses"][0]["credits"] = 0
-    path.write_text(json.dumps(cur), encoding="utf-8")
-    with pytest.raises(InstanceError, match="0-credit course is an external requirement"):
-        load_university(dst)
-
-
-def test_pin_report_counts_the_threshold_like_the_solvers():
-    # K6 setup (with the 82.5% ratio, thesis CS401 needs 30 TC). Pinned in 271 with the other courses of 271, it meets the
-    # threshold under D4 counting, so the request report must not flag the pin (it did with the
-    # former "before the term" counting: at most 28 TC before 271; 28 < 30, so the pin would be rejected).
-    toy = copy.deepcopy(load_fixture(TOY))
-    toy["graduation_courses"] = {"thesis": "CS401"}
-    toy["rules"] = {"graduation_thresholds": {"thesis": 0.825}}
-    sc = dict(next(s for s in toy["scenarios"] if s["id"] == "base"),
-              locked=[{"course_code": "CS401", "semester_code": "271"}])
-    r = solve_cpsat(toy, sc)
-    assert r["requests"] == [{"kind": "pin", "item": "CS401 → 271", "status": "met", "detail": "giữ đúng chỗ ghim"}]
 
 
 # --- "prior" is a prerequisite (decision of 28/11/2026) -----------------------------------

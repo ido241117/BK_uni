@@ -80,7 +80,7 @@ passing the policy files of `[run] policy`.
 2. `python -m instances.loader instances/<uni>` must print a summary with no errors.
 3. `python -m pytest instances -q`. `test_khmt_instance_counts` pins course and relation
    counts for CS-2023-KHMT; update it if you changed those counts on purpose.
-4. `python -m evaluation.run_scenarios` (toy instance) or `--fixture instances/<uni>/requests/<set>.json`:
+4. `python -m evaluation.run_scenarios` (KHMT demo request) or `--fixture instances/<uni>/requests/<set>.json`:
    every plan must show no validator violations, unless the case is meant to be infeasible.
 5. `python -m profiling instances/<uni>` refreshes `profiling/reports/<uni>/`. Commit the
    report so reviewers see what changed.
@@ -91,7 +91,7 @@ A new field is used only if every layer knows about it:
 
 1. Document it in `instances/SCHEMA.md` (the table for its file).
 2. Validate it in `instances/loader.py` (`validate_curriculum`, `validate_students`,
-   `validate_requests`, ...). Add a failing case to `test_validator_rejects_broken_*`.
+   `validate_requests`, ...). Add a test in `instances/tests/test_instances.py` that the broken value is rejected.
 3. Map it in `planner/model/input.py` (`to_planner_fixture`) if solvers need it.
 4. Use it in each solver that should honour it. For ASP, that means a fact in
    `planner/solvers/asp/adapter.py` plus a rule in `core/*.lp`. For CP-SAT, it means
@@ -174,11 +174,11 @@ Try it on one case before a cohort:
 
 ```python
 import time
-from planner.model.input import TOY, load_fixture
+from planner.model.input import KHMT, load_fixture
 from planner.solvers.registry import get_solver, common_result
 from evaluation.validate import validate_plan
 
-fx = load_fixture(TOY)
+fx = load_fixture(KHMT)
 ad = get_solver("my_solver:factory")
 st = ad.settings({})
 for sc in fx["scenarios"]:
@@ -216,7 +216,7 @@ After any solver change:
 
 1. `python -m pytest planner planner/solvers/asp evaluation -q`
 2. `python -m evaluation.run_scenarios --solver clingo` and `--solver cpsat` (no new violations)
-3. `python -m evaluation.solver_comparison.compare` (ASP vs CP-SAT on the toy requests)
+3. `python -m evaluation.solver_comparison.compare` (ASP vs CP-SAT on the KHMT demo requests)
 4. A small cohort run under a new `--label`, compared with the old label (section 3.3)
 
 ## 3. Evaluation methods
@@ -226,7 +226,7 @@ After any solver change:
 | Method | Status | How to run / where it lives |
 | --- | --- | --- |
 | Plan legality (independent validator) | exists | `evaluation/validate.py`; run on every plan by `run_scenarios`, `compare` and cohort step 4 (`legal`, `n_errors`) |
-| Solve time | exists | `seconds` in `solver_full.json` (timed by the pipeline); ASP also reports `engine_report.ground_and_solve_ms`; `evaluation.solver_comparison.compare` times both solvers on the toy requests, `--benchmark` on random data |
+| Solve time | exists | `seconds` in `solver_full.json` (timed by the pipeline); ASP also reports `engine_report.ground_and_solve_ms`; `evaluation.solver_comparison.compare` times both solvers on the KHMT demo requests, `--benchmark` on random data |
 | How the solver stopped | exists | `stopped_by` and `status` in `solver_full.json` |
 | Search statistics (conflicts, choices, branches) | **not built** | Not recorded by either solver (section 3.4) |
 | Compare plans per student (solver, official, baseline, agent record) | exists | Cohort step 4, `eval_full.csv`; metrics defined in [../evaluation/cohort/EVALUATION.md](../evaluation/cohort/EVALUATION.md) |

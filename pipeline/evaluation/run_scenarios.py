@@ -13,13 +13,13 @@ import json
 from pathlib import Path
 
 from planner.model.facts import get_scenario, validate_input
-from planner.model.input import TOY, load_fixture
+from planner.model.input import KHMT, load_fixture
 from planner.model.normalize import normalize
 from planner.model.result import diff, plan_map
 from planner.solvers.asp.adapter import build_program, solve_asp
 from evaluation.validate import validate_plan
 
-DEFAULT_FIXTURE = TOY
+DEFAULT_FIXTURE = KHMT
 
 
 def run_all(fixture: dict, solver: str = "clingo") -> list[dict]:

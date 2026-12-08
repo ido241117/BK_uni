@@ -5,8 +5,8 @@ the former web fixtures (``curriculum``, ``rules``, ``semesters``, ``courses``,
 ``course_relations``, ``course_groups``, ``student``, ``scenarios``). This module is the
 only place that builds it; the input on disk is always ``instances/`` (SCHEMA.md).
 
-    from planner.model.input import load_fixture, TOY
-    fixture = load_fixture(TOY)        # every request of instances/toy/requests/toy-demo.json
+    from planner.model.input import load_fixture, KHMT
+    fixture = load_fixture(KHMT)       # every request of instances/hcmut/requests/khmt2023-demo.json
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ from typing import Any
 
 PIPELINE = Path(__file__).resolve().parents[2]
 INSTANCES = PIPELINE / "instances"
-TOY = INSTANCES / "toy" / "requests" / "toy-demo.json"
 KHMT = INSTANCES / "hcmut" / "requests" / "khmt2023-demo.json"
 
 
