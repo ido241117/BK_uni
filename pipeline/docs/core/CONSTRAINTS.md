@@ -82,7 +82,7 @@ courses, a credit target, a deadline or a student's other hard choice leaves no 
 | Regular term above 25 | Allowed; `high_credits` warning and S11 excess | QĐ 1260 maximum plus QĐ 285 Đ16.1 possible registration cancellation; soft treatment |
 | Summer above 12 | Allowed; `high_credits` warning and S11 excess. No summer minimum | Team-selected reference maximum; neither QĐ 285 nor QĐ 1260 sets one |
 | Student `max_credits` or `semester_limits[term].max` | **Hard**: plans above it are rejected; another term takes the load if possible | Explicit student limit; independent of the soft school maximum |
-| Student `semester_limits[term].min` | **Hard**, before the last used term | Explicit student limit (HM) |
+| Student `semester_limits[term].min` | **Hard**, in every term (summer and the last used term included) | Explicit student limit (HM) |
 | Student `semester_targets` (ST) | Soft, ahead of S11; never raises a student hard cap. Actual over/underload still gets its warning | Student target plus team treatment |
 
 The independent validator accepts school-only under/overload but rejects violation of the

@@ -29,6 +29,7 @@ REPORTS = Path(__file__).resolve().parent / "reports" / "hcmut"
 SNAPSHOT = REPORTS / "offering-history.json"
 OUT = REPORTS / "offerings.md"
 KHMT = "CS-2023-KHMT"
+CURRICULA = Path(__file__).resolve().parents[1] / "instances" / "hcmut" / "curricula"
 TOTAL_BINS = [(1, 1), (2, 2), (3, 3), (4, 5), (6, 9), (10, 14), (15, 18), (19, 99)]
 THRESHOLDS = (1, 2, 3, 4, 5, 6)
 
@@ -99,6 +100,25 @@ def snapshot(raw: dict[str, Any], pulled: str) -> dict[str, Any]:
 
 # --- figures ---------------------------------------------------------------------------------
 
+def focus_offering(focus: str = KHMT) -> dict[str, Any] | None:
+    """The offering input of ``focus`` after the window rule (instances.importers.hcmut.offerings):
+    each course's ``offered_terms`` (None = assumed offered in every type) and the courses whose
+    ``allowed_terms`` exclude the summer. None when the curriculum file is missing."""
+    path = CURRICULA / focus / "curriculum.json"
+    if not path.exists():
+        return None
+    courses = json.loads(path.read_text(encoding="utf-8"))["courses"]
+    terms = {c["id"]: tuple(c["offered_terms"]) if c.get("offered_terms") else None for c in courses}
+    return {
+        "courses": len(courses),
+        "every_type": sorted(c for c, t in terms.items() if t == (1, 2, 3)),
+        "restricted": {c: list(t) for c, t in sorted(terms.items()) if t is not None and t != (1, 2, 3)},
+        "assumed": sorted(c for c, t in terms.items() if t is None),
+        "no_summer": sorted(c["id"] for c in courses
+                            if c.get("allowed_terms") is not None and 3 not in c["allowed_terms"]),
+    }
+
+
 def figures(snap: dict[str, Any], focus: str = KHMT) -> dict[str, Any]:
     """Counts of the offering history; ``focus`` is one curriculum reported on its own."""
     hist = {c: set(t) for c, t in snap["history"].items()}
@@ -142,7 +162,7 @@ def figures(snap: dict[str, Any], focus: str = KHMT) -> dict[str, Any]:
     }
 
 
-def render(f: dict[str, Any], pulled: str) -> list[str]:
+def render(f: dict[str, Any], pulled: str, offering: dict[str, Any] | None = None) -> list[str]:
     def row(cells) -> str:
         return "| " + " | ".join(str(c) for c in cells) + " |"
 
@@ -204,6 +224,22 @@ def render(f: dict[str, Any], pulled: str) -> list[str]:
              f"{fo['any_summer_but_biggest']}."),
             "",
         ]
+    if offering:
+        restricted = ", ".join(f"{c}: {'/'.join(str(t) for t in ts)}" for c, ts in offering["restricted"].items())
+        L += [
+            f"## Offering input of {fo['code']} (after the window rule)",
+            "",
+            ("Read from the curriculum file that `python -m instances.importers.hcmut.offerings` writes "
+             "(window 2024-25 and 2025-26, then human reviews)."),
+            "",
+            (f"- Courses {offering['courses']}: offered in every term type {len(offering['every_type'])}; "
+             f"restricted {len(offering['restricted'])} ({restricted}); "
+             f"no recent offering, assumed offered {len(offering['assumed'])} "
+             f"({', '.join(offering['assumed'])})."),
+            (f"- Never in summer by the team placement rule (`allowed_terms` = 1/2): "
+             f"{len(offering['no_summer'])} ({', '.join(offering['no_summer'])})."),
+            "",
+        ]
     return L
 
 
@@ -215,7 +251,7 @@ def main(argv: list[str] | None = None) -> None:
         SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
         SNAPSHOT.write_text(json.dumps(snapshot(fetch(), date.today().isoformat()), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
     snap = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
-    text = "\n".join(render(figures(snap), snap["pulled"])) + "\n"
+    text = "\n".join(render(figures(snap), snap["pulled"], focus_offering())) + "\n"
     OUT.write_text(text, encoding="utf-8")
     print(text)
 

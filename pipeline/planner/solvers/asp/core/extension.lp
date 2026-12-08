@@ -159,8 +159,9 @@ sum(credit(total_degree), c, leq, U) :- map(u, total_degree, U).
 in(E, gdone(G)) :- map(cap, G, _), in(E, G), in(E, ok).
 sum(gdone(G), c, leq, K) :- map(cap, G, K).
 
-% Only courses that count toward some group may be scheduled.
-in(E, planned_base) :- in(E, s(I)), I > t, in(E, m).
+% Only courses that count toward some group may be scheduled (H2: m in S_i, i > t implies m is
+% allocated). Every future attempt counts, retakes rt(E,N) included.
+in(E, planned_base) :- placed(E, _).
 subseteq(planned_base, credit(total_degree)).
 
 % =====================================================================

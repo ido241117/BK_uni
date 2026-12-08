@@ -1,0 +1,15 @@
+rules = ["term_min"]
+claim = "A student's minimum for a term binds even when the plan could end before that term."
+base  = "two-chain"
+
+[instance]
+term_min = { 262 = 6 }             # semester_limits: at least 6 credits in 262
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6 }
+because = """
+1. A and B fit in 261 (6 credits), so without the minimum the plan ends in 261.
+2. A student's own minimum is hard in every term (main.tex H9, Load), so 262 needs 6 credits:
+   A and B both go to 262, and graduation moves to 262.
+"""

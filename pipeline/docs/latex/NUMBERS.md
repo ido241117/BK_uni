@@ -113,7 +113,6 @@ All values: `python -m profiling.facts` (`facts.md`), from `instances/hcmut/`.
 | five majors, 15 credits each; their course lists | input | `facts.md`: "Majors" and the list lines |
 | tuition: 0.45, 0.30, 0.15 discounts, $F=13.75$, 0.805 above 18 credits, $R=1.23$ M VND | input | `facts.md`: "Tuition" |
 | grade bands, 4.00 pass mark, half-up rounding to two decimals | input | `facts.md`: "Grade bands" |
-| $|C_H|=1$, $|C_{b_{3,4}}|\ge 5$ | input | `facts.md`: min/max courses of the elective groups |
 | graduation GPA 2.50 | input | `facts.md`: "graduation GPA 2.50" |
 | 12 regular semesters, 6 years, 18 semesters | input | `facts.md`: "12 main semesters at most (with one summer per year: 18 terms)" |
 | prerequisite clauses of CO2001, CO3041, CO3005, CO3015, CO3135, CO4337, LA1005, LA1007, LA1009 | input | `facts.md`: "Prerequisite clauses" |
@@ -122,6 +121,12 @@ All values: `python -m profiling.facts` (`facts.md`), from `instances/hcmut/`.
 | M = 28 accumulated credits for registration-gated study years: level 2 requires 28 and levels 3–5 require 56 | input | `facts.md`: registration M=28, `year_credit_thresholds = [28,56,84]` (general synthetic standing classification is separate, M=33) |
 | loads 11 to 25 (regular), at most 12 (summer) | input | `facts.md`: "main load 11 to 25; summer at most 12" |
 | MT1007 before MT2013 (recommended) | input | `facts.md`: "Recommended relations" |
+| Available Data: 132 curricula, 1626 course codes, 1188 with a history, 19 semesters 201-261 (7 first, 6 second, 6 summer) | input | `python -m profiling.offerings` -> `profiling/reports/hcmut/offerings.md`, "Coverage" |
+| Table offer-history: courses per semester (287 ... 714) and courses by semesters offered (59, 34, 113, 141, 341, 359, 125, 16) | input | `offerings.md`, "Courses offered per term" and "Recorded offerings per course" |
+| 1077 courses in all three term types | input | `offerings.md`, "Term types a course ran in" |
+| summer 243: 1084 courses, 719 only there; every other summer at most 243 | input | `offerings.md`, "The largest summer" and "Courses offered per term" |
+| window 2024-25 and 2025-26 (241-243, 251-253); review of CO3335 to {1,2} (window {1,3}) | input | `instances/importers/hcmut/offerings.py` (`YEARS`), `instances/hcmut/offering-reviews.json` |
+| KHMT: 96 entries, 84 every type, 6 restricted (CO3129, CO3153: 2; CO3133, CO3135: 2/3; SA4001: 1; CO3335: 1/2), 6 assumed (CO3131, CO3139, CO3151 + 3 of H16); 10 projects never in summer | input | `offerings.md`, "Offering input of CS-2023-KHMT" |
 
 ## Section 4 (Planning as a CSP)
 

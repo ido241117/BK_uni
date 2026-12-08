@@ -58,7 +58,7 @@ def validate_plan(
         own = (scenario.get("semester_limits") or {}).get(sem_code, {})
         values = [v for v in (personal_max, own.get("max")) if v is not None]
         hi = min(values) if values else None
-        lo = 0 if summer(sem_code) else own.get("min", 0)  # 11 TC chung la mem (19/11)
+        lo = own.get("min", 0)  # the school's 11 is soft (19/11); the student's own minimum is hard
         return min(lo, hi) if hi is not None else lo, hi
 
     # Mon -> ky trong lo trinh. A passed course may be planned again only on a retake request
@@ -190,13 +190,12 @@ def validate_plan(
     load: dict[int, int] = {}
     for course, t in list(when.items()) + list(failed_at.items()):
         load[t] = load.get(t, 0) + credits[course]
-    last = max(load) if load else None
-    for t in range(current + 1, (last or current) + 1):
+    for t in sorted(i for i in sem_of if i > current):
         total = load.get(t, 0)
         lo, hi = limits_of(sem_of[t])
         if hi is not None and total > hi:
             errors.append(f"ky {sem_of[t]}: {total} TC vuot toi da {hi}")
-        if t != last and total < lo:
+        if total < lo:
             errors.append(f"ky {sem_of[t]}: {total} TC duoi toi thieu {lo}")
 
     # Yeu cau tot nghiep. The allocation check is independent of solver eta/y:

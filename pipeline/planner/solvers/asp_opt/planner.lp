@@ -144,11 +144,11 @@ usable(S) :- open_for(_,S).
 usable(S) :- nogen, plan(S).
 usable(S) :- fixed(_,S).
 % School reference loads are soft S11 deviations below, never rule violations.
-% Only an explicitly supplied student load_cap is a (switchable in repair) constraint.
+% Only the student's explicit limits, load_cap and sem_min, are (switchable in repair) constraints.
 viol(cap,S,0) :- usable(S), load_cap(S,M),
                  M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
-% a student's minimum for a term, in every term before the last used one
-viol(smin,S,0) :- sem_min(S,M), plan(S), late(S+1),
+% a student's minimum for a term, in every term
+viol(smin,S,0) :- sem_min(S,M), plan(S),
                   M > #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
 % late(S): some course is planned in S or later
 late(S) :- take(_,S).

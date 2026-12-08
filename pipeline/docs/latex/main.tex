@@ -372,7 +372,46 @@ Here the retake-after-failure rule is regulation ($\S13(2)$), in contrast to HCM
 \subsection{Instantiation: Computer Science at HCMUT}\label{sec:hcmut}\label{sec:hcmut-summary}
 % ----------------------------------------------------------------------
 
-We now instantiate $\mathcal{R}$ for the undergraduate Computer Science program (cohort 2023, curriculum \cs{CS-2023-KHMT}) of Ho Chi Minh City University of Technology (HCMUT). The data come from the curriculum, grading, tuition and graduation files of our planner, compiled from the public curriculum database of HCMUT and from the academic regulations QD~285~\cite{qd285} and its amendment QD~1260~\cite{qd1260}. Course codes are typeset in sans-serif (e.g.\ \cs{CO1005}). We first state every rule in natural language (Section~\ref{sec:hcmut-nl}), then formalize the rules that concern the course plan (Sections~\ref{sec:hcmut-modules}--\ref{sec:hcmut-input}). This section distinguishes documented rules, reviewer-supplied regulatory interpretations, and team choices. How our planner treats each rule (as a hard constraint, a soft constraint or a warning) is the subject of Section~\ref{sec:overview}.
+We now instantiate $\mathcal{R}$ for the undergraduate Computer Science program (cohort 2023, curriculum \cs{CS-2023-KHMT}) of Ho Chi Minh City University of Technology (HCMUT). The data come from the curriculum, grading, tuition and graduation files of our planner, compiled from the public curriculum database of HCMUT and from the academic regulations QD~285~\cite{qd285} and its amendment QD~1260~\cite{qd1260}. Course codes are typeset in sans-serif (e.g.\ \cs{CO1005}). We first list the available data (Section~\ref{sec:hcmut-data}), then state every rule in natural language (Section~\ref{sec:hcmut-nl}), then formalize the rules that concern the course plan (Sections~\ref{sec:hcmut-modules}--\ref{sec:hcmut-input}). This section distinguishes documented rules, reviewer-supplied regulatory interpretations, and team choices. How our planner treats each rule (as a hard constraint, a soft constraint or a warning) is the subject of Section~\ref{sec:overview}.
+
+\subsubsection{Available Data}\label{sec:hcmut-data}
+The instance is built from four kinds of data, all stored as files of our planner:
+\begin{itemize}[leftmargin=*]
+  \item \emph{Curriculum data} (\texttt{instances/hcmut/curricula/CS-2023-KHMT/curriculum.json}): the groups with their course lists and credit bounds, the course lists of the five majors, the relations between courses (prerequisite, prior study, corequisite, recommended order) and the graduation courses, taken from the public curriculum database of HCMUT and the curriculum PDF~\cite{khmt2023}.
+  \item \emph{University study regulations} (\texttt{instances/hcmut/policy/}): the rules of QD~285~\cite{qd285} and QD~1260~\cite{qd1260} that the planner uses, i.e.\ the load references, the study-year credit thresholds, the graduation-course milestones, the grading scale, the graduation GPA, the duration, and the tuition scheme.
+  \item \emph{Course data} (in the curriculum file): each course's credits, its level (the first digit of its code), whether it is a credit-bearing course or a non-course requirement (H16), and the team's placement rule \texttt{allowed\_terms}.
+  \item \emph{Offering history}: for each course, the semesters in which it was offered in recent years, pulled from the HCMUT database on 2026-12-06 (\texttt{profiling/reports/hcmut/offering-history.json}). It covers 132 curricula and 1626 distinct course codes, 1188 of them with at least one recorded offering, over 19 semesters from 201 to 261 (7 first, 6 second and 6 summer semesters; a semester code \texttt{YYS} is part $S$ of academic year 20YY--20YY+1~\cite[Art.~6.1]{qd285}).
+\end{itemize}
+
+\paragraph{The offering history.} Table~\ref{tab:offer-history} shows how many courses each semester lists and how many semesters each course was offered in. Two features matter for planning. First, most courses run in every term type: 1077 of the 1188 courses with a history ran in first, second and summer semesters. Second, summer 243 is an outlier: it lists 1084 courses, against at most 243 in every other summer, and for 719 courses it is the only summer with an offering. These records look like a catalogue import rather than proof that every listed class ran, but the source does not allow checking each class.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccc@{\qquad}lcccccccc@{}}
+\toprule
+Year & First & Second & Summer & Semesters offered & 1 & 2 & 3 & 4--5 & 6--9 & 10--14 & 15--18 & 19+\\
+\midrule
+2020--21 & 287 & 260 & 82 & Courses & 59 & 34 & 113 & 141 & 341 & 359 & 125 & 16\\
+2021--22 & 368 & 539 & 241 & & & & & & & & & \\
+2022--23 & 579 & 618 & 243 & & & & & & & & & \\
+2023--24 & 661 & 681 & 226 & & & & & & & & & \\
+2024--25 & 1011 & 1035 & 1084 & & & & & & & & & \\
+2025--26 & 701 & 703 & 232 & & & & & & & & & \\
+2026--27 & 714 & -- & -- & & & & & & & & & \\
+\bottomrule
+\end{tabular}
+\caption{Offering history of the HCMUT database (pulled 2026-12-06). Left: courses offered per semester. Right: courses by the number of semesters they were offered in (1188 courses with a history). Source: \texttt{python -m profiling.offerings}, \texttt{profiling/reports/hcmut/offerings.md}.}
+\label{tab:offer-history}
+\end{table}
+
+\paragraph{From the history to the offering of a course.} The history is turned into each course's set of term types $O(m)\subseteq\{1,2,3\}$ (3 = summer) by \texttt{python -m instances.importers.hcmut.offerings} (team rule, 2026-12-06):
+\begin{enumerate}[leftmargin=*]
+  \item Only the two latest academic years count, 2024--25 and 2025--26 (semesters 241--243 and 251--253). A course offered in this window gets the term types it ran in there.
+  \item A course with no offering in the window (never recorded, or not since) is assumed offered in every term type, $O(m)=\{1,2,3\}$.
+  \item A human review replaces the window's answer for its course. The only review sets the internship \cs{CO3335} to $O=\{1,2\}$, where the window gave $\{1,3\}$: it is registered in a regular semester and carried out in the summer after it (2026-12-06).
+  \item By the team's placement rule (reviewer, 19 November 2026), projects are never placed in a summer: the ten courses \cs{CO3101}, \cs{CO3103}, \cs{CO3105}, \cs{CO3107}, \cs{CO3109}, \cs{CO3111}, \cs{CO3119}, \cs{CO3127}, \cs{CO4029} and \cs{CO4337}. This is a team rule, not a regulation or offering data.
+\end{enumerate}
+Summer 243 enters under the same rules as every other semester; the window, the assume-open default and the reviews are its safeguards. For \cs{CS-2023-KHMT} (96 entries: the 91 modules and the 5 requirements of H16) this gives 84 entries offered in every term type, 6 restricted (\cs{CO3129} and \cs{CO3153}: $\{2\}$; \cs{CO3133} and \cs{CO3135}: $\{2,3\}$; \cs{SA4001}: $\{1\}$; \cs{CO3335}: $\{1,2\}$ by review), and 6 without a recent offering and therefore assumed offered (\cs{CO3131}, \cs{CO3139}, \cs{CO3151} and three requirements of H16).
 
 \subsubsection{The Regulations in Natural Language}\label{sec:hcmut-nl}
 The rules below are those that a student of \cs{CS-2023-KHMT} must observe, numbered for reference. Rules H1--H15 concern the course plan. H16 and H17 lie outside it and are listed only for completeness.
@@ -464,7 +503,11 @@ $c$ & free placeholders, outside courses and electives allocated beyond their or
 \end{table}
 
 \paragraph{Offering.}
-Compulsory courses run in every semester. Whether an elective runs is not known when a plan is made (H10), so in this formal instance we take $\Offer(i,m)=\mathit{true}$ for all $i$ and $m$; a known exception is exogenous information and enters as an override $\Offer(i,m)=\mathit{false}$ in $\Omega$. Imported offering history is instead an assumption about future availability, not a school regulation: past offerings neither guarantee nor forbid a future offering. The implementation may use that history as a hard filter or as soft goal OH through \texttt{offering\_soft}; missing history assumes offered.
+Whether a course runs in a future semester is not known when a plan is made (H10), so the instance takes it from the offering data of Section~\ref{sec:hcmut-data}. With $O(m)$ the term types of $m$ and $N_s$ the ten projects that are never placed in a summer,
+\[
+  \Offer(i,m)=\mathit{true}\iff \mathit{part}(i)\in O(m)\ \text{and not}\ \bigl(\tau(i)=\text{summer and } m\in N_s\bigr).
+\]
+The history is an assumption about future availability, not a school regulation: past offerings neither guarantee nor forbid a future offering. A known exception for a named semester (an offering record of the school, or a student's report that a course is or is not offered there) is exogenous information and enters as an override of $\Offer$ in $\Omega$; no override places a project of $N_s$ in a summer. A free-elective placeholder stands for any course, so $O(m)=\{1,2,3\}$ for it. With \texttt{offering\_soft}, the history is not used in $\Offer$ ($O(m)=\{1,2,3\}$ for every $m$) and becomes the soft goal OH; the placement rule $N_s$ stays.
 
 \subsubsection{Tuition Scheme}
 With load $C=\sum_{(m,k)\in A_i}c(m)$ (H15), a semester with $C=0$ is skipped and costs nothing, and otherwise $\fee_i(A_i)=f_{\tau(i)}(C)$ with
@@ -535,7 +578,7 @@ Each constraint below formalizes the rule given in parentheses.
         \end{align*}
         Hence (M5) has no instance at HCMUT.
   \item \emph{Corequisites} (H5, M4): $\mathit{Co}(\cs{CO4029})=\{\{\cs{CO3335}\}\}$.
-  \item \emph{Credit milestones} (H7, M2 second form): \cs{CO3335}, \cs{CO4029} and \cs{CO4337} require $\lceil 0.65\cdot128\rceil=84$, $90$ and $109$ credits in $S_{\le i}$ without the course itself, e.g.
+  \item \emph{Credit milestones} (H7, M2 second form): \cs{CO3335}, \cs{CO4029} and \cs{CO4337} require $\lceil 0.65\cdot128\rceil=84$, $\lceil 0.70\cdot128\rceil=90$ and $\lceil 0.825\cdot128\rceil=106$ credits in $S_{\le i}$ without the course itself, e.g.
         \[\{\pl\in\Plans\mid (\cs{CO3335},k)\in A_i \text{ implies } \textstyle\sum_{m\in S_{\le i}\setminus\{\cs{CO3335}\}}c(m)\ge 84\}.\]
   \item \emph{Course level} (H8, M2 first form), for every course $m$ of level at least $2$:
         \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies } \textstyle\sum_{m'\in S_{<i}}c(m')\ge 28\,(\min(\mathit{level}(m),3)-1)\}.\]
@@ -831,7 +874,7 @@ Every constraint of the planning CSP is a linear equation or inequality with con
 Table~\ref{tab:linear} gives the linear form of every HCMUT constraint next to its set form; substituting Table~\ref{tab:reading} into each form of Section~\ref{sec:constraints} works in the same way. Only four steps are not plain substitutions:
 \begin{itemize}
 \item \emph{Conditional rules.} If $E\ge0$ is linear, ``$x_{m,i}=1$ implies $E\ge q$'' is equivalent to $E\ge q\,x_{m,i}$. This gives the milestones and levels (M2), and, with $q=1$, the clauses (M3)--(M5).
-\item \emph{Tuition.} Let $\delta_{i,v}\in\{0,1\}$ mean ``$L_i\ge v$'' for $v=1,\dots,U_{\tau(i)}$, with $\delta_{i,v}\ge\delta_{i,v+1}$ and $L_i=\sum_v\delta_{i,v}$. Then $\fee_i=\sum_v\bigl(f_{\tau(i)}(v)-f_{\tau(i)}(v-1)\bigr)\,\delta_{i,v}$ with $f(0)=0$, and the budget $\sum_{i\in P}\fee_i\le B$ is linear in 0--1 variables.
+\item \emph{Tuition.} Let $\delta_{i,v}\in\{0,1\}$ mean ``$L_i\ge v$'' for $v=1,\dots,\bar U$, where $\bar U$ is a finite bound on a semester's load (the credits of all plannable courses, not a school limit), with $\delta_{i,v}\ge\delta_{i,v+1}$ and $L_i=\sum_v\delta_{i,v}$. Then $\fee_i=\sum_v\bigl(f_{\tau(i)}(v)-f_{\tau(i)}(v-1)\bigr)\,\delta_{i,v}$ with $f(0)=0$, and the budget $\sum_{i\in P}\fee_i\le B$ is linear in 0--1 variables.
 \item \emph{Graduation semester and (P2).} Let $\gamma_i\in\{0,1\}$ mean ``every graduation requirement is met by $i$'', each requirement being linear in $P^\le_{\cdot,i}$ and in auxiliary $w_{m,H,i}\le y_{m,H}$, $w_{m,H,i}\le P^\le_{m,i}$ (the electives counted for $H$ by $i$). One direction of the definition of $\gamma_i$ is a conditional rule; the other is a disjunction over the requirements, encoded with one 0--1 indicator per requirement. (P2) is then $x_{m,i}\le1-\gamma_{i-1}+\sum_{m'}\sum_{j\in P,\,j\ge i}x_{m',j}$, the last sum ranging over courses with a requested retake, so that $T$ extends to the last of them.
 \item \emph{Graduation GPA.} On the projected plan the counted grade of a module takes one constant value if it is planned and another if not, so the numerator $N$ and the denominator $D>0$ of Definition~\ref{def:gpa} are linear in $x$. Since $r$ rounds half-up to two decimals, $r(N/D)\ge2.50$ iff $N-2.495\,D\ge0$.
 \end{itemize}
@@ -854,15 +897,14 @@ Capped group $H$ & $\sum_{H\cap S}c\le u(H)$ & $\sum_{m\in H}c(m)P^\le_{m,n}\le 
 Single counting (G2) & $\eta:S\rightharpoonup G_e$ exists & $\sum_{H\ni m}y_{m,H}\le1$, $y_{m,H}\le P^\le_{m,n}$\\
 Total credits & $\ge128$ counted credits & $\sum_{m\in C_{\mathrm{comp}}}c(m)P^\le_{m,n}+\sum_H\sum_m c(m)y_{m,H}\ge128$\\
 No surplus & planned $\Rightarrow$ counted & $x_{m,i}\le\sum_{H\ni m}y_{m,H}$ for $m\notin C_{\mathrm{comp}}$\\
-Workload & $\sum_{A_i}c\le U_{\tau(i)}$ & $L_i\le U_{\tau(i)}$\\
 (A1), (A2), duration & & by construction; no variable\\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Student-imposed}}\\
 Pin, ban, skip, closed summer & $m\in S_j$, $m\notin S_j$, $A_j=\emptyset$ & $x_{m,j}=1$; $x_{m,j}=0$\\
 Deadline & $H\subseteq S_{\le j}$ & $P^\le_{m,j}=1$ for all $m\in H$\\
-Declared major $j$ & $\sum_{M_j\cap S}c\ge15$ & $\sum_{m\in M_j}c(m)P^\le_{m,n}\ge15$\\
+Declared major $j$ & $C_{b_{3,4}}\subseteq M_j$ & $y_{m,b_{3,4}}=0$ for $m\notin M_j$\\
 Requested retake of $m$ & $(m,k)\in A_i$, some $i>t$ & $\sum_{i\in P}x_{m,i}=1$\\
-Load cap; budget & & as workload; budget with $\delta_{i,v}$\\
+Load cap $q$ of semester $i$; budget & $\sum_{A_i}c\le q$; $\sum_{i>t}\fee_i(A_i)\le B$ & $L_i\le q$; budget with $\delta_{i,v}$\\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Strategy}}\\
 (P1), (P4) & & $\sum_{i\in P}x_{m,i}\le1$; $x_{m,i}=0$\\
@@ -915,7 +957,7 @@ The exception matters. A cell that is drafted and also pinned, or undrafted and 
 An \emph{explanation} is a set of families that cannot all hold together, while every smaller part of it can (a \emph{minimal unsatisfiable subset}). A \emph{repair} is a set of soft families whose removal makes the CSP solvable, while removing any smaller part of it does not (a \emph{minimal correction set} restricted to soft families). A repair comes with the best plan once its families are removed.
 \end{definition}
 
-An explanation says \emph{why} there is no plan; a repair says \emph{what to give up}. The two are dual~\cite{reiter,liffiton08}: as long as the hard families alone can be satisfied, the repairs are exactly the smallest sets that contain at least one soft family of every explanation. Several explanations therefore show the different conflicts in a request, and several repairs show the different ways out of them. If the hard families alone cannot be satisfied (e.g.\ the remaining compulsory courses do not fit into the horizon under the workload limits), there is no repair, and every explanation consists of hard families only.
+An explanation says \emph{why} there is no plan; a repair says \emph{what to give up}. The two are dual~\cite{reiter,liffiton08}: as long as the hard families alone can be satisfied, the repairs are exactly the smallest sets that contain at least one soft family of every explanation. Several explanations therefore show the different conflicts in a request, and several repairs show the different ways out of them. If the hard families alone cannot be satisfied (e.g.\ the remaining compulsory courses do not fit into the horizon under the student's load caps), there is no repair, and every explanation consists of hard families only.
 
 \paragraph{Modes.} The same CSP serves the following modes, following the mixed-initiative view~\cite{wu2005curriculum}.
 \begin{description}[style=sameline,leftmargin=1em]
@@ -1028,10 +1070,10 @@ A clause of (M3)--(M4) holds if \emph{any} of its options qualifies, which is wh
 % formal_max/formal_min: school references (soft S11), never viol(wl,...)
 viol(cap,S,0) :- usable(S), load_cap(S,M),
                  M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
-viol(smin,S,0):- sem_min(S,M), plan(S), late(S+1), M > #sum{ ... }.
+viol(smin,S,0):- sem_min(S,M), plan(S), M > #sum{ ... }.
 late(S) :- take(_,S).   late(S) :- fixed(_,S).   late(S) :- late(S+1), plan(S).
 \end{lstlisting}
-\texttt{late(S)} holds for every term up to the last used one. Only an explicit student \texttt{load\_cap} is a hard constraint (switchable in repair). School overload is soft S11, not a \texttt{wl} violation. A credit target merely supplies ST; it never raises the student's hard cap. Regular underload below 11, regular overload above 25 and summer overload above 12 incur \texttt{low\_credits} or \texttt{high\_credits} warnings.
+\texttt{late(S)} holds for every term up to the last used one. Only the student's explicit limits, \texttt{load\_cap} and \texttt{sem\_min}, are hard constraints (switchable in repair); \texttt{sem\_min} holds in every term, the last used one and summers included. School overload is soft S11, not a \texttt{wl} violation. A credit target merely supplies ST; it never raises the student's hard cap. Regular underload below 11, regular overload above 25 and summer overload above 12 incur \texttt{low\_credits} or \texttt{high\_credits} warnings.
 
 \paragraph{Graduation requirements and the graduation term.} The requirements are checked on the plan's end state; in the modes that switch rules, also term by term, which gives the graduation term and (P2).
 \begin{lstlisting}

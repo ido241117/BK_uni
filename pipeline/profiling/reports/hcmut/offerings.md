@@ -42,3 +42,10 @@ Courses a threshold "at most N offerings, assumed offered" would cover:
 - Summer 243 lists 1084 courses, the most of any summer. Courses whose only summer is it: 719 (only-summer counts per summer: 243: 719, 253: 10).
 - Courses with any summer offering: 1094; without counting 243: 375. CS-2023-KHMT (96 courses, 5 without history): 87, without 243: 48.
 
+## Offering input of CS-2023-KHMT (after the window rule)
+
+Read from the curriculum file that `python -m instances.importers.hcmut.offerings` writes (window 2024-25 and 2025-26, then human reviews).
+
+- Courses 96: offered in every term type 84; restricted 6 (CO3129: 2, CO3133: 2/3, CO3135: 2/3, CO3153: 2, CO3335: 1/2, SA4001: 1); no recent offering, assumed offered 6 (CO3131, CO3139, CO3151, ENG_GC, PE1003, PE1005).
+- Never in summer by the team placement rule (`allowed_terms` = 1/2): 10 (CO3101, CO3103, CO3105, CO3107, CO3109, CO3111, CO3119, CO3127, CO4029, CO4337).
+

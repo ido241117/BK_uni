@@ -61,8 +61,7 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 | Fact | Meaning | From the input |
 |---|---|---|
 | `group(G)`, `in(E, G)`, `elective(G)` | Curriculum groups (`g1`, `g2`, ...) | `course_groups` (normalized: the free elective becomes slots) |
-| `map(l, G, L)`, `map(u, G, U)` | Credit bounds; partial (only what the data defines). Compulsory group: `l = u` = its credits; elective group: `l` = `required_credits` | same |
-| `map(min_courses, G, M)`, `map(max_courses, G, M)` | Course-count bounds | `required_count`, `max_count` (only groups whose curriculum JSON has `max_courses`) |
+| `map(l, G, L)`, `map(u, G, U)` | Credit bounds; partial (only what the data defines). Compulsory group: `l = u` = its credits; elective group: `l` = `required_credits`. A capped group (curriculum `max_courses`, KHMT A, B, D) also gets `map(u, G, K)` and `map(cap, G, K)` with `K` = its minimum credits: its passed and planned credits never exceed `K` | same, `max_credits` |
 | `map(l, total_degree, L)` | Degree credits = sum of the groups' lower bounds | same |
 | `map(c, E, C)` | Credits | `courses` |
 | `pre(C, rK, A)`, `co(C, rK, A)` | One clause per relation (`rK` = position of the relation); a `prior` relation arrives as a prerequisite | `course_relations` |
@@ -208,9 +207,7 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 | Prior module *M5* (2.5) | A `prior` relation is a prerequisite | Decision: prior = prerequisite |
 | Graduation GPA ≥ 2.50 as a constraint (2.5) | Report (`gpa_requirement_impossible`) | Every future attempt is ungraded, so the bound would reject all plans or none; parity with CP-SAT |
 | Hard course-level gate | QĐ 285 Đ15.4 and Đ24; current HCMUT sets registration thresholds 28/56/84 through `rules.year_by_credits` (`need_before/2`). QĐ 1260 subsequently repealed the clause; the reviewer decided on 2026-12-07 to retain it as a hard project rule | Decision: the rule of the data (`policy/regulation.json` `level_min_year`, `year_credit_thresholds`) |
-| Offer = true everywhere (2.1) | `offered_terms` restricts parts 1, 2 and 3; `allowed_terms`/`summer_excluded` may forbid summer | The shared offering rule (`facts.is_offered`) |
 | External requirements left out (2.1) | Reported, never constrain a plan | Decision: reports only |
-| `|C_H| = 1` for groups A, B, D (2.5) | Applies to allocation to the origin group only in every engine: surplus courses may instead fill free electives (`max_count` is not a take-at-most constraint) | Reviewer-approved surplus rule 2026-12-07 |
 | Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `must_retake/1`, which the adapter emits from `scenario.retakes` | Search restriction |
 | Free elective restricted to b3,4 (2.1) | Free slots, catalogue-known outside courses and surplus origin electives can fill free electives; one course has at most one group allocation, even with no required free credits | Reviewer testimony 2026-12-07; normalized free-allocation candidates |
 | Grade cap (1.5, an example rule) | None | HCMUT has no cap |

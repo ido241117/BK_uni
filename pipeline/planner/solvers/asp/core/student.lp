@@ -34,9 +34,9 @@ empty(s(J))    :- skip(J), J > t.
 :- extra_term(I), I > t, not allow_summer(I), placed(E, I).
 
 % The student's own hard load limits. School reference bounds are only S11
-% (extension.lp section 10). A minimum applies only before the last used term.
+% (extension.lp section 10). A student's minimum applies in every term.
 sum(s(I), c, leq, X) :- load_cap(I, X), I > t.
-sum(s(I), c, geq, X) :- sem_min(I, X), I > t, max_used(M), I < M.
+sum(s(I), c, geq, X) :- sem_min(I, X), I > t.
 
 % Pins and bans.  A pin does not make a course available: pinning a course
 % into a term where it is not offered has no valid plan.
@@ -48,6 +48,8 @@ sum(s(I), c, geq, X) :- sem_min(I, X), I > t, max_used(M), I < M.
 must(E) :- must_retake(E), retake_no(E, _).
 in(rt(E, N), requested) :- must_retake(E), retake_no(E, N).
 subseteq(requested, s).
+% A requested course without a recorded attempt: some attempt of it lies in a future term.
+:- must_retake(E), in(E, m), not hist(_, E), not placed(E, _).
 
 % A declared major must be earned.
 sum(int(H, ok), c, geq, L) :- student_major(H), map(l, H, L).

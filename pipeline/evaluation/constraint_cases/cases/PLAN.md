@@ -220,10 +220,10 @@ education (graduation requirements met outside the plan).
 | 91 | solve | g, b | An assumed failure loads its term, is retaken as attempt 2 and delays graduation | written: `assumed_fail/03-failure-loads-its-term` |
 | 92 | solve | g, b | A pin before its prerequisite has no valid plan | written: `pins/01-pin-before-prerequisite-no-plan` |
 | 93 | solve | g, b | A pin of a passed course is a retake in that term (load, no credits, attempt 2) | written: `pins/02-pin-of-passed-course-is-retake` |
-| 96 | reject | | A term below the student's own minimum, before the last term, is rejected | written: `load/06-below-term-min-rejected` |
+| 96 | reject | | A term below the student's own minimum is rejected | written: `load/06-below-term-min-rejected` |
 | 97 | accept | | A term that reaches the student's own minimum is accepted | written: `load/07-term-min-met-accepted` |
 | 98 | solve | g, b | A minimum the prerequisites cannot fill leaves no valid plan | written: `load/08-term-min-unreachable` |
-| 99 | solve | g, b | A minimum for a term after the last one does not bind | written: `load/09-term-min-not-after-last` |
+| 99 | solve | g, b | A minimum binds even in a term the plan could leave empty after graduating | written: `load/09-term-min-binds-after-last` |
 | 100 | accept | | Six 3-credit C courses reach C = 15 and fill one free slot without an extra slot | written: `free-elective/04-surplus-replaces-slot-accepted` |
 | 101 | reject | | Taking more of a capped group D (max = min = 3 credits) than its cap breaks the regulation; the extra D course is not surplus | written: `free-elective/05-capped-group-no-surplus-rejected` |
 | 102 | accept | | A catalogue-known but unselected outside course counts as a free elective without `free_choices` | written: `free-elective/06-outside-course-accepted` |

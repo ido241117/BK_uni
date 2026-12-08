@@ -320,13 +320,13 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         caps[i] = min(total_possible, hi) if hi is not None else total_possible
         if hi is not None:
             model.add(load[i] <= hi)
+        model.add(load[i] >= limits[semesters[i - 1]][0])  # student minimum, hard in every term
         for c in open_courses + improve:
             model.add_implication(x[c, i], used[i])
         if fail_load[i]:
             model.add(used[i] == 1)
         else:
             model.add(sum(x[c, i] for c in open_courses + improve) >= used[i])
-    # Muc toi thieu ap dung cho moi ky tru ky cuoi cung co mon.
     used_after: dict[int, Any] = {}
     for i in sems:
         later = [used[j] for j in sems if j > i]
@@ -334,7 +334,6 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             continue
         used_after[i] = model.new_bool_var(f"used_after_{i}")
         model.add_max_equality(used_after[i], later)
-        model.add(load[i] >= limits[semesters[i - 1]][0]).only_enforce_if(used_after[i])
 
     # S11: lech khoi muc tham khao cua truong. Giu nguyen phan thieu 11 TC o ky chinh truoc
     # ky cuoi va cong them phan vuot 25 TC ky chinh / 12 TC ky he (ke ca ky cuoi va tai rot co dinh).

@@ -15,7 +15,7 @@
 % a requested retake, must_retake/1, is planned once more even when passed,
 % and then adds load but no credits).  Since 2026-12-02 also the request
 % rules CP-SAT has (planner/solvers/cpsat.py): a student's minimum for a
-% term (sem_min/2, not in the last term), frozen terms (frozen/1: only
+% term (sem_min/2, in every term), frozen terms (frozen/1: only
 % pinned courses), assumed failures (afail(C,F): C is taken in F and failed,
 % its credits load F, it is retaken after F).  A pin of a passed course
 % arrives as a requested retake (facts.with_pinned_retakes); every school
@@ -129,8 +129,8 @@ fixed(C,S) :- afail(C,S), plan(S), not blocked_fixed(C,S).
 % Only an explicit student cap is hard. Without one, school overload remains admissible.
 cap(S,M) :- plan(S), load_cap(S,M).
 :- cap(S,M), M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
-% a student's minimum for a term, in every term before the last used one
-:- sem_min(S,M), plan(S), late(S+1),
+% a student's minimum for a term, in every term
+:- sem_min(S,M), plan(S),
    M > #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
 
 % ---------- graduation requirements -----------------------------------

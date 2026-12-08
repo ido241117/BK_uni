@@ -282,7 +282,7 @@ def credit_limits(fixture: dict[str, Any], scenario: dict[str, Any]) -> dict[str
         own = (scenario.get("semester_limits") or {}).get(sem, {})
         values = [v for v in (cap, own.get("max")) if v is not None]
         s_hi = min(values) if values else None
-        s_lo = 0 if is_summer(sem) else own.get("min", 0)  # ky he khong co muc toi thieu
+        s_lo = own.get("min", 0)  # the student's own minimum is hard in every term (H9)
         out[sem] = (min(s_lo, s_hi) if s_hi is not None else s_lo, s_hi)
     return out
 
