@@ -15,7 +15,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from evaluation.benchmark.realistic import benchmark
+from evaluation.instance_set import benchmark
 from planner.solvers.asp_opt.adapter import prepare
 from planner.solvers.asp_opt.driver import Planner
 

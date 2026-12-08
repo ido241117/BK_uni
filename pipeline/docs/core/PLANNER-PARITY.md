@@ -19,8 +19,8 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 |---|---|---|
 | One input | `planner.model.input.to_planner_fixture` / `load_fixture`; the web backend sends the same shape | Same curriculum, student record, request and policy for every solver |
 | One normalization | `planner/model/normalize.py` | Same condition courses, specialization lists, free-elective slots, total credits |
-| Shared rule functions | `planner/model/facts.py`: `credit_limits`, `is_offered`, `summer_allowed`, `graduation_needs`, `year_thresholds`, `preference_order`, … | Same bounds, offering and summer rules, thresholds and goal order; no solver keeps its own rule values |
-| One goal list | `facts.preference_order`, shared goal ids (CONSTRAINTS.md 2) | Same goals in the same order; solver-specific goals come after the shared ones |
+| Shared rule functions | `planner/model/facts.py`: `credit_limits`, `is_offered`, `summer_allowed`, `graduation_needs`, `year_thresholds`, `preference_order`, `goal_order`, … | Same bounds, offering and summer rules, thresholds and goal order; no solver keeps its own rule values |
+| One goal list | `facts.preference_order` for ordinary goals; `facts.goal_order` adds R1 only with a previous plan (CONSTRAINTS.md 2–3) | Same goals in the same order; solver-specific goals come after the shared ones |
 | Capability declarations | `CAPABILITIES` in each solver, `facts.check_capabilities` | A request field or goal a solver lacks gives a warning (or an error with `strict=True`), never a silent skip; each result lists the goals used |
 | Independent referee | `evaluation/validate.py` | Every plan of every solver is checked against the hard rules with code no solver shares |
 | Cache fingerprints | `registry.shared_model_files` in every solver fingerprint | A change in shared planner code invalidates every solver's cached results |
@@ -37,18 +37,44 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 | `offered` | ✓ | ✓ | Overrides `offered_terms` for the named course-term pair |
 | `assumed_fail` | ✓ | — | CP-SAT only (28/11) |
 | `frozen_semesters` | ✓ | — | CP-SAT only (28/11); removed from the web page |
-| `semester_targets` (goal ST) | ✓ | — | CP-SAT only (28/11) |
+| `semester_targets` (goal ST) | ✓ | ✓ | Absolute load–target deviation in both engines |
 | `interests` (goal TA) | — | ✓ | ASP only |
 
 ### 2.2 Goals
 
 | Goal | CP-SAT | ASP |
 |---|---|---|
-| S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, OH | ✓ | ✓ (same definitions) |
-| ST | ✓ | — |
+| ST, S1, S2, S4, S5, S6, S7, S8, S10, S11, OH | ✓ | ✓ (same definitions) |
+| R1 revision objective (`previous_plan`) | ✓ | ✓ | Separate from normal goals and UNSAT repair; see CONSTRAINTS.md 3 |
 | RT, FEE, LO, TA (`facts.SOLVER_GOALS`) | — | ✓ |
 
-### 2.3 Rules and reports only one solver has
+### 2.3 Revision, repair and explanation modes
+
+| Capability | CP-SAT | Legacy ASP | ASP planner (`asp_opt`) |
+|---|---|---|---|
+| Generate | ✓ | ✓ | ✓ |
+| Previous-plan revision (R1) | ✓ | ✓ | ✓ |
+| Supplied-plan hard-rule validation (`validate_plan`) | ✓ shared | ✓ shared | ✓ shared |
+| Heuristic UNSAT explanation and one-choice repair suggestions (CLI) | ✓ | via CP-SAT CLI | via CP-SAT CLI |
+| Exact solver-based draft check, all other placements forbidden | ✓ evaluation locks/`not_offered` | ✓ evaluation pins/bans | ✓ `Planner.check` |
+| Draft violation instances with best elective counting | — | — | ✓ |
+| Minimum correction sets (repair) | — | — | ✓ |
+| Minimal UNSAT explanations | — | — | ✓ |
+
+CP-SAT's `planner.cli._explain_unsat` heuristically retries individual student-choice relaxations,
+reports pin/rule diagnoses and supplies one-click fixes; it does not enumerate minimum correction
+sets or minimal conflicts. This CLI diagnosis also runs after another engine returns UNSAT. Every
+solver's supplied plan can be checked by the independent `validate_plan` validator. In the
+constraint-case adapters CP-SAT and legacy ASP also perform exact solver-based draft checks: CP-SAT
+locks supplied cells and closes every other future placement; legacy ASP uses pins and bans. These
+return acceptance/status. Optimized ASP's `Planner.check` additionally returns `viol` instances and
+chooses the best elective counting. Minimum repair and minimal explanation remain ASP-planner modes
+through `asp_opt.driver.Planner`.
+
+R1 is not UNSAT repair: it preserves previous course placements where possible after the school-load
+safeguard.
+
+### 2.4 Rules and reports only one solver has
 
 | Item | Only in | Status |
 |---|---|---|
@@ -126,7 +152,7 @@ What differed before, and how it was resolved.
 | Offering and internship placement | `summer_history` filtered only summer; CP-SAT and legacy ASP allowed internships into closed summers | `offered_terms` governs parts 1/2/3 everywhere; internships have no placement bypass |
 | Internship fills the next term; no-gap goal | ASP only | Removed |
 | Course level by credits | CP-SAT only, no canonical field | `planning.year_credit_thresholds`, both solvers and the validator |
-| Goals | Different lists; only S1 shared | One goal list; ASP implements every shared goal but ST |
+| Goals | Different lists; only S1 shared | One ordinary goal list including ST; R1 is shared revision behavior, not a normal preference. S3 was renamed R1 and S9 retired in favor of existing H8 offering input |
 | Student record | Grades, attempt terms and external progress never reached the solvers; ASP read keys nothing wrote | Carried in the planner input; ASP retakes, GPA and progress from it |
 | Unsupported request fields | Silently ignored by ASP | Capability declarations, warning or strict error |
 | Offering history | ASP read a key nothing wrote | Goal OH from `offering_history`, as CP-SAT |
@@ -135,7 +161,7 @@ What differed before, and how it was resolved.
 | School loads and targets (2026-12-07/08) | School maxima were hard; targets could raise personal caps and the validator disagreed | Regular 11–25 and summer 12 are soft S11 references. Actual under/overload gives `low_credits` / `high_credits`; S11 precedes S1, student limits remain hard and targets never raise them. Validator, evaluation and synthetic standing agree |
 | Study year and relations (2026-12-07/08) | Cohort-year prompts and profiling disagreed with M = 28; profiling excluded prior | HCMUT uses `[28,56,84]` and first-digit levels everywhere. HT/prior is a hard prerequisite; SHT is corequisite. Adapters, evaluation prompts and profiling agree |
 | Free-elective allocation and `max_count` (2026-12-07/08) | ASP forced remaining free placeholders and rejected surplus; CP-SAT/validator could fractionally double-count nonuniform credits; no outside-course or zero-credit free-pool path | Whole-course single-group allocation everywhere: origin surplus and known outside courses can fill free electives, including when its requirement is zero. `max_count` limits origin assignment only. Cases `free-elective/04`–`09` check surplus, origin-only `max_count`, outside candidates and fractional/double-count rejection. History is not arithmetically reduced before whole-course allocation. Raw outside credits count once for milestones across all pools; full constraint suite 149 rows, 0 failures on 2026-12-08 |
-| Closed-term registration and scoring (2026-12-08) | Frozen pins could bypass summer opt-in in optimized ASP; fixed failures could occupy skipped or closed terms; optimized internship soft-goal scoring differed | Every implemented generator requires summer opt-in for frozen pins and a legal term for assumed failures. Validator checks those attempts too; repair retains documented soft relaxation. S7/S9/S10 exclude internships in every solver and the shared scorer |
+| Closed-term registration and scoring (2026-12-08) | Frozen pins could bypass summer opt-in in optimized ASP; fixed failures could occupy skipped or closed terms; optimized internship soft-goal scoring differed | Every implemented generator requires summer opt-in for frozen pins and a legal term for assumed failures. Validator checks those attempts too; repair retains documented soft relaxation. S7/S10 exclude internships (and S9 did before its retirement) in every solver and the shared scorer |
 
 ---
 

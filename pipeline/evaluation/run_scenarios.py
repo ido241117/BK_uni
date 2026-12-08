@@ -1,9 +1,9 @@
 """Chay moi kich ban trong fixture, kiem tra bang validator, in khac biet.
 
     cd pipeline
-    .venv/Scripts/python -m evaluation.run_scenarios
-    .venv/Scripts/python -m evaluation.run_scenarios --json output/planner.json
-    .venv/Scripts/python -m evaluation.run_scenarios --facts base     # xem facts cua engine ASP
+    .venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json>
+    .venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json> --json output/planner.json
+    .venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json> --facts base   # facts ASP
 """
 
 from __future__ import annotations
@@ -13,13 +13,11 @@ import json
 from pathlib import Path
 
 from planner.model.facts import get_scenario, validate_input
-from planner.model.input import KHMT, load_fixture
+from planner.model.input import load_fixture
 from planner.model.normalize import normalize
 from planner.model.result import diff, plan_map
 from planner.solvers.asp.adapter import build_program, solve_asp
 from evaluation.validate import validate_plan
-
-DEFAULT_FIXTURE = KHMT
 
 
 def run_all(fixture: dict, solver: str = "clingo") -> list[dict]:
@@ -61,7 +59,8 @@ def print_result(result: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
+    parser.add_argument("--fixture", type=Path, required=True,
+                        help="request file instances/<university>/requests/<set>.json")
     parser.add_argument("--solver", choices=["clingo", "cpsat"], default="clingo")
     parser.add_argument("--json", type=Path, help="ghi toan bo ket qua ra file JSON")
     parser.add_argument("--facts", metavar="SCENARIO_ID", help="chi in facts engine ASP cua mot kich ban")

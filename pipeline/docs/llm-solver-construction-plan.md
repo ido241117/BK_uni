@@ -33,7 +33,7 @@ Related documents:
 - `docs/CONSTRAINTS.md`, `docs/USER-INPUT.md`, and `docs/PLANNER-PARITY.md`: rules,
   schemas, and solver capability obligations.
 - `docs/GUIDELINES.md`: adapter registration, fingerprints, cache keys, and test policy.
-- `evaluation/partial_record_testset/README.md`: the current frozen build and its known
+- `evaluation/solver_vs_llm/README.md`: the current frozen build and its known
   limitations.
 
 ## 1. Verified starting point
@@ -47,11 +47,11 @@ substitute one for another.
 |---|---|
 | Legacy ASP solver | `planner/solvers/asp/`; registry name `asp`, planner CLI name `clingo` |
 | CP-SAT solver | `planner/solvers/cpsat.py`; registry and CLI name `cpsat` |
-| Production optimized ASP planner | `planner/solvers/asp_opt/`; exposed to cohort evaluation through `evaluation.cohort.asp_opt:factory` |
+| Production optimized ASP planner | `planner/solvers/asp_opt/`; exposed to cohort evaluation through `evaluation.plan_quality.asp_opt:factory` |
 | Frozen reference `opt` | `evaluation/asp_speed_study/versions/optimized.lp`, run through `evaluation.asp_speed_study.engines.study_input`, `solve`, and `plan_rows` |
 | Proposed LLM solver | `planner/solvers/llm/`; proposed registry and CLI name `llm` |
 
-The partial-record builder calls `evaluation.benchmark.build.solve_both(fx, sc)`. The frozen
+The partial-record builder calls `evaluation.solver_vs_llm.build.solve_both(fx, sc, time_limit)` (moved there when `evaluation/benchmark` was deleted, 2026-12-09). The frozen
 `opt` reference is the **speed-study optimized encoding**, not the production
 `planner/solvers/asp_opt/` planner. Reference verification must use the same entry point.
 Internships have no summer placement exception on either path.
@@ -95,7 +95,7 @@ accurately and test the referee with known-good and hand-broken plans.
 
 ### 1.3 Frozen dataset and its dependencies
 
-The current `evaluation/partial_record_testset/frozen/testset.json` contains:
+The current `evaluation/solver_vs_llm/frozen/testset.json` contains:
 
 - 60 held-out feasible test cases: 20 low, 20 medium, and 20 high difficulty;
 - 10 development cases spread over the tiers;
@@ -119,7 +119,7 @@ not a case identifier.
 
 ### 1.4 Prompt defects are parity defects
 
-The current renderer in `evaluation/partial_record_testset/prompt.py` does not render
+The current renderer in `evaluation/solver_vs_llm/prompt.py` does not render
 `scenario.not_offered`. These frozen prompts therefore omit the mutation that makes their
 structured scenarios infeasible:
 
@@ -202,8 +202,8 @@ Construct the solver with small, separately testable modules:
 | `planner/solvers/llm/transport.py` | Local completion interface, finish reason, usage, and operational errors |
 | `planner/solvers/llm/README.md` | Configuration, schema, privacy, artifacts, failure semantics, reproduction |
 | `planner/tests/test_llm_*.py` | Offline known-answer and integration tests |
-| `evaluation/partial_record_testset/run_llm.py` | Frozen-case execution and artifact writing |
-| `evaluation/partial_record_testset/score_llm.py` | Independent scoring and result tables |
+| `evaluation/solver_vs_llm/run_llm.py` | Frozen-case execution and artifact writing |
+| `evaluation/solver_vs_llm/score_llm.py` | Independent scoring and result tables |
 
 Names may be consolidated if that keeps the implementation simpler, but prompt rendering,
 parsing, transport, and scoring must remain independently testable.
@@ -578,7 +578,7 @@ capability behavior have been reviewed separately from registry/CLI availability
 
 ### 8.3 Frozen-case runner
 
-Build a dedicated runner under `evaluation/partial_record_testset`; cohort `solve_all` does
+Build a dedicated runner under `evaluation/solver_vs_llm`; cohort `solve_all` does
 not automate partial-record reconstruction, model artifacts, repeated samples, or strict
 outcome scoring.
 
@@ -605,7 +605,7 @@ Before held-out LLM generation, verify every reconstructed reference case with t
 study path:
 
 - CP-SAT: `solve_cpsat` under `study_goals`, one worker, 30 seconds;
-- optimized study ASP: `evaluation.benchmark.build.solve_both(fx, sc)`, which uses the study
+- optimized study ASP: `evaluation.solver_vs_llm.build.solve_both(fx, sc, time_limit)`, which uses the study
   `optimized.lp` with the same internship placement rules as CP-SAT;
 - the same S11/S1/S2 scorer and `validate_plan` referee.
 
@@ -845,7 +845,7 @@ Required implementation-time updates:
   production solvers and evaluation-only ASP variants.
 - `docs/GUIDELINES.md`: LLM adapter settings/fingerprint/artifact testing instructions if
   they extend the generic adapter contract.
-- `evaluation/partial_record_testset/README.md`: prompt defect disclosure, `v1-frozen`
+- `evaluation/solver_vs_llm/README.md`: prompt defect disclosure, `v1-frozen`
   versus `v2`, source-pool reconstruction dependency, artifact-based rescoring, run/score
   commands, and no-overwrite rule.
 - `evaluation/validate.py` and relevant overview text: accurate description of shared

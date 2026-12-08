@@ -1,6 +1,6 @@
 """The ASP planner (``planner/solvers/asp_opt/planner.lp``, generate mode) as a cohort solver.
 
-    [solver] name = "evaluation.cohort.asp_opt:factory"      (evaluation/cohort/config.toml)
+    [solver] name = "evaluation.plan_quality.asp_opt:factory"      (evaluation/plan_quality/config.toml)
 
 It runs the planner's own adapter (``planner/solvers/asp_opt/adapter.py``). Against the legacy
 ``asp`` solver:

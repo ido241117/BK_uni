@@ -1,15 +1,15 @@
 """One synthetic student's record, readable: traits, every term's courses and grades, the outcome.
 
     cd pipeline
-    python -m synthetic.show 43                     # student 43 of the benchmark pool -> stdout
+    python -m synthetic.show 43                     # student 43 of the default pool -> stdout
     python -m synthetic.show 43 --out s043.md       # -> file
     python -m synthetic.show 7 --n 200 --seed 1     # student 7 of another pool
     python -m synthetic.show 97 --latex             # the term table for docs/latex/main.tex
 
 The record is regenerated with the current ``config.toml`` (steps 1-2 for this student only; draws
-are keyed on seed and student, so it is the same record a full pool run gives). Defaults: the pool
-of ``evaluation/benchmark/build.py`` (200 students, seed 2026), so the benchmark cases
-``*-s043-*`` are cuts of student 43's record.
+are keyed on seed and student, so it is the same record a full pool run gives). Defaults: 200
+students, seed 2026 (the pool of the former benchmark, deleted 2026-12-09; main.tex's example
+student 97 comes from it).
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import argparse
 import sys
 from pathlib import Path
 
-POOL_N, POOL_SEED = 200, 2026   # evaluation/benchmark/build.py POOL_N, POOL_SEED
+POOL_N, POOL_SEED = 200, 2026   # the former benchmark pool; main.tex's example student 97
 
 
 def record_of(sid: int, n: int = POOL_N, seed: int = POOL_SEED):

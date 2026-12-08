@@ -1,7 +1,7 @@
 """Build the frozen test set of partial student records (Part B of docs/test-case-construction-plan.md).
 
     cd pipeline
-    python -m evaluation.partial_record_testset.build --pool main          # synthetic/data/main (200 students)
+    python -m evaluation.solver_vs_llm.build --pool main          # synthetic/data/main (200 students)
 
 Steps (README.md beside this file; the records come from synthetic steps 1-2):
 
@@ -12,7 +12,8 @@ Steps (README.md beside this file; the records come from synthetic steps 1-2):
                  load -> ``max_credits``, interests -> ``interests``
 6  Solve, filter CP-SAT and the optimized ASP encoding, goals S11, S1, S2, one thread, ``TIME_LIMIT``;
                  every course, including the internship, follows the same offering and summer opt-in rules;
-                 kept if both prove the same optimum and the validator accepts both plans
+                 kept if a solver returns a plan and the validator accepts every returned plan; the
+                 reference is the better plan (proven or not); both proven -> their optima must agree
 7  Bind          horizon exact / plus1 -> ``graduate_by`` = the solver's graduation term / one main
                  semester later; re-solve and re-filter
 8  Features      remaining required courses, minimum terms (S1), remaining credits, solve times
@@ -41,8 +42,8 @@ import numpy as np
 import pandas as pd
 
 from evaluation.goals import STUDY_GOALS
-from evaluation.partial_record_testset.factors import LOAD_CREDITS, combinations, fails_level, progress_level
-from evaluation.partial_record_testset.prompt import render
+from evaluation.solver_vs_llm.factors import LOAD_CREDITS, combinations, fails_level, progress_level
+from evaluation.solver_vs_llm.prompt import render
 
 PIPELINE = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).parent / "frozen"
@@ -102,14 +103,15 @@ def scenario_of(cur, student, row: dict, combo: dict, graduate_by: str | None = 
 
 def graduation_term(fx: dict, res: dict) -> str:
     """Read the solver term directly, or map the named S1 position to the plan horizon."""
-    if term := res["cpsat"].get("graduation_semester"):
+    r = res[res.get("reference", "cpsat")]
+    if term := r.get("graduation_semester"):
         return term
     s1_position = STUDY_GOALS.index("S1")
     from planner.model.facts import plan_semesters
     from planner.model.normalize import normalize
-    if s1_position >= len(res["cpsat"]["value"]):
-        raise ValueError(f"result has no S1 goal at position {s1_position}: {res['cpsat']}")
-    return plan_semesters(normalize(fx))[res["cpsat"]["value"][s1_position] - 1]
+    if s1_position >= len(r["value"]):
+        raise ValueError(f"result has no S1 goal at position {s1_position}: {r}")
+    return plan_semesters(normalize(fx))[r["value"][s1_position] - 1]
 
 
 def next_main(cur, term: str) -> str | None:
@@ -127,7 +129,8 @@ def features(cur, student, row: dict, fx: dict, res: dict) -> dict:
     earned = sum(credits.get(c, 0) for c in passed)
     return {"remaining_required": len(required - passed),
             "remaining_credits": max(0, nfx.get("_total_credits", 128) - earned),
-            "min_terms": res["cpsat"]["value"][STUDY_GOALS.index("S1")], "graduation_term": graduation_term(fx, res),
+            "min_terms": res[res["reference"]]["value"][STUDY_GOALS.index("S1")],
+            "graduation_term": graduation_term(fx, res), "reference": res["reference"], "proven": res["proven"],
             "seconds_cpsat": res["cpsat"]["seconds"], "seconds_opt": res["opt"]["seconds"]}
 
 
@@ -166,13 +169,63 @@ def mutate(cur, student, case: dict, kind: str, solve_both, verdict) -> dict | N
     return None
 
 
+# --- solve and filter (moved here from the deleted evaluation/benchmark/build.py) ---------------
+
+def solve_both(fx: dict, sc: dict, time_limit: float) -> dict:
+    """Solve one planner input with CP-SAT and the optimized ASP under the same summer rules."""
+    from evaluation.asp_speed_study.engines import plan_rows, solve, study_input
+    from evaluation.goals import study_goals
+    from evaluation.validate import validate_plan
+    from planner.model.report import objective
+    from planner.model.result import plan_map
+    from planner.solvers.cpsat import solve_cpsat
+    out = {}
+    with study_goals():
+        t0 = time.perf_counter()
+        r = solve_cpsat(fx, sc, time_limit=time_limit)
+        out["cpsat"] = {"status": r["status"], "seconds": round(time.perf_counter() - t0, 3),
+                        "value": list(objective(fx, sc, plan_map(r))) if r["semesters"] else None,
+                        "invalid": validate_plan(fx, sc, r["semesters"]) if r["semesters"] else []}
+    t0 = time.perf_counter()
+    facts, ctx = study_input(fx, sc)
+    run = solve("opt", facts, ctx, time_limit=time_limit)
+    rows = plan_rows(run, ctx)
+    with study_goals():
+        out["opt"] = {"status": run["status"], "seconds": round(time.perf_counter() - t0, 3),
+                      "value": list(objective(ctx["fixture"], sc, {c: x["semester_code"] for x in rows
+                                                                    for c in x["courses"]}))
+                      if run["plan"] is not None else None,
+                      "invalid": validate_plan(ctx["fixture"], sc, rows) if run["plan"] is not None else []}
+    return out
+
+
+def verdict(res: dict) -> str:
+    """Keep a case with at least one plan, all returned plans valid; unproven plans are kept.
+
+    On "kept", sets ``res["reference"]`` (the solver whose plan has the smaller goal vector) and
+    ``res["proven"]`` (whether that solver proved it optimal)."""
+    c, o = res["cpsat"], res["opt"]
+    if c["status"] == "UNSAT" and o["status"] == "UNSAT":
+        return "infeasible (both prove no plan)"
+    if "UNSAT" in (c["status"], o["status"]) and (c["value"] or o["value"]):
+        return f"solvers disagree (CP-SAT {c['status']}, optimized ASP {o['status']})"
+    if c["value"] is None and o["value"] is None:
+        return f"no plan within the time limit (CP-SAT {c['status']}, optimized ASP {o['status']})"
+    if c["invalid"] or o["invalid"]:
+        return "plan rejected by the validator"
+    if c["status"] == o["status"] == "OPTIMAL" and c["value"] != o["value"]:
+        return f"solvers disagree (CP-SAT {c['value']}, optimized ASP {o['value']})"
+    have = [k for k in ("cpsat", "opt") if res[k]["value"] is not None]
+    res["reference"] = min(have, key=lambda k: (res[k]["value"], res[k]["status"] != "OPTIMAL"))
+    res["proven"] = res[res["reference"]]["status"] == "OPTIMAL"
+    return "kept"
+
+
 # --- driver -----------------------------------------------------------------------
 
 def build(pool: str) -> dict:
-    from evaluation.benchmark import build as bb
     from synthetic.curriculum import Curriculum
     from synthetic.run import DATA, load_pool, make_students, read_records
-    bb.TIME_LIMIT = TIME_LIMIT
     t0 = time.perf_counter()
     path = DATA / pool
     cfg, n, pool_seed = load_pool(path)
@@ -184,8 +237,8 @@ def build(pool: str) -> dict:
     summer_ok = {c["id"] for c in json.loads((PIPELINE / cfg["run"]["curriculum"]).read_text(encoding="utf-8"))["courses"]
                  if 3 in (c.get("offered_terms") or [1, 2, 3]) and 3 in (c.get("allowed_terms") or [1, 2, 3])}
 
-    def solve_both(fx, sc):
-        return bb.solve_both(fx, sc)
+    def solve_both_(fx, sc):
+        return solve_both(fx, sc, TIME_LIMIT)
     states = state_pool(cur, students, sems, tx)
     print(f"step 3: {len(states)} states from {n} students", flush=True)
     print(states.groupby(["progress", "fails"]).size().unstack(fill_value=0).to_string(), flush=True)
@@ -203,8 +256,8 @@ def build(pool: str) -> dict:
         st = by_id[row["student"]]
         used.add(row["student"])
         fx, sc = scenario_of(cur, st, row, combo)
-        res = solve_both(fx, sc)
-        why = bb.verdict(res)
+        res = solve_both_(fx, sc)
+        why = verdict(res)
         if why != "kept":
             discarded.append({"combo": combo, "student": row["student"], "k": row["k"], "reason": why,
                               "result": res})
@@ -214,8 +267,8 @@ def build(pool: str) -> dict:
             g = feats["graduation_term"]
             deadline = g if combo["horizon"] == "exact" else next_main(cur, g)
             fx, sc = scenario_of(cur, st, row, combo, deadline)
-            res = solve_both(fx, sc)
-            why = bb.verdict(res)
+            res = solve_both_(fx, sc)
+            why = verdict(res)
             if why != "kept":
                 discarded.append({"combo": combo, "student": row["student"], "k": row["k"],
                                   "reason": f"after binding: {why}", "result": res})
@@ -259,7 +312,7 @@ def build(pool: str) -> dict:
         if len(infeasible) >= N_INFEASIBLE:
             break
         kind = MUTATIONS[len(infeasible) % len(MUTATIONS)]
-        m = mutate(cur, by_id[c["state"]["student"]], c, kind, solve_both, bb.verdict)
+        m = mutate(cur, by_id[c["state"]["student"]], c, kind, solve_both_, verdict)
         if m:
             c["split"] = "infeasible"
             infeasible.append({"id": f"{c['id']}-{kind}", "source": c["id"], "tier": c["tier"],

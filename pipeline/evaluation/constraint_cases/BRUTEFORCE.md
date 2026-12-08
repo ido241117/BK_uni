@@ -53,6 +53,6 @@ Each `[solve]` section of a case lists the layers it is checked with:
 | `prerequisite/04-completed-no-delay` | goals, bruteforce |
 | `summer/02-open-summer-earlier` | goals, bruteforce |
 | `summer/03-pin-unopened-summer-rejected` | goals, bruteforce |
-| realistic tier (`../benchmark/realistic.py`, no case file) | cpsat (in `../asp_speed_study/ablation.py`) |
+| realistic tier (`../instance_set.py`, none at present; no case file) | cpsat (in `../asp_speed_study/ablation.py`) |
 
 `check` cases (a given plan, valid or not) use no layer: their answer is the verdict itself.

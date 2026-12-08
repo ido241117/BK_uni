@@ -1,13 +1,13 @@
 """Dung fixture tu MOT chuong trinh that, qua API doc cong khai cua backend (chi GET).
 
     cd pipeline
-    .venv/Scripts/python -m instances.importers.hcmut.fetch_curriculum CS-2023-KHMT instances/hcmut khmt2023-demo
+    .venv/Scripts/python -m instances.importers.hcmut.fetch_curriculum CS-2023-KHMT instances/hcmut
 
-Writes curricula/<code>/curriculum.json, students/<name>.json and requests/<name>.json
+Writes curricula/<code>/curriculum.json
 (instances/SCHEMA.md) through ``convert.from_planner_fixture``.
 
-Khong co du lieu sinh vien: phan ``student`` la mot sinh vien BIA (khong ten,
-khong MSSV) da hoc xong cac mon co ky khuyen nghi truoc ky hien tai.
+The database has no student data, so only the curriculum is written (the planner input built
+here carries a student with an empty record, which is not written).
 
 Quy tac doi tu database sang fixture (cung la quy tac backend se dung o T15):
 - Mon bat buoc = mon cua chuong trinh khong thuoc khoi tu chon goc nao (giong
@@ -133,21 +133,9 @@ def build(code: str) -> dict[str, Any]:
     graduation = {graduation_kind(names[c]): c for c in grad_codes if graduation_kind(names[c])}
     cohort = cur["cohort"]
     sems = semesters_for(cohort)
-    current = f"{cohort % 100 + 2}2"  # sinh vien bia: dang hoc ky 2 nam 3
-    done_before = {(y, t) for y in range(1, 4) for t in (1, 2)} - {(3, 2)}
-    student_courses = []
-    for it in items:
-        c = it["course"]["code"]
-        if c in conditions:
-            continue
-        y, t = it["recommended_year"], it["recommended_term"]
-        if (y, t) in done_before:
-            student_courses.append({"course_code": c, "status": "completed"})
-        elif (y, t) == (3, 2) and c not in grad_codes:
-            student_courses.append({"course_code": c, "status": "in-progress"})
     return {
         "schema_version": 1,
-        "_note": f"Lay tu API doc cong khai ngay {time.strftime('%Y-%m-%d')}. Sinh vien la BIA.",
+        "_note": f"Lay tu API doc cong khai ngay {time.strftime('%Y-%m-%d')}.",
         "curriculum": {"code": cur["code"], "name": cur["name"], "cohort": cohort,
                        "duration_years": cur["duration_years"],
                        "min_semester_credits": cur["min_semester_credits"],
@@ -166,18 +154,14 @@ def build(code: str) -> dict[str, Any]:
         "summer_excluded": summer_excluded,
         "graduation_courses": graduation,
         "offerings": {"unknown_policy": "assume-open", "records": []},
-        "student": {"current_semester": current, "source": "simulated",
-                    "target_specialization": None, "student_courses": student_courses},
-        "scenarios": [{"id": "base", "label": "Sinh vien bia, dau het mon dang hoc",
-                       "in_progress_results": {sc["course_code"]: "pass" for sc in student_courses
-                                               if sc["status"] == "in-progress"}}],
+        "student": {"current_semester": sems[0], "student_courses": []},
     }
 
 
 def main(argv: list[str] | None = None) -> None:
-    code, university, name = argv if argv is not None else sys.argv[1:4]
+    code, university = argv if argv is not None else sys.argv[1:3]
     data = build(code)
-    for path in write_instance(Path(university), from_planner_fixture(data, name), name):
+    for path in write_instance(Path(university), from_planner_fixture(data, "nobody")):
         print(f"wrote {path}")
 
 

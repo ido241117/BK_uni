@@ -9,7 +9,7 @@ PIPELINE = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(PIPELINE))
 
 from instances.importers.hcmut.relations import consistency, enrich, load  # noqa: E402
-from planner.model.input import KHMT, load_fixture  # noqa: E402
+from planner.model.input import curriculum_fixture  # noqa: E402
 
 SNAPSHOT = PIPELINE / "instances" / "hcmut" / "raw" / "relations-snapshot.json"
 
@@ -65,5 +65,5 @@ def test_real_snapshot_shape_and_khmt_needs_no_inference():
     s = load(SNAPSHOT)
     assert s["curricula_count"] == 96 and s["relations_count"] == len(
         [r for c in s["curricula"] for r in c["relations"]])
-    out = enrich(load_fixture(KHMT), s)
+    out = enrich(curriculum_fixture(), s)
     assert [r for r in out["course_relations"] if r["source"] == "inferred"] == []

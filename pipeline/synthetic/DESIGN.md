@@ -1,6 +1,6 @@
 # Synthetic pipeline: design (open loop)
 
-**Status (2026-12-03, revised):** the agent follows no plan. It ranks the legal courses each term (`AGENT-MODEL.md`). The real per-term records are anchor students, used for the check in `anchors.py` and as few-shot examples, never as generator input. The test set of partial student records for all solvers (and an LLM next) follows Part B of `docs/test-case-construction-plan.md` and lives in `evaluation/partial_record_testset/`. Earlier status (2026-12-02): steps 0–2 and the checks live here; steps 3–5 (solve, evaluate, sensitivity) moved to `evaluation/cohort/` (`README.md` lists the users). A new step 3 here cuts planning cases from the records (`cases.py`). Changes of 2026-12-02: the internship no longer blocks the next term (B1), the attrition rules follow `docs/ATTRITION.md` (B6), the English transfer credit (`README.md` section 4). The closed-loop prototype was removed earlier. Part B records the approved choices, the choices made during implementation (B6), and what is still open. Open items are config options with a stated default (`config.toml`).
+**Status (2026-12-03, revised):** the agent follows no plan. It ranks the legal courses each term (`AGENT-MODEL.md`). The real per-term records are anchor students, used for the check in `anchors.py` and as few-shot examples, never as generator input. The test set of partial student records for all solvers (and an LLM next) follows Part B of `docs/test-case-construction-plan.md` and lives in `evaluation/solver_vs_llm/`. Earlier status (2026-12-02): steps 0–2 and the checks live here; steps 3–5 (solve, evaluate, sensitivity) moved to `evaluation/plan_quality/` (`README.md` lists the users). A new step 3 here cuts planning cases from the records (`cases.py`). Changes of 2026-12-02: the internship no longer blocks the next term (B1), the attrition rules follow `docs/ATTRITION.md` (B6), the English transfer credit (`README.md` section 4). The closed-loop prototype was removed earlier. Part B records the approved choices, the choices made during implementation (B6), and what is still open. Open items are config options with a stated default (`config.toml`).
 
 **Idea:** synthesize students once, call the solver once per evaluated case, then evaluate from stored data. There is no simulation with the solver in the loop.
 
@@ -106,7 +106,7 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
 | Approach | Open loop: synthesize once, solve once per case, evaluate from stored data; two evaluations (4.1 full plans, 4.2 solver on cut records) | Approved |
 | B1 | Official plan from the PDF as a reference plan; the current baseline kept | Approved |
 | B1 | Internship: ordinary course, usually semester 6; the summer after its term is empty (2026-12-02; was `fills_next`) | Approved |
-| B2 | Solver-agnostic (`planner/solvers/registry.py`); default since 2026-12-02 the optimized ASP encoding (`evaluation/cohort/asp_opt.py`) | Approved |
+| B2 | Solver-agnostic (`planner/solvers/registry.py`); default since 2026-12-02 the optimized ASP encoding (`evaluation/plan_quality/asp_opt.py`) | Approved |
 | B2 | ASP stopping rule; mapping the preferred load to ASP | Open (pilot first) |
 | B3 | Cut-point mix | Approved |
 | B4 | First attempts only as the main evaluation; replay after a fail as a separate option | Approved |
@@ -142,7 +142,7 @@ Every plan and registration goes through `planner.validate`. Plus: reruns give i
 ### B3. Cut points (former step 3b)
 
 **Removed 2026-12-03:** the cohort no longer solves cut records; plans from partial records
-are the job of the test set (`evaluation/partial_record_testset`), which selects cuts by factor
+are the job of the test set (`evaluation/solver_vs_llm`), which selects cuts by factor
 combinations instead of this mix. Kept as a record of the earlier design.
 
 A cut after k finished main semesters (k counts semesters of study, not credits). Mix of cuts, from the proposal of 22/11/2026:
@@ -192,7 +192,7 @@ The agent is only used in step 2, to produce the records. Since 2026-12-03 it fo
 
 ## Test set of partial student records (2026-12-03)
 
-Part B of `docs/test-case-construction-plan.md`, implemented in `evaluation/partial_record_testset/` (`README.md`
+Part B of `docs/test-case-construction-plan.md`, implemented in `evaluation/solver_vs_llm/` (`README.md`
 there): state pool of every cut, factor combinations with pairwise coverage, the set factors
 (`graduate_by`, `max_credits`, `interests`), both solvers with the same optimum, binding deadlines,
 features, tiers by remaining required courses, dev/test split, infeasible mutations, review sheet,

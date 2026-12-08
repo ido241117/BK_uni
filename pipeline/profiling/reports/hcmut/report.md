@@ -46,15 +46,6 @@ Courses most others depend on: CO1027 (3), LA1003 (3), CO2003 (2), LA1005 (2), C
 - Across 96 programs the median is 0.12 hard relations per course (max 0.85); 36 programs state none at all.
 - Of 180 hard relations whose two courses appear together in two or more programs, programs agree 34% of the time on average; 128 are stated by fewer than half of those programs. Missing relations are more likely omissions than different rules.
 
-## Students: khmt2023-demo
-
-1 students ({'simulated': 1}), 32 attempts, outcomes {'passed': 29, 'in_progress': 3}, 32 without term, 0 with grade, 0 retaken course(s).
-
-### Remarks
-
-- No attempt has a term: the history gives what was passed, not when.
-- No grades: GPA-based rules (standing, retakes for grade) cannot be checked on this data.
-
 ## Students: khmt2023-oracle
 
 7 students ({'unknown': 7}), 25 attempts, outcomes {'passed': 23, 'failed': 2}, 0 without term, 24 with grade, 4 retaken course(s).

@@ -30,7 +30,7 @@ university-specific code lives only in the importers.
    rule code with the solvers.
 5. **Simulate.** `synthetic` generates students and runs each through the program with an
    agent, without a solver (steps 1-2).
-6. **Evaluate.** `evaluation.cohort` solves each synthetic student, compares the solver plan
+6. **Evaluate.** `evaluation.plan_quality` solves each synthetic student, compares the solver plan
    with the official plan, a baseline and the agent's record, and runs sensitivity analysis
    (steps 3-5).
 
@@ -70,7 +70,7 @@ All packages are run from `pipeline/` as `python -m <package>...`.
 | --- | --- | --- | --- | --- |
 | `instances/` | Canonical data format (schema 3), loader, HCMUT importers | `python -m instances.loader instances/<uni>` | its own JSON | nothing (importers write `instances/hcmut/`) |
 | `planner/` | Plan model and solvers (ASP, CP-SAT) behind one adapter registry | `planner.cli` (JSON stdin to stdout) | planner input built from `instances/` | plan JSON |
-| `evaluation/` | Independent validator, solver comparison, cohort evaluation | `evaluation.run_scenarios`, `evaluation.solver_comparison.compare`, `evaluation.cohort.run` | `instances/`, `synthetic/data/<pool>/` | `evaluation/results/<pool>/`, `evaluation/cache/<solver>/` |
+| `evaluation/` | Independent validator, solver comparison, cohort evaluation | `evaluation.run_scenarios`, `evaluation.solver_comparison.compare`, `evaluation.plan_quality.run` | `instances/`, `synthetic/data/<pool>/` | `evaluation/results/<pool>/`, `evaluation/cache/<solver>/` |
 | `synthetic/` | Synthetic cohort: population, agent records, checks, parameter recovery | `synthetic.run`, `synthetic.checks`, `synthetic.official_plan` | `instances/hcmut/` curriculum and policy | `synthetic/data/<pool>/` (git-ignored) |
 | `profiling/` | Metrics and automatic remarks for one university instance | `python -m profiling instances/<uni>` | `instances/<uni>/` | `profiling/reports/<uni>/profile.json`, `report.md` |
 | `tag_classifier/` | Course tags from syllabi (NLI scoring, review workbooks) | `tag_classifier.extract` ... `export` (6 steps) | web database (read-only) | `data/`, `reports/`, `review/*.xlsx`, `instances/hcmut/course-tags.json` |
@@ -86,8 +86,8 @@ validates a folder and prints a summary. Both instances validate.
 | Instance | Content (loader summary) |
 | --- | --- |
 | `hcmut` / `CS-2023-KHMT` | 96 courses (5 condition courses: ENG_GC, SA4001, PE1003, PE1005, MI1003), 32 relations, 6 groups, 5 majors; `official_plan.json` (elective slots of the PDF plan). The only HCMUT curriculum: `cs_2023` was merged into it and deleted on 2026-11-28 |
-| `hcmut` students | `khmt2023-oracle`: 7 students, 25 attempts, hand-computed CGPAs (`expected`); `khmt2023-demo`: 1 student, 32 attempts |
-| `hcmut` requests, raw | `khmt2023-demo`: 1 request; `raw/relations-snapshot.json`: 96 programs (database snapshot) |
+| `hcmut` students | `khmt2023-oracle`: 7 students, 25 attempts, hand-computed CGPAs (`expected`) |
+| `hcmut` raw | `raw/relations-snapshot.json`: 96 programs (database snapshot); no request files (the demo student was deleted 2026-12-09) |
 
 Shared policy lives in `instances/hcmut/policy/`: `grading.json` (grade scale, GPA,
 retakes), `tuition.json` (fees by program and term type), `external.json` (requirements
@@ -164,7 +164,7 @@ relations snapshot.
 ## synthetic/: the synthetic cohort
 
 Generates students for one curriculum (CS-2023-KHMT) and runs each once through the program
-with a rule-based agent, with no solver. Solving and evaluating them is `evaluation.cohort`.
+with a rule-based agent, with no solver. Solving and evaluating them is `evaluation.plan_quality`.
 Design: [synthetic/DESIGN.md](synthetic/DESIGN.md); agent:
 [synthetic/AGENT-MODEL.md](synthetic/AGENT-MODEL.md).
 
@@ -204,13 +204,13 @@ yet a finding about the planner.
 - `validate.py`: independent plan validator in plain Python. It does not use `facts.py`,
   the solvers or clingo, so a solver bug cannot confirm itself. It checks legality, not
   optimality. The only shared code is `normalize.py` (reshaping, no rules).
-- `run_scenarios.py`: runs every request in a case file (default: the KHMT demo request),
+- `run_scenarios.py`: runs every request in a request file (`--fixture`),
   validates each plan and prints the diffs.
 - `compare.py`: ASP vs CP-SAT on the same input: status, objective, time. It compares last
   term, total credits and number of changes, not individual courses, because two correct
   solvers can return different optimal plans. `--benchmark` uses random data.
 
-**Cohort evaluation** (`evaluation/cohort/`, `python -m evaluation.cohort.run --pool <name> --solver asp|cpsat`):
+**Cohort evaluation** (`evaluation/plan_quality/`, `python -m evaluation.plan_quality.run --pool <name> --solver asp|cpsat`):
 
 | Step | Module | Output in `evaluation/results/<pool>/solver-<label>/` |
 | --- | --- | --- |
@@ -222,12 +222,12 @@ yet a finding about the planner.
 `--resolve m` re-solves m cases without the cache to test whether the solver reproduces its
 plans. Solver results are cached in `evaluation/cache/<solver>/`, keyed by solver input plus
 fingerprint, so a changed solver never reuses old results. Settings:
-`evaluation/cohort/config.toml`. The configuration currently uses mode `time` (1 thread, 60 s safety limit); mode `conflicts`
+`evaluation/plan_quality/config.toml`. The configuration currently uses mode `time` (1 thread, 60 s safety limit); mode `conflicts`
 (1 thread, 20,000-conflict limit, reproducible) is also supported. CP-SAT uses a 30 s wall-clock limit, 1 worker (not reproducible). Since
 2026-11-28 the solver fingerprints cover the shared planner code too, so every cached result
 from before that day is recomputed.
 
-**Method** ([evaluation/cohort/EVALUATION.md](evaluation/cohort/EVALUATION.md)). Four plans
+**Method** ([evaluation/plan_quality/EVALUATION.md](evaluation/plan_quality/EVALUATION.md)). Four plans
 per student: solver, official, a follow-the-curriculum baseline, and the agent's record.
 Every course is scored once as a first attempt. Common random numbers give the same noise to
 the same (student, course, attempt) in every plan. Paired differences come with 2,000-sample
@@ -298,11 +298,11 @@ From `pipeline/`, with the venv active.
 python -m instances.loader instances/hcmut                    # validate an instance
 python -m profiling instances/hcmut                           # profile it
 python -m planner.cli --solver cpsat < case.json              # solve one case (JSON in, JSON out)
-python -m evaluation.run_scenarios                            # the KHMT demo requests, validated
-python -m evaluation.solver_comparison.compare                                  # ASP vs CP-SAT
+python -m evaluation.run_scenarios --fixture <requests.json>  # every request of a file, validated
+python -m evaluation.solver_comparison.compare --benchmark                      # ASP vs CP-SAT, random data
 python -m synthetic.official_plan                             # step 0
 python -m synthetic.run --pool base --n 200 --seed 1 --workers 8          # steps 1-2
-python -m evaluation.cohort.run --pool base --solver cpsat --workers 8    # steps 3-5, figures
+python -m evaluation.plan_quality.run --pool base --solver cpsat --workers 8    # steps 3-5, figures
 python -m synthetic.checks predictive --n 2000 --seed 1       # step 6
 python -m synthetic.checks pool --pool base
 ```

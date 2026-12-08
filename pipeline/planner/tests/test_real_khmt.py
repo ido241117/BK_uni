@@ -1,5 +1,5 @@
 """Bo giai tren chuong trinh that KHMT 2023 (instances/hcmut, CS-2023-KHMT, lay qua API doc
-cong khai ngay 18/11/2026). Sinh vien trong fixture la BIA.
+cong khai ngay 18/11/2026), with a student whose record is empty (``curriculum_fixture``).
 
 Chi chay CP-SAT o day: Clingo khong chung minh xong toi uu trong 30 giay o co nay
 (xem docs/luu-tru/2026-11-15-planner-3-so-sanh.md). Doi chieu cheo hai bo giai van chay
@@ -17,7 +17,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planner.model.facts import FixtureError, get_scenario, is_summer  # noqa: E402
-from planner.model.input import KHMT, load_fixture  # noqa: E402
+from planner.model.input import curriculum_fixture  # noqa: E402
 from planner.model.normalize import normalize  # noqa: E402
 from planner.model.result import plan_map  # noqa: E402
 from planner.solvers.cpsat import solve_cpsat  # noqa: E402
@@ -26,13 +26,15 @@ from evaluation.validate import validate_plan  # noqa: E402
 
 @pytest.fixture()
 def khmt():
-    return copy.deepcopy(load_fixture(KHMT))
+    return copy.deepcopy(curriculum_fixture())
 
 
 def solve_ok(fixture, scenario=None):
     scenario = scenario or get_scenario(fixture, "base")
     r = solve_cpsat(fixture, scenario)
-    assert r["status"] == "OPTIMAL"
+    # A full plan from enrollment: optimality is proven only near the 30 s limit, and these tests
+    # check properties of any valid plan, so an unproven plan is accepted.
+    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
     assert validate_plan(fixture, scenario, r["semesters"]) == []
     return r
 

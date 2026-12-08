@@ -26,7 +26,7 @@ from instances.loader import curriculum_view, load_university  # noqa: E402
 from instances.policy import fee_tiers, grade_cutoffs, term_fee  # noqa: E402
 
 INSTANCES = PIPELINE / "instances"
-KHMT = ("hcmut", "CS-2023-KHMT", "khmt2023-demo")
+KHMT = ("hcmut", "CS-2023-KHMT")
 
 
 def _read(path: Path):
@@ -91,42 +91,44 @@ def test_curriculum_view_takes_the_planning_rules_from_the_regulation():
 # --- converters --------------------------------------------------------------
 
 
-def _instance(university: str, curriculum_id: str, name: str):
-    """(curriculum file, its view with the regulation's planning rules, students, requests)."""
+def _instance(university: str, curriculum_id: str):
+    """(curriculum file, its view with the regulation's planning rules, a student with an empty record)."""
     root = INSTANCES / university
     curriculum = _read(root / "curricula" / curriculum_id / "curriculum.json")
-    return (curriculum, curriculum_view(curriculum, _read(root / "policy" / "regulation.json")),
-            _read(root / "students" / f"{name}.json"), _read(root / "requests" / f"{name}.json"))
+    view = curriculum_view(curriculum, _read(root / "policy" / "regulation.json"))
+    nobody = {"students": [{"student_id": "nobody", "current_term": view["planning"]["first_term"]}],
+              "attempts": []}
+    return curriculum, view, nobody
 
 
 def test_hcmut_layout_round_trip_reproduces_the_instance():
     """Instance -> planner input (HCMUT web layout) -> instance gives back the committed files
     (the planning rules of the input are dropped: they belong to policy/regulation.json)."""
-    curriculum, view, students, requests = _instance(*KHMT)
-    student_id = students["students"][0]["student_id"]
-    fx = to_planner_fixture(view, students, student_id, requests)
+    curriculum, view, nobody = _instance(*KHMT)
+    fx = to_planner_fixture(view, nobody, "nobody", [])
     expected_offerings = {c["id"]: [str(t) for t in c["offered_terms"]]
                           for c in view["courses"] if c.get("offered_terms")}
     assert fx.get("offering_history", {}) == expected_offerings
     assert "summer_history" not in fx
     assert "summer_courses" not in fx["rules"]
-    conv = from_planner_fixture(fx, student_id, students["students"][0]["grading_policy"])
+    conv = from_planner_fixture(fx, "nobody")
     conv["curriculum"]["_provenance"] = curriculum["_provenance"]
-    assert conv == {"curriculum": curriculum, "students": students, "requests": requests}
+    assert conv["curriculum"] == curriculum
+    assert conv["students"]["attempts"] == [] and conv["requests"] == []
 
 
 def test_fetch_curriculum_writes_a_loadable_instance(tmp_path, monkeypatch):
-    curriculum, view, students, requests = _instance(*KHMT)
-    fx = to_planner_fixture(view, students, "khmt2023-demo", requests)
+    curriculum, view, nobody = _instance(*KHMT)
+    fx = to_planner_fixture(view, nobody, "nobody")
     fx["_note"] = curriculum["_provenance"]["note"]
     monkeypatch.setattr(fetch_curriculum, "build", lambda code: copy.deepcopy(fx))
     shutil.copytree(INSTANCES / "hcmut" / "policy", tmp_path / "hcmut" / "policy")
-    fetch_curriculum.main(["CS-2023-KHMT", str(tmp_path / "hcmut"), "khmt2023-demo"])
+    fetch_curriculum.main(["CS-2023-KHMT", str(tmp_path / "hcmut")])
     uni = load_university(tmp_path / "hcmut")
     written = json.loads((tmp_path / "hcmut/curricula/CS-2023-KHMT/curriculum.json").read_text(encoding="utf-8"))
     assert written == curriculum
     assert uni.curricula["CS-2023-KHMT"]["curriculum"] == view
-    assert uni.requests["khmt2023-demo"] == requests
+    assert not (tmp_path / "hcmut" / "students").exists() and not (tmp_path / "hcmut" / "requests").exists()
 
 
 # --- policy reader --------------------------------------------------------------

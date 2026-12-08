@@ -50,7 +50,6 @@ from planner.model.facts import (
     school_credit_limit,
     semester_year,
     summer_preferred_load,
-    summer_specialized,
     validate_input,
     with_pinned_retakes,
     year_thresholds,
@@ -61,7 +60,7 @@ from planner.model.result import make_result
 from planner.model.student_report import build_student_report
 
 ENCODING = Path(__file__).with_name("planner.lp")
-GOALS = ("ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
+GOALS = ("ST", "R1", "S1", "S2", "S4", "S5", "S6", "S7", "S8", "S10", "S11", "OH",
          "RT", "FEE", "LO", "TA")  # implemented
 CAPABILITIES = {"fields": frozenset(SCENARIO_FIELDS), "goals": frozenset(GOALS)}
 # course tags for goal TA (written by pipeline/tag_classifier; read as the legacy ASP adapter reads them)
@@ -72,9 +71,10 @@ def _q(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def active_goals(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[tuple[str, int]]:
+def active_goals(fixture: dict[str, Any], scenario: dict[str, Any],
+                 previous_plan: dict[str, str] | None = None) -> list[tuple[str, int]]:
     """[(goal id, priority)] of the active goals this encoding implements, highest first."""
-    order = [g for g in model_facts.preference_order(fixture, scenario) if g in GOALS]  # module attribute:
+    order = [g for g in model_facts.goal_order(fixture, scenario, previous_plan) if g in GOALS]  # module attribute:
     # evaluation.goals.study_goals replaces it
     return [(g, len(order) - k) for k, g in enumerate(order)]
 
@@ -82,7 +82,7 @@ def active_goals(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[tupl
 def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
                 previous_plan: dict[str, str] | None = None) -> tuple[str, dict[str, Any]]:
     """NORMALIZED fixture + scenario (pinned retakes already added) -> (facts, context).
-    ``previous_plan`` ({course: term}) feeds goal S3."""
+    ``previous_plan`` ({course: term}) activates revision objective R1."""
     cal = Calendar(fixture["semesters"])
     plan = plan_semesters(fixture)
     t = cal.index(fixture["student"]["current_semester"])
@@ -91,7 +91,7 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     plan_index = {code: cal.index(code) for code in plan if cal.index(code) <= n}
     credits = {c["code"]: c["credits"] for c in fixture["courses"]}
     out = [f"hist_end({t}).", "g_pass(1)."]
-    goals = active_goals(fixture, scenario)
+    goals = active_goals(fixture, scenario, previous_plan)
     out += [f"goal({g.lower()},{p})." for g, p in goals]
 
     # -- calendar -------------------------------------------------------------------------
@@ -223,13 +223,12 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     if band:
         out.append(f"band({band[0]},{band[1]}).")                                          # S8
     out.append("sband({},{}).".format(*summer_preferred_load(fixture)))                     # S7
-    out += [f"heavy_c({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c)]    # S9
-    out += [f"internship({_q(c)})." for c in sorted(internship_courses(fixture) & members)]   # S7/S9/S10
+    out += [f"internship({_q(c)})." for c in sorted(internship_courses(fixture) & members)]   # S7/S10
     out += [f"wanted({_q(c)})." for c in preferences(scenario)["wanted_courses"]]            # S4
     out += [f"rcm({_q(r['course_code'])},{_q(r['related_course_code'])})."                  # S6
             for r in fixture["course_relations"] if r["type"] == "recommended" and r["course_code"] in members]
-    out += [f"prev({_q(c)},{plan_index[s]})." for c, s in sorted((previous_plan or {}).items())  # S3
-            if s in plan_index]
+    out += [f"prev({_q(c)},{plan_index[s]})." for c, s in sorted((previous_plan or {}).items())
+            if s in plan_index]  # R1 revision objective
     if offering_soft(fixture):                                                              # OH
         ok, pins = offered_pairs(scenario), pinned(scenario)
         for c in sorted(members):
@@ -398,5 +397,5 @@ def solve(fixture: dict[str, Any], scenario: dict[str, Any], previous_plan: dict
     result["engine_report"] = report
     unsupported = check_capabilities(fx, sc, "asp", CAPABILITIES["fields"], CAPABILITIES["goals"], previous_plan)
     result["warnings"] = unsupported + report_warnings + result["warnings"]
-    result["assumptions"].append(goals_note(fx, sc, "asp", CAPABILITIES["goals"]))
+    result["assumptions"].append(goals_note(fx, sc, "asp", CAPABILITIES["goals"], previous_plan))
     return result

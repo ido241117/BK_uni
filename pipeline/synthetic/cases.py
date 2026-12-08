@@ -18,8 +18,8 @@ summer opt-in (every summer after the cut), interests.
 ``select_cases`` draws cases reproducibly: per k, students still enrolled after k main
 semesters, round-robin over the record types (clean, one fail, several fails, warned) so
 the rare types are not left out, each student at most once. Output
-``data/<pool>/cases.csv``. Which cases a benchmark keeps (both solvers prove the same
-optimum) is decided by the benchmark builder, ``evaluation/benchmark/build.py``.
+``data/<pool>/cases.csv``. Which cases a test set keeps (both solvers prove the same
+optimum) is decided by its builder, ``evaluation/solver_vs_llm/build.py``.
 """
 
 from __future__ import annotations

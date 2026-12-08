@@ -30,6 +30,46 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-09 (+07:00) · OpenCode · solver
+
+- **Area:** solver, evaluation, docs
+- **Commit:** `<fill in after commit>`
+
+### What changed
+- **ST:** Legacy ASP now accepts `semester_targets`, emits `target(I,W)` and minimizes absolute
+  load–target deviation through the shared goal order. CP-SAT and optimized ASP already had ST;
+  all three solvers keep student load caps hard and unaffected by targets.
+- **S9 retired:** Removed the level-3+ summer objective, its adapter facts, symmetry exemptions,
+  independent-scorer values and reports. Recurring/term-specific offering input was already H8 in
+  every solver, so no new availability constraint was needed.
+- **S3 -> R1:** Previous-plan move minimization is now a revision-only objective, not a normal
+  student preference. `goal_order` inserts R1 after S11 only when `previous_plan` is supplied;
+  CP-SAT and both ASP solvers implement the same behavior. Mode documentation distinguishes R1
+  revision, shared `validate_plan` supplied-plan checking, exact CP-SAT/legacy-ASP evaluation-adapter
+  draft re-solves, CP-SAT's heuristic CLI UNSAT explanations/single-choice repair suggestions, and
+  optimized-ASP `viol` diagnostics with best elective counting, minimum repair and minimal explanation.
+- `evaluation/goals.py`: fixed study-goal patching for the revision-aware function imports.
+
+### Solver input/output
+- Input format: unchanged public request shape. Legacy ASP now implements the existing
+  `semester_targets` field instead of warning that it is unsupported.
+- Output format: R1 replaces S3 in `preferences_report` and shared metrics; S9 metrics/reports were
+  removed. Normal preference IDs no longer include S3 or S9.
+
+### Tests
+- Updated `planner/tests/test_credit_soft.py` with three-solver known-answer ST and R1 cases;
+  updated `planner/tests/test_asp_planner.py` after S9 removal.
+- Ran `python -m pytest planner/tests -q`: **217 passed**.
+- Ran `python -m pytest evaluation/tests -q`: **766 passed, 11 skipped**.
+- Full solver-parity benchmarks were not rerun; archived S3 results remain explicitly labeled.
+
+### Docs updated
+- `docs/core/CONSTRAINTS.md` adds the separate revision/check/repair/explanation section;
+  `docs/core/USER-INPUT.md`, `FEATURES.md`, `PLANNER-PARITY.md`, `planner/README.md`,
+  `planner/solvers/asp/README.md`, and `docs/latex/main.tex` describe current support.
+
+---
+
 ## 2026-12-09 (+07:00) · Claude · data
 
 - **Area:** data, evaluation, docs

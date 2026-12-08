@@ -20,12 +20,12 @@ ALL_RELATIONS = HARD_RELATIONS + SOFT_RELATIONS + (PRIOR_RELATION,)
 STATUSES = ("not-started", "in-progress", "completed", "failed")
 
 # Thu tu uu tien mong muon mem (ke hoach muc 3.2). S5 chi xet khi bat balanced_load;
-# S7 (it hoc he) va S9 (he uu tien mon dai cuong, co so nganh) khi sinh vien bat it nhat mot ky he; S8 (ky chinh 15-18 TC) khi co
-# preferred_load.
+# S7 (it hoc he) khi sinh vien bat it nhat mot ky he; S8 (ky chinh 15-18 TC) khi co preferred_load.
 # S11 (school load deviation) precedes earliest graduation: never prefer overload merely to finish
 # sooner. A student target ST remains first, and an unavoidable overloaded plan stays feasible.
-DEFAULT_ORDER = ("S11", "S1", "S6", "S4", "S9", "S7", "S2", "S8", "S5", "S3", "S10")
-RECOMMENDATIONS_FIRST_ORDER = ("S6", "S11", "S1", "S4", "S9", "S7", "S2", "S8", "S5", "S3", "S10")
+# R1 is not a normal preference: goal_order activates it only for revision with a previous plan.
+DEFAULT_ORDER = ("S11", "S1", "S6", "S4", "S7", "S2", "S8", "S5", "S10")
+RECOMMENDATIONS_FIRST_ORDER = ("S6", "S11", "S1", "S4", "S7", "S2", "S8", "S5", "S10")
 DEFAULT_SUMMER_PREFERRED_LOAD = (6, 9)  # nguoi duyet chon 19/11
 DEFAULT_SUMMER_MAX = 12  # nguoi duyet chon 19/11; QD 285 khong quy dinh
 # Sprint 11 (22/11). "ST": lech so TC sinh vien muon o tung ky (uu tien cao nhat).
@@ -33,8 +33,8 @@ DEFAULT_SUMMER_MAX = 12  # nguoi duyet chon 19/11; QD 285 khong quy dinh
 # Sinh vien sap thu tu cac muc USER_PRIORITIES; cac muc con lai giu co dinh ben trong.
 # Giai doan 12 (23/11, muc 12.3): S2 (khong hoc du tu chon) va S8 (ky chinh 15-18 TC) sinh vien xep duoc.
 # Hai muc nay mac dinh BAT (giu cho cu trong INTERNAL_PRIORITIES) tru khi nam trong ``preferences.disabled``.
-USER_PRIORITIES = ("S1", "S6", "S4", "S5", "S10", "OH", "S3", "S2", "S8")
-INTERNAL_PRIORITIES = ("S9", "S7", "S2", "S8")
+USER_PRIORITIES = ("S1", "S6", "S4", "S5", "S10", "OH", "S2", "S8")
+INTERNAL_PRIORITIES = ("S7", "S2", "S8")
 DEFAULT_ON = ("S2", "S8")
 # Soft goals that only some solvers implement (docs/PLANNER-PARITY.md). They come after the
 # shared goals in every order; a request may move them (``preferences.order``) or turn them off
@@ -46,7 +46,7 @@ DEFAULT_ON = ("S2", "S8")
 SOLVER_GOALS = ("RT", "FEE", "LO", "TA")
 REQUEST_GOALS = USER_PRIORITIES + SOLVER_GOALS
 # Every goal id a solver may implement, for capability declarations (D9).
-ALL_GOALS = ("ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH") + SOLVER_GOALS
+ALL_GOALS = ("ST", "R1", "S1", "S2", "S4", "S5", "S6", "S7", "S8", "S10", "S11", "OH") + SOLVER_GOALS
 
 
 class FixtureError(ValueError):
@@ -101,7 +101,7 @@ def preference_order(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[
         order = ["S11"] + [s for s in user_order if s in REQUEST_GOALS and not (s in SOLVER_GOALS and s in disabled)]
         order += [s for s in INTERNAL_PRIORITIES
                   if s not in order and not (s in DEFAULT_ON and s in disabled)]
-        active = {"S7": summer, "S9": summer, "S8": preferred_load(fixture, scenario) is not None,
+        active = {"S7": summer, "S8": preferred_load(fixture, scenario) is not None,
                   "OH": offering_soft(fixture)}
     else:
         order = list(RECOMMENDATIONS_FIRST_ORDER if prefs["recommendations_first"] else DEFAULT_ORDER)
@@ -110,7 +110,6 @@ def preference_order(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[
         active = {
             "S5": prefs["balanced_load"],
             "S7": summer,
-            "S9": summer,
             "S10": summer,
             "S8": preferred_load(fixture, scenario) is not None,
         }
@@ -119,6 +118,19 @@ def preference_order(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[
     if scenario.get("semester_targets"):
         order.insert(0, "ST")
     return [s for s in order if active.get(s, True)]
+
+
+def goal_order(fixture: dict[str, Any], scenario: dict[str, Any],
+               previous_plan: dict[str, str] | None = None) -> list[str]:
+    """Normal soft-goal order, plus R1 only when revising a previous plan.
+
+    School-load feasibility remains first; R1 then minimizes disruption before the ordinary
+    quality goals choose among equally conservative revisions. R1 is not user-configurable.
+    """
+    order = preference_order(fixture, scenario)
+    if previous_plan:
+        order.insert(order.index("S11") + 1 if "S11" in order else 0, "R1")
+    return order
 
 
 def offering_soft(fixture: dict[str, Any]) -> bool:
@@ -230,17 +242,6 @@ def summer_preferred_load(fixture: dict[str, Any]) -> tuple[int, int]:
     return band[0], band[1]
 
 
-def summer_specialized(fixture: dict[str, Any], course: str, *, internship_exempt: bool = True) -> bool:
-    """S9: mon cap 3 tro len (nganh, chuyen nganh; QD 285 Phu luc 1).
-
-    Cap 1 la mon chung (dai cuong), cap 2 la co so nganh: ky he uu tien hai loai nay.
-    ``internship_exempt`` controls soft-goal scoring only. It never affects placement: every
-    solver applies the same opt-in and offering constraints to internships (CONSTRAINTS.md 1.2).
-    """
-    level = course_level(course)
-    return level is not None and level >= 3 and not (internship_exempt and course in internship_courses(fixture))
-
-
 def summer_allowed(fixture: dict[str, Any], scenario: dict[str, Any], course: str, semester: str) -> bool:
     """A summer placement needs both student opt-in and an offering, for every course.
 
@@ -293,7 +294,7 @@ def is_summer(semester_code: str) -> bool:
 
 
 def internship_courses(fixture: dict[str, Any]) -> set[str]:
-    """Courses marked as internships, used for milestones and legacy S7/S9/S10 scoring only."""
+    """Courses marked as internships, used for milestones and legacy S7/S10 scoring only."""
     return {course for kind, course in graduation_pairs(fixture) if kind == "internship"}
 
 
@@ -505,7 +506,7 @@ def requested(fixture: dict[str, Any], scenario: dict[str, Any],
     if scenario.get("semester_targets"):
         goals.add("ST")
     if previous_plan:
-        goals.add("S3")
+        goals.add("R1")
     return fields, goals
 
 
@@ -524,9 +525,9 @@ def check_capabilities(fixture: dict[str, Any], scenario: dict[str, Any], solver
 
 
 def goals_note(fixture: dict[str, Any], scenario: dict[str, Any], solver: str,
-               goals: set[str] | frozenset[str]) -> str:
+               goals: set[str] | frozenset[str], previous_plan: dict[str, str] | None = None) -> str:
     """Assumption line: the goals that ranked the plan, highest first, and the active ones left out."""
-    order = preference_order(fixture, scenario)
+    order = goal_order(fixture, scenario, previous_plan)
     used = [g for g in order if g in goals]
     left = [g for g in order if g not in goals]
     return (f"Goals used by {solver}, highest priority first: {', '.join(used) or 'none'}"

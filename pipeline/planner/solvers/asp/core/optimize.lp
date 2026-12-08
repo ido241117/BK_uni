@@ -6,13 +6,14 @@
 % decided by the request, as for every solver (docs/PLANNER-PARITY.md):
 % the adapter emits goal(Id, P) for each active goal this engine implements,
 % P = priority (higher first).  A goal without a goal/2 fact is off.
+%   st  credit targets               r1  revision: few changes from the previous plan
 %   s1  earliest graduation          s6  keep recommended order (KN)
 %   s2  no surplus credits           s4  wanted courses planned
-%   s3  close to the previous plan   s5  balanced load (heaviest term)
+%   s5  balanced load (heaviest term)
 %   s7  summer load in its band      s8  regular load in its band
-%   s9  summer: low-level courses    s10 few summer credits
+%   s10 few summer credits
 %   s11 school-load deviation,      oh  offering history (soft)
-%       ranked before earliest graduation
+%       ranked before earliest graduation except for R1 revisions
 %   rt  retakes early                fee lowest tuition
 %   lo  lower-level courses first    ta  electives matching interests
 % Goal ids are the planner's (planner/model/facts.py), lower-cased.
@@ -32,14 +33,19 @@
 
 % The goals below have the definitions of planner/solvers/cpsat.py.
 #defined pref_band/2.  #defined summer_band/2.  #defined internship/1.
-#defined summer_heavy/1.  #defined wanted/1.  #defined prev/2.
+#defined target/2.  #defined wanted/1.  #defined prev/2.
 #defined regular_plan/1.  #defined summer_plan/1.
+
+% ST credit targets: absolute load-target deviation in every requested term.
+st_dev(I, over, C - W) :- target(I, W), sum_val(s(I), c, C), C > W.
+st_dev(I, under, W - C) :- target(I, W), sum_val(s(I), c, C), C < W.
+#minimize{ D@P,I,K : st_dev(I, K, D), goal(st, P) }.
 
 % S2 no surplus: credits of every planned attempt.
 #minimize{ C@P,X : in(X, s(I)), I > t, map(c, X, C), goal(s2, P) }.
 
-% S3 previous plan: its (course, term) pairs the new plan does not keep.
-#minimize{ 1@P,E,I : prev(E, I), not placed(E, I), goal(s3, P) }.
+% R1 plan revision: previous (course, term) pairs the new plan does not keep.
+#minimize{ 1@P,E,I : prev(E, I), not placed(E, I), goal(r1, P) }.
 
 % S4 wanted courses (not passed yet) that are not planned.
 #minimize{ 1@P,E : wanted(E), not placed(E, _), goal(s4, P) }.
@@ -63,9 +69,6 @@ s7_dev(I, under, Lo - L) :- summer_load(I, L), summer_band(Lo, _), L > 0, L < Lo
 
 % S10 few summer credits (internships excluded).
 #minimize{ L@P,I : summer_load(I, L), goal(s10, P) }.
-
-% S9 summer: credits of level-3+ courses (not internships) planned in summer.
-#minimize{ C@P,X : in(X, s(I)), summer_plan(I), base(X, E), summer_heavy(E), map(c, X, C), goal(s9, P) }.
 
 % S5 balanced workload: minimise the heaviest future term.  Counting the
 % thresholds 1..C reached by some term equals the maximum load, without

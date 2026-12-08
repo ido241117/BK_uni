@@ -1,10 +1,11 @@
-"""R1 hand cases: school loads are soft; explicit student limits are hard."""
+"""Hand cases: school loads are soft; explicit student limits are hard; ST/R1 agree."""
 from __future__ import annotations
 
 import pytest
 
 from evaluation.mode_cases.reference import Instance, check, repairs
 from evaluation.validate import validate_plan
+from planner.model.facts import goal_order, preference_order
 from planner.model.report import metrics, warning_items
 from planner.solvers.asp.adapter import solve_asp
 from planner.solvers.asp_opt.adapter import prepare
@@ -13,7 +14,7 @@ from planner.solvers.asp_opt.driver import Planner
 from planner.solvers.cpsat import solve_cpsat
 
 SOLVERS = {"cpsat": solve_cpsat, "asp": solve_asp, "asp_opt": solve_asp_opt}
-TARGET_SOLVERS = {"cpsat": solve_cpsat, "asp_opt": solve_asp_opt}
+FAILURE_SOLVERS = {"cpsat": solve_cpsat, "asp_opt": solve_asp_opt}
 
 
 def fixture(credits: tuple[int, int]) -> dict:
@@ -88,12 +89,56 @@ def test_optimized_check_and_reference_still_report_student_cap():
     assert planner.check(draft) == ["viol(cap,4,0)"]
 
 
-@pytest.mark.parametrize("solver", TARGET_SOLVERS)
+@pytest.mark.parametrize("solver", SOLVERS)
 def test_semester_target_cannot_override_student_cap(solver):
     fx = fixture((13, 13))
     sc = scenario("261", max_credits=25, semester_targets={"261": 26})
 
-    assert TARGET_SOLVERS[solver](fx, sc, None, 10.0)["status"] == "UNSAT"
+    assert SOLVERS[solver](fx, sc, None, 10.0)["status"] == "UNSAT"
+
+
+@pytest.mark.parametrize("solver", SOLVERS)
+def test_semester_target_deviation_is_optimized_by_every_solver(solver):
+    fx = fixture((13, 13))
+    sc = {"id": "st", "in_progress_results": {}, "semester_targets": {"261": 13}}
+    result = SOLVERS[solver](fx, sc, None, 10.0)
+
+    assert result["status"] == "OPTIMAL", result["status"]
+    # ST = 0 for 13 + 13. Putting both courses in 261 would have ST = 13.
+    assert [(s["semester_code"], s["credits"]) for s in result["semesters"]] == [("261", 13), ("262", 13)]
+    assert validate_plan(fx, sc, rows(result)) == []
+
+
+@pytest.mark.parametrize("solver", SOLVERS)
+def test_previous_plan_activates_r1_only_for_revision(solver):
+    fx = fixture((13, 13))
+    fx["courses"].append({"code": "C", "name": "C", "credits": 13})
+    fx["curriculum_courses"].append({"course_code": "C"})
+    fx["course_groups"] = [
+        {"name": "Required", "kind": "required", "required_credits": None, "members": ["A"]},
+        {"name": "Elective", "kind": "elective", "required_credits": 13, "members": ["B", "C"]},
+    ]
+    sc = {"id": "revision", "in_progress_results": {}}
+    previous = {"A": "261", "C": "262"}
+
+    assert "R1" not in preference_order(fx, sc)
+    order = goal_order(fx, sc, previous)
+    assert "R1" in order and order.index("R1") == order.index("S11") + 1
+    assert not {"S3", "S9"} & set(order)
+    result = SOLVERS[solver](fx, sc, previous, 10.0, strict=True) if solver == "cpsat" else \
+        SOLVERS[solver](fx, sc, previous, 10.0)
+
+    assert result["status"] == "OPTIMAL", result["status"]
+    plan = {c: s["semester_code"] for s in result["semesters"] for c in s["courses"]}
+    assert plan == previous
+    assert metrics(fx, sc, plan, previous)["R1"] == 0
+    # Terms before the current term are not revision cells, in either solver or scorer.
+    ignored = {**previous, "B": "251"}
+    ignored_result = SOLVERS[solver](fx, sc, ignored, 10.0, strict=True) if solver == "cpsat" else \
+        SOLVERS[solver](fx, sc, ignored, 10.0)
+    ignored_plan = {c: s["semester_code"] for s in ignored_result["semesters"] for c in s["courses"]}
+    assert ignored_plan == previous
+    assert metrics(fx, sc, plan, ignored)["R1"] == 0
 
 
 @pytest.mark.parametrize("term, credits", [("261", (13, 13)), ("253", (7, 6))])
@@ -112,14 +157,14 @@ def test_optimized_check_repair_and_reference_allow_school_overload(term, credit
     assert relaxed == [] and repaired
 
 
-@pytest.mark.parametrize("solver", TARGET_SOLVERS)
+@pytest.mark.parametrize("solver", FAILURE_SOLVERS)
 def test_fixed_failed_attempt_counts_toward_overload(solver):
     fx = fixture((20, 6))
     sc = scenario("261")
     sc["locked"] = [{"course_code": "A", "semester_code": "261"},
                     {"course_code": "B", "semester_code": "262"}]
     sc["assumed_fail"] = [{"course_code": "B", "semester_code": "261"}]
-    result = TARGET_SOLVERS[solver](fx, sc, None, 10.0)
+    result = FAILURE_SOLVERS[solver](fx, sc, None, 10.0)
 
     assert result["status"] == "OPTIMAL", result["status"]
     term = next(s for s in result["semesters"] if s["semester_code"] == "261")

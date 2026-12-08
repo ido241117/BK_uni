@@ -163,29 +163,6 @@
   }
  },
  "students": {
-  "khmt2023-demo": {
-   "students": 1,
-   "sources": {
-    "simulated": 1
-   },
-   "attempts": 32,
-   "attempts_per_student": {
-    "32": 1
-   },
-   "outcomes": {
-    "passed": 29,
-    "in_progress": 3
-   },
-   "attempts_without_term": 32,
-   "attempts_with_grade": 0,
-   "retaken_courses": 0,
-   "highest_fail_rate": [],
-   "has_expected_answers": false,
-   "remarks": [
-    "No attempt has a term: the history gives what was passed, not when.",
-    "No grades: GPA-based rules (standing, retakes for grade) cannot be checked on this data."
-   ]
-  },
   "khmt2023-oracle": {
    "students": 7,
    "sources": {

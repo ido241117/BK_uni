@@ -35,7 +35,7 @@ instances/<trường> ──► model/input.py ──► normalize ┤          
 | `solvers/asp/` | Engine ASP: `core/*.lp`, `adapter.py`, `policy.py` (dịch quy định trong đầu vào ra facts) |
 | `solvers/registry.py` | Danh sách bộ giải cho pipeline đánh giá, dấu vân tay cache |
 | `../evaluation/validate.py` | Kiểm tra lộ trình bằng Python thuần, cố ý không dùng chung code với bộ giải |
-| `../evaluation/run_scenarios.py` | Chạy mọi kịch bản (mặc định engine ASP, `--solver cpsat`) và in kết quả |
+| `../evaluation/run_scenarios.py` | Chạy mọi kịch bản của một file request (`--fixture`; mặc định engine ASP, `--solver cpsat`) và in kết quả |
 | `../evaluation/solver_comparison/compare.py` | So sánh hai bộ giải và đo thời gian |
 | `tests/` | Test với đáp án xếp tay; `test_parity.py` so hai bộ giải |
 
@@ -107,7 +107,7 @@ Mỗi kịch bản là một bộ giả định đặt lên cùng một hồ sơ
 
 ### 2.6 Facts sinh ra
 
-Chỉ engine ASP dùng facts. Xem bằng `python -m evaluation.run_scenarios --facts base`; bảng đối chiếu từng trường đầu vào với fact: [solvers/asp/README.md](solvers/asp/README.md), mục 2.
+Chỉ engine ASP dùng facts. Xem bằng `python -m evaluation.run_scenarios --fixture <requests.json> --facts base`; bảng đối chiếu từng trường đầu vào với fact: [solvers/asp/README.md](solvers/asp/README.md), mục 2.
 
 ## 3. Solver và thuật toán
 
@@ -122,11 +122,11 @@ Clingo là bộ giải Answer Set Programming. Ta không viết thuật toán x�
 
 ### 3.2 Luật và mục tiêu của engine ASP
 
-Luật nằm trong `planner/solvers/asp/core/*.lp`; quy định của trường đến trong đầu vào (`fixture["policy"]`) và được `solvers/asp/policy.py` dịch ra facts. Mục tiêu bật và xếp thứ tự theo yêu cầu (`model/facts.preference_order`, cùng thứ tự với CP-SAT). Mô tả: [solvers/asp/README.md](solvers/asp/README.md); khác biệt với CP-SAT: [../docs/PLANNER-PARITY.md](../docs/PLANNER-PARITY.md).
+Luật nằm trong `planner/solvers/asp/core/*.lp`; quy định của trường đến trong đầu vào (`fixture["policy"]`) và được `solvers/asp/policy.py` dịch ra facts. Mục tiêu bật và xếp thứ tự theo yêu cầu (`model/facts.preference_order`, cùng thứ tự với CP-SAT); `goal_order` chỉ thêm mục tiêu sửa lộ trình R1 khi có `previous_plan`. Mô tả: [solvers/asp/README.md](solvers/asp/README.md); khác biệt với CP-SAT: [../docs/core/PLANNER-PARITY.md](../docs/core/PLANNER-PARITY.md).
 
 ### 3.3 Cách chạy what-if
 
-`run_scenarios.py` giải kịch bản đầu tiên làm cơ sở, rồi giải lại từng kịch bản sau và so sánh. CP-SAT có mục tiêu S3 (ít đổi so với lộ trình cơ sở); engine ASP chưa có, nên lộ trình what-if của engine có thể đổi cả những môn không liên quan.
+`run_scenarios.py` giải kịch bản đầu tiên làm cơ sở, rồi giải lại từng kịch bản sau và so sánh. Cả CP-SAT và hai engine ASP đều có mục tiêu sửa lộ trình R1 (ít đổi so với `previous_plan`), tách khỏi các mục tiêu mềm thông thường. Validator dùng chung kiểm tra các luật cứng của một lộ trình đã cho. Evaluation còn kiểm tra draft chính xác bằng CP-SAT (ghim các ô đã cho và đóng các ô còn lại) hoặc ASP cũ (ghim/cấm tương tự). CLI dùng CP-SAT chẩn đoán UNSAT heuristic và gợi ý bỏ từng lựa chọn; `Planner.check` trong `solvers/asp_opt` còn trả `viol(...)` và chọn cách tính tự chọn ít vi phạm nhất, còn repair/explain tìm các tập sửa/xung đột tối thiểu.
 
 ## 4. Đầu ra
 
@@ -175,9 +175,9 @@ python -m venv .venv
 ```
 
 ```bash
-.venv/Scripts/python -m evaluation.run_scenarios                       # chạy mọi kịch bản
-.venv/Scripts/python -m evaluation.run_scenarios --facts base          # xem facts engine ASP của một kịch bản
-.venv/Scripts/python -m evaluation.run_scenarios --json output/planner.json
+.venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json>                 # chạy mọi kịch bản
+.venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json> --facts base    # facts engine ASP
+.venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json> --json output/planner.json
 .venv/Scripts/python -m pytest planner -q
 ```
 
@@ -191,7 +191,7 @@ Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt
 
 **Mô hình.** Biến `x[c, i] = 1` nếu môn `c` xếp vào kỳ thứ `i`. Mọi ràng buộc ở mục 3.2 được viết lại thành bất đẳng thức tuyến tính, ví dụ tiên quyết: `x[c, i] <= tổng x[r, j] với j < i`. Ba mức ưu tiên của mục tiêu được gộp thành một tổng có trọng số đủ lớn để mức cao luôn thắng mức thấp.
 
-**So sánh** (`python -m evaluation.solver_comparison.compare`, thêm `--benchmark` cho dữ liệu sinh ngẫu nhiên). Hai bộ giải có thể trả hai lộ trình khác nhau mà vẫn đúng, nên chỉ so bộ ba mục tiêu (kỳ cuối, tổng tín chỉ, số thay đổi), tính lại từ JSON kết quả.
+**So sánh** (`python -m evaluation.solver_comparison.compare --benchmark` cho dữ liệu sinh ngẫu nhiên, hoặc `--fixture <requests.json>`). Hai bộ giải có thể trả hai lộ trình khác nhau mà vẫn đúng, nên chỉ so bộ ba mục tiêu (kỳ cuối, tổng tín chỉ, số thay đổi), tính lại từ JSON kết quả.
 
 | Dữ liệu | Clingo | CP-SAT (1 luồng) | Mục tiêu |
 |---|---|---|---|

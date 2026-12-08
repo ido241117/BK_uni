@@ -12,9 +12,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from evaluation.cohort.evaluate import first_attempt_grades, plan_metrics, record_plan  # noqa: E402
-from evaluation.cohort.run import CONFIG  # noqa: E402
-from evaluation.cohort.sensitivity import src  # noqa: E402
+from evaluation.plan_quality.evaluate import first_attempt_grades, plan_metrics, record_plan  # noqa: E402
+from evaluation.plan_quality.run import CONFIG  # noqa: E402
+from evaluation.plan_quality.sensitivity import src  # noqa: E402
 from synthetic import grades as G  # noqa: E402
 from synthetic.curriculum import Curriculum, load_config  # noqa: E402
 from synthetic.plans import (allpass_plan, baseline_spec, elective_order, load_official,  # noqa: E402
@@ -83,7 +83,7 @@ def test_first_attempt_grades_supports_an_extra_free_elective(cfg, cur, students
 # --- step 3: solver ------------------------------------------------------------------
 
 def test_solver_is_cached_and_reproducible(cfg, cur, students, tmp_path, monkeypatch):
-    import evaluation.cohort.solve as S
+    import evaluation.plan_quality.solve as S
     monkeypatch.setattr(S, "CACHE_ROOT", tmp_path)
     c = copy.deepcopy(cfg)
     c["solver"]["name"] = "asp"
@@ -133,8 +133,8 @@ def make_stub():
 
 
 def test_a_plugged_in_solver_runs_through_steps_3_and_4(cfg, cur, students, records, tmp_path, monkeypatch):
-    import evaluation.cohort.solve as S
-    from evaluation.cohort.evaluate import evaluate_full
+    import evaluation.plan_quality.solve as S
+    from evaluation.plan_quality.evaluate import evaluate_full
     from planner.solvers.registry import get_solver, solver_label
     monkeypatch.setattr(S, "CACHE_ROOT", tmp_path)
     c = copy.deepcopy(cfg)
@@ -162,7 +162,7 @@ def test_statuses_are_mapped_to_the_common_set():
 
 
 def test_cache_key_depends_on_the_scenario(cfg, cur, students):
-    from evaluation.cohort.solve import cache_key, solver_input
+    from evaluation.plan_quality.solve import cache_key, solver_input
     from planner.solvers.registry import solver_settings
     fx, sc = solver_input(cur, cfg, students[0])
     st = solver_settings(cfg)
@@ -180,8 +180,8 @@ def test_src_recovers_a_linear_effect():
 
 
 def test_optimized_asp_solves_a_student_with_a_specialization(cfg, cur, students):
-    from evaluation.cohort.asp_opt import factory
-    from evaluation.cohort.solve import solver_input
+    from evaluation.plan_quality.asp_opt import factory
+    from evaluation.plan_quality.solve import solver_input
     from evaluation.validate import validate_plan
     a = factory()
     s = students[0]
@@ -199,22 +199,6 @@ def test_optimized_asp_solves_a_student_with_a_specialization(cfg, cur, students
                for c in g["members"]} | {c for sp in cur.specializations for c in cur.major_group_members(sp)}
     taken = {c for t in plan for c in t["courses"]}
     assert taken & group_c and taken & group_c <= own
-
-
-def test_frozen_benchmark_rebuilds_its_inputs():
-    import json
-    from evaluation.benchmark.realistic import FROZEN, benchmark, instances
-    data = json.loads(FROZEN.read_text(encoding="utf-8"))
-    names = set(data["cases"])
-    assert len([n for n in names if n.startswith("B-")]) == 40 and len([n for n in names if n.startswith("R3-")]) == 5
-    b = benchmark()
-    assert names - set(instances()) - set(b) == set()
-    for name, c in data["cases"].items():
-        assert c["result"]["cpsat"]["value"] == c["result"]["opt"]["value"]
-        fx, sc = (instances() if name.startswith("R3-") else b)[name]
-        done = {x["course_code"] for x in fx["student"]["student_courses"] if x["status"] == "completed"}
-        assert done == {x for x in c["passed"].split("|") if x}
-        assert fx["student"]["target_specialization"] == c["student_traits"]["specialization"]
 
 
 def test_record_legality_counts_later_transfers(cfg, cur, students):

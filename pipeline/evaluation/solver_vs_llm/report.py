@@ -1,7 +1,7 @@
 """Figures of the frozen test set (the numbers docs/latex/main.tex quotes).
 
     cd pipeline
-    python -m evaluation.partial_record_testset.report     # -> frozen/../results/report.md and stdout
+    python -m evaluation.solver_vs_llm.report     # -> frozen/../results/report.md and stdout
 
 Reads ``frozen/testset.json`` and, for the share of students without summers among the cut states,
 the pool it was built from (``synthetic/data/<pool>/``, checked against the stored pool hash).
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from evaluation.partial_record_testset.factors import LEVELS, _pairs, covers_all_pairs
+from evaluation.solver_vs_llm.factors import LEVELS, _pairs, covers_all_pairs
 
 HERE = Path(__file__).parent
 FROZEN = HERE / "frozen" / "testset.json"
@@ -50,7 +50,7 @@ def summer_users(pool: str, pool_hash: str) -> dict[int, bool]:
 
 
 def state_count_without_summers(pool: str, users: dict[int, bool]) -> tuple[int, int]:
-    from evaluation.partial_record_testset.build import state_pool
+    from evaluation.solver_vs_llm.build import state_pool
     from synthetic.curriculum import Curriculum
     from synthetic.run import DATA, load_pool, make_students, read_records
     cfg, n, seed = load_pool(DATA / pool)
@@ -61,6 +61,9 @@ def state_count_without_summers(pool: str, users: dict[int, bool]) -> tuple[int,
 
 
 def report() -> list[str]:
+    if not FROZEN.exists():
+        raise SystemExit(f"{FROZEN} does not exist (frozen data deleted 2026-12-09): "
+                         "run python -m evaluation.solver_vs_llm.build first")
     d = json.loads(FROZEN.read_text(encoding="utf-8"))
     st, sm = d["settings"], d["summary"]
     users = summer_users(st["pool"], st["synthetic_config_sha256"])
@@ -70,21 +73,21 @@ def report() -> list[str]:
     reasons: dict[str, int] = {}
     for x in d["discarded"]:
         reasons[x["reason"]] = reasons.get(x["reason"], 0) + 1
-    unproven = [x for x in d["discarded"] if x["reason"].startswith("not proven")]
+    unproven = [c for c in cases if any(c["result"][k]["status"] != "OPTIMAL" for k in ("cpsat", "opt"))]
     tiers = sorted({c["tier"] for c in cases}, key=["low", "medium", "high"].index)
     rem = {t: [c["features"]["remaining_required"] for c in cases if c["tier"] == t] for t in tiers}
     L = ["# Test set of partial records: figures", "",
-         f"Written by `python -m evaluation.partial_record_testset.report` from `frozen/testset.json` (built "
+         f"Written by `python -m evaluation.solver_vs_llm.report` from `frozen/testset.json` (built "
          f"{st['built']}) and pool `{st['pool']}` (hash {st['synthetic_config_sha256']}, checked). Do not edit by hand.", "",
          f"- Cut states of the pool: {sm['states']} (recomputed: {n_states}).",
          f"- Combinations: {sm['combinations']}; the first {greedy_count(st['n_combos'], st['seed'])} chosen greedily "
          "for pairwise coverage.",
          f"- Kept {sm['kept']}, discarded {sm['discarded']}: " + "; ".join(f"{r}: {k}" for r, k in reasons.items()) + ".",
-         f"- Not proven: {len(unproven)}; the solver that did not prove: "
+         f"- Kept cases not proven by both solvers: {len(unproven)}; the solver that did not prove: "
          + ", ".join(f"{k} {v}" for k, v in _count(
              "CP-SAT" if x["result"]["cpsat"]["status"] != "OPTIMAL" else "optimized ASP" for x in unproven).items())
-         + f"; CP-SAT proved the optimum in {sum(x['result']['cpsat']['status'] == 'OPTIMAL' for x in unproven)}; "
-         f"students without summers among them: {sum(not users[x['student']] for x in unproven)}.",
+         + f"; reference proven optimal in {sum(x['features']['proven'] for x in unproven)}; "
+         f"students without summers among them: {sum(not users[x['state']['student']] for x in unproven)}.",
          f"- Split: test {sm['split']['test']}, development {sm['split']['dev']}, infeasible {sm['split']['infeasible']}; "
          "test cases per tier: " + ", ".join(f"{t} {sum(c['tier'] == t for c in test)}" for t in tiers) + ".",
          f"- The test cases cover every pair of factor levels: {covers_all_pairs([c['factors'] for c in test])}.",

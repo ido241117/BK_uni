@@ -5,8 +5,9 @@ the former web fixtures (``curriculum``, ``rules``, ``semesters``, ``courses``,
 ``course_relations``, ``course_groups``, ``student``, ``scenarios``). This module is the
 only place that builds it; the input on disk is always ``instances/`` (SCHEMA.md).
 
-    from planner.model.input import load_fixture, KHMT
-    fixture = load_fixture(KHMT)       # every request of instances/hcmut/requests/khmt2023-demo.json
+    from planner.model.input import curriculum_fixture, load_fixture
+    fixture = curriculum_fixture()                 # CS-2023-KHMT, a student with an empty record
+    fixture = load_fixture(path)                   # every request of instances/<uni>/requests/<set>.json
 """
 
 from __future__ import annotations
@@ -18,7 +19,6 @@ from typing import Any
 
 PIPELINE = Path(__file__).resolve().parents[2]
 INSTANCES = PIPELINE / "instances"
-KHMT = INSTANCES / "hcmut" / "requests" / "khmt2023-demo.json"
 
 
 class ConversionError(ValueError):
@@ -284,6 +284,19 @@ def load_fixture(path: str | Path) -> dict[str, Any]:
     doc, _ = uni.student_record(student_id)
     entry = uni.curricula[curriculum_id]
     return to_planner_fixture(entry["curriculum"], doc, student_id, requests, university_policy(uni))
+
+
+def curriculum_fixture(university: str = "hcmut", curriculum_id: str = "CS-2023-KHMT") -> dict[str, Any]:
+    """Planner input for a curriculum alone: a student with an empty record at the curriculum's
+    first term and one request ``base`` with no in-progress results."""
+    from instances.loader import load_university
+
+    uni = load_university(INSTANCES / university)
+    curriculum = uni.curricula[curriculum_id]["curriculum"]
+    nobody = {"students": [{"student_id": "nobody", "current_term": curriculum["planning"]["first_term"]}],
+              "attempts": []}
+    return to_planner_fixture(curriculum, nobody, "nobody", [{"id": "base", "in_progress_results": {}}],
+                              university_policy(uni))
 
 
 def university_policy(uni: Any) -> dict[str, Any]:

@@ -38,9 +38,9 @@ the commands to regenerate it.
 | `engines/` | runs any version on the adapter facts; the patches; the edits of new and optimized |
 | `version_grid.py` | correctness: every version on `evaluation/constraint_cases` |
 | `explain_speed.py` | explain mode of the ASP planner (`planner/solvers/asp_opt`), not of a study version |
-| `ablation.py` | speed: every version on the realistic tier (`evaluation/benchmark/realistic.py`), against CP-SAT |
+| `ablation.py` | speed: every version on the realistic tier (`evaluation/instance_set.py`, none at present), against CP-SAT |
 | `explain_edits.py` | explain mode of the ASP planner with F2, F3 or the F5 limits switched off by text edits |
 | `planner_edits.py` | two rules of the ASP planner (`planner/solvers/asp_opt/planner.lp`), each removed by a text edit: optima, proofs and time on the benchmark |
 
 `engines/` also runs the legacy ASP for the rest of `evaluation/` (`constraint_cases/solvers.py`,
-`AspVersion("old")`) and the optimized version for the benchmark filter (`benchmark/build.py`).
+`AspVersion("old")`) and the optimized version for the test-set filter (`solver_vs_llm/build.py`).

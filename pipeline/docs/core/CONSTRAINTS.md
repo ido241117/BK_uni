@@ -29,7 +29,7 @@ Principle (reviewer, 18/11/2026): **what the student says "must" is hard, what t
 
 Sources: "QĐ 285" is the university's consolidated academic regulation (*Quy định về học vụ
 và đào tạo, phiên bản hợp nhất*, 58 pages, read in full on 18/11/2026); article (Đ) and page
-numbers are those printed on the page. Section 5 summarises its planning rules. "QĐ 1260" is
+numbers are those printed on the page. Section 6 summarises its planning rules. "QĐ 1260" is
 decision 1260/QĐ-ĐHBK dated 16/03/2026, amending QĐ 2933 and effective from signing (Đ3, p.6);
 where it changes a provision, that newer text controls. "KHMT curriculum" is decision
 4468/QĐ-ĐHBK dated 01/11/2023 (9-page PDF dated 12/06/2025); its page numbers are PDF pages because
@@ -99,7 +99,7 @@ soft classification; synthetic underload produces a load warning rather than aut
   ASP: it may use a summer only when the student opted in and `offered_terms` (or a named-term
   exception) offers it there. `graduation_courses.internship` is the sole internship identifier.
   It carries no placement meaning. Every solver and the shared scorer exclude internship credits
-  from the S7, S9 and S10 summer soft-goal calculations. Frozen terms still admit only pins, and
+  from the S7 and S10 summer soft-goal calculations. Frozen terms still admit only pins, and
   frozen pins give no exemption from summer opt-in. Assumed-failure attempts also require a legal,
   opened registration term.
 
@@ -174,17 +174,15 @@ legacy engine's definitions.
 
 | ID | Minimizes | Active | Reported back as | CP-SAT | ASP | ASP planner |
 |---|---|---|---|---|---|---|
-| ST | Deviation (+-2) from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | — | ✓ |
+| ST | Absolute deviation from the credits the student wants per term (`semester_targets`) | When targets are set; always first | Credits per term vs target | ✓ | ✓ | ✓ |
 | S1 | Index of the last used term (earliest graduation) | Always | Expected graduation term | ✓ | ✓ | ✓ |
 | S6 | Number of recommended relations (`recommended`, KN) broken: the course is planned while the recommended course is neither passed nor planned earlier | Always | Broken pairs, "this plan does not follow recommendation X before Y" | ✓ | ✓ | ✓ |
 | S4 | Wanted courses (`preferences.wanted_courses`, not passed) left out | When wanted courses are given | Met / not met per course | ✓ | ✓ | ✓ |
-| S9 | Credits of level-3+ courses planned in summer (internship excluded in every solver and the shared scorer): summer prefers general and foundation courses. To become offering input (H8; a not-offered pair can be reported offered), once the offering file exists | With a summer opt-in | Level-3+ courses placed in summer | ✓ | ✓ | ✓ |
 | S7 | Per summer with study: credits outside the 6–9 band (`summer_preferred_load`; CP-SAT: internship excluded) | With a summer opt-in | Credits of each summer and the deviation | ✓ | ✓ | ✓ |
 | S2 | Total planned credits: discourages unnecessary electives, including free electives, even when a surplus allocation is legal | Always (may be disabled) | Total credits | ✓ | ✓ | ✓ |
 | S11 | School-load deviation: regular shortfall below 11 before the last used term (empty terms count fully), plus regular excess above 25 and summer excess above 12. Fixed failed-attempt load is included. Ranks above S1, so an overloaded plan is never preferred merely for finishing earlier | Always | Underload/overload amounts with `low_credits` / `high_credits` warnings | ✓ | ✓ | ✓ |
 | S8 | Regular-term credits above 15–18 (`preferred_load`), and below it except in the last term | When the curriculum or request has a band (may be disabled) | Total deviation | ✓ | ✓ | ✓ |
 | S5 | Load of the heaviest term (balanced load) | `preferences.balanced_load` | Heaviest and lightest term | ✓ | ✓ | ✓ |
-| S3 | Courses moved compared with the previous plan (`previous_plan`) | In what-if runs | Moved courses | ✓ | ✓ | ✓ |
 | S10 | Minimize total summer credits (CP-SAT: internship excluded): planned courses preferably go into regular terms before summers. | With a summer opt-in | Total summer credits | ✓ | ✓ | ✓ |
 | OH | Placements in a term part where the course has not run in the recorded history (`offered_terms`), except pinned or reported-offered pairs | Only with `rules.offering_soft` | Warning per placement, with an "it is offered" confirm button | ✓ | ✓ | ✓ |
 | RT | Retakes of failed courses as early as possible; no unneeded retakes | Always | — | — | ✓ | ✓ |
@@ -205,13 +203,11 @@ where the two plans differ, whatever the goals below say.
 | 2 | S1 earliest graduation | The next objective after respecting soft school loads |
 | 3 | S6 recommendations kept | Advice only, unless "recommendations first" is selected |
 | 4 | S4 wanted courses | An explicit student wish |
-| 5 | S9 avoid specialized summer courses | Active only with a summer opt-in |
-| 6 | S7 preferred summer load 6–9 | Active only with a summer opt-in |
-| 7 | S2 few total credits | Discourages unnecessary electives without forbidding legal surplus allocation |
-| 8 | S8 preferred regular load 15–18 | Tracks the separate planning band; school under/overload is already handled by S11 |
-| 9 | S5 balanced load | Only when asked (`preferences.balanced_load`) |
-| 10 | S3 few moves from the previous plan | Only in what-if runs; a tie-breaker among otherwise equal plans |
-| 11 | S10 few summer credits | Among otherwise equal plans, regular terms before summers |
+| 5 | S7 preferred summer load 6–9 | Active only with a summer opt-in |
+| 6 | S2 few total credits | Discourages unnecessary electives without forbidding legal surplus allocation |
+| 7 | S8 preferred regular load 15–18 | Tracks the separate planning band; school under/overload is already handled by S11 |
+| 8 | S5 balanced load | Only when asked (`preferences.balanced_load`) |
+| 9 | S10 few summer credits | Among otherwise equal plans, regular terms before summers |
 
 **Variants of the order:**
 
@@ -220,7 +216,7 @@ where the two plans differ, whatever the goals below say.
 - **Recommendations first** (`preferences.recommendations_first: true`): the order starts
   S6 > S11 > S1, so recommendations precede school load only when that variant is explicitly chosen.
 - **Student order** (`preferences.order`): S11 is inserted before the student's ordered goals;
-  the remaining internal order after them is S9, S7, S2, S8. S2 and S8 can be disabled through
+  the remaining internal order after them is S7, S2, S8. S2 and S8 can be disabled through
   `preferences.disabled`. This keeps soft-load satisfaction ahead of merely early graduation for
   the web requests as well as the default order.
 - **Solver-specific goals** RT, FEE, LO, TA come after every shared goal, in that order; a
@@ -237,7 +233,51 @@ has 18 recommended relations.
 
 ---
 
-## 3. Assumptions shown with every plan
+## 3. Plan revision, check, repair and explanation
+
+These operations are separate from ordinary preference ranking. **R1** is a revision objective,
+not a normal soft goal: it appears only when `previous_plan: {course: term}` is supplied. It
+minimizes previous course–term pairs that the revision does not keep, including courses omitted
+by the new plan. The revision order is **ST (if present) > S11 > R1 > the remaining ordinary soft goals**:
+school-load safety is preserved first, then disruption is minimized before the other quality
+goals. R1 is not accepted in `preferences.order`, and the moved-course count is reported with the
+plan differences.
+
+S9 was not independent student input to repair: course availability belongs to H8 offering input.
+Its level-based summer penalty is therefore retired, not replaced by another soft goal.
+
+| Operation | CP-SAT | Legacy ASP (`solvers/asp`) | ASP planner (`solvers/asp_opt`) |
+|---|---|---|---|
+| Generate an optimized plan (`solve_cpsat`, `solve_asp`, `solve`) | ✓ | ✓ | ✓ |
+| Revise a previous plan with R1 (`previous_plan`) | ✓ | ✓ | ✓ |
+| Check a supplied plan and report hard-rule errors (`validate_plan`, `violations`) | ✓ shared validator | ✓ shared validator | ✓ shared validator |
+| Explain UNSAT and suggest repairs heuristically (`infeasible_reason`, `infeasible_fixes`) | ✓ CLI | via CP-SAT CLI | via CP-SAT CLI |
+| Check an exact draft by solver with every other future placement forbidden | ✓ evaluation: locks plus `not_offered` | ✓ evaluation: pins plus bans | ✓ `Planner.check` |
+| Return draft violations as rule instances, optimizing the elective counting | — | — | ✓ `Planner.check` |
+| Find minimum correction sets for an UNSAT request or draft | — | — | ✓ `Planner.repairs` |
+| Explain an UNSAT request with minimal conflicting rule sets | — | — | ✓ `Planner.explanations` |
+
+At the application level CP-SAT therefore **does have UNSAT explanation and repair behavior**, but
+it is heuristic: `cli._explain_unsat` tries individually removing or changing student choices,
+reports pin/rule diagnoses, and returns one-click repair suggestions. It does not enumerate minimum
+correction sets or minimal unsatisfiable subsets. The CLI runs this CP-SAT diagnosis even when a
+different engine generated the UNSAT result. `validate_plan` provides the ordinary check operation
+for every solver, independently of any solver; `pin_rule_breaks` adds focused CP-SAT CLI diagnosis.
+
+There are also solver-based exact-draft checks. `constraint_cases.solvers.CpSat.check` locks the
+supplied cells and marks every other future course–term pair `not_offered`, with special handling for
+closed terms and improvement retakes. It returns acceptance/status, not detailed violation instances.
+`AspVersion.check` provides the analogous pins-and-bans check for legacy ASP. The optimized ASP
+`Planner.check` instead returns `viol(...)` rule instances and chooses the elective counting with the
+fewest violations. All three verify the exact supplied placements; their diagnostics differ.
+
+R1 plan revision and UNSAT repair are also different: R1 searches for a valid revision close to an
+earlier plan; repair identifies which soft student decisions can be relaxed when the request has no
+valid plan.
+
+---
+
+## 4. Assumptions shown with every plan
 
 - Every course planned in the future is assumed passed.
 - An in-progress course is assumed passed unless the request says it fails (matches QĐ 285
@@ -258,7 +298,7 @@ has 18 recommended relations.
 
 ---
 
-## 4. Reports (computed, not enforced)
+## 5. Reports (computed, not enforced)
 
 | Report | Content | Solver |
 |---|---|---|
@@ -272,9 +312,9 @@ has 18 recommended relations.
 
 ---
 
-## 5. Regulation reference: QĐ 285 rules that affect planning
+## 6. Regulation reference: QĐ 285 rules that affect planning
 
-### 5.1 Course relations
+### 6.1 Course relations
 
 | Rule | Article, page | Planner |
 |---|---|---|
@@ -285,7 +325,7 @@ has 18 recommended relations.
 | Equivalent or replacement course: taking it exempts the original course and earns its credits | Đ2.1, p.2; Đ19.1, p.14 | Not supported |
 | English 1–4 form a prerequisite chain: basic English, then English 1, 2, 3 | PL7, p.35 | In the relation data when the program lists it |
 
-### 5.2 Failing a course
+### 6.2 Failing a course
 
 | Rule | Article, page | Planner |
 |---|---|---|
@@ -294,7 +334,7 @@ has 18 recommended relations.
 | Pass is grade D (4.0) or above; graduation courses need C (5.5) | Đ17.2, p.13; Đ18.3, p.14 | Outside the solver (pass/fail only) |
 | Electives beyond a group's requirement count only up to the requirement | Đ20.1, p.15 | S2 (no surplus); a capped group admits none (H3) |
 
-### 5.3 Terms and duration
+### 6.3 Terms and duration
 
 | Rule | Article, page | Planner |
 |---|---|---|
@@ -308,7 +348,7 @@ has 18 recommended relations.
 Neither QĐ 285 nor QĐ 1260 sets a credit limit for summer terms. QĐ 1260 Đ1.2b's 11–25 range
 is expressly for a main term. The planner's 12 is a team-selected policy value, not a school rule.
 
-### 5.4 Credits per term
+### 6.4 Credits per term
 
 | Rule | Article, page | Planner |
 |---|---|---|
@@ -322,7 +362,7 @@ is expressly for a main term. The planner's 12 is a team-selected policy value, 
 | Former part-time range: 11–17, with conditional 9/19 exceptions | QĐ 285 Đ15.3 (superseded) | Historical comparison only |
 | **Last-term exception**: only in the transition rules for cohorts ≤ 2020 (one course in terms after the planned study time); expired after term 2 of 2021–2022 | PL14, p.54 | No general current-text exception; the planner's lighter final term is a team/practice assumption (28/11) |
 
-### 5.5 Study year and course level
+### 6.5 Study year and course level
 
 QĐ 285 Đ15.4 states the gate exactly as H11 uses it: level 2 from study year 2 and levels 3–5
 from study year 3. Đ24 supplies registration-specific M = 28. QĐ 1260 Đ2.2, p.6 subsequently
@@ -352,7 +392,7 @@ only by the synthetic academic-standing model and matches that general classific
 2026-12-07 the HCMUT research instance enabled `year_credit_thresholds = [28,56,84]`, so a
 level-3 course needs ≥ 56 credits before its term and a failure can delay a whole chain.
 
-### 5.6 Graduation courses
+### 6.6 Graduation courses
 
 | Rule | Article, page | Planner |
 |---|---|---|
@@ -370,7 +410,7 @@ level-3 course needs ≥ 56 credits before its term and a failure can delay a wh
 84, the specialized project 90, the thesis 106 (rounded up). The planner computes it as the
 mandatory credits plus each top-level elective group's threshold (`normalize._total_credits`).
 
-### 5.7 Graduation language standard
+### 6.7 Graduation language standard
 
 | Program | Listening–Reading (TOEIC) | Speaking–Writing | Page |
 |---|---|---|---|
@@ -384,7 +424,7 @@ TOEIC to English exemption: 400 exempts basic English; 450 also English 1; 500 a
 550 also English 3; 600 also English 4 (PL7, p.36). Certificates are valid 2 years. The solver
 does not derive language standards; it reads what the student declares.
 
-### 5.8 The plan's assumptions against the regulation
+### 6.8 The plan's assumptions against the regulation
 
 | Assumption | Verdict | Basis |
 |---|---|---|

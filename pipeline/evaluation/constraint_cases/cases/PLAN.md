@@ -262,8 +262,8 @@ that replaced it has not been mutation-tested. `semester_targets` (goal ST) is a
 
 | # | Instance | Layers | Status |
 |---|---|---|---|
-| R2 | HCMUT demo student (`khmt2023-demo`) | g, c | written: `../../benchmark/realistic.py` |
-| R3 | 5 synthetic students, records cut after 2, 4, 5, 6, 7 terms (`../../benchmark/synthetic.json`, from the agent records) | g, c | written: `../../benchmark/realistic.py` |
+| R2 | HCMUT demo student (`khmt2023-demo`) | g, c | deleted 2026-12-09 (with `evaluation/benchmark`) |
+| R3 | 5 synthetic students, records cut after 2, 4, 5, 6, 7 terms | g, c | deleted 2026-12-09 (with `evaluation/benchmark`) |
 
 ## Open points
 
@@ -283,9 +283,8 @@ that replaced it has not been mutation-tested. `semester_targets` (goal ST) is a
   262; row 32: a dependent Z of T). The reason is written in each case file.
 - Row 35's claim is reworded: with a 3-credit limit the corequisite pair cannot share a term,
   so B must follow A.
-- Realistic tier R3: five synthetic students cut after 2, 4, 5, 6, 7 main semesters (not
-  full plans from enrollment): `../../benchmark/realistic.py`. Performance runs: `../../asp_speed_study/ablation.py`. The
-  states are the agent records' own (failed courses, transfer credits, stated skips, the
-  specialization), frozen in `../../benchmark/synthetic.json` by `../../benchmark/build.py`.
+- Realistic tier R2-R3: deleted on 2026-12-09 together with `evaluation/benchmark` (frozen under
+  old rules). A new instance set goes
+  into `../../instance_set.py`.
 - Open point 2 (total degree credits): the adapter emits `map(l, total_degree, sum of group
   minimums)`, so no case tests a total apart from the groups.

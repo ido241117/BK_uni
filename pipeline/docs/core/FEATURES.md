@@ -105,7 +105,7 @@ the plan becomes a pin, and the solver re-plans the rest.
 |---|---|---|---|---|
 | E1 | In-progress course passes or fails; the block of a course | Hard | `in_progress_results`; `student.block_overrides` | both |
 | E2 | Pin a course to a term, including a retake of a passed course (improvement) | Hard; every school rule applies (absolute pins removed 2026-12-02) | `locked` | both |
-| E3 | Credits wanted per term | Soft, highest (ST), ±2 | `semester_targets` | CP-SAT |
+| E3 | Credits wanted per term | Soft, highest (ST), absolute deviation | `semester_targets` | both |
 | E4 | Which summers to study | Hard | `summer_opt_in` | both |
 | E5 | Skip a regular term | Hard; two consecutive skipped regular terms warn | `skip_semesters` | both |
 | E6 | Assume a pass or a failure: in-progress courses, and future planned courses (W1) | Hard | `in_progress_results`, `assumed_fail` | both; `assumed_fail` CP-SAT only |
@@ -116,7 +116,7 @@ the plan becomes a pin, and the solver re-plans the rest.
 | — | Finish by a term | Hard | `graduate_by` | both |
 | — | Maximum credits for every term / per-term bounds | Hard | `max_credits`, `semester_limits` | both |
 | — | Freeze a term (no unpinned course) | Hard | `frozen_semesters` (removed from the page, W13) | CP-SAT |
-| — | Compare with a previous plan | Soft (S3) and report | `previous_plan` → `diff_vs_previous` | both |
+| — | Revise a previous plan | Revision objective R1 (not a normal soft preference) plus report | `previous_plan` → `diff_vs_previous` | both; CP-SAT also supplies heuristic UNSAT fixes through the CLI, while detailed check diagnostics and native minimum-repair/minimal-explanation modes are in the ASP planner (CONSTRAINTS.md 3) |
 | — | Interests | Soft (TA) | `interests` | ASP |
 
 The web page saves up to 10 plans per account with their what-if settings (one starred plan is
@@ -133,7 +133,11 @@ KHMT 2023), number of warnings; plus the differing what-if settings and the cour
 with the solvers (only `normalize.py`). It checks future terms, unknown courses, double placement, re-planning a passed course, prerequisites, corequisites, offering,
 locks, deadline, course level (cohort or credits), summer rules, graduation thresholds, credits
 per term, free-elective slots, mandatory courses and elective groups. Any violation is returned
-in `violations`; the web shows it as a red warning (a non-empty list means a solver bug).
+in `violations`; the web shows it as a red warning (a non-empty list means a solver bug). This is the
+ordinary supplied-plan check feature for every solver. The constraint-case adapters also re-solve
+exact drafts: CP-SAT locks supplied cells and marks every other future placement not offered, while
+legacy ASP uses pins and bans. Optimized ASP's `Planner.check` additionally returns encoding-level
+rule instances and chooses the elective counting with the fewest violations.
 
 <a id="f-07"></a>
 ### F-07. Why there is no plan, and why a target was missed
@@ -143,7 +147,10 @@ in `violations`; the web shows it as a red warning (a non-empty list means a sol
   assume a pass, open a summer, drop the deadline, unfreeze, drop credit caps) and returns every
   removal that gives a plan, as `infeasible_reason` and one-click `infeasible_fixes`. If none
   helps, relaxes each school rule (course level, graduation thresholds, prerequisites and
-  corequisites) to say which one blocks.
+  corequisites) to say which one blocks. This CP-SAT diagnosis is heuristic: it returns useful
+  single-choice repairs and explanations, not minimum correction sets or minimal UNSAT cores.
+  The separate optimized-ASP driver implements detailed draft diagnostics and native minimum-repair/
+  minimal-explanation modes; CP-SAT and legacy ASP also have exact evaluation-adapter draft checks.
 - **Missed credit target** (`_explain_targets`, T53, 23/11), for up to 2 terms: in the last term,
   "only N credits are left"; otherwise re-solve with the target as a hard minimum and name the
   student choice, or the school rule, that prevents it.
@@ -179,9 +186,9 @@ with which rule), `partial` or `unmet`, with the reason: no request is silently 
 
 `preferences_report`: S1 graduation term; S6 kept or the broken pairs (with the hint "keep
 recommendations first" when S6 ranks below S1); S4 per wanted course; S2 total credits; and,
-when active, S5 heaviest and lightest term, S7 summer loads against 6–9, S10 summer credits, S9
-level-3+ courses in summer, S11 regular shortfall below 11 and regular/summer excess above 25/12,
-S8 deviation from 15–18, S3 moved courses. S11 ranks above S1 earliest graduation; ST remains
+when active, S5 heaviest and lightest term, S7 summer loads against 6–9, S10 summer credits,
+S11 regular shortfall below 11 and regular/summer excess above 25/12, and S8 deviation from 15–18.
+A revision reports R1 moved courses separately. S11 ranks above S1 earliest graduation; ST remains
 highest when targets are supplied and never raises a student's hard cap.
 
 <a id="f-10"></a>

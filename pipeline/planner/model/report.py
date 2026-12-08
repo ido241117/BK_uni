@@ -21,12 +21,11 @@ from planner.model.facts import (
     offered_terms,
     offering_soft,
     plan_semesters,
-    preference_order,
+    goal_order,
     preferences,
     preferred_load,
     school_credit_limit,
     summer_preferred_load,
-    summer_specialized,
     with_pinned_retakes,
 )
 from planner.model.normalize import normalize
@@ -99,15 +98,13 @@ def metrics(
         "S11": under + over,
         "S11_under": under,
         "S11_over": over,
-        "S9": sum(credits[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
-        "S9_courses": sorted(c for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
         "S1": max((pos[s] for s in plan.values()), default=0),
         "S6": sorted(set(broken)),
         "S4": [c for c in preferences(scenario)["wanted_courses"] if c not in done],
         "S2": sum(credits[c] for c in plan),
         "S5": max(load.values(), default=0),
         "S5_min": min(load.values(), default=0),
-        "S3": sum(1 for c, s in (previous_plan or {}).items() if plan.get(c) != s),
+        "R1": sum(1 for c, s in (previous_plan or {}).items() if s in pos and plan.get(c) != s),
     }
 
 
@@ -122,7 +119,7 @@ def objective(
     value = {k: (len(v) if isinstance(v, list) else v) for k, v in m.items()}
     # ST, OH (sprint 11) chua co trong metrics: tinh 0 khi so sanh hai bo giai.
     # Solver-specific goals (facts.SOLVER_GOALS) are left out: they are not comparable across solvers.
-    return tuple(value.get(name, 0) for name in preference_order(fixture, scenario) if name not in SOLVER_GOALS)
+    return tuple(value.get(name, 0) for name in goal_order(fixture, scenario, previous_plan) if name not in SOLVER_GOALS)
 
 
 def preferences_report(
@@ -133,7 +130,7 @@ def preferences_report(
     previous_plan: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     m = metrics(fixture, scenario, plan, previous_plan)
-    order = preference_order(fixture, scenario)
+    order = goal_order(fixture, scenario, previous_plan)
     out = [{"id": "S1", "detail": f"Học xong ở kỳ {graduation_semester}", "satisfied": True}]
     if m["S6"]:
         pairs = ", ".join(f"{r} trước {c}" for r, c in m["S6"])
@@ -159,10 +156,6 @@ def preferences_report(
     if "S10" in order:
         out.append({"id": "S10", "detail": f"Học {m['S10']} TC ở kỳ hè (không tính thực tập)",
                     "satisfied": m["S10"] == 0})
-    if "S9" in order:
-        heavy = m["S9_courses"]
-        out.append({"id": "S9", "detail": "Kỳ hè chỉ có môn đại cương, cơ sở ngành" if not heavy
-                    else "Kỳ hè có môn ngành/chuyên ngành: " + ", ".join(heavy), "satisfied": not heavy})
     if "S11" in order:
         if m["S11"] == 0:
             detail = "Mọi kỳ nằm trong mức tín chỉ tham khảo"
@@ -178,7 +171,7 @@ def preferences_report(
         out.append({"id": "S8", "detail": f"Kỳ chính lệch khỏi khoảng {band[0]}–{band[1]} TC tổng cộng {m['S8']} TC",
                     "satisfied": m["S8"] == 0})
     if previous_plan:
-        out.append({"id": "S3", "detail": f"{m['S3']} môn đổi so với lộ trình trước", "satisfied": True})
+        out.append({"id": "R1", "detail": f"{m['R1']} môn đổi so với lộ trình trước", "satisfied": m["R1"] == 0})
     return out
 
 

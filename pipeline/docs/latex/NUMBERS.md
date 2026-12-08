@@ -10,7 +10,7 @@ read), and every number below was checked against it.
 Reproduction checks of that audit: pool `main` and pool `sens-free` regenerate byte for byte; the
 sensitivity analysis (`seeds.csv`, `oat.csv`, `global.csv`, all 94 runs) reproduces exactly; the anchor,
 constraint-case, version-grid, cohort and test-set reports regenerate with the same content. The frozen
-test set (`partial_record_testset/frozen/testset.json`) was built from the current pool `main` (its
+test set (`solver_vs_llm/frozen/testset.json`) was built from the current pool `main` (its
 stored pool hash matches). Timing figures are the latest run of their command; a rerun moves them by
 noise (for example `explain_speed`: 1.1 s and 1.6 s for one explanation in two runs).
 
@@ -18,6 +18,10 @@ noise (for example `explain_speed`: 1.1 s and 1.6 s for one explanation in two r
 (106 credits), and the constraint suite has 114 cases / 160 rows. Older experiment values below
 remain historical evidence, not values from a fresh rerun under the current configuration. A rerun
 must use the reviewed code and parameter `year_credit_thresholds = [28,56,84]`.
+
+**No source since 2026-12-09: the partial-record test set's frozen data was deleted.** `evaluation/partial_record_testset` is now `evaluation/solver_vs_llm` (paths below were renamed); its `frozen/`, `history/`, `pilot/` and `results/` no longer exist, so every row citing `frozen/testset.json`, `review.md` or `solver_vs_llm.report` has no source until `solver_vs_llm.build` reruns; main.tex marks those sections.
+
+**No source since 2026-12-09: the benchmark and the demo student were deleted.** `evaluation/benchmark/` (`realistic.py`, `build.py`, `describe.py`, `synthetic.json`) and `instances/hcmut/{students,requests}/khmt2023-demo.json` no longer exist. Every row below whose command is `evaluation.benchmark.*`, `ablation`, `planner_edits`, `explain_speed`, `explain_edits`, `versus_cpsat` or `all_goals`, or whose file is `benchmark/synthetic.json`, has no source until a new instance set (`evaluation/instance_set.py`) is built and those commands rerun; main.tex marks those sections with "No current source". The example student 97 (`synthetic.show 97`) is unaffected.
 
 **Stale since 2026-12-09: the toy instance was deleted.** `instances/toy` and benchmark instance
 R1 no longer exist. Every result file measured with R1 was deleted the same day, without a rerun:
@@ -57,8 +61,8 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m synthetic.recovery --n 500 --seed 1` | stdout | ~2 min |
 | `python -m synthetic.show 97` (`--latex` for the table) | stdout | seconds |
 | `python -m synthetic.run --pool sens-free --n 1000 --seed 2 --workers 4 --per-student-params`, then `python -m synthetic.sensitivity global --name free --pool sens-free`, `seeds --name free --n 300 --seeds 1-10`, `oat --name free --n 300 --seeds 1-3`, `report --name free` | `synthetic/data/analysis/free/` (`report.md`, `global.csv`, `seeds.csv`, `oat.csv`, `runs.csv`) | ~50 min |
-| `python -m evaluation.cohort.run --pool main --workers 4` | `evaluation/results/main/solver-asp_opt/report.md` | ~5 min |
-| `python -m evaluation.cohort.run --pool sens-free --workers 4` | `evaluation/results/sens-free/solver-asp_opt/report.md` | ~10 min |
+| `python -m evaluation.plan_quality.run --pool main --workers 4` | `evaluation/results/main/solver-asp_opt/report.md` | ~5 min |
+| `python -m evaluation.plan_quality.run --pool sens-free --workers 4` | `evaluation/results/sens-free/solver-asp_opt/report.md` | ~10 min |
 | `python -m evaluation.benchmark.describe` | stdout | seconds |
 | `python -m evaluation.constraint_cases.run_cases` | `evaluation/constraint_cases/results/report.md` | ~5 min |
 | `python -m evaluation.constraint_cases.mutation` | `evaluation/constraint_cases/results/mutation.md` | ~20 min |
@@ -69,7 +73,7 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m evaluation.asp_speed_study.explain_edits run`, `report` | `results/explain_edits.md` | ~15 min |
 | `python -m evaluation.solver_comparison.versus_cpsat run`, `report` | `evaluation/solver_comparison/results/versus_cpsat.md` | ~45 min |
 | `python -m evaluation.solver_comparison.all_goals run`, `report`, `pin` | `results/all_goals.md`, `results/all_goals_pins.md` | ~40 min |
-| `python -m evaluation.partial_record_testset.report` | `evaluation/partial_record_testset/results/report.md` | ~10 s |
+| `python -m evaluation.solver_vs_llm.report` | `evaluation/solver_vs_llm/results/report.md` | ~10 s |
 | `python -m pytest instances planner evaluation synthetic profiling -q` | stdout | ~2 min |
 
 The timing commands (`ablation`, `versus_cpsat`, `all_goals`, `planner_edits`, `explain_speed`,
@@ -236,14 +240,14 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| Table "Methods": 114 cases, 160 rows; 10 mode cases; 7; 47; 21 x 5; 80 cases; 200 students | report | `constraint_cases/results/report.md` header; `evaluation/mode_cases/cases/` (10 files); `ablation.md`; `versus_cpsat.md`; `all_goals.md`; `partial_record_testset/results/report.md` (60 + 10 + 10) |
+| Table "Methods": 114 cases, 160 rows; 10 mode cases; 7; 47; 21 x 5; 80 cases; 200 students | report | `constraint_cases/results/report.md` header; `evaluation/mode_cases/cases/` (10 files); `ablation.md`; `versus_cpsat.md`; `all_goals.md`; `solver_vs_llm/results/report.md` (60 + 10 + 10) |
 | at most five courses, eight terms per case | input | `evaluation/constraint_cases/cases/*/*.toml` |
 | benchmark: 7 + 40 instances, 5 per k, 57 candidates, 200 students seed 2026, 8 per k, 64 kept, 45 cases (5, 14, 13, 6, 7; 17, 6, 22) | report | `python -m evaluation.benchmark.describe` (frozen summary) |
 | core comparison: 47, 30 s, three seeds | report | `versus_cpsat.md` header |
 | all goals: 21 instances, five variants, 10 s, 20 s | report | `all_goals.md` header |
 | explain speed: k = 1, 2, 3, 5; 5 s and 60 s; 60 s checks | code | `explain_speed.py` (`KS`, `VERIFY_LIMIT`), `driver.py` defaults |
-| test set: six factors, 14 and 25 credits, 120 combinations, 12 greedy, tiers 0-7 / 8-15 / 16-29, 20 + 10, 10 infeasible, 30 s | report | `partial_record_testset/results/report.md`; `build.py` (`LOAD_CREDITS`) |
-| cohort: 2 000 resamples, 95 % | input | `evaluation/cohort/config.toml` |
+| test set: six factors, 14 and 25 credits, 120 combinations, 12 greedy, tiers 0-7 / 8-15 / 16-29, 20 + 10, 10 infeasible, 30 s | report | `solver_vs_llm/results/report.md`; `build.py` (`LOAD_CREDITS`) |
+| cohort: 2 000 resamples, 95 % | input | `evaluation/plan_quality/config.toml` |
 
 ## Section 8 (Evaluation Results)
 
@@ -260,6 +264,6 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | Table "All goals" and the bullets (48, 37, 11, 10, 1, 22, 15, 7, 9 of 21, 7 of 21, 12 runs within 0.12 s, 4 at 10 s, 2 runs, S10) | report | `all_goals.md`, variant table and "Derived figures (part 1)" |
 | pin check of the 2 runs | report | `all_goals_pins.md` |
 | part 2: 11 of 21, 10 to 14 goals, 10, 2, 8, 2 | report | `all_goals.md`, "Derived figures (part 2)"; the goal counts are the lengths of the orders in its part-2 table |
-| test set: built 2026-12-03; 1 261 states; 120, 99, 21, 19, 2; 60 (20 per tier), 10, 10; every pair covered; 7.0 s; 0.06-0.12 s; 4.7 s; about 3 500 characters; 51 % and 36 % of 70; 22 records | report | `python -m evaluation.partial_record_testset.report` |
+| test set: built 2026-12-03; 1 261 states; 120, 99, 21, 19, 2; 60 (20 per tier), 10, 10; every pair covered; 7.0 s; 0.06-0.12 s; 4.7 s; about 3 500 characters; 51 % and 36 % of 70; 22 records | report | `python -m evaluation.solver_vs_llm.report` |
 | cohort: 200 plans proven and accepted; Table "Cohort"; paired differences; 124 credits, 6 semesters, 0.43 summers | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status") |
 | speed summary: 46 of 47 | report | `planner_edits.md` |

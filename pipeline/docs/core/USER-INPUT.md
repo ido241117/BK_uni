@@ -94,7 +94,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `graduate_by` | Latest finishing term | Hard (H10) |
 | `max_credits` | Cap on every term | Hard |
 | `semester_limits` | `{term: {"min"?, "max"?}}` | Hard |
-| `semester_targets` | `{term: credits}`; load within ±2, may exceed soft school references (warning) but never raises a student's hard cap | Soft, first (ST) |
+| `semester_targets` | `{term: credits}`; minimize absolute load–target deviation in each named term. A target may exceed soft school references (warning) but never raises a student's hard cap | Soft, first (ST) |
 | `summer_opt_in` | Summer terms the student will study | Hard (H14) |
 | `skip_semesters` | Terms kept empty | Hard (HS) |
 | `frozen_semesters` | Terms with pinned courses only | Hard (HF) |
@@ -102,13 +102,15 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `preferences.balanced_load` | Turns S5 on | Soft |
 | `preferences.recommendations_first` | S6 above S1 | Soft |
 | `preferences.preferred_load` | `[low, high]` band, overrides `rules.preferred_load` | Soft (S8) |
-| `preferences.order` | Goal ids in the student's order (S1, S6, S4, S5, S10, OH, S3, S2, S8, RT, FEE, LO, TA) | Soft |
+| `preferences.order` | Goal ids in the student's order (S1, S6, S4, S5, S10, OH, S2, S8, RT, FEE, LO, TA). R1 is revision-only and cannot be selected here | Soft |
 | `preferences.disabled` | Goals turned off (S2, S8, RT, FEE, LO, TA) | Soft |
 | `interests` | Tag names | Soft (TA) |
 | `use_inferred_relations` | Use relations inferred from other programs (default false) | — |
 
 Every term in a request must be a remaining term of the plan; `summer_opt_in` terms must be
-summers. `previous_plan` (`{course: term}`, CLI only) feeds S3 and `diff_vs_previous`.
+summers. `previous_plan` (`{course: term}`, CLI only) activates revision objective R1 and feeds
+`diff_vs_previous`; it is not an ordinary soft preference (CONSTRAINTS.md section 3). Offering
+input is described in Part 2 and enforced as H8; there is no S9 level-based summer preference.
 
 ---
 

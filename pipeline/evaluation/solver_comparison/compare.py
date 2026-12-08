@@ -1,8 +1,8 @@
 """So sanh engine ASP (Clingo) va CP-SAT: cung dau vao, doi chieu trang thai, muc tieu, thoi gian.
 
     cd pipeline
-    .venv/Scripts/python -m evaluation.solver_comparison.compare                 # cac kich ban cua khmt2023-demo
     .venv/Scripts/python -m evaluation.solver_comparison.compare --benchmark     # du lieu sinh ngau nhien
+    .venv/Scripts/python -m evaluation.solver_comparison.compare --fixture <requests.json>
 
 Hai bo giai co the tra hai lo trinh KHAC nhau ma van dung, mien la cung gia tri
 muc tieu. Vi vay so sanh bo ba (ky cuoi, tong tin chi, so thay doi), khong so
@@ -20,7 +20,6 @@ from typing import Any
 
 from planner.model.input import load_fixture
 from planner.model.report import objective as report_objective
-from evaluation.run_scenarios import DEFAULT_FIXTURE
 from planner.model.result import plan_map
 from planner.solvers.asp.adapter import solve_asp
 from planner.solvers.cpsat import solve_cpsat
@@ -28,7 +27,7 @@ from evaluation.validate import validate_plan
 
 
 def objective(fixture: dict, scenario: dict, result: dict, previous: dict[str, str] | None) -> tuple | None:
-    """Gia tri cac muc mem theo thu tu uu tien (S1, S6, S4, S2, [S5], S3), tinh lai tu JSON."""
+    """Gia tri cac muc mem va R1 neu sua lo trinh, theo goal_order, tinh lai tu JSON."""
     if not result["semesters"]:
         return None
     return report_objective(fixture, scenario, plan_map(result), previous)
@@ -140,12 +139,15 @@ def benchmark(time_limit: float) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--benchmark", action="store_true")
+    parser.add_argument("--fixture", help="request file instances/<university>/requests/<set>.json")
     parser.add_argument("--time-limit", type=float, default=30.0)
     args = parser.parse_args()
     if args.benchmark:
         benchmark(args.time_limit)
+    elif args.fixture:
+        compare_fixture(load_fixture(args.fixture), args.time_limit)
     else:
-        compare_fixture(load_fixture(DEFAULT_FIXTURE), args.time_limit)
+        parser.error("give --benchmark or --fixture")
 
 
 if __name__ == "__main__":

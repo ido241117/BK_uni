@@ -26,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 from evaluation.asp_speed_study.engines import OPT_EDITS, plan_rows, solve, study_input
-from evaluation.benchmark.realistic import benchmark
+from evaluation.instance_set import benchmark
 from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
 from planner.model.report import objective

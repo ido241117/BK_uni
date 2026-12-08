@@ -1,13 +1,13 @@
-"""Test set of partial student records (evaluation/partial_record_testset): factors, sampling, state pool, prompt."""
+"""Test set of partial student records (evaluation/solver_vs_llm): factors, sampling, state pool, prompt."""
 
 from __future__ import annotations
 
 import pytest
 
 from evaluation.constraint_cases.case_input import to_input
-from evaluation.partial_record_testset.build import graduation_term
-from evaluation.partial_record_testset.prompt import render
-from evaluation.partial_record_testset.factors import (LEVELS, combinations, covers_all_pairs, fails_level,
+from evaluation.solver_vs_llm.build import graduation_term
+from evaluation.solver_vs_llm.prompt import render
+from evaluation.solver_vs_llm.factors import (LEVELS, combinations, covers_all_pairs, fails_level,
                                         progress_level)
 
 
@@ -34,6 +34,41 @@ def test_builder_reads_graduation_term_without_using_s11_as_an_index():
                        "courses": {"A": 3, "B": 3}, "required": ["A", "B"],
                        "min_load": 0, "max_load": 30})
     assert graduation_term(fx, {"cpsat": {"value": [0, 2, 6]}}) == "262"
+
+
+def _run(status, value=None, invalid=()):
+    return {"status": status, "value": value, "invalid": list(invalid), "seconds": 0.1}
+
+
+@pytest.mark.parametrize("c, o, why, ref, proven", [
+    # unproven plans are kept: the better plan is the reference
+    (_run("OPTIMAL", [0, 3, 10]), _run("SAT_NOT_PROVEN_OPTIMAL", [0, 3, 10]), "kept", "cpsat", True),
+    (_run("OPTIMAL", [0, 3, 10]), _run("TIMEOUT"), "kept", "cpsat", True),
+    (_run("SAT_NOT_PROVEN_OPTIMAL", [0, 4, 12]), _run("SAT_NOT_PROVEN_OPTIMAL", [0, 3, 11]), "kept", "opt", False),
+    (_run("TIMEOUT"), _run("SAT_NOT_PROVEN_OPTIMAL", [1, 5, 9]), "kept", "opt", False),
+    # equal values: the proven plan is the reference
+    (_run("SAT_NOT_PROVEN_OPTIMAL", [0, 3, 10]), _run("OPTIMAL", [0, 3, 10]), "kept", "opt", True),
+    # still discarded
+    (_run("UNSAT"), _run("UNSAT"), "infeasible", None, None),
+    (_run("UNSAT"), _run("SAT_NOT_PROVEN_OPTIMAL", [0, 3, 10]), "solvers disagree", None, None),
+    (_run("TIMEOUT"), _run("TIMEOUT"), "no plan", None, None),
+    (_run("TIMEOUT"), _run("UNSAT"), "no plan", None, None),
+    (_run("OPTIMAL", [0, 3, 10], ["H9"]), _run("OPTIMAL", [0, 3, 10]), "plan rejected", None, None),
+    (_run("OPTIMAL", [0, 3, 10]), _run("OPTIMAL", [0, 4, 10]), "solvers disagree", None, None),
+])
+def test_verdict_keeps_unproven_plans(c, o, why, ref, proven):
+    from evaluation.solver_vs_llm.build import verdict
+    res = {"cpsat": c, "opt": o}
+    assert verdict(res).startswith(why)
+    assert res.get("reference") == ref and res.get("proven") == proven
+
+
+def test_graduation_term_reads_the_reference_solver():
+    fx, _ = to_input({"terms": ["251", "252", "261", "262"], "current": "252",
+                       "courses": {"A": 3, "B": 3}, "required": ["A", "B"],
+                       "min_load": 0, "max_load": 30})
+    res = {"cpsat": {"value": [0, 2, 6]}, "opt": {"value": [0, 1, 6]}, "reference": "opt"}
+    assert graduation_term(fx, res) == "261"
 
 
 def test_levels_of_natural_factors():
@@ -67,7 +102,7 @@ def small_pool():
 
 
 def test_state_pool_labels_follow_the_records(small_pool):
-    from evaluation.partial_record_testset.build import state_pool
+    from evaluation.solver_vs_llm.build import state_pool
     cfg, cur, students, sems, tx = small_pool
     pool = state_pool(cur, students, sems, tx)
     assert len(pool) and pool["k"].between(1, 7).all()
@@ -79,7 +114,7 @@ def test_state_pool_labels_follow_the_records(small_pool):
 
 
 def test_case_settings_reach_the_planner_input(small_pool):
-    from evaluation.partial_record_testset.build import scenario_of, state_pool
+    from evaluation.solver_vs_llm.build import scenario_of, state_pool
     cfg, cur, students, sems, tx = small_pool
     row = state_pool(cur, students, sems, tx).iloc[0].to_dict()
     st = students[row["student"]]
@@ -93,8 +128,8 @@ def test_case_settings_reach_the_planner_input(small_pool):
 
 
 def test_prompt_states_the_case_and_no_rule_the_solvers_lack(small_pool):
-    from evaluation.partial_record_testset.build import scenario_of, state_pool
-    from evaluation.partial_record_testset.prompt import render
+    from evaluation.solver_vs_llm.build import scenario_of, state_pool
+    from evaluation.solver_vs_llm.prompt import render
     cfg, cur, students, sems, tx = small_pool
     row = state_pool(cur, students, sems, tx).iloc[-1].to_dict()
     st = students[row["student"]]
@@ -109,20 +144,20 @@ def test_prompt_states_the_case_and_no_rule_the_solvers_lack(small_pool):
 
 
 def test_prompt_uses_accumulated_credit_gate_when_thresholds_are_active():
-    from evaluation.partial_record_testset.prompt import render
-    from planner.model.input import KHMT, load_fixture
+    from evaluation.solver_vs_llm.prompt import render
+    from planner.model.input import curriculum_fixture
 
-    text = render(load_fixture(KHMT), {"in_progress_results": {}})
+    text = render(curriculum_fixture(), {"in_progress_results": {}})
     assert "level 2 requires at least 28 accumulated credits passed before its term" in text
     assert "levels 3 and above require at least 56. Study year follows these accumulated-credit thresholds" in text
     assert "not the cohort year" in text and "Term YYS is study year" not in text
 
 
 def test_prompt_falls_back_to_cohort_year_without_credit_thresholds():
-    from evaluation.partial_record_testset.prompt import render
-    from planner.model.input import KHMT, load_fixture
+    from evaluation.solver_vs_llm.prompt import render
+    from planner.model.input import curriculum_fixture
 
-    fx = load_fixture(KHMT)
+    fx = curriculum_fixture()
     fx["rules"].pop("year_by_credits")
     text = render(fx, {"in_progress_results": {}})
     assert "Term YYS is study year YY - 23 + 1" in text
@@ -131,10 +166,10 @@ def test_prompt_falls_back_to_cohort_year_without_credit_thresholds():
 
 
 def test_prompt_renders_named_offering_precedence_and_summer_overrides():
-    from evaluation.partial_record_testset.prompt import render
-    from planner.model.input import KHMT, load_fixture
+    from evaluation.solver_vs_llm.prompt import render
+    from planner.model.input import curriculum_fixture
 
-    fx = load_fixture(KHMT)
+    fx = curriculum_fixture()
     fx["offering_history"].update({"CO2001": ["1", "2"], "CO2011": ["1", "2"]})
     fx["offerings"]["records"] = [
         {"course_code": "CO2003", "semester_code": "262", "status": "confirmed"},

@@ -9,9 +9,8 @@ Downstream users:
 
 | User | What it takes |
 |---|---|
-| `evaluation/cohort/` | Pools (steps 1-2): solves and evaluates full plans and cut records with any solver (default: the optimized ASP encoding) |
-| `evaluation/partial_record_testset/` | Pool `main`: the frozen test set of partial student records for all solvers (and an LLM next) |
-| `evaluation/benchmark/build.py` | Steps 1-3 in memory (rebuilt 2026-12-04 with the plan-free agent): the frozen benchmark `evaluation/benchmark/synthetic.json` (realistic tier R3 and the 40 B cases of the ASP study) |
+| `evaluation/plan_quality/` | Pools (steps 1-2): solves and evaluates full plans and cut records with any solver (default: the optimized ASP encoding) |
+| `evaluation/solver_vs_llm/` | Pool `main`: the frozen test set of partial student records for all solvers (and an LLM next) |
 
 **What it can claim:** the generator is built correctly (tests, checks, parameter recovery),
 applies the university's attrition rules as written (`docs/ATTRITION.md`), and states every
@@ -163,7 +162,7 @@ feature: a transferred course is simply a passed course in the student's state.
 - **Effects**: transferred credits count as accumulated credits (year level, graduation
   thresholds, completion) and cost no fee; they are not in any GPA. A student who met the
   requirement at entrance starts every plan with the four courses passed (the official and
-  baseline plans of `evaluation/cohort` drop them).
+  baseline plans of `evaluation/plan_quality` drop them).
 - **Not modelled**: the graded exemptions by TOEIC level (`docs/CONSTRAINTS.md` 5.7: 400 exempts
   basic English, ... 600 English 4), certificate validity, and the duration reduction for exempted
   credits (QD1260 Điều 1.1: ⌊8 × 8 / 128⌋ = 0 semesters here).
@@ -194,7 +193,7 @@ Output: `data/analysis/free/` (`report.md`, `seeds.csv`, `oat.csv`, `global.csv`
 | `seeds` | Base values, 10 seeds x 300 students | Run (7 min) |
 | `oat` | Each parameter at low and high, others at base, seeds 1-3 x 300 students, paired by seed (84 runs) | Run (35 min on 4 workers) |
 | `global` | Pool `sens-free`: 1000 students (seed 2), every parameter drawn per student by Latin hypercube; SRC and SRRC with ability as a control, 500 bootstrap resamples | Run |
-| Solver part | `evaluation.cohort.run --pool sens-free`: optimized ASP plans from enrollment against the official plan, regressed on the parameters | Run (5 min) |
+| Solver part | `evaluation.plan_quality.run --pool sens-free`: optimized ASP plans from enrollment against the official plan, regressed on the parameters | Run (5 min) |
 
 **Findings.**
 1. Seeds: at base values graduation ranges 0.82-0.88 (sd 0.020, about the binomial noise of 300
@@ -225,7 +224,7 @@ Output: `data/analysis/free/` (`report.md`, `seeds.csv`, `oat.csv`, `global.csv`
 - **Free electives** are placeholder codes `ELECTIVE_j`, not real courses.
 - **Rules not modelled** (`docs/ATTRITION.md`): discipline, voluntary leave, deferrals, the GPA ≥ 2.0 condition for graduation courses, the graduation CPA
   condition, language and other non-course conditions.
-- **One curriculum, one cohort.** Infeasible cases are made by mutation in `evaluation/partial_record_testset`.
+- **One curriculum, one cohort.** Infeasible cases are made by mutation in `evaluation/solver_vs_llm`.
 
 ## 8. Known inconsistencies (2026-12-06)
 
@@ -236,7 +235,7 @@ them were generated before that input changed. Nothing below is regenerated yet 
 | # | Inconsistency | Effect |
 |---|---|---|
 | 1 | **Offering.** Since 2026-12-06 each course has `offered_terms` (term types 1, 2, 3, from the 2024-25 and 2025-26 history plus the human reviews of `instances/hcmut/offering-reviews.json`; `docs/core/CONSTRAINTS.md` 1.3). The generator reads it like the solver does: registration legality goes through the validator (`facts.is_offered`), and each elective slot of the official and baseline plans takes the most preferred elective offered in its term (`plans._spec_from_slots`). The stored pools were generated without it. | Registrations in a term where the course is now not offered (`synthetic.checks.record_problems`, 2026-12-06): pool `main` 39, in 37 of 200 students (CO3129 14, CO3135 13, CO3133 6, CO3153 6); pool `sens-free` 239, in 222 of 1000 (CO3153 93, CO3129 57, CO3135 54, CO3133 35). No other problem. `checks pool` prints at most 20 of them and reports `records_reproducible: false`. |
-| 2 | **Data built from the old pools**: `data/main/summary.md`, `data/main/anchors.md`, `data/analysis/free/`, `evaluation/results/main/` and `sens-free/`, the frozen test set `evaluation/partial_record_testset/frozen/testset.json` (pool `main`), the frozen benchmark `evaluation/benchmark/synthetic.json` (steps 1-3 rerun in memory by the old code), and the numbers of `docs/latex/main.tex` that come from them (`docs/latex/NUMBERS.md`). | They describe the old records. Their tests still pass (`test_show` checks the benchmark's frozen cuts against the current generator), but a rebuild changes them. |
+| 2 | **Data built from the old pools**: `data/main/summary.md`, `data/main/anchors.md`, `data/analysis/free/`, `evaluation/results/main/` and `sens-free/`, the frozen test set `evaluation/solver_vs_llm/frozen/testset.json` (pool `main`), the frozen benchmark `evaluation/benchmark/synthetic.json` (steps 1-3 rerun in memory by the old code), and the numbers of `docs/latex/main.tex` that come from them (`docs/latex/NUMBERS.md`). | They describe the old records. Their tests still pass (`test_show` checks the benchmark's frozen cuts against the current generator), but a rebuild changes them. |
 | 3 | **Internship.** The generator registers it in a main term and carries it out in the next summer (event `internship` in `semesters.csv`, nothing else in that summer); it finds the internship through `graduation_courses.internship` and grades it with `project_mu`. Every solver treats it as a normal course for placement (`CONSTRAINTS.md` 1.2): the same offered terms and summer opt-in apply. | A solver plan from a cut record may put courses in the summer the record spends on the internship. Cut cases (`synthetic.cases`) mark that summer skipped (`skip_after`); other users of the records must do the same. |
 | 4 | **Improvement retakes.** The planner plans a requested retake of a passed course (HI, request `retakes`); the generator never makes one (section 7). | No synthetic case exercises HI. |
 | 5 | **Free electives.** Records use placeholders `ELECTIVE_j`, the planner slots `FREE_k`; `plans.to_slots` maps one to the other. | None while the mapping holds; a record with more free electives than slots keeps an `ELECTIVE_m` name the validator does not know. |
@@ -282,11 +281,10 @@ python -m synthetic.sensitivity oat    --name free --n 300 --seeds 1-3  --worker
 python -m synthetic.sensitivity report --name free                                        # ~50 min in all
 
 # 3. downstream
-python -m evaluation.cohort.run --pool main --workers 4                                   # ~5 min
-python -m evaluation.cohort.run --pool sens-free --workers 4                              # ~10 min
-python -m evaluation.partial_record_testset.build --pool main   # replaces frozen/testset.json, review.md
-python -m evaluation.partial_record_testset.report
-python -m evaluation.benchmark.build                            # replaces evaluation/benchmark/synthetic.json
+python -m evaluation.plan_quality.run --pool main --workers 4                                   # ~5 min
+python -m evaluation.plan_quality.run --pool sens-free --workers 4                              # ~10 min
+python -m evaluation.solver_vs_llm.build --pool main   # replaces frozen/testset.json, review.md
+python -m evaluation.solver_vs_llm.report
 python -m pytest instances planner evaluation synthetic profiling -q
 ```
 

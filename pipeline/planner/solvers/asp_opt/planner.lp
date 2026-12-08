@@ -250,7 +250,7 @@ related(C) :- pin(C,_).  related(C) :- offer_x(C,_,_).  related(C) :- hist(C,_,_
 related(C) :- afail(C,_).  related(C) :- draft(C,_).
 % a course an active goal singles out is not interchangeable
 related(C) :- wanted(C), goal(s4,_).   related(C) :- rcm(C,_), goal(s6,_).   related(A) :- rcm(_,A), goal(s6,_).
-related(C) :- prev(C,_), goal(s3,_).   related(C) :- oh(C,_), goal(oh,_).
+related(C) :- prev(C,_), goal(r1,_).   related(C) :- oh(C,_), goal(oh,_).
 symc(C) :- opt, open_c(C), elective(G), in_group(G,C), not comp(C), not related(C).
 differ(A,B) :- symc(A), symc(B), A != B, credits(A,X), credits(B,Y), X != Y.
 differ(A,B) :- symc(A), symc(B), A != B, in_group(G,A), not in_group(G,B).
@@ -259,8 +259,6 @@ differ(A,B) :- symc(A), symc(B), A != B, major_list(H,A), not major_list(H,B).
 differ(A,B) :- symc(A), symc(B), A != B, major_list(H,B), not major_list(H,A).
 differ(A,B) :- symc(A), symc(B), A != B, cell(A,S), not cell(B,S).
 differ(A,B) :- symc(A), symc(B), A != B, cell(B,S), not cell(A,S).
-differ(A,B) :- symc(A), symc(B), A != B, goal(s9,_), heavy_c(A), not heavy_c(B).   % S9 tells them apart
-differ(A,B) :- symc(A), symc(B), A != B, goal(s9,_), heavy_c(B), not heavy_c(A).
 differ(A,B) :- symc(A), symc(B), A != B, goal(lo,_), low_c(A), not low_c(B).       % LO
 differ(A,B) :- symc(A), symc(B), A != B, goal(lo,_), low_c(B), not low_c(A).
 differ(A,B) :- symc(A), symc(B), A != B, goal(ta,_), score(A,X), not score(B,X).   % TA
@@ -359,9 +357,8 @@ s7(S,o,X-H) :- sband(_,H), sge(S,X), X > H.
 s7(S,u,V)   :- sband(L,_), sge(S,1), V = 1..L, not sge(S,L-V+1).
 #minimize{ 1@P,S,K,V : s7(S,K,V), goal(s7,P) }.
 
-% S10 summer credits, S9 level-3+ credits; both exclude internships, as for the other engines.
+% S10 summer credits exclude internships, as for the other engines.
 #minimize{ Cr@P,C,S : take(C,S), plan(S), type(S,summer), credits(C,Cr), not internship(C), goal(s10,P) }.
-#minimize{ Cr@P,C,S : take(C,S), plan(S), type(S,summer), heavy_c(C), credits(C,Cr), goal(s9,P) }.
 
 % S4 wanted courses neither passed nor planned.
 #minimize{ 1@P,C : wanted(C), not done(C), goal(s4,P) }.
@@ -371,8 +368,8 @@ s7(S,u,V)   :- sband(L,_), sge(S,1), V = 1..L, not sge(S,L-V+1).
 kn(C,A) :- opt, goal(s6,_), take(C,S), rcm(C,A), not rec(A), not by(A,S-1).
 #minimize{ 1@P,C,A : kn(C,A), goal(s6,P) }.
 
-% S3 previous plan: its (course, term) pairs the plan does not keep.
-#minimize{ 1@P,C,S : prev(C,S), not take(C,S), goal(s3,P) }.
+% R1 plan revision: previous (course, term) pairs the plan does not keep.
+#minimize{ 1@P,C,S : prev(C,S), not take(C,S), goal(r1,P) }.
 
 % OH offering history: placements in a term part where the course has not run (adapter: oh/2).
 #minimize{ 1@P,C,S : take(C,S), oh(C,S), goal(oh,P) }.
@@ -414,7 +411,7 @@ in_tier(S,K) :- goal(fee,_), plan(S), type(S,Ty), fee_tier(Ty,K,Lo,Hi,_,_,_), ge
 #defined declared/1. #defined major_min/1. #defined major_list/2.
 #defined sem_min/2. #defined frozen/1. #defined afail/2.
 #defined draft/2. #defined mode/1.
-#defined formal_max/2. #defined band/2. #defined sband/2. #defined target/2. #defined heavy_c/1.
+#defined formal_max/2. #defined band/2. #defined sband/2. #defined target/2.
 #defined wanted/1. #defined rcm/2. #defined prev/2. #defined oh/2.
 #defined low_c/1. #defined score/2. #defined fee_tier/7.
 

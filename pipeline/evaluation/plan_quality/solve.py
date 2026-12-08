@@ -1,7 +1,7 @@
 """Step 3: solve once per case with the configured solver, cached on disk by solver input.
 
 3a: one full plan per student from enrollment. (Plans from records cut after k semesters are
-built and solved by ``evaluation/partial_record_testset``.)
+built and solved by ``evaluation/solver_vs_llm``.)
 
 Solver-agnostic: the solver is ``[solver] name`` (``planner/solvers/registry.py``: ``asp``, ``cpsat`` or
 a plugged-in ``module:factory``). What the solver sees from a student (DESIGN.md B2):

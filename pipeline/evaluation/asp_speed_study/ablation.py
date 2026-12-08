@@ -1,4 +1,4 @@
-"""Performance ablation: every engine version on the realistic tier (evaluation/benchmark/realistic.py), against CP-SAT.
+"""Performance ablation: every engine version on the realistic tier (evaluation/instance_set.py; none at present), against CP-SAT.
 
     python -m evaluation.asp_speed_study.ablation run      # solve everything -> results/ablation_runs.json
     python -m evaluation.asp_speed_study.ablation report   # render results/ablation.md from the json
@@ -21,7 +21,7 @@ from pathlib import Path
 
 from evaluation.asp_speed_study.engines import PATCHES, PATCH_ORDER, plan_rows, solve, study_input
 from evaluation.asp_speed_study.version_grid import VARIANTS
-from evaluation.benchmark.realistic import instances
+from evaluation.instance_set import instances
 from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
 from planner.model.report import objective
@@ -185,7 +185,7 @@ def report() -> None:
          f"{st['started']}) by `python -m evaluation.asp_speed_study.ablation report`. Do not edit by hand.", "",
          f"Settings: 1 clasp thread, {st['time_limit']:.0f} s per run including grounding, seeds "
          f"{', '.join(map(str, st['seeds']))} with `--rand-freq={st['rand_freq']}`, {st['workers']} runs in "
-         "parallel processes. Instances: `evaluation/benchmark/realistic.py`. Versions: `engines/__init__.py` (patches) and "
+         "parallel processes. Instances: `evaluation/instance_set.py`. Versions: `engines/__init__.py` (patches) and "
          "`version_grid.py` VARIANTS. Every plan is checked with `evaluation/validate.py` and rescored with "
          "`planner.model.report.objective`; the reference optimum is CP-SAT's, proven optimal.", "",
          "## Patches", "", "| Patch | Change |", "|---|---|"]

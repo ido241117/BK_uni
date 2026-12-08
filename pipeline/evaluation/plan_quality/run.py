@@ -2,14 +2,14 @@
 
     cd pipeline
     .venv/Scripts/python -m synthetic.run --pool base --n 200 --seed 1          # steps 1-2
-    .venv/Scripts/python -m evaluation.cohort.run --pool base --solver cpsat --workers 8
-    .venv/Scripts/python -m evaluation.cohort.run --pool base --steps 4 --replay   # re-evaluate only
-    .venv/Scripts/python -m evaluation.cohort.run --pool base --resolve 5          # solver reproducible?
+    .venv/Scripts/python -m evaluation.plan_quality.run --pool base --solver cpsat --workers 8
+    .venv/Scripts/python -m evaluation.plan_quality.run --pool base --steps 4 --replay   # re-evaluate only
+    .venv/Scripts/python -m evaluation.plan_quality.run --pool base --resolve 5          # solver reproducible?
 
 Steps: 3a solve full plans, 4 evaluate, 5 sensitivity (pools made with --per-student-params),
 viz figures and report. Default: 3a,4,viz (plus 5 when the pool has per-student parameters).
 Solver plans from partial records (cut after k semesters) are the test set's job:
-``evaluation/partial_record_testset``.
+``evaluation/solver_vs_llm``.
 
 Reads the pool ``synthetic/data/<pool>/``; writes ``evaluation/results/<pool>/``:
 per solver, ``solver-<label>/``: solver_full.json, eval_full.csv, summary.json, sensitivity.csv,
@@ -61,7 +61,7 @@ def _json(path: Path, obj) -> None:
 
 def resolve_check(cfg, cur, students, full: dict, m: int) -> str:
     """Solve the first ``m`` cases again without the cache; how many give the stored plan."""
-    from evaluation.cohort.solve import solver_input
+    from evaluation.plan_quality.solve import solver_input
     from planner.solvers.registry import get_solver, solver_name, solver_settings
     adapter, st = get_solver(solver_name(cfg)), solver_settings(cfg)
     same = []
@@ -105,12 +105,12 @@ def main(argv=None) -> None:
     sdir.mkdir(parents=True, exist_ok=True)
 
     if "3a" in steps:
-        from evaluation.cohort.solve import solve_all, solver_input
+        from evaluation.plan_quality.solve import solve_all, solver_input
         cases = {str(s.id): solver_input(cur, cfg, s) for s in students}
         _json(sdir / "solver_full.json", solve_all(cases, cfg, args.workers, log))
         log("step 3a: done")
     if "4" in steps:
-        from evaluation.cohort.evaluate import evaluate_full, summarize_full
+        from evaluation.plan_quality.evaluate import evaluate_full, summarize_full
         from synthetic.plans import load_official
         from synthetic.simulate import Context
         ctx, official = Context(cfg, cur, seed), load_official(cfg)
@@ -125,12 +125,12 @@ def main(argv=None) -> None:
         _json(sdir / "summary.json", summary)
         log(json.dumps(summary, indent=1, default=str))
     if "5" in steps:
-        from evaluation.cohort.sensitivity import analyze
+        from evaluation.plan_quality.sensitivity import analyze
         res = analyze(cfg, pool, sdir)
         res.to_csv(sdir / "sensitivity.csv", index=False)
         log(res.to_string(index=False))
     if "viz" in steps:
-        from evaluation.cohort.visualize import build
+        from evaluation.plan_quality.visualize import build
         for f in build(pool, sdir):
             log(f"wrote {f}")
     log(f"results: {sdir}")

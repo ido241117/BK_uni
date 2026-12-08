@@ -14,7 +14,7 @@ Sources (PDFs one folder above the repository):
   Where it rewrites an article, the newer text wins.
 
 Where the rules live today: `regulation.json` (numbers and sources), `synthetic/regulations.py` and
-`synthetic/simulate.py` (the only code that applies them), `evaluation/cohort/evaluate.py` (counts the
+`synthetic/simulate.py` (the only code that applies them), `evaluation/plan_quality/evaluate.py` (counts the
 warnings a plan's first-attempt grades would trigger). The planner and the solvers (old ASP,
 optimized ASP, CP-SAT) treat school underload/overload as soft and issue `low_credits` /
 `high_credits` warnings. The generator likewise emits a load warning instead of suspending solely

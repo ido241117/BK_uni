@@ -34,12 +34,11 @@ from planner.model.facts import (
     plan_semesters,
     retake_requests,
     school_credit_limit,
-    preference_order,
+    goal_order,
     preferences,
     preferred_load,
     summer_allowed,
     summer_preferred_load,
-    summer_specialized,
     with_pinned_retakes,
     required_year,
     semester_year,
@@ -54,7 +53,7 @@ from planner.model.result import make_result
 # interests, and every shared goal. The solver-specific goals (RT, FEE, LO, TA) are ASP's.
 CAPABILITIES = {
     "fields": frozenset(set(SCENARIO_FIELDS) - {"interests"}),
-    "goals": frozenset({"ST", "S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH"}),
+    "goals": frozenset({"ST", "R1", "S1", "S2", "S4", "S5", "S6", "S7", "S8", "S10", "S11", "OH"}),
 }
 
 
@@ -78,7 +77,7 @@ def solve_cpsat(
                                      previous_plan, strict)
     result = _solve(fixture, scenario, previous_plan, time_limit, linearization_level)
     result["warnings"] = unsupported + result["warnings"]
-    result["assumptions"].append(goals_note(fixture, scenario, "cp-sat", CAPABILITIES["goals"]))
+    result["assumptions"].append(goals_note(fixture, scenario, "cp-sat", CAPABILITIES["goals"], previous_plan))
     return result
 
 
@@ -387,10 +386,6 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         model.add(s_over >= s_load - s_hi)
         model.add(s_under >= s_lo * studied - s_load)
         summer_dev += [s_over, s_under]
-    # S9: tin chi mon cap 3+ (khong phai thuc tap) xep vao ky he.
-    summer_specialized_load = sum(credits[c] * x[c, i] for (c, i) in x
-                                  if is_summer(semesters[i - 1]) and summer_specialized(fixture, c))
-
     # --- Muc tieu: cac muc uu tien gop thanh mot tong co trong so ----------
     # Moi muc co can tren ub; trong so cua muc k = tich (ub_j + 1) cua cac muc thap hon,
     # nen muc cao luon thang muc thap (thu tu tu dien).
@@ -425,15 +420,14 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         "S4": (sum(1 - done(c) for c in wanted), len(wanted)),
         "S2": (total_credits, sum(credits[c] for c in open_courses)),
         "S5": (max_load, max_cap),
-        "S3": (sum((1 - x[c, i]) if (c, i) in x else 1 for c, i in prev), len(prev)),
+        "R1": (sum((1 - x[c, i]) if (c, i) in x else 1 for c, i in prev), len(prev)),
         "S7": (sum(summer_dev), n * (max_cap + s_lo)),
         "S10": (summer_load, sum(credits[c] for c in open_courses)),
-        "S9": (summer_specialized_load, sum(credits[c] for c in open_courses)),
         "S8": (sum(deviation), n * (max_cap + (band[0] if band else 0))),
         "S11": (sum(deficits), n * (base_min + max_cap)),
     }
     objective, weight = 0, 1
-    for name in reversed(preference_order(fixture, scenario)):
+    for name in reversed(goal_order(fixture, scenario, previous_plan)):
         if name not in terms:  # a goal only another solver implements (facts.SOLVER_GOALS)
             continue
         expr, ub = terms[name]

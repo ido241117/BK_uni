@@ -28,7 +28,7 @@ from pathlib import Path
 
 import clingo
 
-from evaluation.benchmark.realistic import benchmark
+from evaluation.instance_set import benchmark
 from evaluation.goals import study_goals
 from planner.solvers.asp_opt.adapter import ENCODING, prepare
 

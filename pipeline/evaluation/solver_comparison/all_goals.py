@@ -6,15 +6,16 @@
 
 Unlike versus_cpsat.py (goals S11, S1, S2 only), every solver runs with the planner's own goal order
 (planner.model.facts.preference_order), and every plan is scored by an independent scorer written
-from the goal definitions: cpsat.py for the shared goals (ST, S1-S11, OH), the legacy ASP engine
+from the goal definitions: cpsat.py for the shared goals (ST, R1, S1, S2, S4-S8, S10, S11, OH),
+the legacy ASP engine
 (planner/solvers/asp/core/optimize.lp) for RT, FEE, LO, TA. No solver's own cost is used.
 
 Part 1, shared goals: ASP planner vs CP-SAT on INSTANCES x VARIANTS. A variant turns goals on:
-  base          the instance as it is (S6, S8, S4 and, with summer opt-ins, S7, S9, S10 are on)
+  base          the instance as it is (S6, S8, S4 and, with summer opt-ins, S7, S10 are on)
   s5_s4_summer  balanced load (S5), two wanted electives (S4), the first two summers opted in
   st            credit targets 14 and 20 in the first two regular terms (soft goal ST)
   recfirst_oh   recommendations first (S6 above S1), offering history soft (OH)
-  prev          a previous plan (S3): CP-SAT's base plan with two courses moved one term later
+  prev          a previous plan (revision R1): CP-SAT's base plan with two courses moved one term later
 When CP-SAT's plan scores better, the planner's check mode is run on it: if a hard rule of the
 planner rejects it, the row is a "gap" (the two solvers' rules differ), else a "goal mismatch".
 Part 2, all goals: ASP planner vs legacy ASP on INSTANCES, base variant, the full order with RT, FEE,
@@ -33,15 +34,15 @@ from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from evaluation.benchmark.realistic import benchmark
+from evaluation.instance_set import benchmark
 from evaluation.validate import validate_plan
 from instances.policy import fee_tiers
 from planner.model.calendar import Calendar
 from planner.model.facts import (SOLVER_GOALS, assumed_fails, base_credit_limits, course_level, is_summer,
                                  offered_pairs, offered_terms, offering_soft, pinned, plan_semesters,
                                  school_credit_limit,
-                                 preference_order, preferences, preferred_load, retake_requests, internship_courses,
-                                 summer_preferred_load, summer_specialized, with_pinned_retakes)
+                                 goal_order, preferences, preferred_load, retake_requests, internship_courses,
+                                 summer_preferred_load, with_pinned_retakes)
 from planner.model.normalize import normalize
 from planner.model.result import plan_map
 
@@ -90,7 +91,7 @@ def score(fx: dict, sc: dict, plan: dict[str, str], prev: dict[str, str] | None)
     intern = internship_courses(fx)
     base_min = base_credit_limits(fx)[0]
     v: dict[str, int] = {"S1": last, "S2": sum(cr[c] for c in plan if c not in passed)}
-    v["S3"] = sum(1 for c, s in (prev or {}).items() if s in pos and plan.get(c) != s)
+    v["R1"] = sum(1 for c, s in (prev or {}).items() if s in pos and plan.get(c) != s)
     v["S4"] = sum(1 for c in preferences(sc)["wanted_courses"] if c not in passed and c not in plan)
     v["S5"] = max(load.values(), default=0)
     v["S6"] = sum(1 for r in fx["course_relations"] if r["type"] == "recommended" and r["course_code"] in plan
@@ -109,7 +110,6 @@ def score(fx: dict, sc: dict, plan: dict[str, str], prev: dict[str, str] | None)
         for s in sems:
             if not is_summer(s):
                 v["S8"] += max(0, load[s] - band[1]) + (max(0, band[0] - load[s]) if pos[s] < last else 0)
-    v["S9"] = sum(cr[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fx, c))
     v["S10"] = sum(cr[c] for c, s in plan.items() if is_summer(s) and c not in intern)
     v["S11"] = (sum(max(0, base_min - load[s]) for s in sems if not is_summer(s) and pos[s] < last)
                 + sum(max(0, load[s] - school_credit_limit(fx, s)) for s in sems))
@@ -157,7 +157,7 @@ def value(fx: dict, sc: dict, plan: dict | None, prev: dict | None, shared_only:
     if plan is None:
         return None
     v = score(fx, sc, plan, prev)
-    return [v[g] for g in preference_order(normalize(fx), sc) if not (shared_only and g in SOLVER_GOALS)]
+    return [v[g] for g in goal_order(normalize(fx), sc, prev) if not (shared_only and g in SOLVER_GOALS)]
 
 
 # ---------------------------------------------------------------- runs
@@ -222,7 +222,7 @@ def run() -> None:
         base = solve_cpsat(fx, sc, None, TIME_LIMIT)
         for var, (f, s, prev) in variants(fx, sc, plan_map(base) if base["semesters"] else None).items():
             row = {"part": 1, "instance": name, "variant": var,
-                   "order": [g for g in preference_order(normalize(f), s) if g not in SOLVER_GOALS]}
+                   "order": [g for g in goal_order(normalize(f), s, prev) if g not in SOLVER_GOALS]}
             for label, fn in (("asp", solve_planner), ("cpsat", solve_cpsat)):
                 row[label] = _solve(fn, f, s, prev, TIME_LIMIT)
                 row[label]["value"] = value(f, s, row[label]["plan"], prev, True)
@@ -231,7 +231,7 @@ def run() -> None:
             rows.append(row)
             print(f"part 1 {name:26s} {var:13s} asp {row['asp']['status'][:7]} {a}  cpsat {row['cpsat']['status'][:7]} {c}"
                   + (f"  gap {row['gap']}" if row["gap"] else ""), flush=True)
-        row = {"part": 2, "instance": name, "variant": "base", "order": preference_order(normalize(fx), sc)}
+        row = {"part": 2, "instance": name, "variant": "base", "order": goal_order(normalize(fx), sc)}
         for label, fn in (("asp", solve_planner), ("legacy", solve_asp)):
             row[label] = _solve(fn, fx, sc, None, LEGACY_LIMIT)
             row[label]["value"] = value(fx, sc, row[label]["plan"], None, False)

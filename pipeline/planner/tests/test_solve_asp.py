@@ -15,7 +15,7 @@ import time
 import pytest
 
 from planner.model.facts import FixtureError
-from planner.model.input import INSTANCES, KHMT, load_fixture
+from planner.model.input import INSTANCES, curriculum_fixture
 from planner.model.result import plan_map
 from planner.solvers.asp.adapter import Calendar, build_program, solve_asp
 from planner.model.normalize import normalize
@@ -493,25 +493,7 @@ def test_load_bounds_come_from_the_input():
 
 @pytest.fixture(scope="module")
 def khmt():
-    return load_fixture(KHMT)
-
-
-def test_khmt_real_size_is_valid_and_graduates_with_cpsat(khmt, monkeypatch):
-    # 1 thread, 30 s. Since the engine plans under the input's 11-25 TC with a soft minimum and the
-    # shared goals (docs/PLANNER-PARITY.md), it no longer proves optimality on KHMT in
-    # 30 s (measured 2026-11-28: not proven after 180 s, the shared goal values equal CP-SAT's
-    # optimum). Checked here: a valid plan, the same graduation term as CP-SAT (262; the thesis
-    # threshold counts its own term, D4).
-    import planner.solvers.asp.adapter as adapter
-
-    monkeypatch.setattr(adapter, "THREADS", 1)
-    sc = copy.deepcopy(khmt["scenarios"][0])
-    start = time.perf_counter()
-    r = solve_asp(khmt, sc, None, 30.0)
-    assert time.perf_counter() - start < 45  # grounding + the soft time limit
-    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
-    assert validate_plan(khmt, sc, r["semesters"]) == []
-    assert r["graduation_semester"] == "262"
+    return curriculum_fixture()
 
 
 def test_khmt_with_production_threads_is_valid_within_limit(khmt):

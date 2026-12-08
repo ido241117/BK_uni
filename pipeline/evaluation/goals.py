@@ -6,8 +6,9 @@
 
 School-load deviation precedes earliest graduation so a solver cannot prefer a warned overloaded
 plan merely because it finishes sooner. S2 still prevents unnecessary credits when loads tie.
-Each module that reads ``preference_order`` (the input facts, the scorer, the legacy ASP adapter,
-CP-SAT) gets the same goal order inside the block, so every solver optimizes the same objective.
+The ordinary order is patched through ``preference_order`` in the shared facts and through
+``goal_order`` in its consumers, so every solver and scorer sees the same objective. Revision still
+inserts R1 after S11 when a previous plan is supplied.
 """
 from __future__ import annotations
 
@@ -24,13 +25,21 @@ STUDY_GOALS = ("S11", "S1", "S2")
 
 @contextlib.contextmanager
 def study_goals(goals: tuple[str, ...] = STUDY_GOALS) -> Iterator[None]:
-    """Goal order ``goals`` (default S11, S1, S2) for every module that reads ``preference_order``."""
-    modules = (model_facts, model_report, old_adapter, cpsat_module)
-    saved = [m.preference_order for m in modules]
-    for m in modules:
-        m.preference_order = lambda fixture, scenario: list(goals)
+    """Fixed ordinary ``goals`` plus revision-only R1 for every solver and scorer."""
+    def order(fixture, scenario, previous_plan=None):
+        out = list(goals)
+        if previous_plan:
+            out.insert(out.index("S11") + 1 if "S11" in out else 0, "R1")
+        return out
+
+    saved_facts = model_facts.preference_order
+    saved_order = [m.goal_order for m in (model_report, old_adapter, cpsat_module)]
+    model_facts.preference_order = lambda fixture, scenario: list(goals)
+    for m in (model_report, old_adapter, cpsat_module):
+        m.goal_order = order
     try:
         yield
     finally:
-        for m, f in zip(modules, saved):
-            m.preference_order = f
+        model_facts.preference_order = saved_facts
+        for m, f in zip((model_report, old_adapter, cpsat_module), saved_order):
+            m.goal_order = f

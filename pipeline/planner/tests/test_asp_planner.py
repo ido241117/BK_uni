@@ -90,28 +90,28 @@ def test_summer_goals_exclude_internship_in_optimized_encoding_and_shared_scorer
         "min_load": 0, "max_load": 30,
     })
     sc.update({"summer_opt_in": ["253"], "locked": [{"course_code": "CO3335", "semester_code": "253"}]})
-    # Default goals activate S7, S9 and S10 together with an opened summer.
+    # Default goals activate S7 and S10 together with an opened summer.
     plan = {"CO3335": "253", "B1001": "261"}
     m = metrics(fx, sc, plan)
-    assert (m["S7"], m["S9"], m["S10"]) == (0, 0, 0)
+    assert (m["S7"], m["S10"]) == (0, 0)
     assert m["S7_loads"] == {}
     m = metrics(fx, sc, {"CO3335": "261", "B1001": "253"})
-    assert (m["S7"], m["S9"], m["S10"]) == (3, 0, 3)
+    assert (m["S7"], m["S10"]) == (3, 3)
     def summer_costs(context, run):
         priorities = {priority: goal for goal, priority in active_goals(context["fixture"], context["scenario"])}
         values = {goal: 0 for goal in priorities.values()}
         for priority, cost in zip(run["priorities"], run["cost"]):
             values[priorities[priority]] = cost
-        return values["S7"], values["S9"], values["S10"]
+        return values["S7"], values["S10"]
 
     facts, context = prepare(fx, sc)
     run = run_generate(facts, context, 30.0)
     assert run["status"] == "OPTIMAL"
-    assert summer_costs(context, run) == (3, 0, 3)
+    assert summer_costs(context, run) == (3, 3)
     assert validate_plan(fx, sc, plan_rows(run, context)) == []
     regular = {**sc, "locked": [*sc["locked"], {"course_code": "B1001", "semester_code": "261"}]}
     facts, context = prepare(fx, regular)
     run = run_generate(facts, context, 30.0)
     assert run["status"] == "OPTIMAL"
-    assert summer_costs(context, run) == (0, 0, 0)
+    assert summer_costs(context, run) == (0, 0)
     assert validate_plan(fx, regular, plan_rows(run, context)) == []

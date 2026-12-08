@@ -1,4 +1,9 @@
-# Test set of partial student records
+# Solver vs LLM: test set of partial student records
+
+The question set for comparing the solvers with an LLM (`docs/llm-solver-construction-plan.md`).
+Formerly `evaluation/partial_record_testset`.
+
+**Frozen data deleted on 2026-12-09.** The build of 2026-12-03 (`frozen/`, `history/`, `pilot/`, `results/`) was frozen under rules that have changed since. Nothing is frozen now: `build.py` writes a new `frozen/` when rerun.
 
 Part B of `docs/test-case-construction-plan.md`, built from the synthetic records
 (`synthetic/`, plan-free agent). Each case is a **partial student record**: a record cut
@@ -8,12 +13,12 @@ the CP-SAT data, the ASP facts and the LLM prompt, so every solver answers the s
 ```
 cd pipeline
 python -m synthetic.run --pool main --n 200 --seed 1 --workers 4     # records (steps 1-2)
-python -m evaluation.partial_record_testset.build --pool main                       # about 14 min
-python -m pytest evaluation/tests/test_testset.py -q
-python -m evaluation.partial_record_testset.report                    # figures -> results/report.md
+python -m evaluation.solver_vs_llm.build --pool main                       # about 14 min
+python -m pytest evaluation/tests/test_solver_vs_llm.py -q
+python -m evaluation.solver_vs_llm.report                    # figures -> results/report.md
 ```
 
-Output, frozen: `frozen/testset.json` (settings, seeds, solver versions, every case with its state,
+Output (when built): `frozen/testset.json` (settings, seeds, solver versions, every case with its state,
 planner scenario, both solvers' results, features, tier, split and prompt; the infeasible cases with
 their mutation; every discard with its reason) and `frozen/review.md` (the 22 records to check by hand).
 
@@ -43,8 +48,12 @@ least 35 states.
 
 - Both CP-SAT and the optimized ASP encoding solve each case (goals S11, S1, S2, one thread, 30 s),
   with the internship's summer exception on for both (CP-SAT and the validator always have it; without
-  it the ASP solved a different problem and disagreed on one pilot case). A case is kept only if both
-  prove the same optimum and the validator accepts both plans.
+  it the ASP solved a different problem and disagreed on one pilot case). A case is kept if a solver
+  returns a plan and the validator accepts every returned plan; plans not proven optimal are kept
+  (no optimality filter since 2026-12-09). The reference answer is the plan with the smaller goal
+  vector (the proven one on a tie), recorded with `reference` and `proven` in the case's features.
+  Discarded: both solvers without a plan in the time limit (no answer to compare), one solver
+  UNSAT while the other has a plan, two proven optima that differ, or a plan the validator rejects.
 - Horizon exact/plus1: `graduate_by` is set from the solver's graduation term and the case is solved
   again. Within-range load first (S11), then earliest graduation (S1): a deadline at or after the minimum does not change the optimum; it removes
   later-finishing plans, which an LLM must avoid.
@@ -67,7 +76,7 @@ least 35 states.
 | Solve times (kept) | CP-SAT at most 7.0 s; optimized ASP median 0.06-0.12 s per tier, at most 4.7 s |
 | Prompt | About 3.5k characters per case |
 
-**Known bias.** All 19 proof failures are students who do not use summers. For them the only summer
+**Known bias (of the 2026-12-03 build, fixed by keeping unproven cases).** All 19 proof failures are students who do not use summers. For them the only summer
 course is the internship (its summer exception), and the optimized ASP finds the optimum at once but
 cannot prove it (120 s did not help on a pilot case): its graduation-term bound apparently ignores
 an internship in a closed summer. Non-summer students are 51% of the cut states but 25 of the 70 test and

@@ -1,6 +1,6 @@
 """The ASP planner's adapter (planner/solvers/asp_opt/adapter.py) gives the same input facts as the
 study's path: legacy adapter + evaluation/asp_speed_study/versions/bridge.lp + legacy translate.lp
-(+ engines.study_facts), on every constraint case and every benchmark instance.
+(+ engines.study_facts), on every constraint case.
 
 Offering (offer/2, offer_x/3) is left out of that comparison: since 2026-12-06 the planner reads
 it from facts.is_offered (H8), which the study path does not. Instead its offered pairs must be
@@ -15,7 +15,6 @@ import clingo
 import pytest
 
 from evaluation.asp_speed_study.engines import BRIDGE, OLD_CORE, study_input
-from evaluation.benchmark.realistic import benchmark
 from evaluation.constraint_cases.case_input import case_name, case_paths, load, to_input
 from evaluation.goals import study_goals
 from planner.model.facts import is_offered
@@ -43,7 +42,6 @@ def _facts(program: str, t: int, n: int) -> set[str]:
 
 def _instances() -> list[tuple[str, dict, dict]]:
     out = [(case_name(p), *to_input(load(p)["instance"])) for p in case_paths()]
-    out += [(name, fx, sc) for name, (fx, sc) in sorted(benchmark().items())]
     return out
 
 

@@ -35,7 +35,6 @@ from planner.model.facts import (
     preferred_load,
     internship_courses,
     summer_preferred_load,
-    summer_specialized,
     base_credit_limits,
     check_capabilities,
     course_level,
@@ -51,7 +50,7 @@ from planner.model.facts import (
     offering_soft,
     pinned,
     plan_semesters,
-    preference_order,
+    goal_order,
     required_year,
     school_credit_limit,
     semester_year,
@@ -77,11 +76,11 @@ ALIASES_FILE = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-code-alias
 THREADS = 4
 
 # What this solver implements (docs/PLANNER-PARITY.md). Not implemented: assumed_fail,
-# frozen_semesters, semester_targets with its goal ST (CP-SAT only, decision of 2026-11-28).
+# frozen_semesters.
 CAPABILITIES = {
     "fields": frozenset({"locked", "not_offered", "offered", "graduate_by", "max_credits", "semester_limits",
-                         "summer_opt_in", "skip_semesters", "interests", "retakes"}),
-    "goals": frozenset({"S1", "S2", "S3", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11", "OH",
+                         "semester_targets", "summer_opt_in", "skip_semesters", "interests", "retakes"}),
+    "goals": frozenset({"ST", "R1", "S1", "S2", "S4", "S5", "S6", "S7", "S8", "S10", "S11", "OH",
                         "RT", "FEE", "LO", "TA"}),
 }
 
@@ -108,9 +107,10 @@ def _parse_score(value: Any) -> int | None:
     return round(score * 100) if 0 <= score <= 10 else None
 
 
-def active_goals(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[tuple[str, int]]:
+def active_goals(fixture: dict[str, Any], scenario: dict[str, Any],
+                 previous_plan: dict[str, str] | None = None) -> list[tuple[str, int]]:
     """[(goal id, priority)] of the active goals this engine implements, highest priority first."""
-    order = [g for g in preference_order(fixture, scenario) if g in CAPABILITIES["goals"]]
+    order = [g for g in goal_order(fixture, scenario, previous_plan) if g in CAPABILITIES["goals"]]
     return [(g, len(order) - k) for k, g in enumerate(order)]
 
 
@@ -132,7 +132,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     plan_index = {code: cal.index(code) for code in plan if cal.index(code) <= n}
     credits = {c["code"]: c["credits"] for c in fixture["courses"]}
     cur = fixture["curriculum"]
-    goals = active_goals(fixture, scenario)
+    goals = active_goals(fixture, scenario, previous_plan)
     goal_ids = {g for g, _ in goals}
     policy_text, warnings = compile_policy(fixture.get("policy"), cur.get("program"), cur.get("cohort"))
     out: list[str] = [policy_text.rstrip(), f"enroll_part_in({cal.enroll_part})."]
@@ -261,8 +261,11 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     summer_max = max((school_credit_limit(fixture, sem) for sem in plan_index if is_summer(sem)),
                      default=(fixture.get("rules") or {}).get("summer_credits_max", 12))
     out.append(f"formal_load(regular, {base_min}, {base_max}). formal_load(summer, 0, {summer_max}).")
+    targets = scenario.get("semester_targets") or {}
     for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
         lo, hi = limits[sem]
+        if sem in targets:  # ST remains soft and never changes the student's hard cap.
+            out.append(f"target({i}, {targets[sem]}).")
         if hi is not None:
             out.append(f"load_cap({i}, {hi}).")
         if lo > 0:
@@ -276,14 +279,13 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     s_lo, s_hi = summer_preferred_load(fixture)
     out.append(f"summer_band({s_lo}, {s_hi}).")  # S7
     out.extend(f"internship({_q(c)})." for c in sorted(internship_courses(fixture) & members))
-    out.extend(f"summer_heavy({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c))  # S9
     passed_now = {sc["course_code"] for sc in fixture["student"]["student_courses"]
                   if sc["status"] == "completed"
                   or (sc["status"] == "in-progress" and scenario["in_progress_results"].get(sc["course_code"]) == "pass")}
     out.extend(f"wanted({_q(c)})." for c in preferences(scenario)["wanted_courses"]
                if c in members and c not in passed_now)  # S4
     out.extend(f"prev({_q(c)}, {plan_index[sem]})." for c, sem in sorted((previous_plan or {}).items())
-               if sem in plan_index)  # S3
+               if sem in plan_index)  # R1 revision objective
 
     # -- Offering and summers ------------------------------------------------------------------
     # offered_terms restricts parts 1, 2 and 3 alike. Named records and student reports override
@@ -498,7 +500,7 @@ def solve_asp(
     solve_limit: int | None = None,
     strict: bool = False,
 ) -> dict[str, Any]:
-    """Solve with the ASP engine. ``previous_plan`` feeds goal S3 (stay close to it).
+    """Solve with the ASP engine. ``previous_plan`` activates R1 (few changes in a revision).
 
     ``solve_limit``: stop after this many conflicts (clasp ``--solve-limit``). With
     ``threads=1`` the result is then reproducible, unlike the wall-clock ``time_limit``
@@ -568,7 +570,7 @@ def solve_asp(
     result["assumptions"] += [
         "Solver: ASP engine (planner/solvers/asp/core); rule values from the planner input",
         "Past courses without a recorded term are placed in the current term",
-        goals_note(fixture, scenario, "asp", CAPABILITIES["goals"]),
+        goals_note(fixture, scenario, "asp", CAPABILITIES["goals"], previous_plan),
     ]
     if ctx["interests"]:
         result["assumptions"].append(f"Interests: {', '.join(ctx['interests'])} (goal TA ranks the electives by them)")

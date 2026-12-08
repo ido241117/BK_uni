@@ -15,7 +15,7 @@ course's recommended semester. No policy is involved.
 * first-attempt scores in step 4 equal the record's scores (common random numbers);
 * rerunning step 2 for the first students gives identical records.
 
-Whether a solver reproduces its stored plans is ``evaluation.cohort.run --resolve m``.
+Whether a solver reproduces its stored plans is ``evaluation.plan_quality.run --resolve m``.
 """
 
 from __future__ import annotations

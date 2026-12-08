@@ -6,7 +6,7 @@
 Steps: 1 population, 2 records (agent, no solver). Default: both.
 Pool folder ``synthetic/data/<pool>/``: pool.json (n, seed, config used for steps 1-2),
 students.csv, outcomes.csv, semesters.csv, transcripts.csv.
-Solving and evaluating a pool (steps 3-5, figures) is ``evaluation.cohort.run``.
+Solving and evaluating a pool (steps 3-5, figures) is ``evaluation.plan_quality.run``.
 """
 
 from __future__ import annotations

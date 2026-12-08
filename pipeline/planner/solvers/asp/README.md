@@ -77,7 +77,7 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 | `pin(E, I)`, `skip(J)` | Pinned course, term kept empty | `locked`, `skip_semesters` |
 | `student_major(H)`, `major_group(H)`, `in(E, H)`, `map(l, H, L)` | Majors are groups earned by credits; a declared major is a constraint | `_specializations`, `target_specialization` |
 | `taken(X, I)`, `map(g, X, G)`, `raw_score(X, V)`, `result(X, S)` | The record: one attempt object per recorded attempt (`E`, then `rt(E, 1)`, `rt(E, 2)`, ...) | `student.attempts`, else `student_courses` and myBK `scores` |
-| `goal(Id, P)`, `pref_band/2`, `summer_band/2`, `wanted/1`, `prev/2`, `internship/1`, `summer_heavy/1`, `oh_pair/2`, `tag/2`, `interest/2` | Goal inputs, same definitions as CP-SAT | `facts.preference_order`, preferences, `previous_plan`, `offering_history`, `course-tags.json`, `interests` |
+| `goal(Id, P)`, `target/2`, `pref_band/2`, `summer_band/2`, `wanted/1`, `prev/2`, `internship/1`, `oh_pair/2`, `tag/2`, `interest/2` | Goal inputs, same definitions as CP-SAT; `prev/2` is R1 revision input | `facts.goal_order`, `semester_targets`, preferences, `previous_plan`, `offering_history`, `course-tags.json`, `interests` |
 | `external_progress/3` | Progress on external requirements | `external_progress`, passed condition courses |
 
 An in-progress course is a recorded attempt without a grade (status pending); with
@@ -143,19 +143,20 @@ does not make a course offered), `ban/1,2`, `must_retake/1`, `student_major/1`, 
 
 ## 4. Goals (`optimize.lp`)
 
-The request decides which goals are on and in which order (`planner.model.facts.preference_order`);
-the adapter emits `goal(Id, P)` for each active goal this engine implements, higher `P` first.
+The request decides which ordinary goals are on and in which order
+(`planner.model.facts.preference_order`). `goal_order` inserts R1 only when `previous_plan` is
+given. The adapter emits `goal(Id, P)` for each active goal this engine implements, higher `P` first.
 
 | Goal | Minimised | Same as CP-SAT |
 |---|---|---|
+| ST | Absolute semester load–target deviation | yes |
+| R1 | Previous course–term pairs not kept; revision only | yes |
 | S1 | Last used term | yes (raw value is a term index; compare through `planner.model.report.objective`) |
 | S2 | Credits of every planned attempt | yes |
-| S3 | Pairs of the previous plan not kept | yes |
 | S4 | Wanted courses not planned | yes |
 | S5 | Heaviest future term | yes |
 | S6 | Broken recommended orders | yes |
 | S7, S8 | Credits outside the summer / regular band | yes |
-| S9 | Level-3+ credits in summer | yes |
 | S10 | Summer credits (internship excluded) | yes |
 | S11 | Regular deficit below the minimum before the last used term plus regular/summer excess above the reference maximum; fixed failure load included. Ranked before S1 | yes |
 | OH | Placements where the course has not run in that part of the year | yes |
@@ -164,8 +165,9 @@ the adapter emits `goal(Id, P)` for each active goal this engine implements, hig
 | LO | Late placement of level-1/2 courses | ASP only |
 | TA | Interest score of planned electives (maximised) | ASP only |
 
-Goal ST (semester targets) is CP-SAT only. `CAPABILITIES` in `adapter.py` lists what this
-engine implements; a request field or goal it lacks gives a warning (an error with `strict=True`).
+`CAPABILITIES` in `adapter.py` lists what this engine implements; a request field or goal it
+lacks gives a warning (an error with `strict=True`). S3 is retired as a normal preference (R1 is
+its revision-only replacement), and S9 is retired because H8 consumes the existing offering input.
 
 ---
 
@@ -219,7 +221,7 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 ```bash
 cd pipeline
 .venv/Scripts/python -m planner.cli --solver clingo --time-limit 30 < input.json
-.venv/Scripts/python -m evaluation.run_scenarios --facts base      # the facts of the KHMT demo request
+.venv/Scripts/python -m evaluation.run_scenarios --fixture <requests.json> --facts base   # the facts of a request
 .venv/Scripts/python -m pytest planner/tests/test_solve_asp.py planner/tests/test_parity.py
 ```
 

@@ -173,14 +173,14 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
     return {"curriculum": curriculum, "students": students, "requests": requests}
 
 
-def write_instance(university: Path, converted: dict[str, Any], name: str) -> list[Path]:
-    """Write ``from_planner_fixture`` output under ``instances/<university>/``."""
+def write_instance(university: Path, converted: dict[str, Any], name: str | None = None) -> list[Path]:
+    """Write ``from_planner_fixture`` output under ``instances/<university>/``: the curriculum, and
+    with ``name`` also ``students/<name>.json`` and ``requests/<name>.json``."""
     cid = converted["curriculum"]["id"]
-    targets = {
-        university / "curricula" / cid / "curriculum.json": converted["curriculum"],
-        university / "students" / f"{name}.json": converted["students"],
-        university / "requests" / f"{name}.json": converted["requests"],
-    }
+    targets = {university / "curricula" / cid / "curriculum.json": converted["curriculum"]}
+    if name is not None:
+        targets[university / "students" / f"{name}.json"] = converted["students"]
+        targets[university / "requests" / f"{name}.json"] = converted["requests"]
     for path, obj in targets.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

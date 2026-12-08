@@ -22,7 +22,7 @@ courses, then the semester's courses).
 The agent produces the student records of step 2. Its one job is to make a record realistic up to
 any cut: which courses are passed or failed by semester k, at plausible loads, with summers used the
 way real students use them. The records are cut into partial student records that every solver gets
-as the same input (`evaluation/partial_record_testset`, `evaluation/cohort`). No solver runs inside the agent.
+as the same input (`evaluation/solver_vs_llm`, `evaluation/plan_quality`). No solver runs inside the agent.
 
 ## 2. Student traits
 
