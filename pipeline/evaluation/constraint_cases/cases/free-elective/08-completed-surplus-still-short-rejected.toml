@@ -3,7 +3,7 @@ claim = "Completed surplus electives do not erase a free-elective shortfall thro
 base  = "two-chain"
 
 [instance]
-electives = [{ name = "C", credits = 15, count = 5, members = ["C1", "C2", "C3", "C4", "C5", "C6"] }]
+electives = [{ name = "C", credits = 15, members = ["C1", "C2", "C3", "C4", "C5", "C6"] }]
 courses   = { A = 3, B = 3, C1 = 3, C2 = 3, C3 = 3, C4 = 3, C5 = 3, C6 = 3 }
 record    = { A = "completed", B = "completed", C1 = "completed", C2 = "completed", C3 = "completed" }
 free      = { credits = 6, per = 3 }

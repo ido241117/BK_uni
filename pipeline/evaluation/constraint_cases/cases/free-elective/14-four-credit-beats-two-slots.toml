@@ -1,0 +1,18 @@
+rules = ["free"]
+claim = "With a 4-credit free block, one 4-credit outside course beats two 3-credit slots on total credits (S2)."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 4, per = 3 }    # ceil(4 / 3) = two slots (FREE_2_1, FREE_2_2), 6 credits
+max_load = 6
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 10 }
+because = """
+1. A and B (6 credits) and 4 free credits are needed.
+2. X alone gives 4; slots need two (3 + 3 = 6), since one gives 3 < 4.
+3. 10 or 12 credits both need two terms of at most 6, so S1 ties and S2 picks X.
+"""

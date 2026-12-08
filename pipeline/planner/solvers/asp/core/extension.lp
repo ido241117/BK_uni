@@ -154,8 +154,10 @@ sum(credit(G), c, geq, L) :- group(G), map(l, G, L).
 sum(credit(G), c, leq, U) :- group(G), map(u, G, U).
 sum(credit(total_degree), c, geq, L) :- map(l, total_degree, L).
 sum(credit(total_degree), c, leq, U) :- map(u, total_degree, U).
-card(credit(G), geq, M) :- map(min_courses, G, M).
-card(credit(G), leq, M) :- map(max_courses, G, M).
+% A capped group (max credits = min credits) may not be exceeded: its passed and planned credits
+% stay within the cap (more breaks the regulation; its courses are no free-elective candidates).
+in(E, gdone(G)) :- map(cap, G, _), in(E, G), in(E, ok).
+sum(gdone(G), c, leq, K) :- map(cap, G, K).
 
 % Only courses that count toward some group may be scheduled.
 in(E, planned_base) :- in(E, s(I)), I > t, in(E, m).

@@ -18,8 +18,8 @@ and soft are those of planner/solvers/asp_opt/planner.lp:
     p2 (C)        C planned after graduation
     p4 (C)        passed C planned again without a request (soft)
     surplus (C)   planned C counts toward no group
-    grad (R)      graduation requirement R unmet at the horizon: ("comp", G), ("cr", G),
-                  ("num", G), "total"
+    gmax (G)      passed and planned credits of capped group G beyond its cap (max = min credits)
+    grad (R)      graduation requirement R unmet at the horizon: ("comp", G), ("cr", G), "total"
 
 From the list of V(p) over all plans:
     check(draft)   = V(draft)
@@ -42,7 +42,7 @@ import math
 import re
 from typing import Any
 
-from planner.model.allocation import allocate_groups, effective_members
+from planner.model.allocation import allocate_groups, effective_members, over_cap
 from planner.model.facts import with_pinned_retakes
 from planner.model.normalize import normalize
 
@@ -142,8 +142,6 @@ class Instance:
                 continue
             if g["required_credits"] is not None and sum(self.credits[c] for c in got) < g["required_credits"]:
                 out.add(("grad", ("cr", g["name"])))
-            if g["required_count"] is not None and len(got) < g["required_count"]:
-                out.add(("grad", ("num", g["name"])))
         # Raw totals are insufficient when an origin course is also eligible for Free:
         # the same whole course cannot satisfy both groups at once.
         if not out and allocate_groups(self.fx, done, require_compulsory=False) is None:
@@ -151,8 +149,6 @@ class Instance:
                 if g.get("_free_slots"):
                     if g.get("required_credits") is not None:
                         out.add(("grad", ("cr", g["name"])))
-                    if g.get("required_count") is not None:
-                        out.add(("grad", ("num", g["name"])))
         if sum(self.credits[c] for c in done if c in self.in_group) < self.degree_total:
             out.add(("grad", "total"))
         return out
@@ -177,6 +173,9 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
             v.add(("m1", c))
         if c not in inst.in_group and c not in inst.retakes:
             v.add(("surplus", c))
+    for g in inst.groups:
+        if over_cap(g, inst.passed | set(plan), credits):
+            v.add(("gmax", g["name"]))
     for c in inst.retakes:
         if c not in plan:
             v.add(("rtk", c))

@@ -100,7 +100,7 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
     # Khoi con theo chuyen nganh truoc khi gop: engine ASP dung lam major/major_course.
     fx["_specializations"] = [
         {"code": g.get("specialization"), "name": g["name"], "members": list(g["members"]),
-         "required_count": g.get("required_count"), "required_credits": g.get("required_credits")}
+         "required_credits": g.get("required_credits")}
         for g in children if g.get("specialization")
     ]
     if target is not None:
@@ -137,15 +137,20 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
     #    (``student.free_choices``, backend ghim kem). Tru vao o trong sau mon da dat; mon nay thanh khoi
     #    bat buoc rieng de bo giai xep dung cho ghim.
     planned_free = sorted({c for c in fx["student"].get("free_choices") or []
-                           if c in credits and c not in in_curriculum and c not in completed})
+                           if credits.get(c) and c not in in_curriculum and c not in completed})
     planned_credits = sum(credits[c] for c in planned_free)
+    # A capped group's courses are never surplus (taking more breaks the regulation), so they
+    # are no free-elective candidates.
     origin_electives = [c for g in groups
                         if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed"
+                        and g.get("max_credits") is None
                         for c in g["members"]]
     grouped = {c for g in groups for c in g["members"]}
     outside_candidates = [
         c["code"] for c in fx["courses"]
-        if c["code"] not in planned_free and c["code"] not in conditions
+        # A 0-credit course is never a planning candidate (condition rule above), in the
+        # curriculum or not.
+        if c["credits"] > 0 and c["code"] not in planned_free and c["code"] not in conditions
         and c["code"] not in grouped and c["code"] not in to_listed
         and (c["code"] not in in_curriculum or c["code"] in to_free
              or not any(g["pool_scope"] == "any" for g in groups))
@@ -171,7 +176,7 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
             fx["courses"].append({"code": code, "name": f"O tu chon tu do ({g['name']})", "credits": per})
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None,
                                              "recommended_term": None})
-        out_groups.append({"name": f"{g['name']} (o trong)", "kind": "elective", "required_count": None,
+        out_groups.append({"name": f"{g['name']} (o trong)", "kind": "elective",
                            "required_credits": left, "pool_scope": "listed", "members": slots,
                            "pool_course_credits": per, "_free_slots": True,
                            "_free_candidates": list(dict.fromkeys(
@@ -182,7 +187,7 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
     if not any(g["pool_scope"] == "any" for g in groups) and outside_candidates:
         # A catalogue course without a remaining origin group is still a free
         # elective for a pin or a soft load goal, even with no declared free block.
-        out_groups.append({"name": "Tu chon tu do (o trong)", "kind": "elective", "required_count": None,
+        out_groups.append({"name": "Tu chon tu do (o trong)", "kind": "elective",
                            "required_credits": 0, "pool_scope": "listed", "members": [],
                            "pool_course_credits": DEFAULT_FREE_SLOT_CREDITS, "_free_slots": True,
                            "_free_candidates": list(dict.fromkeys(
@@ -190,7 +195,7 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
     if planned_free:
         for code in planned_free:
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None, "recommended_term": None})
-        out_groups.append({"name": "Tu chon tu do ban chon", "kind": "required", "required_count": None,
+        out_groups.append({"name": "Tu chon tu do ban chon", "kind": "required",
                            "required_credits": None, "pool_scope": "listed", "members": planned_free})
     fx["course_groups"] = out_groups
     fx["_total_credits"] = total

@@ -360,8 +360,7 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
     for group in fixture["course_groups"]:
         if group["kind"] not in ("required", "elective"):
             raise FixtureError(f"kind khong ho tro: {group['kind']}")
-        if group["kind"] == "elective" and group["required_count"] is None \
-                and group["required_credits"] is None:
+        if group["kind"] == "elective" and group["required_credits"] is None:
             raise FixtureError(f"khoi tu chon '{group['name']}' khong co nguong")
         for code in group.get("_free_candidates") or []:
             # Free allocation deliberately overlaps origin electives. Raw outside

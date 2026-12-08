@@ -1,0 +1,18 @@
+rules = ["free"]
+claim = "With a 9-credit free block, three 3-credit slots beat a 4-credit outside course on total credits (S2)."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 9, per = 3 }
+max_load = 9
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 15 }
+because = """
+1. A and B (6 credits) and 9 free credits are needed.
+2. Three slots give exactly 9; any set with X gives at least 4 + 3 + 3 = 10.
+3. 15 credits fit in two terms of at most 9, with or without X, so S1 ties and S2 decides: X is left out.
+"""

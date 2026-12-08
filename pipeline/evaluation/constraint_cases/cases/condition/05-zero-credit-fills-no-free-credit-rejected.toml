@@ -1,0 +1,15 @@
+rules = ["condition", "free"]
+claim = "A 0-credit outside course is not a free-elective candidate: it cannot stand in for a free-elective slot."
+base  = "two-chain"
+
+[instance]
+outside  = ["Z"]
+courses  = { A = 3, B = 3, Z = 0 }
+free     = { credits = 3, per = 3 }
+max_load = 9
+
+[check]
+plan     = { 261 = ["A", "B", "Z"] }
+valid    = false
+violates = ["condition", "free"]
+because  = "Z is never planned, and it supplies no free credits: the 3 free credits are missing."

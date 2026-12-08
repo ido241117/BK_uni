@@ -87,7 +87,7 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
                 "id": g["specialization"],
                 "name": g["name"],
                 "refines_group": by_name[g["parent"]],
-                "rule": {"type": "required_courses", "min_courses": g["required_count"],
+                "rule": {"type": "required_courses", "min_courses": g.get("min_courses"),
                          "min_credits": g["required_credits"], "course_ids": list(g["members"])},
             })
             continue
@@ -96,14 +96,14 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
             "name": g["name"],
             "type": "mandatory" if g["kind"] == "required" else g["kind"],
             "course_ids": list(g["members"]),
-            "min_courses": g["required_count"],
+            "min_courses": g.get("min_courses"),
             "min_credits": g["required_credits"],
         }
         if g.get("pool_scope") == "any":
             group["scope"] = "any"
             group["slot_credits"] = g.get("pool_course_credits")
-        if g.get("max_count") is not None:
-            group["max_courses"] = g["max_count"]
+        if g.get("max_courses") is not None:
+            group["max_courses"] = g["max_courses"]
         groups.append(group)
 
     # Which course is the internship, project, thesis (database course categories); the credit

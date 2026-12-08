@@ -52,8 +52,8 @@ the validator and the reports see the same data. Steps:
 0. **Student block choices** (`student.block_overrides`, T46, 22/11): a course counts in the
    block the student chose; a course outside the program joining a listed block becomes a member;
    joining the free elective counts its credits there.
-1. **Condition courses** are removed from planning: `conditions` plus every 0-credit course.
-   Their statuses are kept (`_condition_statuses`) for the external requirements.
+1. **Condition courses** are removed from planning: `conditions` plus every 0-credit course. A
+   0-credit catalogue course outside the curriculum is no free-elective candidate either. Their statuses are kept (`_condition_statuses`) for the external requirements.
 2. **Specialization** (H15): with a target major, the parent group keeps only the major's list;
    without one, the child groups are dropped. The child groups are kept for the ASP major report.
 3. **Total program credits** (`_total_credits`) = mandatory credits + each top-level elective
@@ -64,7 +64,8 @@ the validator and the reports see the same data. Steps:
    future `student.free_choices` occupy a separately required allocation outside the native slots.
    The joint allocator places a course in at most one group; no fractional surplus moves between
    blocks. Known outside candidates also work without `free_choices`, including a zero-credit free
-   pool. `max_count` limits origin allocation only. Raw outside history counts once toward credit
+   pool. A capped group (max credits = min credits, from a curriculum course maximum) is never
+   exceeded: a course beyond it breaks the regulation and is no free-elective candidate. Raw outside history counts once toward credit
    milestones, independently of how many free pools the input declares.
 
 <a id="f-03"></a>
@@ -86,7 +87,7 @@ the validator and the reports see the same data. Steps:
 <a id="f-04"></a>
 ### F-04. Degree audit
 
-Mandatory courses, elective groups by credits and/or course count, specialization lists,
+Mandatory courses, elective groups by credits (capped groups exactly), specialization lists,
 free-elective allocation, graduation-course thresholds, 0-credit courses as external requirements
 (CONSTRAINTS.md H2, H3, H12, H13, H15, HC). Every engine and the independent validator permits a
 surplus origin elective or known outside course to count as free instead of its origin, at most

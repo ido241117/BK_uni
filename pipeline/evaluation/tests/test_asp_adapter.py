@@ -22,7 +22,7 @@ from planner.model.facts import is_offered
 from planner.solvers.asp_opt.adapter import prepare
 
 VOCAB = {"hist_end": 1, "g_pass": 1, "type": 2, "skip": 1, "allow_summer": 1, "compulsory": 1, "elective": 1,
-         "in_group": 2, "min_credits": 2, "max_credits": 2, "min_count": 2, "max_count": 2, "credits": 2,
+         "in_group": 2, "min_credits": 2, "max_credits": 2, "credits": 2,
          "total_req": 1, "pre": 3, "co": 3, "declared": 1, "major_min": 1, "major_list": 2, "need_before": 2,
          "not_before": 2, "need_upto": 2, "load_max": 2,
          "formal_min": 2, "load_cap": 2, "sem_min": 2, "hist": 3, "enrolled": 2, "pin": 2, "must_retake": 1,

@@ -1,0 +1,15 @@
+rules = ["free"]
+claim = "A 4-credit outside course and one 3-credit slot do not reach a 9-credit free block."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 9, per = 3 }
+max_load = 12
+
+[check]
+plan     = { 261 = ["A", "B", "X"], 262 = ["FREE_2_1"] }
+valid    = false
+violates = ["free"]
+because  = "4 + 3 = 7 < 9: a 4-credit course replaces one slot's credits, not a slot count."

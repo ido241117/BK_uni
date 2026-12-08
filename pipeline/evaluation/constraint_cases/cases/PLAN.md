@@ -148,7 +148,7 @@ Coverage by constraint (H1-HM of `docs/CONSTRAINTS.md`):
 |---|---|
 | H1 one term per course | 10 |
 | H2 mandatory courses | 1, 2 |
-| H3 elective groups | 3, 61, 4 |
+| H3 elective groups (credit minimum; capped groups exact) | 3, 61, 4, 101, 111, 112 |
 | H4 prerequisite | 11, 12, 13, 14 |
 | H5 corequisite | 15, 16, 17 |
 | H6 prior relation (học trước) | none on purpose: `normalize` turns it into a prerequisite, so it behaves as H4 (cases 11-14 cover it), and later cohorts no longer use it |
@@ -158,10 +158,10 @@ Coverage by constraint (H1-HM of `docs/CONSTRAINTS.md`):
 | H10 graduation deadline | 67, 68, 49, 50 |
 | H11 course level (cohort year; by credits) | 69, 70, 71; 26, 72 |
 | H12 graduation-course thresholds | 24, 73, 25 |
-| H13 free electives and surplus allocation | 74, 75, 76, 100–105 |
+| H13 free electives and surplus allocation | 74, 75, 76, 100–112 |
 | H14 summers (opt-in, history, projects, internship, reported offering) | 27, 30, 28, 51-53, 77-81 |
 | H15 specialization | 60, 82, 59 |
-| HC condition courses | 83, 84 |
+| HC condition courses (every 0-credit course) | 83, 84, 113–115 |
 | HS skipped terms | 45, 85, 46 |
 | HF frozen terms | 86, 87, 88 |
 | HA assumed failure | 89, 90, 91 |
@@ -225,17 +225,30 @@ education (graduation requirements met outside the plan).
 | 98 | solve | g, b | A minimum the prerequisites cannot fill leaves no valid plan | written: `load/08-term-min-unreachable` |
 | 99 | solve | g, b | A minimum for a term after the last one does not bind | written: `load/09-term-min-not-after-last` |
 | 100 | accept | | Six 3-credit C courses reach C = 15 and fill one free slot without an extra slot | written: `free-elective/04-surplus-replaces-slot-accepted` |
-| 101 | accept | | `max_count = 1` applies to the origin group, not to two surplus D courses allocated to free electives | written: `free-elective/05-max-count-origin-only-accepted` |
+| 101 | reject | | Taking more of a capped group D (max = min = 3 credits) than its cap breaks the regulation; the extra D course is not surplus | written: `free-elective/05-capped-group-no-surplus-rejected` |
 | 102 | accept | | A catalogue-known but unselected outside course counts as a free elective without `free_choices` | written: `free-elective/06-outside-course-accepted` |
 | 103 | reject | | Four 4-credit courses are all needed for C = 15; none also supplies free credits (16 − 15 is not real surplus) | written: `free-elective/07-one-course-one-group-rejected` |
 | 104 | reject | | Completed surplus no longer generates required future slots merely through aggregate subtraction | written: `free-elective/08-completed-surplus-still-short-rejected` |
 | 105 | reject | | Four completed 4-credit courses are all required at origin; their 1-credit arithmetic excess cannot be reused as free credit | written: `free-elective/09-fractional-history-rejected` |
+| 106 | accept | | A 4-credit outside course and two 3-credit slots reach a 9-credit free block (credits, not slots, are counted) | written: `free-elective/10-four-credit-and-slots-accepted` |
+| 107 | reject | | A 4-credit outside course and one 3-credit slot (7 credits) do not reach a 9-credit free block | written: `free-elective/11-four-credit-and-one-slot-rejected` |
+| 108 | solve | g, b | 9 free credits: three 3-credit slots (9) beat any set with the 4-credit course (10) on S2 | written: `free-elective/12-slots-cheaper-than-four-credit` |
+| 109 | solve | g, b | A locked 4-credit outside course plus two slots (10), not three, complete 9 free credits | written: `free-elective/13-locked-four-credit-plus-two-slots` |
+| 110 | solve | g, b | 4 free credits: the 4-credit course (4) beats two 3-credit slots (6) on S2 | written: `free-elective/14-four-credit-beats-two-slots` |
+| 111 | accept | | A capped group met exactly, free electives from slots, is accepted | written: `free-elective/15-capped-group-exact-accepted` |
+| 112 | reject | | A record already above a cap breaks the regulation: no plan is valid, and the extra passed D course does not count as a free elective | written: `free-elective/16-capped-record-over-cap-rejected` |
+| 113 | accept | | A 0-credit course not listed in `conditions` is still a condition course: the plan without it is accepted | written: `condition/03-unlisted-zero-credit-is-condition-accepted` |
+| 114 | reject | | A 0-credit course outside the curriculum is never planned | written: `condition/04-zero-credit-outside-rejected` |
+| 115 | reject | | A 0-credit outside course is no free-elective candidate: it fills no free credit | written: `condition/05-zero-credit-fills-no-free-credit-rejected` |
 
 **Free-elective allocation (reviewer testimony, confirmed 2026-12-07).** Surplus origin electives
 and known courses outside the curriculum may be allocated to free electives, at most one group per
-course. Case 100 exposes the two ASP allocation models directly, 101 proves `max_count` is an
-origin-allocation bound, 102 covers the previously unrepresented outside course, and 103 proves
-that aggregate credit subtraction cannot allocate the same course twice. School loads above the
+course. Case 100 exposes the two ASP allocation models directly, 101 and 111 show that a capped
+group (max credits = min credits, from a curriculum course maximum; team decision 2026-12-08) gives
+no surplus (more breaks the regulation), 112 that a record above the cap leaves no valid plan, 102 covers the previously unrepresented outside course, and 103 proves
+that aggregate credit subtraction cannot allocate the same course twice. Cases 106–110 let a
+4-credit outside course compete with 3-credit slots: the free block counts credits, not slots, and
+S2 picks whichever set has fewer credits (slots for 9 free credits, the course for 4). School loads above the
 reference are accepted with `high_credits`; checks declare required or forbidden warnings directly.
 
 **Mutation check (2026-12-02).** Each new rule of the optimized encoding was broken on purpose, one

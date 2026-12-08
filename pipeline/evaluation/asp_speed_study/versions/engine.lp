@@ -66,8 +66,6 @@ viol(p4,C,S) :- take(C,S), plan(S), passed_rec(C), not imp(C), not must_retake(C
 miss((comp,G),S) :- compulsory(G), in_group(G,C), sem(S), not pass_by(C,S).
 miss((cr,G),S)   :- elective(G), min_credits(G,K), sem(S),
                     K > #sum{ Cr,C : eta(C,G), pass_by(C,S), credits(C,Cr) }.
-miss((num,G),S)  :- elective(G), min_count(G,K), sem(S),
-                    K > #count{ C : eta(C,G), pass_by(C,S) }.
 miss(total,S)    :- total_req(K), sem(S),
                     K > #sum{ Cr,C : counted(C), pass_by(C,S), credits(C,Cr) }.
 miss((major,G),S):- declared(G), major_min(K), sem(S),
@@ -75,7 +73,7 @@ miss((major,G),S):- declared(G), major_min(K), sem(S),
 miss((ext,N),S)  :- ext_req(N), not ext_true(N), sem(S).
 req(R) :- miss(R,_).
 req((comp,G)) :- compulsory(G).  req((cr,G)) :- min_credits(G,_).
-req((num,G))  :- min_count(G,_). req(total) :- total_req(_).
+req(total) :- total_req(_).
 req((major,G)):- declared(G).    req((ext,N)) :- ext_req(N).
 
 reached(S) :- sem(S), not miss(_,S).
@@ -89,7 +87,9 @@ viol(grad,R,horizon) :- miss(R,horizon).
 
 % upper bounds and single counting (constraints on y only)
 :- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-:- elective(G), max_count(G,K),   K < #count{ C : eta(C,G) }.
+% a capped group may not be exceeded: its passed and planned credits stay within the cap
+:- gcap(G,K), K < #sum{ Cr,C : in_group(G,C), passed_rec(C), credits(C,Cr) ;
+                        Cr,C : in_group(G,C), take(C,S), plan(S), credits(C,Cr) }.
 viol(surplus,C,S) :- take(C,S), plan(S), not counted(C),     % no surplus courses
                      not must_retake(C).                     % (a requested retake is not one)
 
@@ -190,7 +190,7 @@ excess(S,L-M)  :- plan(S), type(S,Ty), formal_max(Ty,M), load(S,L), L > M. % S11
 #defined load_cap/2. #defined load_cap_x/2. #defined skip/1. #defined allow_summer/1.
 #defined pin/2. #defined ban/2. #defined must_retake/1. #defined imp/1.
 #defined budget_total/1. #defined min_credits/2.
-#defined max_credits/2. #defined min_count/2. #defined max_count/2.
+#defined max_credits/2. #defined gcap/2.
 #defined total_req/1. #defined declared/1. #defined major_list/2. #defined major_min/1.
 #defined ext_req/1. #defined ext_true/1. #defined mode/1. #defined draft/2.
 #defined expected/2. #defined rec_before/2. #defined compulsory/1. #defined elective/1.

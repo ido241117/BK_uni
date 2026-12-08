@@ -129,7 +129,7 @@ def levels() -> dict:
         "courses": [{"code": c, "name": c, "credits": k} for c, k in codes.items()],
         "curriculum_courses": [{"course_code": c} for c in codes],
         "course_relations": [],
-        "course_groups": [{"name": "Required", "kind": "required", "required_count": None,
+        "course_groups": [{"name": "Required", "kind": "required",
                            "required_credits": None, "members": list(codes)}],
         "offerings": {"unknown_policy": "assume-open", "records": []},
         "student": {"current_semester": "252", "student_courses": []},
@@ -189,7 +189,7 @@ def test_engine_gpa_matches_the_oracle():
         # GPA depends on the history only: keep just the attempted courses as one mandatory group,
         # so the plan (failed courses retaken) is found at once instead of planning the whole program.
         taken = sorted({a["course_code"] for a in fx["student"]["attempts"]})
-        fx["course_groups"] = [{"name": "Attempted", "kind": "required", "required_count": None,
+        fx["course_groups"] = [{"name": "Attempted", "kind": "required",
                                 "required_credits": None, "members": taken}]
         fx["curriculum_courses"] = [cc for cc in fx["curriculum_courses"] if cc["course_code"] in taken]
         fx["course_relations"] = [r for r in fx["course_relations"]

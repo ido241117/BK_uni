@@ -54,7 +54,7 @@ def test_h2b_raw_and_group_less_courses_are_representable_at_zero_free_requireme
 def test_h2c_fractional_excess_cannot_satisfy_origin_and_free_groups() -> None:
     i = inst(courses={"A": 3, "B": 3, "C1": 4, "C2": 4, "C3": 4, "C4": 4},
              required=["A", "B"],
-             electives=[{"name": "C", "credits": 15, "count": 4,
+             electives=[{"name": "C", "credits": 15,
                          "members": ["C1", "C2", "C3", "C4"]}],
              free={"credits": 1, "per": 1})
     plan = {c: "261" for c in i.courses if not c.startswith("FREE_")}

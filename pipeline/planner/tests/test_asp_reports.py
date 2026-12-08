@@ -25,9 +25,9 @@ def small() -> dict:
         "curriculum_courses": [{"course_code": c} for c in codes],
         "course_relations": [],
         "course_groups": [
-            {"name": "Required", "kind": "required", "required_count": None, "required_credits": None,
+            {"name": "Required", "kind": "required", "required_credits": None,
              "members": list(REQUIRED)},
-            {"name": "Electives", "kind": "elective", "required_count": None, "required_credits": 7,
+            {"name": "Electives", "kind": "elective", "required_credits": 7,
              "members": list(ELECTIVES)},
         ],
         "offerings": {"unknown_policy": "assume-open", "records": []},
@@ -130,7 +130,7 @@ def test_tuition_and_engine_objective_are_decoded():
 
 def test_specialization_progress_is_derived_from_the_returned_plan():
     fx = small()
-    fx["course_groups"].append({"name": "Electives - X", "kind": "elective", "required_count": 1,
+    fx["course_groups"].append({"name": "Electives - X", "kind": "elective",
                                 "required_credits": 7, "parent": "Electives", "specialization": "X",
                                 "members": ["EL3002", "EL3003"]})
     fx["student"]["target_specialization"] = "X"

@@ -1,0 +1,15 @@
+rules = ["condition"]
+claim = "A 0-credit course outside the curriculum is never planned either."
+base  = "two-chain"
+
+[instance]
+outside  = ["Z"]
+courses  = { A = 3, B = 3, Z = 0 }
+free     = { credits = 3, per = 3 }
+max_load = 9
+
+[check]
+plan     = { 261 = ["A", "B", "FREE_2_1", "Z"] }
+valid    = false
+violates = ["condition"]
+because  = "Z has 0 credits: not a planning candidate, in the curriculum or not. Without Z the plan is complete (A, B and one free slot)."

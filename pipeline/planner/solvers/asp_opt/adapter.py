@@ -120,10 +120,8 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
         if group["required_credits"] is not None:
             out.append(f"min_credits({gid},{group['required_credits']}).")
             total += group["required_credits"]
-        if group["required_count"] is not None:
-            out.append(f"min_count({gid},{group['required_count']}).")
-        if group.get("max_count") is not None:
-            out.append(f"max_count({gid},{group['max_count']}).")
+        if group.get("max_credits") is not None:
+            out.append(f"max_credits({gid},{group['max_credits']}).")
     out += [f"credits({_q(c)},{credits[c]})." for c in sorted(members)]
     out.append(f"total_req({total}).")
     for k, rel in enumerate(fixture["course_relations"], start=1):

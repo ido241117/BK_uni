@@ -53,8 +53,6 @@ def check(cfg=None) -> list[str]:
             continue
         cr = sorted(credits[c] for c in g["members"])
         n = slots.get(key, 0)
-        if g.get("required_count") and n < g["required_count"]:
-            problems.append(f"group {key}: {n} slots < {g['required_count']} courses")
         if g.get("required_credits") and sum(cr[-n:] if n else []) < g["required_credits"]:
             problems.append(f"group {key}: slots cannot reach {g['required_credits']} credits")
     free_group = next(g for g in cur.raw["course_groups"] if g.get("pool_scope") == "any")

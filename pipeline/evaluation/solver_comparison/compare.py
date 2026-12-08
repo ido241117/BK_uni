@@ -117,9 +117,9 @@ def synthetic(n_courses: int, n_semesters: int, seed: int) -> dict[str, Any]:
         "curriculum_courses": [{"course_code": c} for c in codes],
         "course_relations": relations,
         "course_groups": [
-            {"name": "req", "kind": "required", "required_count": None,
+            {"name": "req", "kind": "required",
              "required_credits": None, "members": required},
-            {"name": "ele", "kind": "elective", "required_count": None,
+            {"name": "ele", "kind": "elective",
              "required_credits": elective_need, "members": elective},
         ],
         "offerings": {"unknown_policy": "assume-open", "records": blocked},

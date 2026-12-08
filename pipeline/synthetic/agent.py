@@ -100,10 +100,9 @@ def needed(cur, student, state, order) -> tuple[list[str], list[tuple[list[str],
         if not key:
             continue
         done = [c for c in g["members"] if c in state.passed]
-        n_short = (g.get("required_count") or 0) - len(done)
         cr_short = (g.get("required_credits") or 0) - sum(credits[c] for c in done)
-        if n_short > 0 or cr_short > 0:
-            groups.append(([c for c in order[key] if c not in state.passed], n_short, cr_short))
+        if cr_short > 0:
+            groups.append(([c for c in order[key] if c not in state.passed], cr_short))
     return required, groups, cur.free_slots(spec, state.passed)
 
 
@@ -113,7 +112,7 @@ def ranked(ctx, student, state, semester: str, k: int, order, tastes, force: boo
     cur, spec = ctx.cur, student.specialization
     sigma = ctx.params(student)[1]["rank_noise"]
     required, groups, free = needed(cur, student, state, order)
-    pool = required + [c for members, _, _ in groups for c in members] + free
+    pool = required + [c for members, _ in groups for c in members] + free
     if k == 2:
         closed = tuple(ctx.cfg["agent"].get("closed_in_semester2", ()))
         pool = [c for c in pool if not c.startswith(closed)] if closed else pool
@@ -127,12 +126,11 @@ def ranked(ctx, student, state, semester: str, k: int, order, tastes, force: boo
                                        pool, summer_opt_in))
     credits = slot_credits(cur, spec, pool)
     electives = []
-    for members, n_short, cr_short in groups:
-        n = cr = 0
+    for members, cr_short in groups:
+        cr = 0
         for c in sorted(members, key=lambda c: c not in state.failed_open):   # stable: failed first
-            if c in legal and (n < n_short or cr < cr_short):
+            if c in legal and cr < cr_short:
                 electives.append(c)
-                n += 1
                 cr += credits[c]
     chains = _chains(cur, spec)
 

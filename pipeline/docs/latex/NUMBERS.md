@@ -15,7 +15,7 @@ stored pool hash matches). Timing figures are the latest run of their command; a
 noise (for example `explain_speed`: 1.1 s and 1.6 s for one explanation in two runs).
 
 **Review correction, 2026-12-08.** The current goals are S11, S1, S2, the thesis threshold is 82.5%
-(106 credits), and the constraint suite has 104 cases / 149 rows. Older experiment values below
+(106 credits), and the constraint suite has 114 cases / 160 rows. Older experiment values below
 remain historical evidence, not values from a fresh rerun under the current configuration. A rerun
 must use the reviewed code and parameter `year_credit_thresholds = [28,56,84]`.
 
@@ -218,7 +218,7 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| Table "Methods": 104 cases, 149 rows; 10 mode cases; 7; 47; 21 x 5; 80 cases; 200 students | report | `constraint_cases/results/report.md` header; `evaluation/mode_cases/cases/` (10 files); `ablation.md`; `versus_cpsat.md`; `all_goals.md`; `partial_record_testset/results/report.md` (60 + 10 + 10) |
+| Table "Methods": 114 cases, 160 rows; 10 mode cases; 7; 47; 21 x 5; 80 cases; 200 students | report | `constraint_cases/results/report.md` header; `evaluation/mode_cases/cases/` (10 files); `ablation.md`; `versus_cpsat.md`; `all_goals.md`; `partial_record_testset/results/report.md` (60 + 10 + 10) |
 | at most five courses, eight terms per case | input | `evaluation/constraint_cases/cases/*/*.toml` |
 | benchmark: 7 + 40 instances, 5 per k, 57 candidates, 200 students seed 2026, 8 per k, 64 kept, 45 cases (5, 14, 13, 6, 7; 17, 6, 22) | report | `python -m evaluation.benchmark.describe` (frozen summary) |
 | core comparison: 47, 30 s, three seeds | report | `versus_cpsat.md` header |
@@ -231,9 +231,9 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| 149 rows pass on three solvers | report | `constraint_cases/results/report.md`: "Rows with a failure on any solver: 0" (2026-12-08) |
+| 160 rows pass on three solvers | report | `constraint_cases/results/report.md`: "Rows with a failure on any solver: 0" (2026-12-08) |
 | 27 versions, one row fails, on the 7 versions with `grad` | report | `version_grid.md`, "Every solver" |
-| mutation check: 20 mutants, 16, 14, 30, 29, 1-30, one case, five elective cases, four differences, eight request rules, one or two rows | report | `constraint_cases/results/mutation.md` |
+| mutation check (run on the 149 rows of the suite then): 20 mutants, 16, 14, 30, 29, 1-30, one case, five elective cases, four differences, eight request rules, one or two rows | report | `constraint_cases/results/mutation.md` |
 | validator gaps (frozen terms, assumed failures, condition courses, summer offering) | text | listed in the sentence |
 | ten mode cases; three errors found by the mode tests | text | the ten cases and the three errors are listed in Sections 7.3 and 8.1 |
 | 730 tests (2026-12-05), 608 in `planner/tests` and `evaluation/tests` | report | `pytest ... --collect-only -q` for both sets |

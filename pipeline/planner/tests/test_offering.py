@@ -60,7 +60,7 @@ def solver_fixture(required, offered, **extra):
         "courses": [{"code": c, "name": c, "credits": 3} for c in required],
         "curriculum_courses": [{"course_code": c} for c in required],
         "course_relations": [],
-        "course_groups": [{"name": "Required", "kind": "required", "required_count": None,
+        "course_groups": [{"name": "Required", "kind": "required",
                            "required_credits": None, "members": required}],
         "offerings": {"unknown_policy": "assume-open", "records": []},
         "offering_history": {c: [str(t) for t in terms] for c, terms in offered.items()},

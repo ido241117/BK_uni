@@ -15,32 +15,38 @@ def effective_members(group: dict[str, Any]) -> tuple[str, ...]:
     return tuple(dict.fromkeys([*group["members"], *(group.get("_free_candidates") or [])]))
 
 
+def over_cap(group: dict[str, Any], done: set[str], credits: dict[str, int]) -> int:
+    """Credits of a capped group's members in ``done`` (passed or planned) above its cap.
+
+    A group with ``max_credits`` (min = max) may not be exceeded: taking more of its courses
+    breaks the regulation, whether in the record or in the plan. It is not surplus, so its
+    members are never free-elective candidates (``normalize``). 0 for an uncapped group.
+    """
+    cap = group.get("max_credits")
+    if cap is None:
+        return 0
+    return max(0, sum(credits.get(c, 0) for c in group["members"] if c in done) - cap)
+
+
 def _sat_subsets(
     group: dict[str, Any],
     candidates: list[str],
     credits: dict[str, int],
 ) -> Iterator[tuple[str, ...]]:
-    """Yield minimal subsets satisfying one group's credit/count minima.
+    """Yield minimal subsets reaching one group's credit minimum within its credit cap.
 
     Extra courses need not be allocated: leaving one unallocated is always an
-    option.  ``max_count`` therefore only bounds the origin allocation and does
-    not prevent other courses from being considered by a later free group.
+    option, so a later free group may still consider them.
     """
     need_credits = group.get("required_credits") or 0
-    need_count = group.get("required_count") or 0
-    max_count = group.get("max_count")
+    cap = group.get("max_credits")
 
     def visit(start: int, chosen: tuple[str, ...], earned: int) -> Iterator[tuple[str, ...]]:
-        count = len(chosen)
-        if earned >= need_credits and count >= need_count:
-            yield chosen
+        if earned >= need_credits:
+            if cap is None or earned <= cap:
+                yield chosen
             return
-        if max_count is not None and count >= max_count:
-            return
-        left = candidates[start:]
-        if count + len(left) < need_count:
-            return
-        if earned + sum(credits[c] for c in left) < need_credits:
+        if earned + sum(credits[c] for c in candidates[start:]) < need_credits:
             return
         for i in range(start, len(candidates)):
             course = candidates[i]

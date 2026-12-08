@@ -14,12 +14,13 @@ from evaluation.partial_record_testset.factors import (LEVELS, combinations, cov
 def test_prompt_exposes_free_allocations_and_their_constraints():
     inst = {"terms": ["251", "252", "261"], "current": "252",
             "courses": {"A": 3, "X": 3, "Z": 3}, "required": ["A"], "outside": ["X"],
-            "electives": [{"name": "D", "credits": 3, "count": 1, "max_courses": 1, "members": ["Z"]}],
+            "electives": [{"name": "D", "credits": 3, "max_credits": 3, "members": ["Z"]}],
             "free": {"credits": 0, "per": 3}, "min_load": 0, "max_load": 30}
     fx, sc = to_input(inst)
     text = render(fx, sc)
     assert "- X, 3" in text
-    assert "max counted at origin: 1" in text
+    assert "D: 3 credits, from Z; at most 3 credits" in text
+    assert "admits no course beyond it, not even as a free elective" in text
     assert "at most one group" in text
     assert "A free-allocation pool may require 0 credits" in text
     assert "First minimize S11 deviation" in text

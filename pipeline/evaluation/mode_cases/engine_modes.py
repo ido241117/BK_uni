@@ -33,6 +33,8 @@ class EngineModes:
             return (family, self._term(k))
         if family in ("pin", "draft"):
             return (family, (k.arguments[0].string, self._term(k.arguments[1])))
+        if family == "gmax":
+            return (family, self.groups[str(k)])
         if family in ("m3", "m4"):
             return (family, self.clauses[str(k.arguments[1])])
         if family == "grad":

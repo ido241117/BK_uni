@@ -29,9 +29,9 @@ def small() -> dict:
         "curriculum_courses": [{"course_code": c} for c in codes],
         "course_relations": [],
         "course_groups": [
-            {"name": "Required", "kind": "required", "required_count": None, "required_credits": None,
+            {"name": "Required", "kind": "required", "required_credits": None,
              "members": list(REQUIRED)},
-            {"name": "Electives", "kind": "elective", "required_count": None, "required_credits": 7,
+            {"name": "Electives", "kind": "elective", "required_credits": 7,
              "members": list(ELECTIVES)},
         ],
         "offerings": {"unknown_policy": "assume-open", "records": []},

@@ -25,7 +25,7 @@ TEMPLATE = """You are planning the remaining study of one student in a universit
 - Offering: {offering_rule}
 - Graduation courses need a share of the {total} program credits passed, counted through the course's own term, the course itself excluded: internship {intern} ({intern_pct}%), specialized project {project} ({project_pct}%), thesis {thesis} ({thesis_pct}%).
 - Free-elective slots are the codes starting with FREE_ ({free_credits} credits each, no prerequisites).
-- Free allocation also admits known courses outside the curriculum and surplus origin electives: a whole course is allocated to at most one group, never counted twice. A max_count caps only courses allocated to the origin group, not surplus assigned to free electives. A free-allocation pool may require 0 credits.
+- Free allocation also admits known courses outside the curriculum and surplus origin electives: a whole course is allocated to at most one group, never counted twice. A group with a maximum (max credits = min credits) admits no course beyond it, not even as a free elective. A free-allocation pool may require 0 credits.
 - Group C electives must come from the student's specialization list; an outside-major course can count only as free, not toward group C's 15 specialized credits.
 - Skipped terms stay empty.
 
@@ -130,8 +130,8 @@ def render(fixture: dict[str, Any], scenario: dict[str, Any], transferred=(), su
             if left:
                 groups.append(f"- Required: {' '.join(left)}")
         else:
-            maximum = f"; max counted at origin: {g['max_count']}" if g.get("max_count") is not None else ""
-            groups.append(f"- {g['name']}: {g['required_count']} course(s), {g['required_credits']} credits, "
+            maximum = f"; at most {g['max_credits']} credits" if g.get("max_credits") is not None else ""
+            groups.append(f"- {g['name']}: {g['required_credits']} credits, "
                           f"from {' '.join(effective_members(g))}{maximum}")
     terms = plan_semesters(fx)
     max_cr = scenario.get("max_credits")

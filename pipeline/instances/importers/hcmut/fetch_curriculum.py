@@ -101,7 +101,7 @@ def build(code: str) -> dict[str, Any]:
         members = [code_of[m["course_id"]] for m in pages(f"curricula/{cid}/groups/{g['id']}/members")
                    if m["course_id"] in code_of]
         entry = {
-            "name": g["name"], "kind": g["kind"], "required_count": g["required_count"],
+            "name": g["name"], "kind": g["kind"], "min_courses": g["required_count"],
             "required_credits": g["required_credits"], "pool_scope": g["pool_scope"],
             "pool_course_credits": g["pool_course_credits"], "members": sorted(members),
         }
@@ -112,7 +112,7 @@ def build(code: str) -> dict[str, Any]:
             in_root.update(members)
         out_groups.append(entry)
     required = sorted(c for c in code_of.values() if c not in in_root and c not in conditions)
-    out_groups.insert(0, {"name": "Bat buoc (suy ra)", "kind": "required", "required_count": None,
+    out_groups.insert(0, {"name": "Bat buoc (suy ra)", "kind": "required", "min_courses": None,
                           "required_credits": None, "pool_scope": "listed", "members": required})
 
     relations = [

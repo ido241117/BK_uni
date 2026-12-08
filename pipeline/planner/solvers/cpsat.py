@@ -149,7 +149,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
 
     # Fast path (including KHMT): origin pools are uniform and there is one free
     # group, so whole surplus courses need no per-course allocation variables.
-    # In particular 4x4 credits toward min 15/count 4 leave zero surplus courses.
+    # In particular 4x4 credits toward min 15 leave zero surplus courses.
     fast = len(free_groups) <= 1 and all(uniform_pool(g) is not None for _, g in origin_groups)
     if fast:
         surplus_vars = []
@@ -158,15 +158,12 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             per = uniform_pool(group)
             if group["required_credits"] is not None:
                 model.add(sum(credits[c] * done(c) for c in members) >= group["required_credits"])
-            if group["required_count"] is not None:
-                model.add(sum(done(c) for c in members) >= group["required_count"])
-            need_courses = max(group["required_count"] or 0,
-                               -((-(group["required_credits"] or 0)) // per))
-            if group.get("max_count") is not None and need_courses > group["max_count"]:
-                model.add_bool_or([])
+            need_courses = -((-(group["required_credits"] or 0)) // per)
+            if group.get("max_credits") is not None and need_courses * per > group["max_credits"]:
+                model.add_bool_or([])  # no whole-course allocation fits within the cap
             if free_groups and members:
-                # Credits of courses beyond the minimum whole-course origin allocation.
-                # max_count does not cap this surplus: it can go to the free group.
+                # Credits of courses beyond the minimum whole-course origin allocation (none for a
+                # capped group, whose members are no free candidates).
                 ex = model.new_int_var(0, sum(credits[c] for c in members), f"surplus_{k}")
                 model.add(ex <= sum(credits[c] * done(c) for c in members) - need_courses * per)
                 surplus_vars.append(ex)
@@ -189,15 +186,17 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         for c in {c for c, _ in allocate}:
             model.add(sum(var for (course, _), var in allocate.items() if course == c) <= 1)
         for k, group in elective_groups:
-            mine = [var for (c, j), var in allocate.items() if j == k]
+            allocated = sum(credits[c] * allocate[c, k] for c, j in allocate if j == k)
             if group["required_credits"] is not None:
-                model.add(sum(credits[c] * allocate[c, k] for c, j in allocate if j == k)
-                          >= group["required_credits"])
-            if group["required_count"] is not None:
-                model.add(sum(mine) >= group["required_count"])
-            # max_count limits only origin allocation, never surplus sent to Free.
-            if group.get("max_count") is not None:
-                model.add(sum(mine) <= group["max_count"])
+                model.add(allocated >= group["required_credits"])
+            if group.get("max_credits") is not None:
+                model.add(allocated <= group["max_credits"])
+    # A capped group (max credits = min credits) may not be exceeded: its passed and planned
+    # credits together stay within the cap (more breaks the regulation; allocation.over_cap).
+    for _, group in origin_groups:
+        if group.get("max_credits") is not None:
+            model.add(sum(credits[c] * done(c) for c in group["members"] if c in credits)
+                      <= group["max_credits"])
     for group in fixture["course_groups"]:
         if group["kind"] == "required":
             for c in group["members"]:

@@ -20,7 +20,7 @@ from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 
 def toy_with_free_elective(completed: list[str], outside: list[tuple[str, int]] = ()):
     fx = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
-    fx["course_groups"].append({"name": "Tu do", "kind": "elective", "required_count": None,
+    fx["course_groups"].append({"name": "Tu do", "kind": "elective",
                                 "required_credits": 6, "pool_scope": "any",
                                 "pool_course_credits": 3, "members": []})
     for code, cr in outside:

@@ -77,7 +77,7 @@ def test_pin_on_passed_course_is_a_retake(toy):
 
 def test_planned_elective_excess_counts_as_free_elective(toy):
     # Toy: khoi tu chon can 6 TC; them khoi tu do 3 TC. Ghim 3 mon tu chon (9 TC) thi du 3 TC bu o tu do.
-    toy["course_groups"].append({"name": "Tu do", "kind": "elective", "required_count": None,
+    toy["course_groups"].append({"name": "Tu do", "kind": "elective",
                                  "required_credits": 3, "pool_scope": "any", "pool_course_credits": 3, "members": []})
     r = solve_cpsat(toy, scen(toy, locked=[lock("EL302", "272"), lock("EL303", "272"), lock("EL304", "262")]))
     assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
@@ -212,7 +212,7 @@ def test_cli_marks_unchosen_electives_as_block_slots(toy):
 def test_cli_labels_excess_elective_by_the_requirement_it_fills(toy):
     # 24/11 (cach A): khoi tu chon can 6 TC; ghim 3 mon (9 TC) thi 1 mon du lap khoi tu do, nhan phai la "Tu do"
     # chu khong phai khoi goc "Tu chon" (truoc day tai khoan thu B thay 2 o "Quan ly" ma that ra lap tu do).
-    toy["course_groups"].append({"name": "Tu do", "kind": "elective", "required_count": None,
+    toy["course_groups"].append({"name": "Tu do", "kind": "elective",
                                  "required_credits": 3, "pool_scope": "any", "pool_course_credits": 3, "members": []})
     pins = [lock("EL302", "272"), lock("EL303", "272"), lock("EL304", "262")]
     out = run({**toy, "scenario": scen(toy, locked=pins)}, "cpsat", 10)

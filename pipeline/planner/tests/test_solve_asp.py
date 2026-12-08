@@ -35,9 +35,9 @@ def small() -> dict:
         "curriculum_courses": [{"course_code": c} for c in codes],
         "course_relations": [],
         "course_groups": [
-            {"name": "Bat buoc", "kind": "required", "required_count": None, "required_credits": None,
+            {"name": "Bat buoc", "kind": "required", "required_credits": None,
              "members": list(REQUIRED)},
-            {"name": "Tu chon", "kind": "elective", "required_count": None, "required_credits": 7,
+            {"name": "Tu chon", "kind": "elective", "required_credits": 7,
              "members": list(ELECTIVES)},
         ],
         "offerings": {"unknown_policy": "assume-open", "records": []},
@@ -328,7 +328,7 @@ def test_offering_history_places_elective_in_its_usual_part():
 
 def with_specialization(target: str | None) -> dict:
     fx = small()
-    fx["course_groups"].append({"name": "Tu chon - X", "kind": "elective", "required_count": 1,
+    fx["course_groups"].append({"name": "Tu chon - X", "kind": "elective",
                                 "required_credits": 7, "parent": "Tu chon", "specialization": "X",
                                 "members": ["EL3002", "EL3003"]})
     fx["student"]["target_specialization"] = target

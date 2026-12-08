@@ -621,9 +621,10 @@ def test_free_ranking_is_legal_failed_first_required_before_electives(cfg, cur, 
     req = next(g for g in cur.groups(st.specialization) if g["kind"] == "required" and not g.get("_free_slots"))
     kinds = [c in req["members"] for c in r[1:]]
     assert kinds == sorted(kinds, reverse=True)                     # required, then electives
+    cr = cur.credits(st.specialization)
     for g in cur.groups(st.specialization):                          # never more than a group needs
         if g["kind"] == "elective" and cur.elective_group_key(g):
-            assert sum(c in g["members"] for c in r) <= g["required_count"]
+            assert sum(cr[c] for c in r if c in g["members"]) <= g["required_credits"]
     b, src = free_main(ctx, st, state, "251", 5, off, order, taste(ctx, st))
     assert src == "ranked" and "MT1005" in b
     assert sum(slot_credits(cur, st.specialization, b).values()) <= 22

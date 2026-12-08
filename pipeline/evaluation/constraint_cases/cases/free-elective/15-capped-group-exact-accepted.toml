@@ -1,0 +1,14 @@
+rules = ["free", "group_max"]
+claim = "A capped group met exactly, with free electives from slots, is accepted."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "D", credits = 3, max_credits = 3, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 18
+
+[check]
+plan    = { 261 = ["A", "B", "D1", "FREE_3_1", "FREE_3_2", "FREE_3_3"] }
+valid   = true
+because = "D1 gives D its 3 credits, the cap is not exceeded, and three slots give the 9 free credits."

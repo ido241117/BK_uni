@@ -138,9 +138,9 @@ cap(S,M) :- plan(S), load_cap(S,M).
 counted(C) :- comp(C), done(C).
 counted(C) :- eta(C,_).
 :- elective(G), min_credits(G,K), K > #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-:- elective(G), min_count(G,K),   K > #count{ C : eta(C,G) }.
 :- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-:- elective(G), max_count(G,K),   K < #count{ C : eta(C,G) }.
+% a capped group may not be exceeded: its passed and planned credits stay within the cap
+:- gcap(G,K), K < #sum{ Cr,C : in_group(G,C), done(C), credits(C,Cr) }.
 :- total_req(K), K > #sum{ Cr,C : counted(C), credits(C,Cr) }.
 % declared specialization: the credits of its course list must be earned
 :- declared(H), major_min(K), K > #sum{ Cr,C : major_list(H,C), done(C), credits(C,Cr) }.
@@ -197,12 +197,10 @@ gc(G,X) :- elective(G), in_group(G,C), open_c(C), not comp(C), credits(C,X).
 cmin(G,X) :- gc(G,_), X = #min{ Y : gc(G,Y) }.
 uni(G) :- gc(G,_), #count{ Y : gc(G,Y) } = 1.
 free_cr(G,H) :- elective(G), H = #sum{ Cr,C : free_in(G,C), credits(C,Cr) }.
-free_n(G,H)  :- elective(G), H = #count{ C : free_in(G,C) }.
 rc(G,R) :- free_cr(G,H), R = #max{ 0 ; L - H : min_credits(G,L) }.
-rn(G,R) :- free_n(G,H),  R = #max{ 0 ; K - H : min_count(G,K) }.
-rq(G,M) :- rc(G,R), rn(G,Q), uni(G), cmin(G,X), M = #max{ (R + X - 1) / X ; Q }.
+rq(G,M) :- rc(G,R), uni(G), cmin(G,X), M = (R + X - 1) / X.
 need_g(G,N) :- rq(G,M), cmin(G,X), N = X * M.
-need_g(G,N) :- rc(G,R), rn(G,Q), gc(G,_), not uni(G), cmin(G,X), N = #max{ R ; Q * X }.
+need_g(G,R) :- rc(G,R), gc(G,_), not uni(G).
 need_g(G,0) :- elective(G), not gc(G,_).
 lb_groups(B) :- fc(F), E = #sum{ N,G : need_g(G,N) }, B = F + E.
 lb_total(B)  :- total_req(K), rec_cr(H), B = K - H.
@@ -216,7 +214,7 @@ s2_over(V) :- lb(B), ub(U), goal(s2,_), V = B+1..U,
 #defined hist/3. #defined enrolled/2. #defined offer_x/3. #defined pre/3. #defined co/3.
 #defined need_before/2. #defined need_upto/2. #defined load_cap/2. #defined skip/1.
 #defined allow_summer/1. #defined pin/2. #defined ban/2. #defined not_before/2.
-#defined min_credits/2. #defined max_credits/2. #defined min_count/2. #defined max_count/2.
+#defined min_credits/2. #defined max_credits/2. #defined gcap/2.
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
 #defined formal_min/2. #defined formal_max/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.

@@ -3,7 +3,7 @@ claim = "A surplus course from elective group C replaces a free-elective slot."
 base  = "two-chain"
 
 [instance]
-electives = [{ name = "C", credits = 15, count = 5, members = ["C1", "C2", "C3", "C4", "C5", "C6"] }]
+electives = [{ name = "C", credits = 15, members = ["C1", "C2", "C3", "C4", "C5", "C6"] }]
 courses   = { A = 3, B = 3, C1 = 3, C2 = 3, C3 = 3, C4 = 3, C5 = 3, C6 = 3 }
 free      = { credits = 3, per = 3 }
 max_load  = 24

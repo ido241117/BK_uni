@@ -1,0 +1,22 @@
+rules = ["free", "locked"]
+claim = "A locked 4-credit outside course counts for the free block; two slots, not three, complete it."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 9, per = 3 }
+max_load = 9
+locked   = { X = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 16 }
+because = """
+1. X is planned (locked) and counts 4 free credits.
+2. One slot gives 4 + 3 = 7 < 9, two give 10: two slots are needed, the third would add credits for nothing.
+3. A, B, X and two slots are 16 credits, in two terms of at most 9.
+"""
+
+[solve.without]
+locked = { graduation = "262", S2 = 15 }   # case 12: three slots, no X

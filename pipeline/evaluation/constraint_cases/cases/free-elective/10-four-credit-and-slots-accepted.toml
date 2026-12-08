@@ -1,0 +1,14 @@
+rules = ["free"]
+claim = "A 4-credit outside course and two 3-credit slots reach a 9-credit free block."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 9, per = 3 }    # three slots of 3 credits (FREE_2_1 .. FREE_2_3)
+max_load = 12
+
+[check]
+plan    = { 261 = ["A", "B", "FREE_2_1"], 262 = ["X", "FREE_2_2"] }
+valid   = true
+because = "The block counts credits, not slots: 4 + 3 + 3 = 10 >= 9. X takes no slot of its own; the third slot is not needed."

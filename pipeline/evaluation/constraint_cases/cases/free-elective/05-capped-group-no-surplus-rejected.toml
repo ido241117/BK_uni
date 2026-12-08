@@ -1,0 +1,15 @@
+rules = ["free", "group_max"]
+claim = "Taking more of a capped group (max credits = min credits) than its cap breaks the regulation; the extra course is not surplus."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "D", credits = 3, max_credits = 3, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 18
+
+[check]
+plan     = { 261 = ["A", "B", "D1", "D2", "FREE_3_1", "FREE_3_2", "FREE_3_3"] }
+valid    = false
+violates = ["group_max"]
+because  = "D must be exactly 3 credits; D1 and D2 take 6. The three slots fill the free block, so only the cap is broken: D2 is a violation, not surplus that could count as a free elective."

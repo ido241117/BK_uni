@@ -115,6 +115,17 @@ def _course_statuses(attempts: list[dict[str, Any]], passing: dict[str, bool] | 
     return [{"course_code": c, "status": s} for c, s in status.items()]
 
 
+def _max_credits(group: dict[str, Any]) -> int:
+    """Credit cap of a group with a course maximum: exactly its credit minimum (min = max).
+
+    The planner counts credits only; ``min_courses``/``max_courses`` stay in the JSON as data.
+    A ``max_courses`` marks a group the student may not exceed, so its cap is ``min_credits``.
+    """
+    if g_min := group.get("min_credits"):
+        return int(g_min)
+    raise ValueError(f"group {group.get('id')}: max_courses without min_credits")
+
+
 def to_planner_fixture(curriculum: dict[str, Any], students: dict[str, Any], student_id: str,
                        requests: list[dict[str, Any]] | None = None,
                        policy: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -154,18 +165,20 @@ def to_planner_fixture(curriculum: dict[str, Any], students: dict[str, Any], stu
         groups.append({
             "name": g["name"],
             "kind": "required" if g["type"] == "mandatory" else g["type"],
-            "required_count": g.get("min_courses"),
             "required_credits": g.get("min_credits"),
             "pool_scope": g.get("scope", "listed"),
             "members": list(g["course_ids"]),
             **({"pool_course_credits": g.get("slot_credits")} if g.get("scope") == "any" else {}),
-            **({"max_count": g["max_courses"]} if g.get("max_courses") is not None else {}),
+            **({"max_credits": _max_credits(g)} if g.get("max_courses") is not None else {}),
+            # Course counts are kept as data for the JSON round trip; no solver reads them.
+            "min_courses": g.get("min_courses"),
+            **({"max_courses": g["max_courses"]} if g.get("max_courses") is not None else {}),
         })
     for m in curriculum["majors"]:
         if "refines_group" not in m:
             continue
         groups.append({
-            "name": m["name"], "kind": "elective", "required_count": m["rule"]["min_courses"],
+            "name": m["name"], "kind": "elective", "min_courses": m["rule"]["min_courses"],
             "required_credits": m["rule"].get("min_credits"), "pool_scope": "listed",
             "members": list(m["rule"]["course_ids"]), "parent": names[m["refines_group"]],
             "specialization": m["id"],

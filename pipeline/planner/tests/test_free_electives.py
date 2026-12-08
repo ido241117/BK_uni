@@ -36,16 +36,16 @@ def make_case(kind: str) -> tuple[dict, dict, dict[str, list[str]], int]:
     if kind == "surplus":
         pool = [f"C{i}" for i in range(1, 10)]  # 27 credits in the origin pool
         inst["courses"].update({c: 3 for c in pool})
-        inst["electives"] = [{"name": "C", "credits": 15, "count": 5, "members": pool}]
+        inst["electives"] = [{"name": "C", "credits": 15, "members": pool}]
         inst["free"] = {"credits": 6, "per": 3}
         plan = {"261": ["A", "B", *pool[:7]]}  # five at C, two whole surplus courses at Free
         minimum = 27
-    elif kind == "max-count":
+    elif kind == "capped":
         inst["courses"].update({"D1": 3, "D2": 3, "D3": 3})
-        inst["electives"] = [{"name": "D", "credits": 3, "count": 1, "max_courses": 1,
+        inst["electives"] = [{"name": "D", "credits": 3, "max_credits": 3,
                               "members": ["D1", "D2", "D3"]}]
         inst["free"] = {"credits": 9, "per": 3}
-        plan = {"261": ["A", "B", "D1", "D2", "D3", "FREE_3_1"]}
+        plan = {"261": ["A", "B", "D1", "FREE_3_1", "FREE_3_2", "FREE_3_3"]}  # no D surplus at Free
         minimum = 18
     elif kind == "outside":
         inst["courses"]["X"] = 3
@@ -55,7 +55,7 @@ def make_case(kind: str) -> tuple[dict, dict, dict[str, list[str]], int]:
         minimum = 9
     elif kind == "fractional":
         inst["courses"].update({f"C{i}": 4 for i in range(1, 5)})
-        inst["electives"] = [{"name": "C", "credits": 15, "count": 4,
+        inst["electives"] = [{"name": "C", "credits": 15,
                               "members": [f"C{i}" for i in range(1, 5)]}]
         inst["free"] = {"credits": 1, "per": 1}
         plan = {"261": ["A", "B", "C1", "C2", "C3", "C4"]}  # invalid: 16 - 15 is not a course
@@ -78,13 +78,38 @@ def cells(rows: list[dict]) -> set[tuple[str, str]]:
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
-@pytest.mark.parametrize("kind", ["surplus", "max-count", "outside", "no-free-block"])
+@pytest.mark.parametrize("kind", ["surplus", "capped", "outside", "no-free-block"])
 def test_valid_free_allocations_pass_exact_plan_checks(engine: str, kind: str) -> None:
     fx, sc, rows, _ = make_case(kind)
     assert validate_plan(fx, sc, rows) == []
     checked = ENGINES[engine].check({}, fx, sc, cells(rows))
     assert checked["accepted"], checked["status"]
     assert checked["plan"] == cells(rows)
+
+
+@pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
+def test_capped_group_beyond_its_cap_breaks_the_regulation(engine: str) -> None:
+    fx, sc, _, _ = make_case("capped")
+    rows = [{"semester_code": "261", "courses": ["A", "B", "D1", "D2", "FREE_3_1", "FREE_3_2", "FREE_3_3"]}]
+    errors = validate_plan(fx, sc, rows)
+    assert errors == ["group 'D': 6 credits taken beyond its maximum of 3"], errors
+    checked = ENGINES[engine].check({}, fx, sc, cells(rows))
+    assert not checked["accepted"], checked["status"]
+    # D2 and D3 are not surplus: they are no free-elective candidates.
+    free = next(group for group in normalize(fx)["course_groups"] if group.get("_free_slots"))
+    assert not {"D1", "D2", "D3"} & set(free["_free_candidates"])
+
+
+@pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
+def test_record_over_a_cap_leaves_no_valid_plan(engine: str) -> None:
+    fx, sc, _, _ = make_case("capped")
+    fx["student"]["student_courses"] = [
+        {"course_code": course, "status": "completed"} for course in ("D1", "D2")
+    ]
+    rows = [{"semester_code": "261", "courses": ["A", "B", "FREE_3_1", "FREE_3_2", "FREE_3_3"]}]
+    assert validate_plan(fx, sc, rows) == ["group 'D': 6 credits taken beyond its maximum of 3"]
+    assert not ENGINES[engine].check({}, fx, sc, cells(rows))["accepted"]
+    assert ENGINES[engine].solve({}, fx, sc)["status"] not in OK
 
 
 def test_nonuniform_origin_pool_also_rejects_unallocated_free_credit() -> None:
@@ -114,7 +139,7 @@ def test_fractional_excess_is_rejected_by_exact_plan_checks(engine: str) -> None
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
-@pytest.mark.parametrize("kind", ["surplus", "max-count", "outside", "fractional", "no-free-block"])
+@pytest.mark.parametrize("kind", ["surplus", "capped", "outside", "fractional", "no-free-block"])
 def test_generation_uses_no_unnecessary_credits(engine: str, kind: str) -> None:
     fx, sc, _, minimum = make_case(kind)
     run = ENGINES[engine].solve({}, fx, sc)
@@ -145,7 +170,8 @@ def test_normalization_makes_an_elective_allocation_group_without_changing_total
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
 def test_completed_origin_history_is_not_deducted_and_allocated_twice(engine: str) -> None:
-    fx, sc, _, _ = make_case("max-count")
+    fx, sc, _, _ = make_case("capped")
+    next(group for group in fx["course_groups"] if group["name"] == "D").pop("max_credits")  # uncapped
     fx["student"]["student_courses"] = [
         {"course_code": course, "status": "completed"} for course in ("A", "B", "D1", "D2", "D3")
     ]
@@ -216,7 +242,7 @@ def test_origin_moved_to_required_is_not_a_raw_outside_free_alias() -> None:
         "courses": {"A": 3, "B": 3, **{f"C{i}": 3 for i in range(1, 8)}},
         "required": ["A", "B"],
         "record": {course: "completed" for course in ["A", "B", *[f"C{i}" for i in range(1, 8)]]},
-        "electives": [{"name": "C", "credits": 15, "count": 5,
+        "electives": [{"name": "C", "credits": 15,
                        "members": [f"C{i}" for i in range(1, 8)]}],
         "free": {"credits": 6, "per": 3}, "min_load": 0, "max_load": 30,
     })
@@ -239,7 +265,7 @@ def test_completed_outside_credit_is_not_multiplied_by_free_pools() -> None:
     })
     for name in ("Free A", "Free B"):
         fx["course_groups"].append({"name": name, "kind": "elective", "pool_scope": "any",
-                                    "required_count": None, "required_credits": 0, "members": []})
+                                    "required_credits": 0, "members": []})
     assert normalize(fx)["_free_outside_credits"] == 3
 
 

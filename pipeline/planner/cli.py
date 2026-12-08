@@ -81,10 +81,6 @@ def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[st
                     out[c], need = g["name"], need - credits[c]
                 else:
                     out[c] = free_name or g["name"]
-        elif g.get("required_count") is not None:
-            need = max(0, g["required_count"] - sum(1 for c in done if c in members))
-            for i, c in enumerate(here):
-                out[c] = g["name"] if i < need else (free_name or g["name"])
         else:
             for c in here:
                 out[c] = g["name"]

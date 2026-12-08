@@ -182,7 +182,7 @@ def test_course_facts_for_local_hints(toy):
 # --- T62: go ma mon bat ky vao o tu chon tu do ---------------------------------
 
 def test_free_choice_outside_curriculum_fills_the_free_slot(toy):
-    toy["course_groups"].append({"name": "Tu do", "kind": "elective", "required_count": None, "required_credits": 3,
+    toy["course_groups"].append({"name": "Tu do", "kind": "elective", "required_credits": 3,
                                  "pool_scope": "any", "pool_course_credits": 3, "members": []})
     without = plan_map(solve_cpsat(toy, scen(toy)))
     assert any(c.startswith("FREE_") for c in without)

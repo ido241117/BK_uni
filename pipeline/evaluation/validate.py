@@ -14,7 +14,7 @@ import math
 import re
 from typing import Any
 
-from planner.model.allocation import allocate_groups
+from planner.model.allocation import allocate_groups, over_cap
 from planner.model.facts import graduation_pairs, is_offered, with_pinned_retakes
 from planner.model.normalize import normalize
 
@@ -74,7 +74,7 @@ def validate_plan(
         for course in sem["courses"]:
             if course not in credits:
                 errors.append(f"{course}: ma mon khong ton tai")
-            elif course in conditions:
+            elif course in conditions or credits[course] == 0:  # every 0-credit course is one (HC)
                 errors.append(f"{course}: condition course (external requirement), never planned")
             elif course in when:
                 errors.append(f"{course}: xep nhieu hon mot ky")
@@ -218,8 +218,9 @@ def validate_plan(
                 errors.append(
                     f"khoi '{group['name']}': {total}/{group['required_credits']} TC"
                 )
-        if group["required_count"] is not None and len(got) < group["required_count"]:
-            errors.append(f"khoi '{group['name']}': {len(got)}/{group['required_count']} mon")
+        if over_cap(group, done, credits):
+            errors.append(f"group '{group['name']}': {sum(credits[c] for c in got)} credits taken "
+                          f"beyond its maximum of {group['max_credits']}")
     if allocate_groups(fixture, done, require_compulsory=False) is None:
         for group in fixture["course_groups"]:
             if not group.get("_free_slots"):

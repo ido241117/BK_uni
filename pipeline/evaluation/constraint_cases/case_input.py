@@ -36,7 +36,8 @@ WITHOUT = {
 # Validator message of each rule (evaluation/validate.py): a rejected check case names the rules
 # it breaks (``violates``), and every validator error must be one of theirs.
 RULE_PATTERNS = {
-    "degree": r"thieu mon bat buoc", "elective": r"^khoi '.*': \d+/\d+ (TC|mon)$",
+    "degree": r"thieu mon bat buoc", "elective": r"^khoi '.*': \d+/\d+ TC$",
+    "group_max": r"credits taken beyond its maximum of",
     "free": r"TC tu chon tu do$", "prerequisite": r"chua dat tien quyet",
     "corequisite": r"thieu mon song hanh", "offering": r"khong mo ky",
     "locked": r"khong nam o ky da khoa", "skip": r"is skipped by the student",
@@ -47,7 +48,7 @@ RULE_PATTERNS = {
     "term_min": r"duoi toi thieu", "record": r"da dat nhung van xep lai",
     "once": r"xep nhieu hon mot ky", "retake": r"requested retake is not planned",
     "frozen": r"is frozen \(locked courses only\)", "assumed_fail": r"after the assumed failure",
-    "condition": r"condition course", "specialization": r"^khoi '.*\[.*\]': \d+/\d+ (TC|mon)$",
+    "condition": r"condition course", "specialization": r"^khoi '.*\[.*\]': \d+/\d+ TC$",
     "term": r"khong phai ky tuong lai hop le",
 }
 
@@ -86,14 +87,15 @@ def load(path: Path) -> dict:
 def to_input(inst: dict) -> tuple[dict, dict]:
     """Case instance -> (fixture, scenario) in the planner input format (docs/USER-INPUT.md)."""
     electives = inst.get("electives", [])
-    groups = [{"name": "Required", "kind": "required", "required_count": None,
+    groups = [{"name": "Required", "kind": "required",
                "required_credits": None, "members": inst["required"]}]
-    groups += [{"name": e["name"], "kind": "elective", "required_count": e.get("count"),
-                "required_credits": e.get("credits"), "max_count": e.get("max_courses"),
+    # A capped group (``max_credits``, min = max) may not be exceeded, in the record or the plan.
+    groups += [{"name": e["name"], "kind": "elective", "required_credits": e.get("credits"),
+                **({"max_credits": e["max_credits"]} if "max_credits" in e else {}),
                 "members": e["members"]} for e in electives]
     # Specializations: child groups of an elective group (normalize keeps the declared one's list).
     groups += [{"name": f"{s['parent']} - {s['code']}", "kind": "elective", "parent": s["parent"],
-                "specialization": s["code"], "required_count": s.get("count"),
+                "specialization": s["code"],
                 "required_credits": s.get("credits"), "members": s["members"]}
                for s in inst.get("specializations", [])]
     relations = [{"course_code": c, "related_course_code": a, "type": "prerequisite"}
@@ -110,7 +112,7 @@ def to_input(inst: dict) -> tuple[dict, dict]:
         rules["course_level"] = True
     if "free" in inst:  # free-elective block: required credits, filled by slots of `per` credits
         groups.append({"name": "Free", "kind": "elective", "pool_scope": "any",
-                       "required_count": None, "required_credits": inst["free"]["credits"],
+                       "required_credits": inst["free"]["credits"],
                        "pool_course_credits": inst["free"]["per"], "members": []})
     fixture = {
         "curriculum": {"code": "CASE", "name": "Case", "cohort": inst.get("cohort", 2025), "duration_years": 4,

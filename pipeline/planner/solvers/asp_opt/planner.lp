@@ -160,17 +160,18 @@ counted(C) :- comp(C), done(C).
 counted(C) :- eta(C,_).
 fmiss((comp,G))  :- compulsory(G), in_group(G,C), open_c(C), not planned(C).
 fmiss((cr,G))    :- elective(G), min_credits(G,K), K > #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-fmiss((num,G))   :- elective(G), min_count(G,K),   K > #count{ C : eta(C,G) }.
 fmiss(total)     :- total_req(K), K > #sum{ Cr,C : counted(C), credits(C,Cr) }.
 fmiss((major,H)) :- declared(H), major_min(K),
                     K > #sum{ Cr,C : major_list(H,C), done(C), credits(C,Cr) }.
 viol(grad,R,0) :- fmiss(R).
 req((comp,G)) :- compulsory(G).   req((cr,G)) :- min_credits(G,_).
-req((num,G))  :- min_count(G,_).  req(total)  :- total_req(_).
+req(total)  :- total_req(_).
 req((major,H)) :- declared(H).
 % upper bounds and single counting (the plan space, not families)
 :- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-:- elective(G), max_count(G,K),   K < #count{ C : eta(C,G) }.
+% a capped group (max credits = min credits) may not be exceeded: more of its passed or planned
+% credits breaks the regulation (not surplus; its courses are no free-elective candidates)
+viol(gmax,G,0) :- max_credits(G,K), K < #sum{ Cr,C : in_group(G,C), done(C), credits(C,Cr) }.
 viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).         % no unallocated course
 % implied capacity bound when rules may be off (F2; sound whatever is switched): if the total
 % requirement is enforced, the planned credits fit in the terms, a term holding at most its
@@ -188,7 +189,6 @@ cr_by(C,S) :- by(C,S), gsem(S).
 miss((comp,G),S) :- compulsory(G), in_group(G,C), gsem(S), not cr_by(C,S).
 miss((cr,G),S)   :- elective(G), min_credits(G,K), gsem(S),
                     K > #sum{ Cr,C : eta(C,G), cr_by(C,S), credits(C,Cr) }.
-miss((num,G),S)  :- elective(G), min_count(G,K), gsem(S), K > #count{ C : eta(C,G), cr_by(C,S) }.
 miss(total,S)    :- total_req(K), gsem(S),
                     K > #sum{ Cr,C : counted(C), cr_by(C,S), credits(C,Cr) }.
 miss((major,H),S):- declared(H), major_min(K), gsem(S),
@@ -230,6 +230,7 @@ key(skip,S) :- nogen, skip(S).          key(skip,S) :- nogen, plan(S), type(S,su
 key(frz,S) :- nogen, frozen(S).         key(afl,C) :- nogen, afail(C,F).
 key(p4,C) :- nogen, rec(C), not rtk(C). key(p2,C) :- nogen, course(C).
 key(surplus,C) :- nogen, open_c(C), not comp(C).               % a planned compulsory course counts
+key(gmax,G) :- nogen, max_credits(G,_).
 key(pin,(C,S)) :- nogen, pin(C,S).      key(rtk,C) :- nogen, must_retake(C).   key(grad,R) :- nogen, req(R).
 key(draft,(C,S)) :- nogen, dcell(C,S).
 soft(pin;skip;cap;smin;frz;afl;rtk;p4;draft).                 % the student's decisions
@@ -308,12 +309,10 @@ gc(G,X) :- opt, elective(G), in_group(G,C), open_c(C), not comp(C), credits(C,X)
 cmin(G,X) :- gc(G,_), X = #min{ Y : gc(G,Y) }.
 uni(G) :- gc(G,_), #count{ Y : gc(G,Y) } = 1.
 free_cr(G,H) :- opt, elective(G), H = #sum{ Cr,C : free_in(G,C), credits(C,Cr) }.
-free_n(G,H)  :- opt, elective(G), H = #count{ C : free_in(G,C) }.
 rc(G,R) :- free_cr(G,H), R = #max{ 0 ; L - H : min_credits(G,L) }.
-rn(G,R) :- free_n(G,H),  R = #max{ 0 ; K - H : min_count(G,K) }.
-rq(G,M) :- rc(G,R), rn(G,Q), uni(G), cmin(G,X), M = #max{ (R + X - 1) / X ; Q }.
+rq(G,M) :- rc(G,R), uni(G), cmin(G,X), M = (R + X - 1) / X.
 need_g(G,N) :- rq(G,M), cmin(G,X), N = X * M.
-need_g(G,N) :- rc(G,R), rn(G,Q), gc(G,_), not uni(G), cmin(G,X), N = #max{ R ; Q * X }.
+need_g(G,R) :- rc(G,R), gc(G,_), not uni(G).
 need_g(G,0) :- opt, elective(G), not gc(G,_).
 lb_groups(B) :- fc(F), E = #sum{ N,G : need_g(G,N) }, B = F + E.
 lb_total(B)  :- opt, total_req(K), rec_cr(H), B = K - H.
@@ -409,7 +408,7 @@ in_tier(S,K) :- goal(fee,_), plan(S), type(S,Ty), fee_tier(Ty,K,Lo,Hi,_,_,_), ge
 #defined hist/3. #defined enrolled/2. #defined offer_x/3. #defined pre/3. #defined co/3.
 #defined need_before/2. #defined need_upto/2. #defined load_cap/2. #defined skip/1.
 #defined allow_summer/1. #defined pin/2. #defined not_before/2.
-#defined min_credits/2. #defined max_credits/2. #defined min_count/2. #defined max_count/2.
+#defined min_credits/2. #defined max_credits/2.
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
 #defined formal_min/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.

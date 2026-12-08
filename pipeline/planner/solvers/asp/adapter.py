@@ -163,10 +163,8 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         if group["required_credits"] is not None:
             out.append(f"map(l, {gid}, {group['required_credits']}).")
             lower_total += group["required_credits"]
-        if group["required_count"] is not None:
-            out.append(f"map(min_courses, {gid}, {group['required_count']}).")
-        if group.get("max_count") is not None:
-            out.append(f"map(max_courses, {gid}, {group['max_count']}).")
+        if group.get("max_credits") is not None:  # allocation bound; the cap on all taken credits
+            out.append(f"map(u, {gid}, {group['max_credits']}). map(cap, {gid}, {group['max_credits']}).")
     out.extend(f"map(c, {_q(c)}, {credits[c]})." for c in sorted(members))
     out.append(f"map(l, total_degree, {lower_total}).")
 

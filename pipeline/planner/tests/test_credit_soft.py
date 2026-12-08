@@ -24,7 +24,7 @@ def fixture(credits: tuple[int, int]) -> dict:
         "courses": [{"code": c, "name": c, "credits": cr} for c, cr in zip(("A", "B"), credits)],
         "curriculum_courses": [{"course_code": "A"}, {"course_code": "B"}],
         "course_relations": [],
-        "course_groups": [{"name": "Required", "kind": "required", "required_count": None,
+        "course_groups": [{"name": "Required", "kind": "required",
                            "required_credits": None, "members": ["A", "B"]}],
         "offerings": {"unknown_policy": "assume-open", "records": []},
         "student": {"current_semester": "252", "student_courses": []},

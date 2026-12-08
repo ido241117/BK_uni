@@ -1,0 +1,12 @@
+rules = ["condition"]
+claim = "A 0-credit course is a condition course even when the input does not list it in conditions: it is not planned, and the plan without it is accepted."
+base  = "two-chain"
+
+[instance]
+courses  = { A = 3, B = 3, PE = 0 }
+required = ["A", "B", "PE"]
+
+[check]
+plan    = { 261 = ["A", "B"] }
+valid   = true
+because = "PE has 0 credits, so it is an external requirement, never a planning candidate, although the input puts it among the required courses and lists no conditions."
