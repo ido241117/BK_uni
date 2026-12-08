@@ -10,7 +10,7 @@ Steps (README.md beside this file; the records come from synthetic steps 1-2):
 4  Combinations  ``N_COMBOS`` factor combinations, seeded, no repeats, pairwise coverage first
 5  Cases         per combination a matching state (each student once), then the set factors:
                  load -> ``max_credits``, interests -> ``interests``
-6  Solve, filter CP-SAT and the optimized ASP encoding, goals S1, S2, S11, one thread, ``TIME_LIMIT``;
+6  Solve, filter CP-SAT and the optimized ASP encoding, goals S11, S1, S2, one thread, ``TIME_LIMIT``;
                  every course, including the internship, follows the same offering and summer opt-in rules;
                  kept if both prove the same optimum and the validator accepts both plans
 7  Bind          horizon exact / plus1 -> ``graduate_by`` = the solver's graduation term / one main
@@ -40,7 +40,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from evaluation.partial_record_testset.factors import LOAD_CREDITS, NATURAL, combinations, fails_level, progress_level
+from evaluation.goals import STUDY_GOALS
+from evaluation.partial_record_testset.factors import LOAD_CREDITS, combinations, fails_level, progress_level
 from evaluation.partial_record_testset.prompt import render
 
 PIPELINE = Path(__file__).resolve().parents[2]
@@ -100,9 +101,15 @@ def scenario_of(cur, student, row: dict, combo: dict, graduate_by: str | None = 
 
 
 def graduation_term(fx: dict, res: dict) -> str:
+    """Read the solver term directly, or map the named S1 position to the plan horizon."""
+    if term := res["cpsat"].get("graduation_semester"):
+        return term
+    s1_position = STUDY_GOALS.index("S1")
     from planner.model.facts import plan_semesters
     from planner.model.normalize import normalize
-    return plan_semesters(normalize(fx))[res["cpsat"]["value"][0] - 1]
+    if s1_position >= len(res["cpsat"]["value"]):
+        raise ValueError(f"result has no S1 goal at position {s1_position}: {res['cpsat']}")
+    return plan_semesters(normalize(fx))[res["cpsat"]["value"][s1_position] - 1]
 
 
 def next_main(cur, term: str) -> str | None:
@@ -120,7 +127,7 @@ def features(cur, student, row: dict, fx: dict, res: dict) -> dict:
     earned = sum(credits.get(c, 0) for c in passed)
     return {"remaining_required": len(required - passed),
             "remaining_credits": max(0, nfx.get("_total_credits", 128) - earned),
-            "min_terms": res["cpsat"]["value"][0], "graduation_term": graduation_term(fx, res),
+            "min_terms": res["cpsat"]["value"][STUDY_GOALS.index("S1")], "graduation_term": graduation_term(fx, res),
             "seconds_cpsat": res["cpsat"]["seconds"], "seconds_opt": res["opt"]["seconds"]}
 
 
@@ -273,7 +280,7 @@ def build(pool: str) -> dict:
     return {
         "settings": {"pool": pool, "pool_n": n, "pool_seed": pool_seed, "seed": SEED, "n_combos": N_COMBOS,
                      "per_tier": PER_TIER, "dev": DEV, "n_infeasible": N_INFEASIBLE, "time_limit": TIME_LIMIT,
-                     "goals": ["S1", "S2", "S11"], "solvers": {"cpsat": f"ortools {ortools.__version__}",
+                     "goals": list(STUDY_GOALS), "solvers": {"cpsat": f"ortools {ortools.__version__}",
                                                               "opt": f"clingo {clingo.__version__}"},
                      "tier_cuts_remaining_required": [float(x) for x in cuts],
                      "synthetic_config_sha256": hashlib.sha256((path / "pool.json").read_bytes()).hexdigest()[:16],

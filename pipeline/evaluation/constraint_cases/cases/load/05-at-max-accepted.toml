@@ -8,4 +8,5 @@ max_load = 3
 [check]
 plan    = { 261 = ["A"], 262 = ["B"] }
 valid   = true
-because = "Each term carries 3 credits, the limit."
+no_warnings = ["high_credits"]
+because = "Each term carries 3 credits, the limit, so no overload warning is emitted."

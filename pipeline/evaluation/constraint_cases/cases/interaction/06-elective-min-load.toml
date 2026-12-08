@@ -19,4 +19,4 @@ because = """
 """
 
 [solve.without]
-elective = { graduation = "262", S2 = 6, S11 = 3 }   # 261 holds only A
+elective = { graduation = "262", S2 = 9, S11 = 0 }   # an outside course can still fill 261 to 6 credits as a free elective

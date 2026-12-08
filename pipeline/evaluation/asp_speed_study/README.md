@@ -10,7 +10,7 @@ Which changes make an ASP encoding of the planner fast, measured on the same inp
 | optimized | `versions/optimized.lp` (part 2), read through the same bridge |
 
 Every version reads the facts of the old adapter (`planner/solvers/asp/adapter.build_program`),
-so they all see the same data. Study scope: the shared core rules, goals S1, S2, S11
+so they all see the same data. Study scope: the shared core rules, goals S11, S1, S2
 (`evaluation/goals.py`), with internships under the ordinary summer rules (decisions in
 `evaluation/constraint_cases/cases/PLAN.md` and the write-up in `docs/latex/main.tex`, section
 "Optimizing the ASP encoding"). The optimized encoding against CP-SAT is in
@@ -24,7 +24,7 @@ so they all see the same data. Study scope: the shared core rules, goals S1, S2,
 | `python -m evaluation.asp_speed_study.explain_speed` | `results/explain_speed.md`: the ASP planner's explain mode on an infeasible input, time to 1, 2, 3, 5 explanations, each re-verified (`docs/ASP-SPEED-FIXES.md`) | ~2 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `... report` | `results/ablation_runs.json`, `results/ablation.md` | ~1 h (4 processes) |
 | `python -m evaluation.asp_speed_study.planner_edits run` then `... report` | `results/planner_edits_runs.json`, `results/planner_edits.md`: the ASP planner with the closed-term capacity bound (F1) or the S6 guard of the symmetry exemptions removed, on the benchmark (`docs/ASP-SPEED-FIXES.md`) | ~12 min |
-| `python -m evaluation.asp_speed_study.planner_edits s8` | `results/planner_edits_s8.md`: the implied S8 bound removed, realistic tier, goals S1, S2, S11, S8 | ~5 min |
+| `python -m evaluation.asp_speed_study.planner_edits s8` | `results/planner_edits_s8.md`: the implied S8 bound removed, realistic tier, goals S11, S1, S2, S8 | ~5 min |
 | `python -m evaluation.asp_speed_study.explain_edits run` then `... report` | `results/explain_edits_runs.json`, `results/explain_edits.md`: explain mode without F2, F3 or the F5 limits | ~15 min |
 
 Set `PYTHONPATH` to `pipeline/` if the module is not found. `results/` is ignored by git: rerun

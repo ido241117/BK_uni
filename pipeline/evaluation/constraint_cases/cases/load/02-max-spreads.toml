@@ -1,5 +1,5 @@
 rules = ["max_load"]
-claim = "The maximum load spreads courses over more terms."
+claim = "The school maximum is a soft deviation, so it no longer forces courses into more terms."
 base  = "two-chain"
 
 [instance]
@@ -7,8 +7,9 @@ max_load = 3
 
 [solve]
 layers  = ["goals", "bruteforce"]
+no_warnings = ["high_credits"]
 expect  = { graduation = "262", S2 = 6 }
-because = "Each 3-credit course fills a term on its own: one in 261, the other in 262."
+because = "S11 prefers one 3-credit course in each of 261 and 262 over an overloaded earlier term."
 
 [solve.without]
 max_load = { graduation = "261", S2 = 6 }   # limit lifted (30 credits)

@@ -21,7 +21,7 @@ def curriculum_remarks(p: dict[str, Any]) -> list[str]:
 
     if rel["hard_per_course"] is not None and rel["hard_per_course"] < SPARSE_HARD_PER_COURSE:
         out.append(
-            f"Sparse ordering: {rel['hard']} prerequisite/corequisite relations for {p['size']['courses']} "
+            f"Sparse ordering: {rel['hard']} hard prerequisite/prior/corequisite relations for {p['size']['courses']} "
             f"courses ({rel['hard_per_course']} per course); only {rel['share_of_courses_in_hard_relation']:.0%} "
             "of courses take part in one. Plans will differ mainly through load limits, groups, "
             "offering and the objective, not through course order.")
@@ -51,7 +51,7 @@ def curriculum_remarks(p: dict[str, Any]) -> list[str]:
     if q["typical_term_contradicts_prerequisite"]:
         pairs = ", ".join(f"{a}->{b}" for a, b in q["typical_term_contradicts_prerequisite"][:5])
         out.append(f"Data issue: the official plan puts {len(q['typical_term_contradicts_prerequisite'])} "
-                   f"prerequisite(s) in the same or a later term than the course needing them ({pairs}).")
+                   f"prerequisite/prior relation(s) in the same or a later term than the course needing them ({pairs}).")
     if q["prerequisite_cycles"]:
         out.append(f"Data issue: prerequisite cycle(s) {q['prerequisite_cycles'][:3]}; no plan can satisfy them.")
     if q["groups_needing_more_than_their_pool"]:
@@ -59,7 +59,7 @@ def curriculum_remarks(p: dict[str, Any]) -> list[str]:
                    "than their pool holds.")
     if q["courses_in_no_group"]:
         out.append(f"{len(q['courses_in_no_group'])} course(s) belong to no group or major "
-                   f"({', '.join(q['courses_in_no_group'][:5])}); they never count toward the degree.")
+                   f"({', '.join(q['courses_in_no_group'][:5])}); they can count only through free allocation.")
     return out
 
 

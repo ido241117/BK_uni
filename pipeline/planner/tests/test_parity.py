@@ -12,7 +12,7 @@ import pytest
 
 from evaluation.validate import validate_plan
 from instances.loader import load_university
-from planner.model.facts import FixtureError
+from planner.model.facts import assumptions, FixtureError
 from planner.model.input import INSTANCES, TOY, load_fixture, to_planner_fixture, university_policy
 from planner.model.normalize import normalize
 from planner.model.report import objective
@@ -88,7 +88,7 @@ def test_the_goals_used_are_stated():
     toy = load_fixture(TOY)
     r = solve_cpsat(toy, toy["scenarios"][0])
     note = next(a for a in r["assumptions"] if a.startswith("Goals used by cp-sat"))
-    assert note.startswith("Goals used by cp-sat, highest priority first: S1, S6")
+    assert note.startswith("Goals used by cp-sat, highest priority first: S11, S1, S6")
     assert "not implemented: RT, FEE, LO, TA" in note
 
 
@@ -114,9 +114,10 @@ def test_both_solvers_agree_on_the_toy_requests(scenario_id):
 
 
 # --- Course level by accumulated credits (D6, rules.year_by_credits) -------------------------
-# Four 7-credit courses, levels 1, 1, 2, 3; at most 14 TC a term; thresholds: year 2 from 14 TC,
+# Four 7-credit courses, levels 1, 1, 2, 3; school reference maximum 14 TC; thresholds: year 2 from 14 TC,
 # year 3 from 21 TC. RQ2003 needs 14 TC before its term -> not 261 -> 262 (after RQ1001 + RQ1002
-# in 261). RQ3004 needs 21 TC before -> 271. Graduation 271 (262 without the rule).
+# in 261). RQ3004 needs 21 TC before -> 271. S11 splits the other courses 14 + 14,
+# so graduation is 262 without the level rule (a single 28-credit term would cost 14).
 
 def levels() -> dict:
     codes = {"RQ1001": 7, "RQ1002": 7, "RQ2003": 7, "RQ3004": 7}
@@ -144,7 +145,10 @@ def test_level_by_credits_is_the_same_rule_everywhere(name):
     assert plan_map(r)["RQ2003"] == "262" and plan_map(r)["RQ3004"] == "271"
     free = levels()
     free["rules"] = {}
-    assert SOLVERS[name](free, sc)["graduation_semester"] == "262"
+    without_gate = SOLVERS[name](free, sc)
+    # No artificial cap: a 28-credit term is feasible, but two within-reference terms win under S11.
+    assert without_gate["graduation_semester"] == "262"
+    assert [s["credits"] for s in without_gate["semesters"]] == [14, 14]
 
 
 def test_validator_checks_level_by_credits():
@@ -152,6 +156,20 @@ def test_validator_checks_level_by_credits():
     early = [{"semester_code": "261", "courses": ["RQ1001", "RQ1002"]},
              {"semester_code": "262", "courses": ["RQ2003", "RQ3004"]}]
     assert validate_plan(fx, sc, early) == ["RQ3004: level 3 needs 21 accumulated credits before term 262, has 14"]
+
+
+def test_level_assumption_names_accumulated_credit_thresholds():
+    fx = levels()
+    fx["rules"]["year_by_credits"] = [28, 56, 84]  # active HCMUT configuration
+    sc = {"id": "t", "in_progress_results": {}}
+    note = next(a for a in assumptions(fx, sc) if a.startswith("Năm học tính theo"))
+    assert "tín chỉ tích lũy" in note
+    assert "môn cấp 2 cần 28 TC" in note and "môn cấp 3–5 cần 56 TC" in note
+    assert "theo khóa" not in note
+
+    fx["rules"].pop("year_by_credits")
+    note = next(a for a in assumptions(fx, sc) if a.startswith("Năm học tính theo"))
+    assert note == "Năm học tính theo khóa; cấp độ môn lấy từ chữ số đầu của mã môn"
 
 
 # --- GPA from the full record (D8): the oracle answers ----------------------------------------
@@ -213,12 +231,12 @@ def test_loader_rejects_a_zero_credit_course_that_is_not_a_condition(tmp_path):
 
 
 def test_pin_report_counts_the_threshold_like_the_solvers():
-    # K6 setup (thesis CS401 needs 31 TC). Pinned in 271 with the other courses of 271, it meets the
+    # K6 setup (with the 82.5% ratio, thesis CS401 needs 30 TC). Pinned in 271 with the other courses of 271, it meets the
     # threshold under D4 counting, so the request report must not flag the pin (it did with the
-    # former "before the term" counting: at most 28 TC before 271).
+    # former "before the term" counting: at most 28 TC before 271; 28 < 30, so the pin would be rejected).
     toy = copy.deepcopy(load_fixture(TOY))
     toy["graduation_courses"] = {"thesis": "CS401"}
-    toy["rules"] = {"graduation_thresholds": {"thesis": 0.85}}
+    toy["rules"] = {"graduation_thresholds": {"thesis": 0.825}}
     sc = dict(next(s for s in toy["scenarios"] if s["id"] == "base"),
               locked=[{"course_code": "CS401", "semester_code": "271"}])
     r = solve_cpsat(toy, sc)

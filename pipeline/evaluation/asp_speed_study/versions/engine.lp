@@ -12,7 +12,8 @@ offered(C,S) :- offer_x(C,S,true).
 take(C,S) :- hist(C,S,_).                                    % record (constants)
 take(C,S) :- enrolled(C,S).
 { take(C,S) } :- course(C), plan(S).                         % x_{m,i}
-{ eta(C,G) : elective(G), in_group(G,C) } 1 :- done(C).      % y_{m,H}
+comp(C) :- compulsory(G), in_group(G,C).
+{ eta(C,G) : elective(G), in_group(G,C), not comp(C) } 1 :- done(C).      % y_{m,H}
 
 % ---------- derived Booleans and sums ---------------------------------
 pass(C,S)     :- hist(C,S,G), g_pass(P), G >= P.             % status pass
@@ -43,7 +44,6 @@ viol(m5,(C,K),S) :- take(C,S), plan(S), pri(C,K,_), not pri_ok(C,K,S).
 viol(m2,C,S) :- take(C,S), plan(S), need_before(C,Q), earned(S,E), E < Q.      % first form
 viol(m2,C,S) :- take(C,S), plan(S), need_upto(C,Q),                            % second form
                 Q > #sum{ Cr,D : pass_by(D,S), credits(D,Cr), D != C }.
-viol(wl,S,L)  :- plan(S), load(S,L), type(S,Ty), load_max(Ty,M), L > M.
 viol(nb,C,S)  :- take(C,S), plan(S), not_before(C,J), S < J.          % level by cohort year
 
 % ---------- exogenous and student constraints -------------------------
@@ -119,7 +119,7 @@ key(p4,C) :- course(C).   key(surplus,C) :- course(C).
 key(nb,C) :- not_before(C,_).
 key(m2,C) :- need_before(C,_).  key(m2,C) :- need_upto(C,_).
 key(m3,(C,K)) :- pre(C,K,_).   key(m4,(C,K)) :- co(C,K,_).   key(m5,(C,K)) :- pri(C,K,_).
-key(wl,S) :- plan(S).  key(capx,S) :- plan(S).  key(cap,S) :- plan(S).  key(skip,S) :- plan(S).
+key(capx,S) :- plan(S).  key(cap,S) :- plan(S).  key(skip,S) :- plan(S).
 key(fee,total) :- budget_total(_).
 key(pin,(C,S)) :- pin(C,S).  key(ban,(C,S)) :- ban(C,S).  key(rtk,C) :- must_retake(C).
 key(grad,R) :- req(R).
@@ -168,7 +168,8 @@ underload(S) :- plan(S), type(S,regular), load(S,L), L > 0,
                 load_pref_min(M), L < M, last(T), S < T.
 order_viol(A,B) :- rec_before(A,B), take(B,S), plan(S), not pass_by(A,S-1).
 deficit(S,M-L) :- plan(S), type(S,Ty), formal_min(Ty,M), load(S,L), L < M,
-                  last(T), S < T.                                    % S11 (old)
+                  last(T), S < T.                                    % S11 under reference
+excess(S,L-M)  :- plan(S), type(S,Ty), formal_max(Ty,M), load(S,L), L > M. % S11 over reference
 
 #minimize{ 1@8,F,K : viol(F,K,_), mode(check) }.
 #minimize{ 1@7,R   : viol(grad,R,_) }.
@@ -178,7 +179,7 @@ deficit(S,M-L) :- plan(S), type(S,Ty), formal_min(Ty,M), load(S,L), L < M,
 % are this engine's own.
 #minimize{ T@P     : fin(T), goal(s1,P) }.                           % S1
 #minimize{ Cr@P,C,S : take(C,S), plan(S), credits(C,Cr), goal(s2,P) }. % S2
-#minimize{ D@P,S   : deficit(S,D), goal(s11,P) }.                    % S11
+#minimize{ D@P,S   : deficit(S,D), goal(s11,P) ; D@P,S : excess(S,D), goal(s11,P) }. % S11
 #minimize{ X@P     : gpa_short(X), goal(gpa,P) }.
 #minimize{ 1@P,C,S : retake(C,S), goal(rtk,P) }.
 #minimize{ 1@P,S   : underload(S), goal(ul,P) ; 1@P,A,B : order_viol(A,B), goal(ord,P) }.
@@ -193,7 +194,7 @@ deficit(S,M-L) :- plan(S), type(S,Ty), formal_min(Ty,M), load(S,L), L < M,
 #defined total_req/1. #defined declared/1. #defined major_list/2. #defined major_min/1.
 #defined ext_req/1. #defined ext_true/1. #defined mode/1. #defined draft/2.
 #defined expected/2. #defined rec_before/2. #defined compulsory/1. #defined elective/1.
-#defined goal/2. #defined not_before/2. #defined formal_min/2. #defined elective_class/3.
+#defined goal/2. #defined not_before/2. #defined formal_min/2. #defined formal_max/2. #defined elective_class/3.
 #defined load_pref_min/1. #defined total_req/1.
 
 % attempt(C,S,N): the plan takes C in term S as its N-th attempt (N > 1 is a retake).

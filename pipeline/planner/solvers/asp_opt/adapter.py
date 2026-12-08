@@ -23,6 +23,7 @@ import clingo
 
 from instances.policy import fee_tiers
 from planner.model import facts as model_facts
+from planner.model.allocation import effective_members
 from planner.model.calendar import Calendar
 from planner.model.facts import (
     SCENARIO_FIELDS,
@@ -46,12 +47,14 @@ from planner.model.facts import (
     preferences,
     preferred_load,
     required_year,
+    school_credit_limit,
     semester_year,
     summer_preferred_load,
     summer_specialized,
     validate_input,
     with_pinned_retakes,
     year_thresholds,
+    internship_courses,
 )
 from planner.model.normalize import normalize
 from planner.model.result import make_result
@@ -106,7 +109,7 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     total = 0
     for k, group in enumerate(fixture["course_groups"], start=1):
         gid = f"g{k}"
-        codes = sorted(group["members"])
+        codes = sorted(effective_members(group))
         members.update(codes)
         out += [f"in_group({gid},{_q(c)})." for c in codes]
         if group["kind"] == "required":
@@ -134,8 +137,9 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
             out += [f"declared({h}).", f"major_min({spec['required_credits']})."]
             out += [f"major_list({h},{_q(c)})." for c in sorted(spec["members"]) if c in members]
 
-    # -- levels and credit milestones (credits outside the program are not in the encoding) --
-    outside = fixture.get("_free_outside_credits", 0)
+    # Histories include completed known outside courses once through effective_members below.
+    # Do not subtract the normalized raw-outside scalar from the milestones a second time.
+    outside = 0
     if level_enabled(fixture):
         thresholds = year_thresholds(fixture)
         for code in sorted(members):
@@ -176,16 +180,17 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     # -- loads ------------------------------------------------------------------------------
     base_min, base_max = base_credit_limits(fixture)
     limits = credit_limits(fixture, scenario)
-    summer_max = max(max((hi for sem, (lo, hi) in limits.items() if is_summer(sem)), default=0), 0)
-    out += [f"load_max(regular,{base_max}).", f"load_max(summer,{summer_max}).",
+    summer_max = max((school_credit_limit(fixture, sem) for sem in plan_index if is_summer(sem)),
+                     default=(fixture.get("rules") or {}).get("summer_credits_max", 12))
+    out += [f"formal_max(regular,{base_max}).", f"formal_max(summer,{summer_max}).",
             f"formal_min(regular,{base_min}).", "formal_min(summer,0)."]
     targets = {s: w for s, w in (scenario.get("semester_targets") or {}).items() if s in plan_index}
     for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
         lo, hi = limits[sem]
-        if sem in targets:  # a credit target may exceed the caps by 2 (Q5, as CP-SAT)
-            hi = max(hi, targets[sem] + 2)
-            out += [f"target({i},{targets[sem]}).", f"wl_raise({i},{targets[sem] + 2})."]
-        out.append(f"load_cap({i},{hi}).")
+        if sem in targets:  # ST is soft and never changes the student's hard load_cap.
+            out.append(f"target({i},{targets[sem]}).")
+        if hi is not None:
+            out.append(f"load_cap({i},{hi}).")
         if lo > 0:
             out.append(f"sem_min({i},{lo}).")
 
@@ -220,7 +225,8 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     if band:
         out.append(f"band({band[0]},{band[1]}).")                                          # S8
     out.append("sband({},{}).".format(*summer_preferred_load(fixture)))                     # S7
-    out += [f"heavy_c({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c, internship_exempt=False)]  # S9
+    out += [f"heavy_c({_q(c)})." for c in sorted(members) if summer_specialized(fixture, c)]    # S9
+    out += [f"internship({_q(c)})." for c in sorted(internship_courses(fixture) & members)]   # S7/S9/S10
     out += [f"wanted({_q(c)})." for c in preferences(scenario)["wanted_courses"]]            # S4
     out += [f"rcm({_q(r['course_code'])},{_q(r['related_course_code'])})."                  # S6
             for r in fixture["course_relations"] if r["type"] == "recommended" and r["course_code"] in members]
@@ -284,14 +290,17 @@ def _fee_facts(fixture: dict[str, Any], scenario: dict[str, Any], plan_index: di
         return int(Decimal(str(v)).scaleb(3).quantize(Decimal(1), rounding=ROUND_HALF_UP))
     out = []
     limits = credit_limits(fixture, scenario)
-    targets = scenario.get("semester_targets") or {}
+    credits = {c["code"]: c["credits"] for c in fixture["courses"]}
+    total_possible = sum(credits.values()) + sum(credits[item["course_code"]]
+                                                 for item in scenario.get("assumed_fail") or [])
     for ty, tiers in sorted(fee_tiers(tuition, program).items()):
         for k, (lo, hi, base, rate, over) in enumerate(tiers, start=1):
             out.append(f"fee_tier({ty},{k},{max(lo, 1)},{hi},{money(base)},{money(rate)},{over}).")
         for sem in plan_index:
             if ("summer" if is_summer(sem) else "regular") != ty:
                 continue
-            cap = max(limits[sem][1], targets.get(sem, 0) + 2)
+            student_max = limits[sem][1]
+            cap = min(total_possible, student_max) if student_max is not None else total_possible
             gap = next((x for x in range(1, cap + 1) if not any(lo <= x <= hi for lo, hi, *_ in tiers)), None)
             if gap is not None:
                 raise FixtureError(f"policy.tuition: no {ty} tier for a load of {gap} credits")
@@ -301,7 +310,7 @@ def _fee_facts(fixture: dict[str, Any], scenario: dict[str, Any], plan_index: di
 def prepare(fixture: dict[str, Any], scenario: dict[str, Any],
             previous_plan: dict[str, str] | None = None) -> tuple[str, dict[str, Any]]:
     """Raw planner input -> (facts, context): normalize, pinned retakes, input checks."""
-    fx = normalize(fixture)
+    fx = normalize(fixture, scenario)
     sc = with_pinned_retakes(fx, scenario)
     validate_input(fx, sc)
     return build_facts(fx, sc, previous_plan)

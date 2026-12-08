@@ -18,7 +18,7 @@ Quy tac doi tu database sang fixture (cung la quy tac backend se dung o T15):
 - Nhom "D. Hoc phan tot nghiep" -> ``graduation_courses`` theo ten mon.
 - ``offering_history``: cac loai ky 1/2/3 mon da mo, nguon duy nhat cua ``offered_terms``.
 - ``summer_excluded``: mon co chu "do an" trong ten, khong xep vao ky he (nguoi duyet 19/11).
-- Quy tac lap ke hoach (11-25 TC/ky, he 12 TC, 15-18 TC, nguong 65/70/85 %, ...) khong lay tu
+- Quy tac lap ke hoach (11-25 TC/ky, he 12 TC, 15-18 TC, nguong 65/70/82.5 %, ...) khong lay tu
   database: chung nam trong ``policy/regulation.json`` (viet tay, 30/11).
 """
 

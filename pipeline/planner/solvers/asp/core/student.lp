@@ -33,8 +33,8 @@ empty(s(I))    :- closed_term(I).
 empty(s(J))    :- skip(J), J > t.
 :- extra_term(I), I > t, not allow_summer(I), placed(E, I).
 
-% Load wishes: a narrower bound than the allowed one (extension.lp
-% section 10).  A minimum applies only before the last used term.
+% The student's own hard load limits. School reference bounds are only S11
+% (extension.lp section 10). A minimum applies only before the last used term.
 sum(s(I), c, leq, X) :- load_cap(I, X), I > t.
 sum(s(I), c, geq, X) :- sem_min(I, X), I > t, max_used(M), I < M.
 

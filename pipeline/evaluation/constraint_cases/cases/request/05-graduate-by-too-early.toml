@@ -1,5 +1,5 @@
 rules = ["graduate_by"]
-claim = "A graduation deadline that the loads cannot meet has no valid plan."
+claim = "A deadline can be met with a warned school overload because the load reference is soft."
 base  = "two-chain"
 
 [instance]
@@ -8,8 +8,12 @@ graduate_by = "261"
 
 [solve]
 layers  = ["goals", "bruteforce"]
-expect  = { graduation = "none" }
-because = "A and B need one term each (3-credit limit), but the student wants to finish by 261."
+warnings = ["high_credits"]
+expect  = { graduation = "261", S2 = 6 }
+because = "The deadline admits no slower alternative, so A and B share 261: 6 credits, 3 above the soft reference, with an overload warning."
 
 [solve.without]
 graduate_by = { graduation = "262", S2 = 6 }
+
+[solve.without_warnings]
+graduate_by = { warnings = [] }

@@ -8,7 +8,7 @@
 % Core rules: credits, compulsory and elective groups, total credits, the
 % record (passed / failed / pending), prerequisite, corequisite, offering
 % (+ exceptions), course level by year (not_before), credit milestones
-% (need_before, need_upto), maximum load (+ personal cap), closed summers
+% (need_before, need_upto), soft school reference load (+ hard personal cap), closed summers
 % and skipped terms, pins, bans, the declared specialization (declared/1,
 % major_min/1, major_list/2: the credits of its list must be earned, as in
 % engine.lp), retakes (a failed course is planned again;
@@ -41,7 +41,7 @@
 %     relation, milestone or record) are used in name order;
 %  O6 implied S1 bound: when the load caps up to term T cannot hold LB
 %     credits, the plan must use a term after T.
-% S1 must be active and above S11: the last used term then equals the
+% S1 participates after S11: the last used term then equals the
 % graduation term of engine.lp (proof in docs/main.tex, the optimized
 % encoding section).
 % =====================================================================
@@ -64,12 +64,13 @@ plannable(C) :- rtk(C).
 comp(C) :- compulsory(G), in_group(G,C).
 
 % ---------- O1 static cells ------------------------------------------
-closed(S) :- plan(S), type(S,summer), not allow_summer(S).
+closed_summer(S) :- plan(S), type(S,summer), not allow_summer(S).
+closed(S) :- closed_summer(S).
 closed(S) :- plan(S), skip(S).
 closed(S) :- plan(S), frozen(S).
-% open_for(C,S): term S may hold course C (a frozen term only its pins)
+% open_for(C,S): term S may hold course C (a frozen term only its pins, with summer registration)
 open_for(C,S) :- plannable(C), plan(S), not closed(S).
-open_for(C,S) :- plannable(C), pin(C,S), frozen(S), not skip(S).
+open_for(C,S) :- plannable(C), pin(C,S), frozen(S), not skip(S), not closed_summer(S).
 usable(S) :- open_for(_,S).
 cell0(C,S) :- open_for(C,S), offered(C,S), not ban(C,S), not too_early(C,S).
 too_early(C,S) :- plannable(C), plan(S), not_before(C,J), S < J.
@@ -96,7 +97,7 @@ tries(C,K) :- planned(C), K = #count{ S : hist(C,S,_) ; S : enrolled(C,S) ; S : 
 attempt(C,S,K+1) :- take(C,S), tries(C,K).
 done(C) :- rec(C).
 done(C) :- planned(C).
-{ eta(C,G) : elective(G), in_group(G,C) } 1 :- done(C).
+{ eta(C,G) : elective(G), in_group(G,C), not comp(C) } 1 :- done(C).
 
 % ---------- O3 credited by term S (planned courses only) --------------
 by(C,S) :- take(C,S), open_c(C).                         % a retake of a passed course adds none
@@ -120,10 +121,13 @@ own_rec(C,0) :- open_c(C).
 % ---------- loads ------------------------------------------------------
 % fixed load: attempts that are not variables (an assumed failure); load,
 % no credits
-fixed(C,S) :- afail(C,S), plan(S).
-cap(S,M) :- usable(S), type(S,Ty), load_max(Ty,M0), M = #min{ M0 ; X : load_cap(S,X) }.
-cap(S,M) :- fixed(_,S), not usable(S), type(S,Ty), load_max(Ty,M0),
-             M = #min{ M0 ; X : load_cap(S,X) }.
+blocked_fixed(C,S) :- afail(C,S), plan(S), skip(S).
+blocked_fixed(C,S) :- afail(C,S), closed_summer(S).
+blocked_fixed(C,S) :- afail(C,S), plan(S), frozen(S), not pin(C,S).
+fixed(C,S) :- afail(C,S), plan(S), not blocked_fixed(C,S).
+:- blocked_fixed(_,_).
+% Only an explicit student cap is hard. Without one, school overload remains admissible.
+cap(S,M) :- plan(S), load_cap(S,M).
 :- cap(S,M), M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
 % a student's minimum for a term, in every term before the last used one
 :- sem_min(S,M), plan(S), late(S+1),
@@ -140,7 +144,7 @@ counted(C) :- eta(C,_).
 :- total_req(K), K > #sum{ Cr,C : counted(C), credits(C,Cr) }.
 % declared specialization: the credits of its course list must be earned
 :- declared(H), major_min(K), K > #sum{ Cr,C : major_list(H,C), done(C), credits(C,Cr) }.
-:- planned(C), open_c(C), not counted(C).                 % no surplus course
+:- planned(C), open_c(C), not counted(C).                 % no unallocated course
 
 % ---------- O5 interchangeable electives ------------------------------
 related(C) :- pre(C,_,_).  related(C) :- co(C,_,_).
@@ -177,10 +181,13 @@ uncapped_upto(T) :- uncapped(S), plan(T), S <= T.
 cap_upto(T,K) :- plan(T), not uncapped_upto(T), K = #sum{ M,S : cap(S,M), S <= T }.
 late(T+1) :- cap_upto(T,K), lb(B), K < B, plan(T+1).
 
-% S11: every credit short of the soft minimum, in a term before the last.
+% S11: deviation from the school reference on both sides, fixed failed attempts included.
 short(S,V) :- plan(S), type(S,Ty), formal_min(Ty,M), V = 1..M, late(S+1),
               #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } <= M - V.
+ref_load(S,L) :- plan(S), L = #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
+excess(S,L-M) :- plan(S), type(S,Ty), formal_max(Ty,M), ref_load(S,L), L > M.
 #minimize{ 1@P,S,V : short(S,V), goal(s11,P) }.
+#minimize{ D@P,S : excess(S,D), goal(s11,P) }.
 
 % S2: planned credits above the lower bound LB.
 fc(F) :- F = #sum{ Cr,C : comp(C), open_c(C), credits(C,Cr) }.
@@ -211,7 +218,7 @@ s2_over(V) :- lb(B), ub(U), goal(s2,_), V = B+1..U,
 #defined allow_summer/1. #defined pin/2. #defined ban/2. #defined not_before/2.
 #defined min_credits/2. #defined max_credits/2. #defined min_count/2. #defined max_count/2.
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
-#defined formal_min/2. #defined must_retake/1.
+#defined formal_min/2. #defined formal_max/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.
 #defined sem_min/2. #defined frozen/1. #defined afail/2.
 

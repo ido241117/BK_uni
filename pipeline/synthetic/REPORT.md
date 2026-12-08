@@ -49,7 +49,7 @@ the ASP study (`evaluation/benchmark/synthetic.json`).
 | Internship: the summer after its term is empty; no main semester is blocked; a cut before that summer states it as skipped | The solvers dropped the "fills the next term" rule; a real student states the skip (user) |
 | Internship graded with its own mean (`internship_mu` = 8.0) | It failed 25% of attempts; real rate under 10% (user) |
 | English transfer credit (`README.md` section 4) | One realistic transfer credit (user) |
-| Attrition rules checked against QD285 and QD1260; a light main semester is a suspension, not a warning; `forced_underload_exempt` off | Ground truth = the text (user); the text has no such exemption |
+| Attrition rules checked against QD285 and QD1260. Current model: a light main semester gives a load warning, not an automatic suspension; the unused forced-suspension exemption is removed | School underload can be reported for reasons; aligns with all solver engines |
 | `cases.py` (step 3): cut states, stated skips, case selection, `state_input` | The benchmark used hand-built states; it now uses the records |
 | Stale files fixed: README, DESIGN, AGENT-MODEL; `checks pool` handles transfers; a test guards the completion check | Audit of 2026-12-02 |
 | English credits transferred after enrollment count toward the internship's credit milestone (`evaluate.plan_metrics`, test added) | The cohort evaluation flagged 5 legal agent records as illegal |
@@ -69,7 +69,8 @@ the ASP study (`evaluation/benchmark/synthetic.json`).
 
 - Not calibrated against real records (agent rates, course difficulties, English rates).
 - Prior predictive check fails the course-mean target (5.73 against ≥ 5.8); the targets are guesses.
-- QD1260 lowers the thesis threshold to 82.5%; `instances/hcmut/policy/regulation.json` still has
-  85 (affects solvers and validator, not changed).
-- QD1260 opens the internship only in summer; the model registers it in semester 6.
+- Thesis threshold now follows QD1260 (82.5%; 106 credits at KHMT) in policy, both engines and validator.
+- QD1260 opens the internship on the summer schedule; the reviewer confirmed that its registration
+  credits and fee still count in the main semester. All engines treat CO3335 as a normal course,
+  with no bypass into a closed summer. The synthetic record includes the practical-work summer separately.
 - Stale pools in `synthetic/data/` (`pilot-*`, `cache/`) could not be deleted from this session.

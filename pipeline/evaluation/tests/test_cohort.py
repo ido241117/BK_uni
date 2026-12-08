@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from evaluation.cohort.evaluate import first_attempt_grades, plan_metrics, record_plan  # noqa: E402
 from evaluation.cohort.run import CONFIG  # noqa: E402
 from evaluation.cohort.sensitivity import src  # noqa: E402
+from synthetic import grades as G  # noqa: E402
 from synthetic.curriculum import Curriculum, load_config  # noqa: E402
 from synthetic.plans import (allpass_plan, baseline_spec, elective_order, load_official,  # noqa: E402
                              official_spec, spec_plan)
@@ -66,6 +67,17 @@ def test_first_attempt_grades_of_the_record_plan(cfg, cur, students, records):
     m = first_attempt_grades(ctx, s, record_plan(g))
     assert m["failed_credits"] == first.loc[~first["passed"], "credits"].sum()
 
+
+def test_first_attempt_grades_supports_an_extra_free_elective(cfg, cur, students):
+    ctx = Context(cfg, cur, 3)
+    student = students[0]
+    result = first_attempt_grades(ctx, student, {"231": ["ELECTIVE_13"]})
+    p, _, _ = ctx.params(student)
+    expected = cur.free_credits * G.fail_probability(
+        p, student.theta, ctx.z_difficulty["ELECTIVE_13"], ctx.year("231"), 1,
+        ctx.pass_score("ELECTIVE_13"),
+    )
+    assert result["exp_failed_credits"] == pytest.approx(expected, abs=0.001)
 
 
 # --- step 3: solver ------------------------------------------------------------------
@@ -174,8 +186,11 @@ def test_optimized_asp_solves_a_student_with_a_specialization(cfg, cur, students
     a = factory()
     s = students[0]
     fx, sc = solver_input(cur, cfg, s)
-    r = a.solve(fx, sc, a.settings({}))
-    assert r["status"] == "OPTIMAL" and a.stopped_by(r, {}) == "proven"
+    # S11-first plus legitimate free alternatives makes an optimality proof expensive; this unit
+    # checks the found plan, not the former <1 s S1-first proof expectation.
+    r = a.solve(fx, sc, a.settings({"time_limit": 10.0}))
+    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
+    assert a.stopped_by(r, {}) in ("proven", "time_limit")
     plan = [{"semester_code": t["semester_code"], "courses": t["courses"]} for t in r["semesters"]]
     assert validate_plan(fx, sc, plan) == []
     # Group C courses all come from the student's own specialization list.

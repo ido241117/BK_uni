@@ -58,10 +58,14 @@ the validator and the reports see the same data. Steps:
    without one, the child groups are dropped. The child groups are kept for the ASP major report.
 3. **Total program credits** (`_total_credits`) = mandatory credits + each top-level elective
    group's threshold: the denominator of the graduation thresholds (H12).
-4. **Free elective → slots** `FREE_k` (H13), reduced first by elective surplus inside the
-   program, then by passed (or in progress and assumed passed) courses outside it, then by
-   courses the student typed into the free elective (`student.free_choices`, T62, 23/11), which
-   become a separate mandatory block. This is the myBK counting order (reviewer, 19/11).
+4. **Free-elective allocation** (H13): complete origin surplus and known outside courses,
+   including in-progress courses assumed passed, remain whole-course candidates against the full
+   remaining requirement. History is not first deducted and then allocated again. Only explicit
+   future `student.free_choices` occupy a separately required allocation outside the native slots.
+   The joint allocator places a course in at most one group; no fractional surplus moves between
+   blocks. Known outside candidates also work without `free_choices`, including a zero-credit free
+   pool. `max_count` limits origin allocation only. Raw outside history counts once toward credit
+   milestones, independently of how many free pools the input declares.
 
 <a id="f-03"></a>
 ### F-03. Plan the remaining terms
@@ -83,10 +87,11 @@ the validator and the reports see the same data. Steps:
 ### F-04. Degree audit
 
 Mandatory courses, elective groups by credits and/or course count, specialization lists,
-free-elective slots, graduation-course thresholds, 0-credit courses as external requirements
-(CONSTRAINTS.md H2, H3, H12, H13, H15, HC). Elective surplus counts toward the free elective
-(CP-SAT; myBK "used for free elective"); the ASP engine plans only courses that count toward a
-group (an open parity issue).
+free-elective allocation, graduation-course thresholds, 0-credit courses as external requirements
+(CONSTRAINTS.md H2, H3, H12, H13, H15, HC). Every engine and the independent validator permits a
+surplus origin elective or known outside course to count as free instead of its origin, at most
+one group per course. The degree report independently checks a whole-course allocation witness;
+fractional or double counting is rejected.
 
 <a id="f-05"></a>
 ### F-05. What-if requests
@@ -152,11 +157,12 @@ in `violations`; the web shows it as a red warning (a non-empty list means a sol
 |---|---|---|
 | `english` | The thesis is planned and the student has not met the Listening–Reading standard | QĐ 285 PL7 |
 | `mos` | The thesis is planned, cohort ≥ 2021, no MOS | QĐ 285 PL9 |
-| `limit` | A student cap below the regular minimum | QĐ 285 Đ15.3 |
+| `limit` | A student cap below the regular minimum | QĐ 1260 Đ1.2b → Đ5.3, p.3; QĐ 285 Đ37.2, p.24 |
 | `corequisite` | A course in the same term as its corequisite | QĐ 285 Đ2.1 |
-| `low_credits` | A regular term below the minimum (never padded), except the last term, which may be lighter (28/11) | QĐ 285 Đ15.3, Đ37.2 |
+| `low_credits` | Actual regular load below the school reference (including failed-attempt load), except the team's final-term underload exemption | Minimum: QĐ 1260 Đ1.2b → Đ5.3. Review: QĐ 285 Đ37.2. Soft violation with warning; no automatic suspension |
+| `high_credits` | Actual regular load above 25 or summer load above 12, including failed-attempt load | Regular maximum: QĐ 1260 Đ1.2b → Đ5.3; review: QĐ 285 Đ16.1. Summer reference: team policy. Soft violation with warning |
 | `skip_consecutive` | Two consecutive skipped regular terms | QĐ 285 Đ32.1 |
-| `target_over_law` | A credit target above 25 (regular) or 12 (summer) | QĐ 285 Đ15.3 (11–25 is the team's) |
+| `target_over_law` | A soft credit target above 25 (regular) or 12 (summer); the target never raises a student's hard cap | Regular reference: QĐ 1260 Đ1.2b → Đ5.3. Summer reference: team policy. Actual overload also produces `high_credits` |
 | `offering_history` | A placement in a term part where the course has not run (soft history) | Team (not a regulation) |
 | `improvement_retake` | A requested retake of a passed course follows all remaining degree coursework; it stays in the plan, warns that it adds load and possible tuition but no degree credits | Student request |
 
@@ -173,16 +179,18 @@ with which rule), `partial` or `unmet`, with the reason: no request is silently 
 `preferences_report`: S1 graduation term; S6 kept or the broken pairs (with the hint "keep
 recommendations first" when S6 ranks below S1); S4 per wanted course; S2 total credits; and,
 when active, S5 heaviest and lightest term, S7 summer loads against 6–9, S10 summer credits, S9
-level-3+ courses in summer, S11 total shortfall against 11, S8 deviation from 15–18, S3 moved
-courses.
+level-3+ courses in summer, S11 regular shortfall below 11 and regular/summer excess above 25/12,
+S8 deviation from 15–18, S3 moved courses. S11 ranks above S1 earliest graduation; ST remains
+highest when targets are supplied and never raises a student's hard cap.
 
 <a id="f-10"></a>
 ### F-10. Course facts for client-side checks
 
 `course_facts` (per course: prerequisites, corequisites, summer allowed, term parts) and
-`credit_rules` (regular and summer maximum) let the page show, without calling the solver, which
-terms a course may move to and why not (T61): "needs X first", "projects not in summer", "you
-skip this term", "would exceed 25 credits".
+`credit_rules` (regular and summer reference maxima) let the page show, without calling the solver,
+which terms a course may move to and their warnings: "needs X first", "projects not in summer",
+"you skip this term", "would exceed the 25-credit reference". School reference overload is a
+warning; violation of an explicit student cap is still rejected.
 
 <a id="f-11"></a>
 ### F-11. Relation snapshot and inferred relations
@@ -199,8 +207,9 @@ having both courses). Inferred relations are **not used** when solving (reviewer
 ### F-12. GPA, tuition, external requirements, majors (ASP)
 
 From the policy and the full record in the input: GPA per scale of the record, over the counted
-attempt of each course (best passed attempt, else latest pending, else best failed; no grade cap;
-checked against the 7 hand-computed oracle students), best reachable GPA and the average needed
+attempt of each course (best completed attempt under QĐ 285 Đ22; latest-pending fallback when no
+attempt has passed is a planner convention; no grade cap; checked against the 7 hand-computed
+oracle students), best reachable GPA and the average needed
 for `grading.gpa.graduation_min` (2.50); tuition per planned term; external requirements of
 `policy/external.json` (missed, pending, blocking at graduation); majors earned by credits
 (15 credits of a major's list).
@@ -257,7 +266,7 @@ before the code, confirmed by the reviewer where marked; `planner/tests/test_cas
 | K4 | `base`, wants EL303 | EL303 planned, still 271 | 18/11 |
 | K5 | `base`, course levels on, cohort 2025 (26x = year 2, 27x = year 3) | 262 (year 2) may not hold level 3 (CS3xx, EL3xx) or 4 (CS401); MA201 needs MA102 passed first, so 262 holds only MA102 (3 credits). CS401 after CS301 (271 at the earliest), so **finishes in 272**, still 20 credits | 18/11 |
 | K5b | As K5, cohort 2024 (26x = year 3) | As `base`: 271, 20 credits | 18/11 |
-| K6 | `base`, CS401 as thesis at 85 %. Total = 30 mandatory + 6 elective = 36, so 31 credits needed | Counting through CS401's own term, CS401 excluded (23/11; every solver since 28/11): in 262 at most 16 + 10 = 26 < 31, in 271 up to 38, so **finishes in 271, 20 credits**. The validator rejects CS401 in 271 next to EL302 only (16 + 9 + 3 = 28). (Before: CP-SAT counted strictly before the term and gave 272) | Pending |
+| K6 | `base`, CS401 as thesis at 82.5 %. Total = 30 mandatory + 6 elective = 36, so 30 credits needed | Counting through CS401's own term, CS401 excluded (23/11; every solver since 28/11): in 262 at most 16 + 10 = 26 < 30, in 271 up to 38, so **finishes in 271, 20 credits**. The validator rejects CS401 in 271 next to EL302 only (16 + 9 + 3 = 28). (Before: CP-SAT counted strictly before the term and gave 272) | Pending |
 | K7 | `base`, S6 on, recommendation CS401 before EL302 | Kept without delay: drop EL302, take EL303 (with CS301 in 262) + EL304. **271, 20 credits**, S6 met, whichever S6 order | 18/11 |
 | K7b | `base`, S6 on, recommendation CS401 before CS301 (a cycle with the prerequisite) | Must break; still 271, 20 credits; S6 **not met**, pair CS301–CS401 reported | 18/11 |
 | K7c | `base`, S6 on, default order, recommendation MA102 before CS301 | MA102 failed: retake in 262 at the earliest; keeping it puts CS301 in 271 and CS401 in 272. Default S1 wins: **271, 20 credits**; S6 not met, pair MA102–CS301 | 18/11 |

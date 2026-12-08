@@ -2,7 +2,7 @@
 'without', and every check case (a given plan to accept or reject).
 
 Expected answers are the hand answers in the case files (also checked there against the brute
-force). Goals are the study goals S1, S2, S11. Expected graduation "none" means no valid plan.
+force). Goals are ordered S11, S1, S2. Expected graduation "none" means no valid plan.
 How a check case fixes the given plan for CP-SAT: ``evaluation/constraint_cases/solvers.CpSat.check``.
 CP-SAT accepts the plan when it then finds a solution, and that solution must be the plan.
 """
@@ -14,6 +14,7 @@ import pytest
 
 from evaluation.constraint_cases.case_input import WITHOUT, case_name, case_paths, load, to_input, validator_problems
 from evaluation.constraint_cases.solvers import CpSat
+from evaluation.goals import STUDY_GOALS
 
 CPSAT = CpSat()
 
@@ -56,7 +57,7 @@ def test_cpsat_matches_case(name: str, inst: dict, expect: dict) -> None:
     assert validator_problems(run["invalid"], []) == []
     assert run["grad"] == expect["graduation"]
     if "S2" in expect:
-        assert run["value"][1] == expect["S2"]
+        assert dict(zip(STUDY_GOALS, run["value"]))["S2"] == expect["S2"]
 
 
 @pytest.mark.parametrize("name, inst, chk", CHECKS, ids=[c[0] for c in CHECKS])

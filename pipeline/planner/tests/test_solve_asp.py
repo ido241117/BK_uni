@@ -101,8 +101,9 @@ def test_facts_are_deterministic_prior_is_a_prerequisite_recommended_soft():
     assert 'recommended("EL3001", "RQ1001").' in facts  # soft prerequisite, goal S6 (D1)
     # total_degree tu cac khoi: 28 bat buoc + 7 tu chon.
     assert "map(l, total_degree, 35)." in facts
-    # Loads from the input (D2): no hard school minimum, the soft one per term type (D3).
-    assert "load_bound(regular, 0, 21)." in facts and "formal_load(regular, 14, 21)." in facts
+    # School loads are reference values only; no school load_bound or implicit load_cap facts.
+    assert "load_bound" not in facts and "load_cap" not in facts
+    assert "formal_load(regular, 14, 21)." in facts
     assert "soft_min" not in facts and "attempt_count" not in facts
     assert "fills_next" not in facts and "gap" not in facts  # removed (D6)
 
@@ -126,10 +127,10 @@ def test_small_base_plan():
     r = solve(small())
     assert r["status"] == "OPTIMAL"
     assert r["graduation_semester"] == "262"
-    assert [s["credits"] for s in r["semesters"]] == [21, 14]
+    assert [s["credits"] for s in r["semesters"]] == [21, 14]  # S11 = 0 beats one term with excess 14
     assert r["solver"] == "clingo"
     levels = [o["level"] for o in r["engine_report"]["objective"]]
-    assert levels[0] == "S1"  # earliest graduation first, as in CP-SAT (facts.preference_order)
+    assert levels[0] == "S11"  # school-reference deviation precedes earliest graduation
 
 
 def test_prerequisite_order_is_respected():
@@ -162,7 +163,7 @@ def test_skip_semester_keeps_the_term_empty():
     r = solve(small(), scenario(skip_semesters=["261"]))
     assert r["status"] == "OPTIMAL"
     assert "261" not in plan_map(r).values()
-    assert r["graduation_semester"] == "271"  # 35 TC in 262 + 271 (21 + 14)
+    assert r["graduation_semester"] == "271"  # 21 + 14: S11 = 0 beats all 35 in 262
 
 
 def test_skip_semester_outside_plan_is_input_error():
@@ -458,8 +459,8 @@ def test_malformed_interests_are_an_input_error():
 
 # --- Tuition (goal FEE) ---------------------------------------------------------------------
 # hcmut tuition.json, program "Computer Science": a regular term of 13-18 TC costs 13.750
-# million; 19+ TC cost 13.750 + 0.805 per credit above 18. Plan 261 = 21 TC, 262 = 14 TC:
-# 13750 + 805 * 3 = 16165 and 13750 (thousandths of a million).
+# million; 19+ TC cost 13.750 + 0.805 per credit above 18. S11 chooses 21 + 14 over one
+# overloaded 35-credit term: fees 13.750 + 0.805 * 3 = 16.165 and 13.750 (thousandths).
 
 def test_tuition_is_computed_from_the_policy():
     fx = small()
@@ -533,10 +534,10 @@ def test_time_limit_is_respected(khmt):
 
 
 # Graduation-course threshold (23/11/2026): the other courses of the course's own term count.
-# small() with RQ2004 as the internship, threshold 0.8 of 35 TC -> 28 TC. 261 holds at most
-# 21 TC (3 courses). Counting 262 too (RQ2004 excluded): 21 + 7 = 28 -> RQ2004 fits in 262
-# next to one more course, graduation 262. Strict rule ("before the term") would need 28 TC
-# before RQ2004, i.e. RQ2004 alone in 271.
+# small() with RQ2004 as the internship, threshold 0.8 of 35 TC -> 28 TC. S11 selects graduation
+# in 262 with 21 + 14 rather than an overloaded 35-credit 261. Counting 262's other 7 credits
+# (RQ2004 excluded): 21 + 7 = 28, so RQ2004 fits in 262. Strict "before the term" needs 28 TC
+# before RQ2004 and would push it later.
 def internship_small() -> dict:
     fx = small()
     fx["rules"] = {"graduation_thresholds": {"internship": 0.8}}
@@ -549,7 +550,7 @@ def test_threshold_counts_its_own_term():
     assert 'need_upto("RQ2004", 28).' in facts.splitlines()
     r = solve(internship_small())
     assert r["graduation_semester"] == "262"
-    assert plan_map(r)["RQ2004"] == "262"
+    assert plan_map(r)["RQ2004"] == "262"  # 21 TC in 261 + the other 7 in 262 supply 28 TC
 
 
 def test_validator_threshold_excludes_the_course_itself():

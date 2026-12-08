@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from planner.model.allocation import effective_members
 from planner.model.facts import (
     FixtureError,
     assumed_fails,
@@ -65,8 +66,9 @@ def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[st
     out: dict[str, str] = {}
     for g in fixture["course_groups"]:
         if g.get("_free_slots"):
-            for c in g["members"]:
-                out[c] = free_name or g["name"]
+            for c in effective_members(g):
+                if c in planned or c.startswith("FREE_"):
+                    out.setdefault(c, free_name or g["name"])
             continue
         if g["kind"] != "elective" or g.get("parent") or g.get("specialization"):
             continue
@@ -98,6 +100,9 @@ def _reason(fixture: dict[str, Any], scenario: dict[str, Any], code: str) -> str
     if code in (scenario.get("preferences") or {}).get("wanted_courses", []):
         return "wanted"
     if code.startswith("FREE_"):
+        return "free_elective"
+    in_origin = any(code in g["members"] for g in fixture["course_groups"] if not g.get("_free_slots"))
+    if not in_origin and any(code in effective_members(g) for g in fixture["course_groups"] if g.get("_free_slots")):
         return "free_elective"
     for group in fixture["course_groups"]:
         if code in group["members"] and group["kind"] == "elective":
@@ -305,12 +310,8 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         raw = enrich(raw, snapshot)
         if not use_inferred:
             raw["course_relations"] = [r for r in raw["course_relations"] if r.get("source") != "inferred"]
-    # Mon dang hoc gia dinh dau: normalize tru vao tu chon tu do nhu mon da dat (22/11).
-    results = scenario.get("in_progress_results") or {}
-    raw["student"] = {**raw["student"], "_assumed_pass": sorted(
-        sc["course_code"] for sc in raw["student"]["student_courses"]
-        if sc["status"] == "in-progress" and results.get(sc["course_code"]) == "pass")}
-    fixture = normalize(raw)
+    # An in-progress assumption also changes the whole-course history available to free allocation.
+    fixture = normalize(raw, scenario)
     previous = payload.get("previous_plan")
     inferred = [{k: r[k] for k in ("course_code", "related_course_code", "type", "inferred_from")}
                 for r in fixture["course_relations"] if r.get("source") == "inferred"]

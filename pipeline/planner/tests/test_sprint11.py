@@ -20,6 +20,10 @@ from planner.model.input import load_fixture  # noqa: E402
 from planner.model.result import plan_map  # noqa: E402
 from evaluation.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
 from planner.solvers.cpsat import solve_cpsat  # noqa: E402
+from planner.solvers.asp.adapter import solve_asp  # noqa: E402
+from planner.solvers.asp_opt.adapter import prepare, solve as solve_optimized  # noqa: E402
+from evaluation.constraint_cases.case_input import to_input  # noqa: E402
+from evaluation.validate import validate_plan  # noqa: E402
 
 
 @pytest.fixture()
@@ -66,7 +70,8 @@ def test_pin_on_passed_course_is_a_retake(toy):
     row = req(r, "pin")[0]
     assert row["status"] == "met" and "cải thiện" in row["detail"]
     # Khong cong TC tich luy: cac mon khac van phai hoc du nhu khi khong ghim.
-    others = lambda res: sorted(c for c in plan_map(res) if c != "MA101")  # noqa: E731
+    # Elective choice is an equal-objective tie; degree requirements must stay identical.
+    others = lambda res: sorted(c for c in plan_map(res) if c not in ("MA101", "EL302", "EL303", "EL304"))  # noqa: E731
     assert others(r) == others(base_r)
 
 
@@ -85,18 +90,87 @@ def test_skip_semester_gets_no_course(toy):
     assert req(r, "skip")[0]["status"] == "met"
 
 
-def test_pin_inside_skipped_semester_wins_and_is_flagged(toy):
-    r = solve_cpsat(toy, scen(toy, skip_semesters=["262"], locked=[lock("MA102", "262")]))
-    assert plan_map(r)["MA102"] == "262"
-    courses_262 = [c for s in r["semesters"] if s["semester_code"] == "262" for c in s["courses"]]
-    assert courses_262 == ["MA102"]
-    assert req(r, "skip")[0]["status"] == "warning"
+def test_pin_inside_skipped_semester_is_rejected_by_every_engine(toy):
+    for solver in (solve_cpsat, solve_asp, solve_optimized):
+        r = solver(toy, scen(toy, skip_semesters=["262"], locked=[lock("MA102", "262")]))
+        assert r["status"] == "UNSAT", solver.__name__
+        assert not plan_map(r)
 
 
 def test_frozen_semester_keeps_only_pins(toy):
     r = solve_cpsat(toy, scen(toy, frozen_semesters=["262"], locked=[lock("MA102", "262")]))
     courses_262 = [c for s in r["semesters"] if s["semester_code"] == "262" for c in s["courses"]]
     assert courses_262 == ["MA102"]
+
+
+def two_course_input():
+    return to_input({"terms": ["251", "252", "253", "261", "262"], "current": "252",
+                     "courses": {"A": 3, "B": 3}, "required": ["A", "B"],
+                     "min_load": 0, "max_load": 30})
+
+
+def test_frozen_summer_pin_still_requires_opt_in_on_implementing_engines():
+    fx, closed = two_course_input()
+    closed.update({"frozen_semesters": ["253"], "locked": [lock("A", "253")]})
+    opened = {**closed, "summer_opt_in": ["253"]}
+    row = [{"semester_code": "253", "courses": ["A"]}, {"semester_code": "262", "courses": ["B"]}]
+    assert any("sinh vien chua bat" in error for error in validate_plan(fx, closed, row))
+    assert validate_plan(fx, opened, row) == []
+    for solver in (solve_cpsat, solve_optimized):
+        assert solver(fx, closed)["status"] == "UNSAT", solver.__name__
+        allowed = solver(fx, opened)
+        assert allowed["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL"), solver.__name__
+        assert plan_map(allowed)["A"] == "253"
+        assert validate_plan(fx, opened, allowed["semesters"]) == []
+
+
+def test_assumed_failure_needs_a_legal_term_on_implementing_engines():
+    fx, base = two_course_input()
+    valid = {**base, "assumed_fail": [lock("A", "261")]}
+    valid_rows = [{"semester_code": "262", "courses": ["A", "B"]}]
+    assert validate_plan(fx, valid, valid_rows) == []
+    closed = [
+        {**valid, "skip_semesters": ["261"]},
+        {**base, "assumed_fail": [lock("A", "253")]},
+        {**valid, "frozen_semesters": ["261"]},
+    ]
+    assert any("skipped term" in error for error in validate_plan(fx, closed[0], valid_rows))
+    assert any("sinh vien chua bat" in error for error in validate_plan(fx, closed[1], valid_rows))
+    assert any("frozen term" in error for error in validate_plan(fx, closed[2], valid_rows))
+    for solver in (solve_cpsat, solve_optimized):
+        for scenario in closed:
+            assert solver(fx, scenario)["status"] == "UNSAT", solver.__name__
+        allowed = solver(fx, valid)
+        assert allowed["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL"), solver.__name__
+        assert validate_plan(fx, valid, allowed["semesters"]) == []
+
+
+def test_study_optimized_encoding_uses_the_same_closed_term_rules():
+    from evaluation.constraint_cases.solvers import AspVersion
+    fx, closed = two_course_input()
+    closed.update({"frozen_semesters": ["253"], "locked": [lock("A", "253")]})
+    opened = {**closed, "summer_opt_in": ["253"]}
+    failed, failed_valid = two_course_input()
+    assert AspVersion("opt").solve({}, fx, closed)["status"] == "UNSAT"
+    allowed = AspVersion("opt").solve({}, fx, opened)
+    assert allowed["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
+    assert {c for row in allowed["semesters"] for c in row["courses"] if row["semester_code"] == "253"} == {"A"}
+    for scenario in (
+        {**failed_valid, "assumed_fail": [lock("A", "261")], "skip_semesters": ["261"]},
+        {**failed_valid, "assumed_fail": [lock("A", "253")]},
+        {**failed_valid, "assumed_fail": [lock("A", "261")], "frozen_semesters": ["261"]},
+    ):
+        assert AspVersion("opt").solve({}, failed, scenario)["status"] == "UNSAT"
+
+
+def test_check_reports_a_failed_attempt_in_a_closed_term():
+    from planner.solvers.asp_opt.driver import Planner
+    fx, sc = two_course_input()
+    sc["assumed_fail"] = [lock("A", "261")]
+    sc["skip_semesters"] = ["261"]
+    planner = Planner(*prepare(fx, sc))
+    violations = planner.check('draft("A",5). draft("B",5).')
+    assert violations and all("skip" in violation for violation in violations)
 
 
 def test_semester_target_is_reported_honestly(toy):
@@ -107,13 +181,10 @@ def test_semester_target_is_reported_honestly(toy):
     assert str(got) in row["detail"]
 
 
-def test_semester_target_beats_max_credits(toy):
-    # Loi 23/11: o TC dau ky (muon 9) phai thang "Toi da moi ky" (6); truoc day bien max_load
-    # lay can tren tu muc toi da cu nen ky 262 bi chan o 6 ma khong bao gi.
+def test_semester_target_does_not_beat_max_credits(toy):
+    # R1: target la mong muon mem; no khong duoc nang gioi han cung 6 TC cua sinh vien.
     r = solve_cpsat(toy, scen(toy, max_credits=6, semester_targets={"262": 9}))
-    got = next((s["credits"] for s in r["semesters"] if s["semester_code"] == "262"), 0)
-    assert got == 9
-    assert req(r, "target")[0]["status"] == "met"
+    assert r["status"] == "UNSAT"
 
 
 def test_user_priority_order_is_accepted(toy):

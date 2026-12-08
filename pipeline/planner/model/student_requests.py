@@ -4,7 +4,7 @@ Nguyen tac cua nguoi duyet: khong im lang bo yeu cau. Moi yeu cau (ghim, khoa ky
 so TC muon, mon muon hoc, han tot nghiep, mon khong mo) co mot dong ket qua:
 
 - ``met``: dap ung dung nhu yeu cau.
-- ``warning``: van dap ung nhung xung dot voi yeu cau khac (vd ghim vao ky nghi); ``detail`` noi ro.
+- ``warning``: xung dot mem (neu loai yeu cau ho tro); ghim vao ky nghi cung la bat kha thi.
 - ``partial``: dap ung mot phan (vd muon 15 TC, xep duoc 14).
 - ``unmet``: khong dap ung; ``detail`` noi vi sao.
 
@@ -54,7 +54,9 @@ def pin_rule_breaks(fixture: dict[str, Any], scenario: dict[str, Any], plan: dic
     """
     passed = _passed(fixture, scenario)
     credits = {c["code"]: c["credits"] for c in fixture["courses"]}
-    base = sum(credits.get(c, 0) for c in passed) + fixture.get("_free_outside_credits", 0)
+    in_curr = {cc["course_code"] for cc in fixture["curriculum_courses"]}
+    base = (sum(credits.get(c, 0) for c in passed if c in in_curr)
+            + fixture.get("_free_outside_credits", 0))
 
     def earned(upto: str, inclusive: bool) -> int:
         """Credits passed before (or through) term ``upto``; a retaken passed course adds none."""
@@ -123,9 +125,6 @@ def requests_report(fixture: dict[str, Any], scenario: dict[str, Any], plan: dic
             rows.append(_row("pin", label, "met", "giữ đúng chỗ ghim"))
 
     load = {s: sum(credits.get(c, 0) for c, t in plan.items() if t == s) for s in future}
-    pinned_in = {}
-    for item in scenario.get("locked", []):
-        pinned_in.setdefault(item["semester_code"], []).append(item["course_code"])
 
     # So TC muon tung ky (Q5)
     for sem, want in (scenario.get("semester_targets") or {}).items():
@@ -137,11 +136,9 @@ def requests_report(fixture: dict[str, Any], scenario: dict[str, Any], plan: dic
             status = "partial" if abs(got - want) <= 2 else "unmet"
             rows.append(_row("target", f"{sem}: {want} TC", status, f"xếp được {got} TC ({why})"))
 
-    # Nghi ky, khoa ky
+    # Nghi ky, khoa ky. A skipped term is hard-empty even for pins; an infeasible pin has no plan.
     for sem in scenario.get("skip_semesters", []):
-        extra = pinned_in.get(sem, [])
-        rows.append(_row("skip", sem, "warning" if extra else "met",
-                         f"kỳ nghỉ nhưng bạn ghim {', '.join(extra)}; giữ chỗ ghim" if extra else "không xếp môn nào"))
+        rows.append(_row("skip", sem, "met", "không xếp môn nào"))
     for sem in scenario.get("frozen_semesters", []):
         rows.append(_row("frozen", sem, "met", f"giữ đúng {load.get(sem, 0)} TC đang có"))
 

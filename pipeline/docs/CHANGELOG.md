@@ -30,6 +30,154 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-08 16:46 (+07:00) · OpenCode · solver
+
+- **Area:** solver, data, evaluation, docs
+- **Commit:** `<fill in after commit>`
+
+### What changed
+- **R1:** School regular/summer load references are soft in every engine. Actual underload and
+  overload produce `low_credits` / `high_credits`; explicit student limits remain hard and targets
+  never override them. S11 counts regular deficit plus regular/summer overload and precedes S1,
+  so a slower load-respecting plan is preferred to an overloaded earlier one. The independent
+  validator and synthetic standing use the same policy; synthetic underload no longer forces
+  suspension solely for load.
+- **R2:** HCMUT enables `year_credit_thresholds = [28,56,84]`; study year uses registration M=28,
+  with first-digit level 2 from year 2 and levels 3--5 from year 3 as H11 hard constraints. The
+  continued use after QĐ 1260 is the reviewer's documented QĐ 285 decision. Adapter inputs,
+  assumptions, evaluation prompts and profiling reflect those values.
+- **R4:** HT/prior-study is the reviewer-approved hard prerequisite; SHT/song-hành is a
+  corequisite. All engines and the validator normalize both consistently, and profiling counts
+  prior in hard relations and prerequisite analysis. Evaluation prompts show named offerings.
+- **R5:** Added whole-course allocation. Origin surplus and catalogue-known outside courses can
+  fill free electives, including a zero-credit free pool; each course belongs to at most one
+  group and `max_count` limits only origin allocation. CP-SAT and an independent backtracking
+  validator reject fractional/double allocation. All legacy/optimized/study ASP variants expose
+  the same free candidates and agree. Refined-parent/deselected-specialization membership does
+  not leak back into free candidates. Allocation is covered by solver cache fingerprints.
+- **HS:** CP-SAT now rejects a locked course in a skipped term, matching both ASP engines and
+  the independent validator. Frozen terms retain their separate locked-course-only exception.
+- **R9:** Recent two-year offering inference keeps named canonical/student overrides, missing-history
+  assume-open, persistent human reviews and `offering_soft`. Summer 243 remains an availability
+  assumption, not a claim that all listed classes were verified. Prompt and profiling text agree.
+- **Follow-up conflict resolution:** Completed free history is no longer deducted before its whole
+  courses also compete in allocation. Completed known outside credits count once toward level and
+  graduation milestones, including assumed-pass histories and multiple free pools. Direct solvers,
+  mode references, CLI and validator share scenario history normalization. Frozen summer pins need
+  summer opt-in; generation and validation reject assumed failures in skipped, frozen-without-pin
+  or unopened-summer terms, while repair retains its soft-request semantics. S7/S9/S10 exclude
+  internships consistently in every engine and the shared scorer.
+- **Synthetic evaluation:** Scoring uses a newly registered extra elective's actual difficulty
+  after `Context.score`; the underload warning test has a deterministic low-load control instead
+  of relying on a particular pool producing a suspended empty term.
+- Updated the report and core references to describe current behavior; historical measurements
+  remain separated from the current S11/S1/S2 review configuration and were not rerun.
+
+### Fields added or removed
+- Public planner input/output and constraint-case schema: unchanged.
+- Internal normalization: `_free_candidates` on normalized elective allocation groups supplies
+  native slots plus eligible surplus/outside courses. Current HCMUT activates the existing
+  `year_credit_thresholds` policy field.
+
+### Solver input/output
+- Input format: unchanged (student caps are hard, school bounds are reference values).
+- Output format: unchanged schema. Added structured `high_credits`; S11 now includes overload,
+  and free-surplus/outside allocation labels correctly identify the requirement being filled.
+
+### Tests
+- Added `planner/tests/test_credit_soft.py`, `evaluation/tests/test_credit_soft_study.py`,
+  `planner/tests/test_free_electives.py` and constraint cases `free-elective/04`--`07` for soft
+  loads, C/D surplus, origin `max_count`, outside courses and mixed-credit double-allocation.
+- Earlier broad migration: **1144 passed, 3 existing plan-size skips**. Final no-artifact
+  verification: **1171 passed, 5 skipped**, with the three stale frozen-record comparisons explicitly
+  deselected while generation is paused. No current constraint test was excluded.
+- In-memory `run_all(SOLVERS)` without writing a report: **149 rows, 3 solvers, 0 failures**.
+  The added free-elective cases have the intended accept/reject verdicts on all engines and
+  independent validation. Constraint rows also check required/forbidden warning kinds.
+- Additional focused R1 checks: **37 passed**. Profiling prompt/testset checks: 9 passed;
+  profiling checks: 14 passed; relation-import checks: 5 passed. Earlier instance/importer
+  checks were 48 and 34 passed respectively.
+- Direct `pdflatex` + `bibtex` + two `pdflatex` passes: **45-page PDF**, no undefined citations or
+  references in the final log. `latexmk` is unavailable because its Perl engine is missing.
+- Scoped Ruff E9/F checks for new allocation, credit/free-elective tests and profiling facts:
+  passed. A broader F scan leaves six pre-existing findings in unrelated files (speed-study
+  `planner_edits.py`, partial-record `build.py`, planner `conftest.py`, and synthetic
+  `curriculum.py` / `summary.py`); this change did not refactor those files. `git diff --check`:
+  passed (line-ending warnings only).
+
+### Docs updated
+- `docs/core/UNRESOLVED.md`, core planner references, `docs/ATTRITION.md`, this changelog,
+  report/source bibliography, evaluation and ASP documentation, instance policy source notes,
+  profiling reports, offering and test-case indexes. Only V1--V5 remain unresolved.
+
+- **Area:** docs
+- **Commit:** `<fill in after commit>`
+
+### What changed
+- Reviewed all three distinct PDFs in `docs/pdf/` (the QĐ 285 consolidated regulation, QĐ 1260
+  amendment and KHMT 2023 curriculum; both the original and OCR copies of QĐ 285 were extracted).
+  Used their article/page evidence to resolve or narrow `docs/core/UNRESOLVED.md`. It now retains
+  R1 (targets above caps), R2 (the repealed legacy course-level gate), R4 (HT/SHT meaning and the
+  missing historical export), R5 (elective allocation), R9 (summer-243 verification) and V1--V5.
+- `docs/core/*.md`, `instances/SCHEMA.md`, `instances/hcmut/policy/regulation.json`,
+  `planner/solvers/asp/README.md` and the root `README.md`: distinguish current regulation,
+  team policy and frozen research configuration. Notable corrections: ordinary full-time limits
+  are 11--25 under QĐ 1260; underload means forced suspension, not academic warning; summer 12 is
+  a team policy; QĐ 1260 repeals the study-year/course-level gate; retake and highest-grade rules
+  cite QĐ 285 Đ22; the current relation set has 32 entries; major group C uses the declared list;
+  and final-term underload and project-summer exclusions remain explicit team assumptions.
+- `docs/latex/main.tex`, `references.bib`: added the KHMT curriculum citation and aligned the
+  natural-language rules and formal model with the reviewed evidence. Corrected declared-major
+  constraints, removed relations absent from the current 32-entry set, represented the frozen
+  cohort-year level gate, and documented load/retake sources and historical configuration limits.
+  No experimental values were recomputed or rerun.
+
+### Tests
+- Added or updated: none (documentation and source-note changes only).
+- `python -m instances.loader instances/hcmut`: passed; 96 courses, 32 relations, 6 groups, 5 majors.
+- `python -m pytest instances -q`: **48 passed**.
+- Direct `pdflatex` + `bibtex` + two `pdflatex` passes: passed, 44-page report; final log has no
+  undefined citations/references. `latexmk` could not run because its Perl engine is unavailable.
+- Markdown relative-link, whitespace, JSON and unresolved-ID checks: edited regions passed. The
+  full-file scan also identified six pre-existing broken `docs/CONSTRAINTS.md`-style root README
+  links (the files are under `docs/core/`) and pre-existing trailing whitespace at `main.tex:35`.
+- `git diff --check`: passed; only line-ending warnings were printed.
+
+### Docs updated
+- `docs/core/UNRESOLVED.md`, `docs/core/README.md`, `docs/core/CONSTRAINTS.md`,
+  `docs/core/FEATURES.md`, `docs/core/PLANNER-PARITY.md`, `docs/core/USER-INPUT.md`,
+  `docs/latex/main.tex`, `docs/latex/references.bib`, `docs/CHANGELOG.md`, `README.md`,
+  `instances/SCHEMA.md`, `instances/hcmut/policy/regulation.json`,
+  `planner/solvers/asp/README.md`.
+
+---
+
+## 2026-12-07 01:01 (+07:00) · OpenCode · docs
+
+- **Area:** docs
+- **Commit:** `<fill in after commit>`
+
+### What changed
+- `docs/core/README.md`: added a reference separating a rule's source (school regulation, planner
+  strategy, or assumption) from its treatment in the planner (hard constraint, soft goal, warning,
+  or report). A summary table and detailed sections record the agreed classifications of regular
+  load limits, preferred load, summer maximum load, recommended relations, offering history,
+  course retakes, and pending courses. The retake entry distinguishes the school's eligibility and
+  highest-grade rule from failed-only/request-only scheduling as planner strategy. Reviewer
+  statements are identified explicitly where an exact regulation citation is not yet available.
+- `docs/core/CONSTRAINTS.md`: linked the new source/treatment reference and clarified that hard,
+  soft, and warning are treatments rather than sources.
+
+### Tests
+- Added or updated: none (documentation only).
+- Ran: relative-link and trailing-whitespace checks for the changed Markdown files; scoped
+  `git diff --check`. Result: passed for all three files.
+
+### Docs updated
+- `docs/core/README.md`, `docs/core/CONSTRAINTS.md`, `docs/CHANGELOG.md`
+
+---
+
 ## 2026-12-02 06:17 (+07:00) · kqyuu22 · solver
 
 - **Area:** solver

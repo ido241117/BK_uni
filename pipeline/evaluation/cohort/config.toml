@@ -2,11 +2,11 @@
 # The pool's own settings (steps 1-2) live in synthetic/config.toml and pool.json.
 
 [solver]
-# Step 3 solver (planner/solvers/registry.py): "asp", "cpsat", or "package.module:factory" for a plugged-in
-# adapter. Outputs of steps 3-5 go to evaluation/results/<pool>/solver-<label>/ (label defaults to the
+# Step 3 solver (planner/solvers/registry.py): "asp" (the ASP planner, goals of the input), "cpsat",
+# or "package.module:factory" for a plugged-in adapter. Outputs of steps 3-5 go to evaluation/results/<pool>/solver-<label>/ (label defaults to the
 # name), so results of different solvers or solver versions sit side by side.
 # Default since 2026-12-02: the ASP planner (planner/solvers/asp_opt/planner.lp through
-# evaluation/cohort/asp_opt.py; goals S1, S2, S11). The legacy engine stays available as name = "asp".
+# evaluation/cohort/asp_opt.py; current goals S11, S1, S2, so within-range loads precede earliest graduation).
 name = "evaluation.cohort.asp_opt:factory"
 label = "asp_opt"
 # Preferred load -> solver (open): "none" (the solver's own loads) or "max_credits"
@@ -18,10 +18,12 @@ load_mapping = "none"
 # "conflicts": 1 thread, stop after solve_limit conflicts (reproducible);
 #              time_limit is only a safety net (a hit is recorded).
 # "time":      `threads` threads, stop at time_limit seconds (not reproducible).
-mode = "conflicts"
+# "asp" is the ASP planner with the input's full goal order: 20000 conflicts stopped it early on most
+# benchmark instances (2026-12-05 pilot), 30 s matched CP-SAT's graduation term on all 7 tried.
+mode = "time"
 threads = 1
 solve_limit = 20000
-time_limit = 120.0
+time_limit = 30.0
 
 [solver.asp_opt]
 time_limit = 60.0                 # seconds, 1 clasp thread; a safety net (proofs take well under 1 s)

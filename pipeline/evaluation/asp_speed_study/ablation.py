@@ -6,7 +6,7 @@
 Settings (fixed so runs are comparable): 1 clasp thread, TIME_LIMIT seconds per run (grounding
 included), seeds SEEDS with --rand-freq=RAND_FREQ (a little randomness, so one lucky search
 path does not decide a comparison), WORKERS runs in parallel processes. Two goal settings:
-the study goals (S1, S2, S11) and S1 alone. CP-SAT (planner/solvers/cpsat.py, same goals)
+the active study goals S11, S1, S2 and the historical S1-alone ablation. CP-SAT (planner/solvers/cpsat.py, same goals)
 gives the reference optimum of each instance.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ TIME_LIMIT = 30.0
 SEEDS = (1, 2, 3)
 RAND_FREQ = 0.01
 WORKERS = 4
-GOAL_SETS = {"S1-S2-S11": ("S1", "S2", "S11"), "S1": ("S1",)}
+GOAL_SETS = {"S1-S2-S11": ("S11", "S1", "S2"), "S1": ("S1",)}  # retain the ablation's legacy label
 
 
 def _value(fx, sc, rows, goals):
@@ -150,6 +150,29 @@ def _fmt(x, nd=2):
     return "–" if x is None else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
 
 
+def _derived(data: dict, variants: list[str]) -> list[str]:
+    """Figures docs/latex/main.tex quotes that combine table cells."""
+    g = "S1-S2-S11"
+    med = {v: {k: _med([r[k] for r in data["asp"] if r["goals"] == g and r["variant"] == v])
+               for k in ("atoms", "rules", "ground_s")} for v in variants}
+    ref = {(c["instance"], c["goals"]): c["value"] for c in data["cpsat"]}
+    reached = {v: sum(r["value"] == ref[(r["instance"], g)] for r in data["asp"] if r["goals"] == g and r["variant"] == v)
+               for v in variants}
+    four = "patched:" + "+".join(PATCH_ORDER[:4])
+    sums = "patched:sums"
+
+    def change(v, k):
+        return 100 * (med[v][k] - med["old"][k]) / med["old"][k]
+    return ["## Derived figures", "",
+            f"- ASP runs: {len(data['asp'])}; CP-SAT's slowest proof: {max(c['seconds'] for c in data['cpsat']):.2f} s.",
+            f"- Goals {g}, runs that reach CP-SAT's optimum per version: {min(reached.values())} to "
+            f"{max(reached.values())} of {len(data['asp']) // (2 * len(variants))}.",
+            f"- Goals {g}, {label(four)} against old: atoms {change(four, 'atoms'):+.1f}%, rules {change(four, 'rules'):+.1f}%.",
+            f"- Goals {g}, {label(sums)} against old: rules x{med[sums]['rules'] / med['old']['rules']:.2f} "
+            f"({med['old']['rules']:.0f} to {med[sums]['rules']:.0f}), median grounding {med['old']['ground_s']:.2f} to "
+            f"{med[sums]['ground_s']:.2f} s."]
+
+
 def report() -> None:
     data = json.loads(RUNS.read_text(encoding="utf-8"))
     data["asp"] = dedupe(data["asp"])
@@ -210,6 +233,7 @@ def report() -> None:
           f"- Plans rejected by the validator: {len(bad)}.",
           f"- Runs with goal values better than CP-SAT's proven optimum (would mean a wrong encoding): "
           f"{sum(x['better_than_cpsat'] for _, x in better)}."]
+    L += [""] + _derived(data, variants)
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"report -> {REPORT}")
 

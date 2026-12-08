@@ -70,9 +70,9 @@
     "by_source": {
      "curriculum": 32
     },
-    "hard": 12,
-    "hard_per_course": 0.132,
-    "share_of_courses_in_hard_relation": 0.176,
+    "hard": 14,
+    "hard_per_course": 0.154,
+    "share_of_courses_in_hard_relation": 0.209,
     "or_clauses": 0,
     "longest_prerequisite_chain": 4,
     "longest_chain_example": [
@@ -91,15 +91,15 @@
       "dependents": 3
      },
      {
+      "course": "CO2003",
+      "dependents": 2
+     },
+     {
       "course": "LA1005",
       "dependents": 2
      },
      {
       "course": "CO1005",
-      "dependents": 1
-     },
-     {
-      "course": "CO2003",
       "dependents": 1
      }
     ]
@@ -114,8 +114,8 @@
     "max_load": 25
    },
    "offering": {
-    "offered_terms_known": 1.0,
-    "summer_ever_offered": 1.0,
+    "offered_terms_known": 0.967032967032967,
+    "summer_ever_offered": 0.9340659340659341,
     "summer_forbidden_by_rule": 10,
     "typical_term_known": 0.37362637362637363
    },
@@ -139,7 +139,7 @@
     },
     {
      "course": "CO4337",
-     "min_credit_percent": 85,
+     "min_credit_percent": 82.5,
      "kind": "thesis"
     },
     {
@@ -157,7 +157,7 @@
     "milestones_without_threshold": []
    },
    "remarks": [
-    "Sparse ordering: 12 prerequisite/corequisite relations for 96 courses (0.132 per course); only 18% of courses take part in one. Plans will differ mainly through load limits, groups, offering and the objective, not through course order.",
+    "Sparse ordering: 14 hard prerequisite/prior/corequisite relations for 96 courses (0.154 per course); only 21% of courses take part in one. Plans will differ mainly through load limits, groups, offering and the objective, not through course order.",
     "Calendar has room: 8 nominal regular terms; lower bounds 6 (degree credits / max load) and 4 (longest prerequisite chain); slack 2 term(s). On-time graduation needs 16.0 credits per regular term on average (allowed 11-25)."
    ]
   }
@@ -238,14 +238,14 @@
   "hard_per_course": {
    "min": 0.0,
    "p25": 0.0,
-   "median": 0.12132043734230447,
-   "p75": 0.16,
-   "max": 0.8297872340425532
+   "median": 0.125,
+   "p75": 0.18,
+   "max": 0.851063829787234
   },
   "programs_without_hard_relations": 36,
-  "hard_relations_seen_in_2plus_programs": 158,
-  "mean_agreement": 0.334,
-  "relations_stated_by_under_half": 114,
+  "hard_relations_seen_in_2plus_programs": 180,
+  "mean_agreement": 0.342,
+  "relations_stated_by_under_half": 128,
   "per_program": [
    {
     "id": "AR-2019-KT",
@@ -262,32 +262,32 @@
    {
     "id": "AR-2021-KT",
     "courses": 50,
-    "hard": 5,
-    "hard_per_course": 0.1
+    "hard": 9,
+    "hard_per_course": 0.18
    },
    {
     "id": "AR-2022-KT",
     "courses": 50,
-    "hard": 5,
-    "hard_per_course": 0.1
+    "hard": 9,
+    "hard_per_course": 0.18
    },
    {
     "id": "AR-2023-KT",
     "courses": 50,
-    "hard": 5,
-    "hard_per_course": 0.1
+    "hard": 9,
+    "hard_per_course": 0.18
    },
    {
     "id": "AR-2024-KT",
     "courses": 59,
-    "hard": 11,
-    "hard_per_course": 0.1864406779661017
+    "hard": 19,
+    "hard_per_course": 0.3220338983050847
    },
    {
     "id": "AR-2026-KT",
     "courses": 76,
-    "hard": 14,
-    "hard_per_course": 0.18421052631578946
+    "hard": 15,
+    "hard_per_course": 0.19736842105263158
    },
    {
     "id": "BT-2019-CNSH",
@@ -322,20 +322,20 @@
    {
     "id": "BT-2024-CNSH",
     "courses": 55,
-    "hard": 26,
-    "hard_per_course": 0.4727272727272727
+    "hard": 27,
+    "hard_per_course": 0.4909090909090909
    },
    {
     "id": "BT-2026-CNSH",
     "courses": 47,
-    "hard": 39,
-    "hard_per_course": 0.8297872340425532
+    "hard": 40,
+    "hard_per_course": 0.851063829787234
    },
    {
     "id": "CE-2023-KTMT",
     "courses": 66,
-    "hard": 7,
-    "hard_per_course": 0.10606060606060606
+    "hard": 16,
+    "hard_per_course": 0.24242424242424243
    },
    {
     "id": "CHE-2019-KTHH",
@@ -388,8 +388,8 @@
    {
     "id": "CHE-2026-KTHH",
     "courses": 48,
-    "hard": 25,
-    "hard_per_course": 0.5208333333333334
+    "hard": 26,
+    "hard_per_course": 0.5416666666666666
    },
    {
     "id": "CM-2023-CNVLXD",
@@ -418,26 +418,26 @@
    {
     "id": "CS-2020-KHMT",
     "courses": 82,
-    "hard": 10,
-    "hard_per_course": 0.12195121951219512
+    "hard": 11,
+    "hard_per_course": 0.13414634146341464
    },
    {
     "id": "CS-2021-KHMT",
     "courses": 82,
-    "hard": 10,
-    "hard_per_course": 0.12195121951219512
+    "hard": 11,
+    "hard_per_course": 0.13414634146341464
    },
    {
     "id": "CS-2022-KHMT",
     "courses": 92,
-    "hard": 11,
-    "hard_per_course": 0.11956521739130435
+    "hard": 12,
+    "hard_per_course": 0.13043478260869565
    },
    {
     "id": "CS-2023-KHMT",
     "courses": 96,
-    "hard": 12,
-    "hard_per_course": 0.125
+    "hard": 14,
+    "hard_per_course": 0.14583333333333334
    },
    {
     "id": "CS-2024-KHMT",
@@ -622,14 +622,14 @@
    {
     "id": "LSC-2024-LQLCCU",
     "courses": 44,
-    "hard": 6,
-    "hard_per_course": 0.13636363636363635
+    "hard": 14,
+    "hard_per_course": 0.3181818181818182
    },
    {
     "id": "LSC-2026-LQLCCU",
     "courses": 48,
-    "hard": 13,
-    "hard_per_course": 0.2708333333333333
+    "hard": 15,
+    "hard_per_course": 0.3125
    },
    {
     "id": "ME-2019-KTCK",
@@ -688,8 +688,8 @@
    {
     "id": "ME-2024-KTCK",
     "courses": 50,
-    "hard": 11,
-    "hard_per_course": 0.22
+    "hard": 12,
+    "hard_per_course": 0.24
    },
    {
     "id": "ME-2026-KTCK",
@@ -814,8 +814,8 @@
    {
     "id": "TE-2024-KTD",
     "courses": 48,
-    "hard": 6,
-    "hard_per_course": 0.125
+    "hard": 7,
+    "hard_per_course": 0.14583333333333334
    },
    {
     "id": "TE-2026-KTD",
@@ -825,8 +825,8 @@
    }
   ],
   "remarks": [
-   "Across 96 programs the median is 0.12 hard relations per course (max 0.83); 36 programs state none at all.",
-   "Of 158 hard relations whose two courses appear together in two or more programs, programs agree 33% of the time on average; 114 are stated by fewer than half of those programs. Missing relations are more likely omissions than different rules."
+   "Across 96 programs the median is 0.12 hard relations per course (max 0.85); 36 programs state none at all.",
+   "Of 180 hard relations whose two courses appear together in two or more programs, programs agree 34% of the time on average; 128 are stated by fewer than half of those programs. Missing relations are more likely omissions than different rules."
   ]
  }
 }

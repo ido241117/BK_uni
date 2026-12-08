@@ -70,7 +70,14 @@ def _spec_from_slots(cur: Curriculum, required: dict[str, int], slots: dict[str,
     for key, idx in slots.items():
         if key == cur.free_group:
             continue
-        for course, k in zip(order[key], sorted(idx)):
+        # Each slot takes the most preferred elective offered in its term (H8, the planner's rule);
+        # when none is, the most preferred one (the validator then reports it).
+        left = list(order[key])
+        for k in sorted(idx):
+            course = next((c for c in left if cur.offered(c, cur.main_code(k))), left[0] if left else None)
+            if course is None:
+                break
+            left.remove(course)
             sem[course] = k
     return PlanSpec(sem, tuple(sorted(slots.get(cur.free_group, []))))
 

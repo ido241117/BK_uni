@@ -11,8 +11,8 @@
 %   s3  close to the previous plan   s5  balanced load (heaviest term)
 %   s7  summer load in its band      s8  regular load in its band
 %   s9  summer: low-level courses    s10 few summer credits
-%   s11 regular terms reach the      oh  offering history (soft)
-%       soft minimum load
+%   s11 school-load deviation,      oh  offering history (soft)
+%       ranked before earliest graduation
 %   rt  retakes early                fee lowest tuition
 %   lo  lower-level courses first    ta  electives matching interests
 % Goal ids are the planner's (planner/model/facts.py), lower-cased.
@@ -26,8 +26,9 @@
 % S6 recommended order: a recommended relation is a soft prerequisite.
 #minimize{ 1@P,B,A : kn_broken(B, A), goal(s6, P) }.
 
-% S11 soft minimum load of regular terms (extension.lp section 10).
+% S11 soft deviation from the school's reference load (extension.lp section 10).
 #minimize{ D@P,I : deficit(I, D), goal(s11, P) }.
+#minimize{ D@P,I : excess(I, D), goal(s11, P) }.
 
 % The goals below have the definitions of planner/solvers/cpsat.py.
 #defined pref_band/2.  #defined summer_band/2.  #defined internship/1.

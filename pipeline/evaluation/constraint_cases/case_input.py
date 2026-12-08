@@ -89,7 +89,8 @@ def to_input(inst: dict) -> tuple[dict, dict]:
     groups = [{"name": "Required", "kind": "required", "required_count": None,
                "required_credits": None, "members": inst["required"]}]
     groups += [{"name": e["name"], "kind": "elective", "required_count": e.get("count"),
-                "required_credits": e.get("credits"), "members": e["members"]} for e in electives]
+                "required_credits": e.get("credits"), "max_count": e.get("max_courses"),
+                "members": e["members"]} for e in electives]
     # Specializations: child groups of an elective group (normalize keeps the declared one's list).
     groups += [{"name": f"{s['parent']} - {s['code']}", "kind": "elective", "parent": s["parent"],
                 "specialization": s["code"], "required_count": s.get("count"),
@@ -117,7 +118,7 @@ def to_input(inst: dict) -> tuple[dict, dict]:
         "rules": rules,
         "semesters": inst["terms"],
         "courses": [{"code": c, "name": c, "credits": cr} for c, cr in inst["courses"].items()],
-        "curriculum_courses": [{"course_code": c} for c in inst["courses"]],
+        "curriculum_courses": [{"course_code": c} for c in inst["courses"] if c not in inst.get("outside", [])],
         "course_relations": relations,
         "course_groups": groups,
         "offerings": {"unknown_policy": "assume-open", "records": [

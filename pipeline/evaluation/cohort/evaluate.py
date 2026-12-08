@@ -127,7 +127,8 @@ def first_attempt_grades(ctx, student, plan: dict[str, list[str]], passed=()) ->
         for c in plan[sem]:
             ps = ctx.pass_score(c)
             s = ctx.score(student, c, sem, 1, p, diff)
-            exp_failed += cr[c] * G.fail_probability(p, student.theta, diff[c], year, 1, ps)
+            # score() may register an extra free elective and extend the context's difficulty map.
+            exp_failed += cr[c] * G.fail_probability(p, student.theta, ctx.z_difficulty[c], year, 1, ps)
             ok = s >= ps
             reg += cr[c]
             if not ok:

@@ -20,7 +20,7 @@ python -m evaluation.constraint_cases.mutation         # broken encodings, ~20 m
 python -m pytest evaluation/tests/test_cases_cpsat.py evaluation/tests/test_retakes.py -q
 ```
 
-Every case is solved under the goals S1, S2, S11 (`evaluation/goals.py`). Other users of the cases:
+Every case is solved under the goals S11, S1, S2 (`evaluation/goals.py`). Check/solve blocks may declare required `warnings` and forbidden `no_warnings`, so a soft school overload must be visible and a within-range plan cannot acquire a spurious warning. Other users of the cases:
 `evaluation/asp_speed_study/version_grid.py` (every ASP version), `evaluation/mode_cases`
 (validator cross-check of the mode reference).
 

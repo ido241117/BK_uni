@@ -1,6 +1,6 @@
 """Dap an duoi day duoc XEP TAY tu fixture toy.json, khong lay tu output cua solver.
 
-Dap an tinh theo luat cua planner (toi da 12 TC/ky cua toy.json), chay bang CP-SAT. The ASP
+Dap an tinh theo luat cua planner (muc tham khao toi da 12 TC/ky cua toy.json), chay bang CP-SAT. The ASP
 engine follows the same rules (docs/PLANNER-PARITY.md); its own tests are in test_solve_asp.py
 and test_parity.py.
 """
@@ -34,8 +34,8 @@ def results(fixture):
 
 # Ly do (xep tay):
 # base: con 20 TC, toi da 12 TC/ky -> it nhat 2 ky; xep duoc trong 2 ky.
-# lock-electives: 262 da co EL303+EL304+CS301 (song hanh) = 9 TC, chi con cho cho
-#   MA102 hoac CS302; mon con lai keo chuoi cua no sang 272.
+# lock-electives: ca CS301/CS302 phai truoc CS401 va MA102 phai truoc MA201. Xong 271 chi duoc
+#   neu 262 co 15 TC (S11 = 3); xep 262/271/272 voi 9/6/5 TC co S11 = 0 nen thang theo thu tu moi.
 # fail-cs201: CS201 hoc lai 262 -> CS301/CS302 som nhat 271 -> CS401 som nhat 272.
 # cs302-not-offered: CS302 som nhat 271 -> CS401 som nhat 272.
 @pytest.mark.parametrize(
@@ -122,7 +122,11 @@ def test_validator_accepts_hand_plan(fixture):
     ],
 )
 def test_validator_catches(fixture, plan, expected):
-    assert expected in check(fixture, plan)
+    if expected == "ky 262: 15 TC vuot toi da 12":
+        scenario = {**get_scenario(fixture, "base"), "max_credits": 12}
+        assert expected in validate_plan(fixture, scenario, plan)
+    else:
+        assert expected in check(fixture, plan)
 
 
 def test_validator_uses_scenario_assumptions(fixture):

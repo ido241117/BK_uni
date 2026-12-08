@@ -99,7 +99,7 @@ One row is one AND-clause; its `any_of` list is the OR alternatives.
 | Field | Meaning |
 |---|---|
 | `course` | The course that has the requirement |
-| `type` | `prerequisite` (passed before), `corequisite` (before or same term), `recommended` (soft), `prior` (an obsolete name of a prerequisite; the planner treats it as `prerequisite`) |
+| `type` | `prerequisite` (passed before), `corequisite` (before or same term), `recommended` (soft), `prior` (HT/prior study, reviewer-approved mapping to `prerequisite`; SHT maps to `corequisite`) |
 | `any_of` | Non-empty list of course ids |
 | `source` | `curriculum` (from this program) or `inferred` (from other programs); optional |
 
@@ -110,7 +110,7 @@ One row is one AND-clause; its `any_of` list is the OR alternatives.
 | `id`, `name` | `name` is shown to users |
 | `type` | `mandatory` (all listed courses) or `elective` |
 | `course_ids` | Members |
-| `min_courses`, `min_credits`, `max_courses` | Bounds; null = none |
+| `min_courses`, `min_credits`, `max_courses` | Bounds; null = none. `max_courses` limits allocation to this origin group, not taking extra courses that can instead satisfy free electives |
 | `scope` | `listed` (default) or `any`: any course of the university counts, planned as slots |
 | `slot_credits` | Credits per slot when `scope` is `any` |
 
@@ -202,9 +202,9 @@ or suspensions, or reaching `max_main_terms`, means withdrawal.
 | Field | Meaning |
 |---|---|
 | `max_main_terms` | Maximum number of main terms (suspended ones count); sets the planning horizon |
-| `min_main_load`, `max_main_load` | Credits per main term. The minimum is soft for the solvers (goal S11) and leads to a suspension in the synthetic model; the maximum is hard |
+| `min_main_load`, `max_main_load` | Soft school reference credits per main term. Underload/overload costs S11 and produces a warning in the planner and synthetic model, not automatic suspension or rejection. Explicit student limits remain hard |
 | `summer_terms` | Whether the calendar has summer terms (bool) |
-| `summer_max_load` | Credits per summer term (hard), optional |
+| `summer_max_load` | Soft reference credits per summer term (default 12); overload gives `high_credits` and S11 excess rather than rejection, optional |
 | `preferred_load`, `summer_preferred_load` | `[low, high]` soft targets (goals S8, S7), optional |
 | `level_min_year` | `{"<level>": <earliest study year>}`, optional. Uses `courses[].level` |
 | `year_credit_thresholds` | Optional, with `level_min_year`: accumulated credits that start study years 2, 3, 4, ... (e.g. `[28, 56, 84]`). Then the study year of a term is reached by credits earned before it, not by cohort year. Read by both solvers and the validator (`rules.year_by_credits`) |

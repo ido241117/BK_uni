@@ -9,7 +9,7 @@ Every version reads the facts of the old adapter (``planner/solvers/asp/adapter.
   patched  old with some of the patches in PATCHES (text replacements on the core files)
   new      versions/engine.lp + versions/bridge.lp (old facts -> new vocabulary)
 
-Study scope (memory: asp-optimization-study): the shared core rules; goals S1, S2, S11 only
+Study scope (memory: asp-optimization-study): the shared core rules; goals S11, S1, S2 only
 (``evaluation.goals.study_goals``), the same for every engine, the validator's scorer and CP-SAT.
 Internships follow the ordinary summer rules.
 """
@@ -58,7 +58,7 @@ def study_facts(fixture: dict, scenario: dict, ctx: dict) -> list[str]:
 
 def study_input(fixture: dict, scenario: dict, goals: tuple[str, ...] = STUDY_GOALS) -> tuple[str, dict]:
     """(facts, context) of the legacy adapter for the study, plus ``study_facts``."""
-    fx = normalize(fixture)
+    fx = normalize(fixture, scenario)
     scenario = with_pinned_retakes(fx, scenario)
     validate_input(fx, scenario)
     with study_goals(goals):
@@ -109,6 +109,9 @@ PATCHES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {
         ("extension.lp",
          "sum_val(s(I), c, C), C < Min.\n",
          "C = #sum{ Cr, X : in(X, s(I)), map(c, X, Cr) }, C < Min.\n"),
+        ("extension.lp",
+         "sum_val(s(I), c, C), C > Max.\n",
+         "C = #sum{ Cr, X : in(X, s(I)), map(c, X, Cr) }, C > Max.\n"),
         ("extension.lp",
          "semester_credits(I, C) :- used(I), sum_val(s(I), c, C).\n",
          "semester_credits(I, C) :- used(I), C = #sum{ Cr, X : in(X, s(I)), map(c, X, Cr) }.\n"),

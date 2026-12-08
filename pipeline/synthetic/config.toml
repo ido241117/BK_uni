@@ -45,12 +45,10 @@ fail_rate = [0.05, 0.20]
 clip_mass_max = 0.03
 
 [rules]
-# A main semester below min_main_load (policy/regulation.json) -> suspension for one main semester
-# (QD285 Dieu 37.2; docs/ATTRITION.md section 2; not a warning). Exemptions: the semester completes
-# the degree (always: team decision 28/11/2026, not in the text), and, only when true, the student
-# registered every still-needed course that could legally be registered (the shortfall is forced
-# by prerequisites). The second is not in the text, so it is off (ground truth, 2026-12-02).
-forced_underload_exempt = false
+# School underload/overload uses a soft reference load, not automatic forced suspension.
+# A degree-completing final regular semester retains only a low-load warning exemption.
+# School underload/overload is a soft deviation reported in load_warning, not automatic suspension.
+
 
 [population]
 specializations = ["CNDL", "CNPM", "MMANM", "TTNT", "XLA"]   # sampled uniformly

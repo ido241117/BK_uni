@@ -84,16 +84,16 @@ def test_validator_rejects_regular_course_in_summer(khmt):
 
 # --- K6: nguong tin chi mon tot nghiep (QD 285 Dieu 15.5), tren toy.json ------
 # Tong TC chuong trinh toy = 30 bat buoc + 6 tu chon = 36. Gan CS401 (2 TC) la khoa luan
-# (85%): can ceil(30.6) = 31 TC. Truoc 262 co 16 TC; ky toi da 12.
+# Thesis milestone ratio (82.5% for KHMT 2023): ceil(36 * 0.825) = 30 TC. Truoc 262 co 16 TC; ky toi da 12.
 # All solvers and the validator (docs/PLANNER-PARITY.md, 2026-11-28): credits before the
 # term plus the other courses of that term (CS401 excluded). CS401 in 262: at most 16 + 10 =
-# 26 < 31; in 271: up to 16 + 12 + 10 = 38 -> CS401 earliest 271. Answer: graduation 271, 20 TC.
+# 26 < 30; in 271: up to 16 + 12 + 10 = 38 -> CS401 earliest 271. Answer: graduation 271, 20 TC.
 
 @pytest.mark.parametrize("name, graduation", [("cpsat", "271"), ("clingo", "271")])
 def test_k6_thesis_threshold(name, graduation):
     toy = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
     toy["graduation_courses"] = {"thesis": "CS401"}
-    toy["rules"] = {"graduation_thresholds": {"thesis": 0.85}}
+    toy["rules"] = {"graduation_thresholds": {"thesis": 0.825}}
     scenario = get_scenario(toy, "base")
     r = (solve_cpsat if name == "cpsat" else solve_asp)(toy, scenario)
     assert validate_plan(toy, scenario, r["semesters"]) == []
@@ -105,11 +105,11 @@ def test_k6_thesis_threshold(name, graduation):
 def test_k6_validator_rejects_thesis_too_early():
     toy = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
     toy["graduation_courses"] = {"thesis": "CS401"}
-    toy["rules"] = {"graduation_thresholds": {"thesis": 0.85}}
+    toy["rules"] = {"graduation_thresholds": {"thesis": 0.825}}
     plan = [  # CS401 o 271: 16 + 9 (262) + 3 (EL302) = 28 TC
         {"semester_code": "262", "courses": ["CS301", "CS302", "MA102"]},
         {"semester_code": "271", "courses": ["CS401", "EL302"]},
         {"semester_code": "272", "courses": ["EL304", "MA201"]},
     ]
     errors = validate_plan(toy, get_scenario(toy, "base"), plan)
-    assert "CS401: can 31 TC tich luy den het ky hoc (khong tinh mon nay), moi co 28" in errors
+    assert "CS401: can 30 TC tich luy den het ky hoc (khong tinh mon nay), moi co 28" in errors

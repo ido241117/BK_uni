@@ -29,9 +29,9 @@
 %     generate, since repair may give one up)
 %  O5 interchangeable electives in name order: generate and repair (a
 %     course in the draft is singled out)
-%  O6 implied S1 bound from load caps: generate; repair with the school
-%     caps only (the personal cap is soft)
-% S1 must be active and above S11: the last used term is then the
+%  O6 implied S1 bound from finite capacities: generate uses student hard
+%     caps and statically closed terms; repair can use a student cap when on
+% S1 participates after S11: the last used term is then the
 % graduation term (docs/main.tex, the optimized encoding section).
 % =====================================================================
 
@@ -59,15 +59,13 @@ plannable(C) :- course(C), nogen.    % a passed course planned again breaks p4 (
 comp(C) :- compulsory(G), in_group(G,C).
 
 % ---------- cells (O1) ------------------------------------------------------
-closed(S) :- plan(S), type(S,summer), not allow_summer(S).
+closed_summer(S) :- plan(S), type(S,summer), not allow_summer(S).
+closed(S) :- closed_summer(S).
 closed(S) :- plan(S), skip(S).
 closed(S) :- plan(S), frozen(S).
-% open_for(C,S): term S may hold course C (a closed summer still takes the
-% courses that may always use a summer; a frozen term only its pins)
+% open_for(C,S): term S may hold course C (a frozen term only its pins, with summer registration)
 open_for(C,S) :- gen, plannable(C), plan(S), not closed(S).
-open_for(C,S) :- gen, plannable(C), plan(S), type(S,summer), not allow_summer(S),
-                 not skip(S), not frozen(S), summer_course(C).
-open_for(C,S) :- gen, plannable(C), pin(C,S), frozen(S), not skip(S).
+open_for(C,S) :- gen, plannable(C), pin(C,S), frozen(S), not skip(S), not closed_summer(S).
 too_early(C,S) :- plannable(C), plan(S), not_before(C,J), S < J.
 afail_early(C,S) :- plannable(C), plan(S), afail(C,F), S <= F.  % retaken after the failure
 cell0(C,S) :- open_for(C,S), offered(C,S), not too_early(C,S), not afail_early(C,S).
@@ -97,7 +95,7 @@ tries(C,K) :- planned(C), K = #count{ S : hist(C,S,_) ; S : enrolled(C,S) ; S : 
 attempt(C,S,K+1) :- take(C,S), tries(C,K).
 done(C) :- rec(C).
 done(C) :- planned(C).
-{ eta(C,G) : elective(G), in_group(G,C) } 1 :- done(C).
+{ eta(C,G) : elective(G), in_group(G,C), not comp(C) } 1 :- done(C).
 
 % credited by term S (O3: planned courses only; a retake of a passed course adds none)
 by(C,S) :- take(C,S), open_c(C).
@@ -120,8 +118,7 @@ viol(m2,C,S) :- take(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
 viol(m1,C,S)   :- full, take(C,S), not offered(C,S).
 viol(nb,C,S)   :- full, take(C,S), too_early(C,S).
 viol(skip,S,0) :- nogen, take(C,S), skip(S).
-viol(skip,S,0) :- nogen, take(C,S), type(S,summer), not allow_summer(S), not summer_course(C),
-                  not frozen_pin(C,S).
+viol(skip,S,0) :- nogen, take(C,S), type(S,summer), not allow_summer(S).
 frozen_pin(C,S) :- pin(C,S), frozen(S).
 viol(frz,S,0)  :- nogen, take(C,S), frozen(S), not pin(C,S).
 viol(afl,C,S)  :- nogen, take(C,S), afail_early(C,S).
@@ -131,15 +128,23 @@ viol(pin,(C,S),0) :- pin(C,S), not take(C,S).
 viol(rtk,C,0)     :- must_retake(C), not planned(C).
 
 % ---------- loads ---------------------------------------------------------------
-% fixed load: attempts that are not variables (an assumed failure); load, no credits
-fixed(C,S) :- afail(C,S), plan(S).
+% fixed load: attempts that are not variables (an assumed failure); load, no credits.
+% Generation requires a legal registration term. In no-generate modes a closed fixed attempt
+% remains visible as a request violation; repair may still relax its soft request decisions.
+blocked_fixed(C,S) :- afail(C,S), plan(S), skip(S).
+blocked_fixed(C,S) :- afail(C,S), closed_summer(S).
+blocked_fixed(C,S) :- afail(C,S), plan(S), frozen(S), not pin(C,S).
+fixed(C,S) :- afail(C,S), plan(S), gen, not blocked_fixed(C,S).
+fixed(C,S) :- afail(C,S), plan(S), nogen.
+:- gen, blocked_fixed(_,_).
+viol(skip,S,0) :- nogen, fixed(C,S), skip(S).
+viol(skip,S,0) :- nogen, fixed(C,S), closed_summer(S).
+viol(frz,S,0) :- nogen, fixed(C,S), frozen(S), not pin(C,S).
 usable(S) :- open_for(_,S).
 usable(S) :- nogen, plan(S).
 usable(S) :- fixed(_,S).
-% the school's cap of a term: its type's, raised for a credit target (goal ST, as CP-SAT)
-wmax(S,M) :- plan(S), type(S,Ty), load_max(Ty,M0), M = #max{ M0 ; X : wl_raise(S,X) }.
-viol(wl,S,0)  :- usable(S), wmax(S,M),
-                 M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
+% School reference loads are soft S11 deviations below, never rule violations.
+% Only an explicitly supplied student load_cap is a (switchable in repair) constraint.
 viol(cap,S,0) :- usable(S), load_cap(S,M),
                  M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
 % a student's minimum for a term, in every term before the last used one
@@ -166,15 +171,14 @@ req((major,H)) :- declared(H).
 % upper bounds and single counting (the plan space, not families)
 :- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
 :- elective(G), max_count(G,K),   K < #count{ C : eta(C,G) }.
-viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).         % no surplus course
+viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).         % no unallocated course
 % implied capacity bound when rules may be off (F2; sound whatever is switched): if the total
-% requirement is enforced, the planned credits (at least the total minus the record's credits)
-% fit in the terms, a term holding at most its school cap when its load rule is enforced and
-% at most every plannable credit otherwise
+% requirement is enforced, the planned credits fit in the terms, a term holding at most its
+% student cap when that cap is enforced and at most every plannable credit otherwise.
 ub_all(U) :- nogen, U = #sum{ Cr,C : plannable(C), credits(C,Cr) }.
 :- nogen, on(grad,total), total_req(K), rec_cr(H), ub_all(U),
-   #sum{ M,S : wmax(S,M), on(wl,S) ;
-         U,S : plan(S), not on(wl,S) } < K - H.
+   #sum{ M,S : load_cap(S,M), on(cap,S) ;
+         U,S : plan(S), not on(cap,S) } < K - H.
 
 % ---------- graduation term by term (P2: nothing after it; not in generate,
 % where the S1 thresholds imply it) --------------------------------------------
@@ -201,7 +205,7 @@ viol(p2,C,S) :- take(C,S), last(T), S > T.
 has_draft :- draft(_,_).
 fix1(C,S) :- rep, has_draft, pin(C,S).                                  % cells another student
 fix0(C,S) :- rep, has_draft, course(C), plan(S), skip(S).                % decision already fixes
-fix0(C,S) :- rep, has_draft, course(C), plan(S), type(S,summer), not allow_summer(S), not summer_course(C).
+fix0(C,S) :- rep, has_draft, course(C), plan(S), type(S,summer), not allow_summer(S).
 fix0(C,S) :- rep, has_draft, course(C), plan(S), frozen(S), not pin(C,S).
 fix0(C,S) :- rep, has_draft, course(C), plan(S), rec(C), not rtk(C).
 dup(C,S)  :- draft(C,S), fix1(C,S).                      % same value: one family only
@@ -221,7 +225,7 @@ key(m2,C) :- nogen, need_upto(C,Q), rec_cr(H), own_rec(C,X), Q - H + X > 0.
 pre_rec(C,K) :- pre(C,K,A), rec(A).     co_rec(C,K) :- co(C,K,A), rec(A).     % clause met by the record
 key(m3,(C,K)) :- nogen, pre(C,K,A), not pre_rec(C,K).
 key(m4,(C,K)) :- nogen, co(C,K,A), not co_rec(C,K).
-key(wl,S) :- nogen, plan(S).            key(cap,S) :- nogen, load_cap(S,M).    key(smin,S) :- nogen, sem_min(S,M).
+key(cap,S) :- nogen, load_cap(S,M).      key(smin,S) :- nogen, sem_min(S,M).
 key(skip,S) :- nogen, skip(S).          key(skip,S) :- nogen, plan(S), type(S,summer), not allow_summer(S).
 key(frz,S) :- nogen, frozen(S).         key(afl,C) :- nogen, afail(C,F).
 key(p4,C) :- nogen, rec(C), not rtk(C). key(p2,C) :- nogen, course(C).
@@ -242,7 +246,7 @@ related(C) :- pre(C,_,_).  related(C) :- co(C,_,_).
 related(A) :- pre(_,_,A).  related(A) :- co(_,_,A).
 related(C) :- need_before(C,_).  related(C) :- need_upto(C,_).
 related(C) :- pin(C,_).  related(C) :- offer_x(C,_,_).  related(C) :- hist(C,_,_).
-related(C) :- afail(C,_).  related(C) :- summer_course(C).  related(C) :- draft(C,_).
+related(C) :- afail(C,_).  related(C) :- draft(C,_).
 % a course an active goal singles out is not interchangeable
 related(C) :- wanted(C), goal(s4,_).   related(C) :- rcm(C,_), goal(s6,_).   related(A) :- rcm(_,A), goal(s6,_).
 related(C) :- prev(C,_), goal(s3,_).   related(C) :- oh(C,_), goal(oh,_).
@@ -272,21 +276,29 @@ take_by(A,S) :- take_by(A,S-1), plan(S), symc(A).
 #minimize{ 1@P,S : late(S), goal(s1,P), opt }.
 % O6 implied S1 bound (true in every valid plan): if the load caps of the terms up to T
 % sum to less than LB, some course comes after T.
-ocap(S,M) :- gen, usable(S), wmax(S,M0), M = #min{ M0 ; X : load_cap(S,X) ; Y : closed_cr(S,Y) }.
-% a closed term holds only the courses open for it (a closed summer the ones that may always use
-% a summer, a frozen term its pins) and its fixed attempts: at most their credits (F1)
+ocap(S,M) :- gen, usable(S), load_cap(S,M0), M = #min{ M0 ; Y : closed_cr(S,Y) }.
+ocap(S,M) :- gen, usable(S), closed_cr(S,M), not load_cap(S,_).
+% a closed term holds only the courses open for it (a frozen term its pins) and its fixed
+% attempts: at most their credits (F1)
 closed_cr(S,Y) :- gen, usable(S), closed(S),
                   Y = #sum{ Cr,C : cell(C,S), credits(C,Cr) ; Cr,f,C : fixed(C,S), credits(C,Cr) }.
-ocap(S,M) :- rep, usable(S), wmax(S,M).
+ocap(S,M) :- rep, usable(S), load_cap(S,M), on(cap,S).
 uncapped(S) :- opt, usable(S), not ocap(S,_).
 uncapped_upto(T) :- uncapped(S), plan(T), S <= T.
 cap_upto(T,K) :- opt, plan(T), not uncapped_upto(T), K = #sum{ M,S : ocap(S,M), S <= T }.
 late(T+1) :- cap_upto(T,K), lb(B), K < B, plan(T+1).
 
-% S11: every credit short of the soft minimum, in a term before the last.
+% S11: one goal for both sides of the school reference. Deficits remain restricted to
+% regular terms before the last; excess above the regular/summer maximum counts in every term.
+% Fixed failed attempts are included in both directions. Plans within school bounds keep cost 0.
 short(S,V) :- opt, plan(S), type(S,Ty), formal_min(Ty,M), V = 1..M, late(S+1),
               #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } <= M - V.
+fixed_cr(S,F) :- opt, plan(S), F = #sum{ Cr,C : fixed(C,S), credits(C,Cr) }.
+search_max(S,M) :- opt, usable(S), ub(U), fixed_cr(S,F), M = #min{ U+F ; X : load_cap(S,X) }.
+excess(S,V) :- opt, plan(S), type(S,Ty), formal_max(Ty,M), search_max(S,D), V = 1..D,
+               #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } >= M + V.
 #minimize{ 1@P,S,V : short(S,V), goal(s11,P) }.
+#minimize{ 1@P,S,V : excess(S,V), goal(s11,P) }.
 
 % S2: planned credits above the lower bound LB.
 fc(F) :- opt, F = #sum{ Cr,C : comp(C), open_c(C), credits(C,Cr) }.
@@ -315,10 +327,10 @@ s2_over(V) :- lb(B), ub(U), goal(s2,_), V = B+1..U,
 
 % ---------- the other goals (definitions of planner/solvers/cpsat.py) -------------------------
 % A term's load as thresholds: ge(S,V) iff its load (fixed attempts included) is at least V. Shared
-% by the load goals S5, S8, ST; no load value is ever materialized. A load never exceeds wmax (wl
-% is hard in generate and repair), so a missing ge(S,V) above it is correctly false.
+% by the load goals S5, S8, ST; no load value is ever materialized. search_max is only a finite
+% mathematical domain (all plannable credits plus fixed load, tightened by a student cap).
 ldg :- goal(s5,_).  ldg :- goal(s8,_).  ldg :- goal(st,_).
-ge(S,V) :- ldg, opt, wmax(S,M), V = 1..M,
+ge(S,V) :- ldg, opt, search_max(S,M), V = 1..M,
            #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } >= V.
 
 % S5 balanced load: the heaviest term, as the number of thresholds some term reaches.
@@ -341,16 +353,15 @@ st(S,o,X-W) :- target(S,W), goal(st,_), ge(S,X), X > W.
 st(S,u,V)   :- target(S,W), goal(st,_), V = 1..W, not ge(S,W-V+1).
 #minimize{ 1@P,S,K,V : st(S,K,V), goal(st,P) }.
 
-% S7 a summer with study is in its band (internships excluded): credits above it, and below it
-% when the summer has any study.
-sge(S,V) :- goal(s7,_), opt, plan(S), type(S,summer), wmax(S,M), V = 1..M,
-            #sum{ Cr,C : take(C,S), not summer_course(C), credits(C,Cr) } >= V.
+% S7 a summer with non-internship study is in its band.
+sge(S,V) :- goal(s7,_), opt, plan(S), type(S,summer), search_max(S,M), V = 1..M,
+            #sum{ Cr,C : take(C,S), credits(C,Cr), not internship(C) } >= V.
 s7(S,o,X-H) :- sband(_,H), sge(S,X), X > H.
 s7(S,u,V)   :- sband(L,_), sge(S,1), V = 1..L, not sge(S,L-V+1).
 #minimize{ 1@P,S,K,V : s7(S,K,V), goal(s7,P) }.
 
-% S10 summer credits, S9 summer credits of level-3+ courses (both without internships).
-#minimize{ Cr@P,C,S : take(C,S), plan(S), type(S,summer), not summer_course(C), credits(C,Cr), goal(s10,P) }.
+% S10 summer credits, S9 level-3+ credits; both exclude internships, as for the other engines.
+#minimize{ Cr@P,C,S : take(C,S), plan(S), type(S,summer), credits(C,Cr), not internship(C), goal(s10,P) }.
 #minimize{ Cr@P,C,S : take(C,S), plan(S), type(S,summer), heavy_c(C), credits(C,Cr), goal(s9,P) }.
 
 % S4 wanted courses neither passed nor planned.
@@ -402,9 +413,9 @@ in_tier(S,K) :- goal(fee,_), plan(S), type(S,Ty), fee_tier(Ty,K,Lo,Hi,_,_,_), ge
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
 #defined formal_min/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.
-#defined sem_min/2. #defined summer_course/1. #defined frozen/1. #defined afail/2.
+#defined sem_min/2. #defined frozen/1. #defined afail/2.
 #defined draft/2. #defined mode/1.
-#defined wl_raise/2. #defined band/2. #defined sband/2. #defined target/2. #defined heavy_c/1.
+#defined formal_max/2. #defined band/2. #defined sband/2. #defined target/2. #defined heavy_c/1.
 #defined wanted/1. #defined rcm/2. #defined prev/2. #defined oh/2.
 #defined low_c/1. #defined score/2. #defined fee_tier/7.
 

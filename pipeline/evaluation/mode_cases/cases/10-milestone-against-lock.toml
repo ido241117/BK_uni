@@ -1,4 +1,4 @@
-claim = "A graduation course locked before its credit milestone can be met."
+claim = "A locked graduation course can meet its milestone with a soft school overload, unchanged."
 
 [instance]
 terms     = ["251", "252", "253", "261", "262"]
@@ -11,19 +11,9 @@ milestone = { T = 0.6 }            # 0.6 x 9 = 6 credits through T's term, T exc
 locked    = { T = "261" }
 
 [repair]
-expect  = [[["skip", "253"]], [["pin", "T", "261"]]]
-because = """
-T in 261 needs A and B by 261, but 261 holds only 6 credits. Open 253 (A there; B and T in
-261) or give up the lock (A, B in 261; T in 262).
-"""
+expect  = [[]]
+because = "A, B and T in 261 meet the milestone and the lock; 9 credits versus reference 6 is soft S11."
 
 [explain]
-expect  = [
-  [["skip", "253"], ["pin", "T", "261"], ["m2", "T"], ["wl", "261"]],
-  [["skip", "253"], ["pin", "T", "261"], ["m2", "T"], ["cap", "261"]],
-]
-because = """
-The minimal plans' violations: {skip} (A in 253), {pin} (T in 262), {m2} (T in 261 with only
-one of A, B by then) and {wl, cap} (A, B, T in 261: 9 credits). An explanation takes skip, pin,
-m2 and one of wl, cap.
-"""
+expect  = []
+because = "The locked plan is valid without opening 253 or relaxing the pin, so no conflict exists."

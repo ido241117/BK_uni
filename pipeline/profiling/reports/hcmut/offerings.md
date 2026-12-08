@@ -1,8 +1,9 @@
 # Offering history in the HCMUT database
 
 Written by `python -m profiling.offerings` from `offering-history.json` (pulled 2026-12-06 from the
-backend). Do not edit by hand. Use: choosing N for "a course with at most N recorded
-offerings is assumed offered" (docs/core/CONSTRAINTS.md, H8).
+backend). Do not edit by hand. Current use (docs/core/CONSTRAINTS.md, H8): infer
+`offered_terms` from the latest two academic years, assume open without recent history,
+then apply persistent human reviews, named-term overrides and optional `offering_soft`.
 
 ## Coverage
 

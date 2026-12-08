@@ -1,14 +1,14 @@
 """Requested retakes (scenario.retakes) on both production solvers, on the retake cases of the ASP study.
 
 Expected answers are the hand answers in evaluation/constraint_cases/cases/retake/*.toml (each also
-checked there against the brute force). Goals are the study goals S1, S2, S11 for every solver.
+checked there against the brute force). Goals are ordered S11, S1, S2 for every solver.
 """
 from __future__ import annotations
 
 import pytest
 
 from evaluation.constraint_cases.case_input import CASES, load, to_input
-from evaluation.goals import study_goals
+from evaluation.goals import STUDY_GOALS, study_goals
 from evaluation.validate import validate_plan
 from planner.model.facts import FixtureError, validate_input
 from planner.model.normalize import normalize
@@ -38,9 +38,9 @@ def test_retake_case(solver: str, name: str) -> None:
         rows = [{"semester_code": s["semester_code"], "courses": s["courses"]} for s in r["semesters"]]
         assert validate_plan(fx, sc, rows) == []
         plan = {c: row["semester_code"] for row in rows for c in row["courses"]}
-        s1, s2, _ = objective(normalize(fx), sc, plan)
+        goals = dict(zip(STUDY_GOALS, objective(normalize(fx), sc, plan)))
     assert r["graduation_semester"] == expect["graduation"]
-    assert s2 == expect["S2"]
+    assert goals["S2"] == expect["S2"]
     for course in sc["retakes"]:
         assert course in plan  # the request is obeyed
 

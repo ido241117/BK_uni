@@ -1,5 +1,5 @@
-rules = ["max_load"]
-claim = "A term over the maximum load is rejected."
+rules = []
+claim = "A term over the school's reference maximum is accepted, with an actual-plan warning from the planner report."
 base  = "two-chain"
 
 [instance]
@@ -7,6 +7,7 @@ max_load = 3
 
 [check]
 plan    = { 261 = ["A", "B"] }
-valid   = false
-violates = ["max_load"]               # the rule the validator must name
-because = "261 carries 6 credits; the limit is 3."
+valid   = true
+violates = []
+warnings = ["high_credits"]
+because = "261 carries 6 credits: 3 over the school reference, but no explicit student cap forbids it."

@@ -144,7 +144,7 @@ in(E, ok_by(J))     :- in(E, ok(I)), I <= J, J = 1..horizon.    % S_{<=J}
 % Compulsory groups count every credited member; an elective counts in at
 % most one elective group (extra electives are left uncounted).
 in(E, credit(G)) :- group(G), in(E, G), in(E, ok), not elective(G).
-candidate(E, B)  :- elective(B), in(E, B).
+candidate(E, B)  :- elective(B), in(E, B), not in(E, comp).
 { eta(E, B) : candidate(E, B) } <= 1 :- candidate(E, _), in(E, ok).
 in(E, credit(B)) :- elective(B), eta(E, B), in(E, ok).
 in(E, credit(total_degree)) :- group(G), in(E, credit(G)).
@@ -231,22 +231,24 @@ subseteq(G, ok_by(J)) :- deadline(G, J).
 % =====================================================================
 % 10. Term loads
 % =====================================================================
-% load_bound(Type, Min, Max): the allowed load of a term (enforced).
-% formal_load(Type, Min, Max): the load the regulation asks for; a term
-% before the last used one that falls short of its minimum has a deficit,
-% ranked in optimize.lp (goal S11).  A term with 0 credits is skipped.
+% formal_load(Type, Min, Max): the school's REFERENCE load (soft S11), not a cap.
+% A regular term before the last used one has a deficit below Min; every term
+% (including the last) has an excess above Max. Only load_cap/2 in student.lp is hard.
 used(I)     :- in(_, s(I)), I > t.
 max_used(M) :- used(_), M = #max{ I : used(I) }.
 
-term_max(I, Max) :- I = t+1..horizon, type(I, T), load_bound(T, _, Max).
-sum(s(I), c, leq, Max)    :- term_max(I, Max).
-sum(s(I), c, geq, Min)    :- I = t+1..horizon, type(I, T), load_bound(T, Min, _),
-                             Min > 0, max_used(M), I < M.
+% Finite search/grounding domain, separate from both reference and student limits:
+% one future attempt per course can contribute at most all curriculum credits to a term.
+course_load_domain(Max) :- Max = #sum{ Cr,E : in(E, m), map(c, E, Cr) }.
+term_max(I, Max) :- I = t+1..horizon, load_cap(I, Max).
+term_max(I, Max) :- I = t+1..horizon, not load_cap(I, _), course_load_domain(Max).
 sum_dom(s(I),  c, 0, Max) :- term_max(I, Max).
 sum_dom(ok(I), c, 0, Max) :- term_max(I, Max).
 
 deficit(I, Min - C) :- I = t+1..horizon, type(I, T), formal_load(T, Min, _),
                        max_used(M), I < M, sum_val(s(I), c, C), C < Min.
+excess(I, C - Max) :- I = t+1..horizon, type(I, T), formal_load(T, _, Max),
+                     sum_val(s(I), c, C), C > Max.
 
 semester_credits(I, C) :- used(I), sum_val(s(I), c, C).
 semester_credits(I, C) :- I = 1..t, in(_, s(I)),

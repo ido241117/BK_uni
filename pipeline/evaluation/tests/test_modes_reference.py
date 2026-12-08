@@ -25,7 +25,7 @@ PIN, SKIP, M3 = ("pin", ("B", "261")), ("skip", "253"), ("m3", ("B", "A"))
 
 
 def test_h1_check() -> None:
-    assert check(inst(**H1), {"A": "261", "B": "261"}) == {M3, ("wl", "261"), ("cap", "261")}
+    assert check(inst(**H1), {"A": "261", "B": "261"}) == {M3}  # school overload is soft, not wl/cap
 
 
 def test_h1_repairs_explanations_and_duality() -> None:
@@ -43,17 +43,35 @@ def test_h2_feasible_instance() -> None:
     assert check(i, {"A": "261", "B": "262"}) == frozenset()
 
 
-def test_h3_conflict_among_school_rules_only() -> None:
-    # A has 6 credits, every term holds 3, and 253 is the only term left: no plan, and no
-    # student decision to give up. Each explanation picks one of skip/wl/cap for 253 (A placed
-    # there) and one of the two requirements A fills (A left out).
+def test_h2b_raw_and_group_less_courses_are_representable_at_zero_free_requirement() -> None:
+    raw = inst(courses={"A": 3, "X": 3}, required=["A"], outside=["X"],
+               free={"credits": 0, "per": 3})
+    assert check(raw, {"A": "261", "X": "261"}) == frozenset()
+    no_block = inst(courses={"A": 3, "E": 3}, required=["A"])
+    assert check(no_block, {"A": "261", "E": "261"}) == frozenset()
+
+
+def test_h2c_fractional_excess_cannot_satisfy_origin_and_free_groups() -> None:
+    i = inst(courses={"A": 3, "B": 3, "C1": 4, "C2": 4, "C3": 4, "C4": 4},
+             required=["A", "B"],
+             electives=[{"name": "C", "credits": 15, "count": 4,
+                         "members": ["C1", "C2", "C3", "C4"]}],
+             free={"credits": 1, "per": 1})
+    plan = {c: "261" for c in i.courses if not c.startswith("FREE_")}
+    assert check(i, plan) == {("grad", ("cr", "Free (o trong)"))}
+
+
+def test_h3_school_overload_needs_no_student_cap_relaxation() -> None:
+    # A's 6 credits in the only (closed) term break only skip. Its 3-credit school excess is S11,
+    # not wl/cap, so opening that one soft term is the sole repair and there is no hard conflict.
     i = Instance(*to_input({"terms": ["251", "252", "253"], "current": "252", "courses": {"A": 6},
                             "required": ["A"], "max_load": 3, "min_load": 0}))
-    assert repairs(i) == []
-    term = [("skip", "253"), ("wl", "253"), ("cap", "253")]
+    assert repairs(i) == [frozenset({("skip", "253")})]
     req = [("grad", ("comp", "Required")), ("grad", "total")]
-    assert set(explanations(i)) == {frozenset({a, b}) for a in term for b in req}
-    assert soft_cores(i) == [frozenset()]  # the hard families alone are unsatisfiable
+    # With every family forced on, the closed term and each graduation requirement still conflict;
+    # school overload itself contributes no explanation family.
+    assert set(explanations(i)) == {frozenset({("skip", "253"), r}) for r in req}
+    assert soft_cores(i) == [frozenset({("skip", "253")})]
 
 
 def test_minimal_hitting_sets_small() -> None:
@@ -77,9 +95,9 @@ import itertools  # noqa: E402
 
 from evaluation.constraint_cases.case_input import case_name, case_paths, load  # noqa: E402
 
-# Rules outside the reference (evaluation/mode_cases/README.md, "Out of scope"): the request rules
-# the reference does not model, the free-elective slots and courses reported as offered.
-OUT_OF_REFERENCE = {"term_min", "frozen", "assumed_fail", "free", "offered"}
+# Rules outside the reference: request switches it does not model and courses reported as offered.
+# Free allocation, including slots and raw outside candidates, is in scope.
+OUT_OF_REFERENCE = {"term_min", "frozen", "assumed_fail", "offered"}
 from evaluation.mode_cases.reference import _calendar_after  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
 

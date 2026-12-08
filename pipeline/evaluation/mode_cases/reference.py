@@ -10,8 +10,8 @@ and soft are those of planner/solvers/asp_opt/planner.lp:
     m3 (C, A)     prerequisite A of C not passed in an earlier term
     m4 (C, A)     corequisite A of C not passed by C's term
     nb (C)        level of C by cohort year
-    wl (s)        load of term s above the school maximum of its type
-    cap (s)       load of term s above the student's maximum (soft)
+    cap (s)       load of term s above an explicit student maximum (soft in repair)
+                  (school-only overload emits no violation: it is a soft S11 deviation)
     skip (s)      courses in a skipped term or in a summer the student did not open (soft)
     pin (C, s)    locked course C not in term s (soft)
     rtk (C)       requested retake of C not planned (soft)
@@ -30,9 +30,10 @@ From the list of V(p) over all plans:
 P1 (one planned attempt per course) is part of the plan space, not a family: a second attempt
 can only add load, so it never takes part in a minimal set.
 
-Scope: the planner input that evaluation/constraint_cases/case_input.to_input builds (disjoint
-groups, no upper bounds on electives, no internship summer rule). Every term up to the horizon
-must be listed in fixture["semesters"], summers included; anything else raises ValueError.
+Scope: the planner input that evaluation/constraint_cases/case_input.to_input builds, including
+normalized free allocation and raw outside candidates. Groups may overlap only through the free
+candidate metadata produced by normalization. Every term up to the horizon must be listed in
+fixture["semesters"], summers included; anything else raises ValueError.
 """
 from __future__ import annotations
 
@@ -41,6 +42,7 @@ import math
 import re
 from typing import Any
 
+from planner.model.allocation import allocate_groups, effective_members
 from planner.model.facts import with_pinned_retakes
 from planner.model.normalize import normalize
 
@@ -63,7 +65,7 @@ class Instance:
     """The data of one (fixture, scenario) that the families read."""
 
     def __init__(self, fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
-        fx = normalize(fixture)
+        fx = normalize(fixture, scenario)
         self.fx, self.sc = fx, scenario
         sems = fx["semesters"]
         cur = fx["student"]["current_semester"]
@@ -84,7 +86,9 @@ class Instance:
         self.pos = {s: i for i, s in enumerate(sems)}
         self.cur = cur
         self.credits = {c["code"]: c["credits"] for c in fx["courses"]}
-        self.courses = sorted(cc["course_code"] for cc in fx["curriculum_courses"])
+        in_curriculum = {cc["course_code"] for cc in fx["curriculum_courses"]}
+        free_candidates = {c for g in fx["course_groups"] for c in (g.get("_free_candidates") or [])}
+        self.courses = sorted(in_curriculum | free_candidates)
         results = scenario.get("in_progress_results", {})
         self.passed = {sc["course_code"] for sc in fx["student"]["student_courses"]
                        if sc["status"] == "completed"
@@ -92,11 +96,16 @@ class Instance:
         self.retakes = set(with_pinned_retakes(fx, scenario).get("retakes") or [])  # a pinned passed course is one
         self.groups = []
         for g in fx["course_groups"]:
-            if g.get("_free_slots") or g.get("pool_scope", "listed") != "listed" or g.get("parent"):
+            if g.get("pool_scope", "listed") != "listed" or g.get("parent"):
                 raise ValueError("group kind outside the reference's scope")
             self.groups.append(g)
-        self.in_group = {c for g in self.groups for c in g["members"]}
-        self.total = fx.get("_total_credits")
+        self.in_group = {c for g in self.groups for c in effective_members(g)}
+        self.total = fx.get("_total_credits")  # original degree total, used for course milestones
+        self.degree_total = sum(
+            sum(self.credits[c] for c in g["members"]) if g["kind"] == "required"
+            else g.get("required_credits") or 0
+            for g in self.groups
+        )
         self.relations = [(r["course_code"], r["related_course_code"], r["type"]) for r in fx["course_relations"]]
         self.blocked = {(r["course_code"], r["semester_code"]) for r in fx["offerings"]["records"]
                         if r["status"] == "not-offered"}
@@ -106,16 +115,12 @@ class Instance:
         self.opted = set(scenario.get("summer_opt_in") or [])
         self.skipped = set(scenario.get("skip_semesters") or [])
         self.pins = {(i["course_code"], i["semester_code"]) for i in scenario.get("locked", [])}
-        cur_rules = fx["curriculum"]
-        base_max = rules.get("credits_max", cur_rules["max_semester_credits"])
-        summer_max = min(base_max, rules.get("summer_credits_max", 12))
         personal = scenario.get("max_credits")
-        self.school_max, self.personal_max = {}, {}
+        self.personal_max = {}
         for s in self.terms:
-            top = summer_max if _summer(s) else base_max
             own = (scenario.get("semester_limits") or {}).get(s, {})
-            hi = min(top, own.get("max", top), personal if personal is not None else top)
-            self.school_max[s], self.personal_max[s] = top, hi
+            values = [v for v in (personal, own.get("max")) if v is not None]
+            self.personal_max[s] = min(values) if values else None
         if any((own or {}).get("min") for own in (scenario.get("semester_limits") or {}).values()):
             raise ValueError("semester_limits min is outside the reference's scope")
         self.rules = rules
@@ -130,7 +135,7 @@ class Instance:
     def unmet(self, done: set[str]) -> set[Key]:
         out: set[Key] = set()
         for g in self.groups:
-            got = [c for c in g["members"] if c in done]
+            got = [c for c in effective_members(g) if c in done]
             if g["kind"] == "required":
                 if len(got) < len(g["members"]):
                     out.add(("grad", ("comp", g["name"])))
@@ -139,7 +144,16 @@ class Instance:
                 out.add(("grad", ("cr", g["name"])))
             if g["required_count"] is not None and len(got) < g["required_count"]:
                 out.add(("grad", ("num", g["name"])))
-        if self.total is not None and sum(self.credits[c] for c in done if c in self.in_group) < self.total:
+        # Raw totals are insufficient when an origin course is also eligible for Free:
+        # the same whole course cannot satisfy both groups at once.
+        if not out and allocate_groups(self.fx, done, require_compulsory=False) is None:
+            for g in self.groups:
+                if g.get("_free_slots"):
+                    if g.get("required_credits") is not None:
+                        out.add(("grad", ("cr", g["name"])))
+                    if g.get("required_count") is not None:
+                        out.add(("grad", ("num", g["name"])))
+        if sum(self.credits[c] for c in done if c in self.in_group) < self.degree_total:
             out.add(("grad", "total"))
         return out
 
@@ -172,9 +186,7 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
     for s, ld in load.items():
         if ld > 0 and (s in inst.skipped or (_summer(s) and s not in inst.opted)):
             v.add(("skip", s))
-        if ld > inst.school_max[s]:
-            v.add(("wl", s))
-        if ld > inst.personal_max[s]:
+        if inst.personal_max[s] is not None and ld > inst.personal_max[s]:
             v.add(("cap", s))
 
     for c, a, kind in inst.relations:
@@ -186,7 +198,9 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
         elif kind == "corequisite" and not (a in inst.passed or (ta is not None and ta <= t)):
             v.add(("m4", (c, a)))
 
-    base_acc = sum(credits[c] for c in inst.passed if c in credits)
+    in_curriculum = {cc["course_code"] for cc in inst.fx["curriculum_courses"]}
+    base_acc = (sum(credits[c] for c in inst.passed if c in in_curriculum)
+                + inst.fx.get("_free_outside_credits", 0))
     if inst.rules.get("course_level"):
         thresholds = inst.rules.get("year_by_credits")
         cohort = inst.fx["curriculum"]["cohort"]
@@ -206,8 +220,9 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
                 v.add(("nb", c))
     for c, need in inst.need_upto.items():
         if c in plan:
-            have = (sum(credits[d] for d in inst.passed if d in credits and d != c)
-                    + sum(credits[d] for d, u in credited.items() if pos[u] <= pos[plan[c]] and d != c))
+            have = (sum(credits[d] for d in inst.passed if d in in_curriculum and d != c)
+                    + sum(credits[d] for d, u in credited.items() if pos[u] <= pos[plan[c]] and d != c)
+                    + inst.fx.get("_free_outside_credits", 0))
             if have < need:
                 v.add(("m2", c))
 

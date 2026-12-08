@@ -158,7 +158,7 @@ Coverage by constraint (H1-HM of `docs/CONSTRAINTS.md`):
 | H10 graduation deadline | 67, 68, 49, 50 |
 | H11 course level (cohort year; by credits) | 69, 70, 71; 26, 72 |
 | H12 graduation-course thresholds | 24, 73, 25 |
-| H13 free-elective slots | 74, 75, 76 |
+| H13 free electives and surplus allocation | 74, 75, 76, 100–105 |
 | H14 summers (opt-in, history, projects, internship, reported offering) | 27, 30, 28, 51-53, 77-81 |
 | H15 specialization | 60, 82, 59 |
 | HC condition courses | 83, 84 |
@@ -224,6 +224,19 @@ education (graduation requirements met outside the plan).
 | 97 | accept | | A term that reaches the student's own minimum is accepted | written: `load/07-term-min-met-accepted` |
 | 98 | solve | g, b | A minimum the prerequisites cannot fill leaves no valid plan | written: `load/08-term-min-unreachable` |
 | 99 | solve | g, b | A minimum for a term after the last one does not bind | written: `load/09-term-min-not-after-last` |
+| 100 | accept | | Six 3-credit C courses reach C = 15 and fill one free slot without an extra slot | written: `free-elective/04-surplus-replaces-slot-accepted` |
+| 101 | accept | | `max_count = 1` applies to the origin group, not to two surplus D courses allocated to free electives | written: `free-elective/05-max-count-origin-only-accepted` |
+| 102 | accept | | A catalogue-known but unselected outside course counts as a free elective without `free_choices` | written: `free-elective/06-outside-course-accepted` |
+| 103 | reject | | Four 4-credit courses are all needed for C = 15; none also supplies free credits (16 − 15 is not real surplus) | written: `free-elective/07-one-course-one-group-rejected` |
+| 104 | reject | | Completed surplus no longer generates required future slots merely through aggregate subtraction | written: `free-elective/08-completed-surplus-still-short-rejected` |
+| 105 | reject | | Four completed 4-credit courses are all required at origin; their 1-credit arithmetic excess cannot be reused as free credit | written: `free-elective/09-fractional-history-rejected` |
+
+**Free-elective allocation (reviewer testimony, confirmed 2026-12-07).** Surplus origin electives
+and known courses outside the curriculum may be allocated to free electives, at most one group per
+course. Case 100 exposes the two ASP allocation models directly, 101 proves `max_count` is an
+origin-allocation bound, 102 covers the previously unrepresented outside course, and 103 proves
+that aggregate credit subtraction cannot allocate the same course twice. School loads above the
+reference are accepted with `high_credits`; checks declare required or forbidden warnings directly.
 
 **Mutation check (2026-12-02).** Each new rule of the optimized encoding was broken on purpose, one
 at a time (no term minimum, the minimum also after the last term, no internship summer, frozen
@@ -242,13 +255,9 @@ that replaced it has not been mutation-tested. `semester_targets` (goal ST) is a
 
 ## Open points
 
-1. **No reject case for a surplus elective** (an elective that counts toward no group). Known
-   disagreement, `docs/PLANNER-PARITY.md` P2: old ASP forbids it; `validate.py` and CP-SAT
-   allow it and penalise it with S2. Case 4 covers the solver side, since the best plan never
-   holds a surplus elective.
-2. **Total degree credits as a separate rule:** where the real input sets a total apart from
+1. **Total degree credits as a separate rule:** where the real input sets a total apart from
    the group sums is not yet confirmed. Check before writing case 1 or adding a total case.
-3. **R2 may not prove optimality:** a test note (`planner/tests/test_real_khmt.py`) says Clingo
+2. **R2 may not prove optimality:** a test note (`planner/tests/test_real_khmt.py`) says Clingo
    does not prove optimality on the real HCMUT program within 30 s. R2 may need a longer limit,
    or compare the best plan found, labelled as not proven.
 

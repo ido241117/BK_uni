@@ -10,9 +10,9 @@ import math
 import re
 from typing import Any
 
-# Rang buoc cung. "recommended" (khuyen nghi) la mong muon mem S6. "prior" (hoc truoc) is an
-# obsolete name of a prerequisite (decision of 28/11/2026, replacing "ignored" of 18/11):
-# normalize() turns it into "prerequisite", so no solver sees it.
+# Rang buoc cung. "recommended" (khuyen nghi) la mong muon mem S6.
+# Reviewer decision (28/11/2026, confirmed 07/12): HT / "prior" means prior study and is a hard
+# prerequisite; normalize() turns it into "prerequisite", so no solver sees it as a separate type.
 HARD_RELATIONS = ("prerequisite", "corequisite")
 SOFT_RELATIONS = ("recommended",)
 PRIOR_RELATION = "prior"
@@ -22,17 +22,19 @@ STATUSES = ("not-started", "in-progress", "completed", "failed")
 # Thu tu uu tien mong muon mem (ke hoach muc 3.2). S5 chi xet khi bat balanced_load;
 # S7 (it hoc he) va S9 (he uu tien mon dai cuong, co so nganh) khi sinh vien bat it nhat mot ky he; S8 (ky chinh 15-18 TC) khi co
 # preferred_load.
-DEFAULT_ORDER = ("S1", "S6", "S4", "S9", "S7", "S2", "S11", "S8", "S5", "S3", "S10")
-RECOMMENDATIONS_FIRST_ORDER = ("S6", "S1", "S4", "S9", "S7", "S2", "S11", "S8", "S5", "S3", "S10")
+# S11 (school load deviation) precedes earliest graduation: never prefer overload merely to finish
+# sooner. A student target ST remains first, and an unavoidable overloaded plan stays feasible.
+DEFAULT_ORDER = ("S11", "S1", "S6", "S4", "S9", "S7", "S2", "S8", "S5", "S3", "S10")
+RECOMMENDATIONS_FIRST_ORDER = ("S6", "S11", "S1", "S4", "S9", "S7", "S2", "S8", "S5", "S3", "S10")
 DEFAULT_SUMMER_PREFERRED_LOAD = (6, 9)  # nguoi duyet chon 19/11
 DEFAULT_SUMMER_MAX = 12  # nguoi duyet chon 19/11; QD 285 khong quy dinh
 # Sprint 11 (22/11). "ST": lech so TC sinh vien muon o tung ky (uu tien cao nhat).
-# "OH": xep mon vao loai ky ma 3 nam gan day mon khong mo (lich su mo lop la mem, Q9).
+# "OH": xep mon vao loai ky ma 2 nam gan day mon khong mo (lich su mo lop la mem, Q9).
 # Sinh vien sap thu tu cac muc USER_PRIORITIES; cac muc con lai giu co dinh ben trong.
 # Giai doan 12 (23/11, muc 12.3): S2 (khong hoc du tu chon) va S8 (ky chinh 15-18 TC) sinh vien xep duoc.
 # Hai muc nay mac dinh BAT (giu cho cu trong INTERNAL_PRIORITIES) tru khi nam trong ``preferences.disabled``.
 USER_PRIORITIES = ("S1", "S6", "S4", "S5", "S10", "OH", "S3", "S2", "S8")
-INTERNAL_PRIORITIES = ("S9", "S7", "S2", "S11", "S8")
+INTERNAL_PRIORITIES = ("S9", "S7", "S2", "S8")
 DEFAULT_ON = ("S2", "S8")
 # Soft goals that only some solvers implement (docs/PLANNER-PARITY.md). They come after the
 # shared goals in every order; a request may move them (``preferences.order``) or turn them off
@@ -96,7 +98,7 @@ def preference_order(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[
     summer = bool(scenario.get("summer_opt_in"))
     disabled = set((scenario.get("preferences") or {}).get("disabled") or [])
     if user_order is not None:
-        order = [s for s in user_order if s in REQUEST_GOALS and not (s in SOLVER_GOALS and s in disabled)]
+        order = ["S11"] + [s for s in user_order if s in REQUEST_GOALS and not (s in SOLVER_GOALS and s in disabled)]
         order += [s for s in INTERNAL_PRIORITIES
                   if s not in order and not (s in DEFAULT_ON and s in disabled)]
         active = {"S7": summer, "S9": summer, "S8": preferred_load(fixture, scenario) is not None,
@@ -258,25 +260,30 @@ def base_credit_limits(fixture: dict[str, Any]) -> tuple[int, int]:
     )
 
 
-def credit_limits(fixture: dict[str, Any], scenario: dict[str, Any]) -> dict[str, tuple[int, int]]:
-    """{ma ky: (toi thieu, toi da)} cho cac ky se xep.
+def school_credit_limit(fixture: dict[str, Any], semester: str) -> int:
+    """Muc toi da tham khao cua nha truong, khong phai gioi han cung cua sinh vien."""
+    _, regular_max = base_credit_limits(fixture)
+    if not is_summer(semester):
+        return regular_max
+    return (fixture.get("rules") or {}).get("summer_credits_max", DEFAULT_SUMMER_MAX)
 
-    Toi da = nho nhat cua muc chung, ``max_credits`` va ``semester_limits[ky].max``.
-    Toi thieu CUNG chi khi sinh vien tu dat ``semester_limits[ky].min``. Muc chung (11 TC
-    ky chinh) la mong muon mem S11 (quyet dinh 19/11): khong hoc thua de du 11.
+
+def credit_limits(fixture: dict[str, Any], scenario: dict[str, Any]) -> dict[str, tuple[int, int | None]]:
+    """{ma ky: (min, max)} gioi han CUNG do chinh sinh vien dat; max=None neu khong dat.
+
+    Muc 11--25 TC cua truong KHONG nam trong day: no duoc tinh rieng boi
+    :func:`school_credit_limit` va la muc tham khao mem S11. ``semester_targets`` cung khong
+    duoc phep nang max cua sinh vien. Cac bo giai dung mot mien tim kiem huu han rieng khi
+    max=None; mien do khong phai mot rang buoc hop le cua lo trinh.
     """
-    lo, hi = base_credit_limits(fixture)
     cap = scenario.get("max_credits")
-    if cap is not None:
-        hi = min(hi, cap)
     out = {}
     for sem in plan_semesters(fixture):
         own = (scenario.get("semester_limits") or {}).get(sem, {})
-        sem_hi = min(hi, (fixture.get("rules") or {}).get("summer_credits_max", DEFAULT_SUMMER_MAX)) \
-            if is_summer(sem) else hi
-        s_hi = min(sem_hi, own["max"]) if "max" in own else sem_hi
+        values = [v for v in (cap, own.get("max")) if v is not None]
+        s_hi = min(values) if values else None
         s_lo = 0 if is_summer(sem) else own.get("min", 0)  # ky he khong co muc toi thieu
-        out[sem] = (min(s_lo, s_hi), s_hi)
+        out[sem] = (min(s_lo, s_hi) if s_hi is not None else s_lo, s_hi)
     return out
 
 
@@ -291,7 +298,7 @@ def internship_courses(fixture: dict[str, Any]) -> set[str]:
 
 
 def graduation_needs(fixture: dict[str, Any]) -> dict[str, int]:
-    """{ma mon tot nghiep: so TC tich luy toi thieu truoc ky hoc mon do} (QD 285 Dieu 15.5).
+    """{ma mon tot nghiep: so TC tich luy toi thieu truoc ky hoc mon do} (QD 1260 Dieu 1.2c, new 5.5).
 
     Mau so la tong TC chuong trinh (``_total_credits``, do normalize tinh).
     """
@@ -356,6 +363,10 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
         if group["kind"] == "elective" and group["required_count"] is None \
                 and group["required_credits"] is None:
             raise FixtureError(f"khoi tu chon '{group['name']}' khong co nguong")
+        for code in group.get("_free_candidates") or []:
+            # Free allocation deliberately overlaps origin electives. Raw outside
+            # courses are admitted here only when already present in the catalogue.
+            need(code, f"course_groups[{group['name']}]._free_candidates")
         for code in group["members"]:
             need(code, f"course_groups[{group['name']}]")
             if code in seen_member:
@@ -534,12 +545,21 @@ def assumptions(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[str]:
     notes.append("The prior relation (HT) is treated as a prerequisite")
     notes.append("Khuyến nghị (KN) là mong muốn, không bắt buộc: có thể bị phá, xem phần mong muốn")
     notes.append("Kỳ khuyến nghị trong chương trình không bắt buộc")
-    notes.append("Kỳ chính cố gắng đủ 11 TC nhưng không học thừa để đủ; kỳ nào dưới 11 TC có ghi chú để trao đổi phòng đào tạo")
+    base_min, base_max = base_credit_limits(fixture)
+    notes.append(f"Mức {base_min}–{base_max} TC kỳ chính là tham khảo: thiếu hoặc vượt vẫn được xếp, "
+                 "có tính chi phí S11 và cảnh báo để trao đổi phòng đào tạo")
     if level_enabled(fixture):
-        notes.append("Năm học tính theo khóa; cấp độ môn lấy từ chữ số đầu của mã môn")
+        thresholds = year_thresholds(fixture)
+        if thresholds:
+            level2 = thresholds[0]
+            higher = thresholds[min(1, len(thresholds) - 1)]
+            notes.append(f"Năm học tính theo tín chỉ tích lũy: môn cấp 2 cần {level2} TC trước kỳ học; "
+                         f"môn cấp 3–5 cần {higher} TC; cấp độ môn lấy từ chữ số đầu của mã môn")
+        else:
+            notes.append("Năm học tính theo khóa; cấp độ môn lấy từ chữ số đầu của mã môn")
     if scenario.get("summer_opt_in"):
-        notes.append("Kỳ hè bạn bật: chỉ xếp môn từng mở hè trong lịch sử, không xếp đồ án; tối đa "
-                     f"{(fixture.get('rules') or {}).get('summer_credits_max', DEFAULT_SUMMER_MAX)} TC")
+        notes.append("Kỳ hè bạn bật: chỉ xếp môn từng mở hè trong lịch sử, không xếp đồ án; mức tham khảo tối đa "
+                     f"{(fixture.get('rules') or {}).get('summer_credits_max', DEFAULT_SUMMER_MAX)} TC, vượt mức có cảnh báo")
     else:
         notes.append("Không xếp môn thường vào kỳ hè (bạn chưa bật kỳ hè nào)")
     for item in scenario.get("locked", []):

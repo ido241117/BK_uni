@@ -18,4 +18,4 @@ because = """
 """
 
 [solve.without]
-offered_terms = { graduation = "261", S2 = 6 }   # one course in 253, the other in 261
+offered_terms = { graduation = "253", S2 = 6 }   # one course in 253, the other in 261

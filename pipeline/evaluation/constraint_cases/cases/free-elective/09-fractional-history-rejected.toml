@@ -1,0 +1,16 @@
+rules = ["free"]
+claim = "Fractional completed surplus cannot be reused as both origin credits and free-elective credits."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "C", credits = 15, count = 4, members = ["C1", "C2", "C3", "C4"] }]
+courses   = { A = 3, B = 3, C1 = 4, C2 = 4, C3 = 4, C4 = 4 }
+record    = { A = "completed", B = "completed", C1 = "completed", C2 = "completed", C3 = "completed", C4 = "completed" }
+free      = { credits = 1, per = 1 }
+max_load  = 30
+
+[check]
+plan     = {}
+valid    = false
+violates = ["free"]
+because  = "All four completed 4-credit courses are needed for C's 15-credit requirement; 16-15=1 is not a whole course available for the additional free credit."

@@ -1,0 +1,35 @@
+{
+  "latex-workshop.latex.outDir": "%DIR%/build",
+  "latex-workshop.latex.tools": [
+    {
+      "name": "pdflatex-shell-escape",
+      "command": "pdflatex",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-shell-escape",
+        "-output-directory=%OUTDIR%",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": [
+        "%OUTDIR%/%DOCFILE%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "Build main.tex (shell escape)",
+      "tools": [
+        "pdflatex-shell-escape",
+        "bibtex",
+        "pdflatex-shell-escape",
+        "pdflatex-shell-escape"
+      ]
+    }
+  ]
+}

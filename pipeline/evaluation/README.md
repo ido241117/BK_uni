@@ -6,7 +6,7 @@ Run every command from `pipeline/`.
 | Folder / file | Question it answers | Input | Output |
 |---|---|---|---|
 | `validate.py` | Does a plan break a school rule? Written apart from every solver, so a solver bug cannot confirm itself | a plan + the planner input | list of violations |
-| `goals.py` | (shared) The goal order S1, S2, S11 that every solver and the scorer use here | | |
+| `goals.py` | (shared) The goal order S11, S1, S2 that every solver and the scorer use here | | |
 | `run_scenarios.py` | What does the planner return on each scenario of a fixture? | `instances/` fixtures | printed results |
 | `constraint_cases/` | Does each solver get the hand answer on small cases, one rule per case? | `cases/<rule>/*.toml` | `results/report.md` |
 | `mode_cases/` | Are the ASP engine's check, repair and explain answers right? | `cases/*.toml`, brute-force reference | pytest |
@@ -49,7 +49,12 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `cohort` 
 | `python -m evaluation.asp_speed_study.version_grid` | every ASP version on the cases, ~2.5 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `report` | ~1 h |
 | `python -m evaluation.solver_comparison.versus_cpsat run` then `report` | ~45 min |
-| `python -m evaluation.solver_comparison.all_goals run` then `report` | ~40 min |
+| `python -m evaluation.solver_comparison.all_goals run` then `report`, then `pin` | ~40 min |
+| `python -m evaluation.asp_speed_study.planner_edits run` then `report`; `planner_edits s8` | ~12 min; ~5 min |
+| `python -m evaluation.asp_speed_study.explain_edits run` then `report` | ~15 min |
+| `python -m evaluation.constraint_cases.mutation` | ~20 min |
+| `python -m evaluation.benchmark.describe` | seconds |
+| `python -m evaluation.partial_record_testset.report` | ~10 s |
 | `python -m evaluation.asp_speed_study.explain_speed` | ~2 min |
 | `python -m evaluation.cohort.run --pool main --workers 4` (and `--pool sens-free`) | ~1 min, ~5 min |
 | `python -m evaluation.benchmark.build` | ~1 min |
@@ -69,8 +74,14 @@ Set Programming", "Evaluation" and "Evaluation Results").
 | Ablation old / patched / new ASP | `asp_speed_study/results/ablation_runs.json`, `ablation.md` | `asp_speed_study.ablation run`, `report` | no |
 | Every study ASP version on the hand cases | `asp_speed_study/results/version_grid.md` | `asp_speed_study.version_grid` | no |
 | Explain mode on an infeasible input | `asp_speed_study/results/explain_speed.md` | `asp_speed_study.explain_speed` | no |
-| Optimized ASP (study encoding) vs CP-SAT, goals S1, S2, S11 | `solver_comparison/results/versus_cpsat_runs.json`, `versus_cpsat.md` | `solver_comparison.versus_cpsat run`, `report` | no |
+| ASP planner with F1 or the S6 guard removed | `asp_speed_study/results/planner_edits_runs.json`, `planner_edits.md` | `asp_speed_study.planner_edits run`, `report` | no |
+| ASP planner with the S8 bound removed | `asp_speed_study/results/planner_edits_s8.md` | `asp_speed_study.planner_edits s8` | no |
+| Explain mode with F2, F3 or the F5 limits switched off | `asp_speed_study/results/explain_edits_runs.json`, `explain_edits.md` | `asp_speed_study.explain_edits run`, `report` | no |
+| Mutation check of the constraint cases | `constraint_cases/results/mutation.md` | `constraint_cases.mutation` | no |
+| Figures of the frozen test set | `partial_record_testset/results/report.md` | `partial_record_testset.report` | no |
+| Optimized ASP (study encoding) vs CP-SAT, goals S11, S1, S2 | `solver_comparison/results/versus_cpsat_runs.json`, `versus_cpsat.md` | `solver_comparison.versus_cpsat run`, `report` | no |
 | ASP planner with every goal vs CP-SAT and legacy ASP | `solver_comparison/results/all_goals_runs.json`, `all_goals.md` | `solver_comparison.all_goals run`, `report` | no |
+| CP-SAT proofs the planner beats, re-checked with the planner's plan locked in | `solver_comparison/results/all_goals_pins.md` | `solver_comparison.all_goals pin` | no |
 | Cohort: solver plans vs official plan, baseline, agent record | `results/main/solver-asp_opt/` (`solver_full.json`, `eval_full.csv`, `summary.json`, `figures/`, `report.md`) | `cohort.run --pool main` | no |
 | Solver part of the sensitivity analysis | `results/sens-free/solver-asp_opt/` (the same files plus `sensitivity.csv`) | `cohort.run --pool sens-free` | no |
 | Solver cache of the cohort runs | `cache/asp_opt/` (key: solver input and source fingerprint) | `cohort.run` | no |

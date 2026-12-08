@@ -12,7 +12,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from typing import Any
 
-HARD = ("prerequisite", "corequisite")
+HARD = ("prerequisite", "corequisite", "prior")
 
 
 def _summary(values: list[float]) -> dict[str, float] | None:
@@ -37,10 +37,10 @@ def required_credits(cur: dict[str, Any]) -> int | None:
 
 
 def prerequisite_graph(cur: dict[str, Any]) -> dict[str, set[str]]:
-    """course -> courses it needs (every alternative of every prerequisite clause)."""
+    """course -> strictly-earlier prerequisite/prior courses (every alternative of each clause)."""
     graph: dict[str, set[str]] = defaultdict(set)
     for r in cur["relations"]:
-        if r["type"] == "prerequisite":
+        if r["type"] in ("prerequisite", "prior"):
             graph[r["course"]].update(r["any_of"])
     return graph
 
@@ -137,10 +137,10 @@ def profile_curriculum(cur: dict[str, Any]) -> dict[str, Any]:
     deps = dependents(graph)
     bottlenecks = sorted(deps.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
 
-    # Typical terms that contradict a prerequisite (the prerequisite is planned later or same term).
+    # Typical terms that contradict a strictly-earlier prerequisite/prior relation.
     order_conflicts = []
     for r in cur["relations"]:
-        if r["type"] != "prerequisite" or len(r["any_of"]) != 1:
+        if r["type"] not in ("prerequisite", "prior") or len(r["any_of"]) != 1:
             continue
         a, b = regular_index(courses[r["course"]]), regular_index(courses[r["any_of"][0]])
         if a is not None and b is not None and b >= a:

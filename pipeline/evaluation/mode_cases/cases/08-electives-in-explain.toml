@@ -20,9 +20,9 @@ because = "253 is the only term left and neither elective runs in summer (hard).
 [explain]
 expect  = [
   [["m1", "E1"], ["m1", "E2"], ["grad", "cr", "E"]],
-  [["m1", "E1"], ["m1", "E2"], ["grad", "total"]],
 ]
 because = """
-E1 in 253 breaks only m1(E1), E2 in 253 only m1(E2), and planning no elective breaks the group
-E and the total. Each explanation needs both offering rules and one of the two requirements.
+E1 in 253 breaks only m1(E1), E2 in 253 only m1(E2). Planning no elective breaks group E.
+Offer E, and the group-elective requirement is unreachable. Z is now a valid zero-credit free
+candidate: it can satisfy the degree-total credit minimum, so grad(total) is not unavoidable.
 """

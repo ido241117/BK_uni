@@ -5,9 +5,8 @@ option of step 4 (``evaluate.py``). No solver is called here.
 
 A policy is ``policy(state, k, semester, sem_index) -> (bundle, source)`` with ``k`` the
 index of this main semester (suspended and internship semesters included).
-``registrable(state, k, semester) -> courses`` (optional) lists every still-needed course
-that could be registered: a main semester below the minimum load is not a suspension
-reason when the bundle holds all of them (``[rules] forced_underload_exempt``).
+``registrable(state, k, semester) -> courses`` remains accepted by the policy API.
+School underload is reported in ``load_warning`` and never automatically suspends a student.
 """
 
 from __future__ import annotations
@@ -57,12 +56,29 @@ class Context:
     def pass_score(self, course: str) -> float:
         return G.GRADUATION_PASS_SCORE if course in self.cur.graduation_courses else G.PASS_SCORE
 
+    def _extra_course_difficulty(self, course: str) -> tuple[int, float]:
+        """Stable difficulty for synthetic free alternatives beyond the initial catalogue.
+
+        Failed free electives are replaced with a new placeholder, so the generator can produce
+        ``ELECTIVE_13`` and higher. Do not let that legitimate sequence cross the seed table.
+        Earlier course indices, difficulties and solver-plan draws remain unchanged.
+        """
+        if not course.startswith(FREE_PREFIX) or not course.removeprefix(FREE_PREFIX).isdigit():
+            raise KeyError(course)
+        expanded = (*self.course_index, course)
+        difficulty = course_difficulties(expanded, 1.0, self.seed)[course]
+        return len(self.course_index), difficulty
+
     def score(self, student, course: str, semester: str, attempt: int, p=None, diff=None) -> float:
         """Keyed draw: the same (student, course, attempt) gets the same noise everywhere."""
         if p is None:
             p, _, diff = self.params(student)
+        if course not in self.course_index:
+            index, difficulty = self._extra_course_difficulty(course)
+            self.course_index[course] = index
+            self.z_difficulty[course] = difficulty
         z = G.noise(self.seed, student.id, self.course_index[course], attempt)
-        return G.draw_score(p, student.theta, diff[course], self.year(semester), attempt, z)
+        return G.draw_score(p, student.theta, self.z_difficulty[course], self.year(semester), attempt, z)
 
 
 def cpa(state: State, credits: dict[str, int], scale) -> float | None:
@@ -130,11 +146,6 @@ def run_student(ctx: Context, student, policy, registrable=None):
         cost += fee
         year = ctx.year(semester)
         failed_cr, pts, w = 0, 0.0, 0
-        would_finish = cur.graduated(spec, state.passed | set(bundle))
-        forced = False
-        if (not summer and reg < cur.standing.min_main_load and not would_finish and registrable
-                and ctx.cfg["rules"]["forced_underload_exempt"]):
-            forced = set(registrable(state, k, semester)) <= set(bundle)
         for slot in sorted(bundle):
             c = slot
             if slot.startswith("FREE_"):     # a new, distinct free elective each time
@@ -163,8 +174,11 @@ def run_student(ctx: Context, student, policy, registrable=None):
         state.current = semester
         nxt = cur.next_term(semester)
         on_internship = bool(set(bundle) & cur.internships) and nxt is not None and cur.is_summer(nxt)
+        below_reference = not summer and reg < cur.standing.min_main_load
         row = {"semester": semester, "event": "studied", "k": k, "credits": reg,
-               "fee": round(fee, 3), "failed_credits": failed_cr, "source": source}
+               "fee": round(fee, 3), "failed_credits": failed_cr, "source": source,
+               "load_warning": "below_minimum" if below_reference else "",
+               "suspended_next": False}
 
         if cur.graduated(spec, state.passed):
             sem_rows.append(row)
@@ -183,13 +197,11 @@ def run_student(ctx: Context, student, policy, registrable=None):
             outstanding_credits=sum(credits[c] for c in state.failed_open),
             semester_gpa=sem_gpa, first_semester=(standing.main_semesters == 0),
             cpa=c_gpa, accumulated_credits=acc)
-        under = reg < cur.standing.min_main_load and not would_finish and not forced
         state.shock = bool(failed_cr or reasons)
         row.update(semester_gpa=None if sem_gpa is None else round(sem_gpa, 3),
-                   cpa=None if c_gpa is None else round(c_gpa, 3),
-                   warning="|".join(reasons), suspended_next=under)
+                   cpa=None if c_gpa is None else round(c_gpa, 3), warning="|".join(reasons))
         sem_rows.append(row)
-        reason = standing.close_main_semester(semester, reasons, under)
+        reason = standing.close_main_semester(semester, reasons, below_reference)
         if reason:
             status = "withdrawn"
             break

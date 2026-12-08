@@ -381,22 +381,22 @@ The rules below are those that a student of \cs{CS-2023-KHMT} must observe, numb
 \paragraph{Program and groups.}
 \begin{enumerate}[label=(H\arabic*),leftmargin=*]
   \item \emph{Degree.} A student graduates with 128 credits from the groups of the curriculum, having passed every course of the compulsory groups $a_1$--$a_5$, $b_{3,1}$ and $d$ (Table~\ref{tab:groups}).
-  \item \emph{Electives.} The student passes one course from each of $b_{3,2}$, $b_{3,3}$ and $b_{3,5}$, at least 15 credits from the specialized electives $b_{3,4}$, and at least 9 credits of free electives $c$, chosen from the same pool as $b_{3,4}$. A course counts toward one group only, and a course outside every group does not count toward the degree.
-  \item \emph{Major.} A student may declare one of five majors (\cs{AI}, \cs{ASE}, \cs{CYB}, \cs{DSE}, \cs{IPCV}) and earns it with at least 15 credits from its course list.
+  \item \emph{Electives and free allocation.} The curriculum allocates one credit to each of $b_{3,2}$ and $b_{3,3}$, 15 credits to specialized electives $b_{3,4}$, three credits to $b_{3,5}$, and 9 credits to free electives $c$~\cite[PDF pp.~2--3,9]{khmt2023}. By explicit reviewer testimony (7 December 2026, not supplied by these PDFs), known courses outside the curriculum count toward $c$, and elective courses beyond an origin group's requirement may instead count toward $c$: for example, a sixth three-credit C course supplies three free credits after five courses satisfy C's 15-credit requirement. Each course is allocated to at most one group. CP-SAT's surplus allocation is the intended model for every engine and the validator.
+  \item \emph{Major.} This is only applied in CS program, other programs may use different major rules. A student may declare one of five specializations (\cs{AI}, \cs{ASE}, \cs{CYB}, \cs{DSE}, \cs{IPCV}). For a declared specialization, the 15 credits of group $b_{3,4}$ must come from that specialization's own list, alongside its common compulsory courses and groups A, B and D~\cite[PDF pp.~2--8]{khmt2023}. Merely including 15 credits from the list somewhere in the plan is not sufficient if other courses fill $b_{3,4}$. The curriculum also has a general Computer Science track whose group-C list is their union; the planner uses it when no specialization is declared.
 \end{enumerate}
 
 \paragraph{Relations between courses.}
 \begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
-  \item \emph{Prerequisites.} Some courses may be registered only after another course has been passed (e.g.\ \cs{CO2001} after \cs{CO1005}). The curriculum also records relations of an older, obsolete type, ``prior study'' (\cs{CO2003} before \cs{CO3031}, \cs{CO1023} before \cs{CO2007}), which we treat as prerequisites.
-  \item \emph{Corequisites.} A corequisite is a relaxed prerequisite: the required course must be taken in an earlier semester or in the same semester, and need not be passed first. The specialized project \cs{CO4029} has the internship \cs{CO3335} as corequisite, and Web Programming \cs{CO3049} has Database Systems \cs{CO2013}.
+  \item \emph{Prerequisites.} Some courses may be registered only after another course has been passed (e.g.\ \cs{CO2001} after \cs{CO1005})~\cite[Art.~2.1, p.~2]{qd285}. The curriculum also records HT relations (\cs{CO2003} before \cs{CO3031}, and \cs{PE1003} before \cs{PE1005})~\cite[PDF pp.~1--2,5]{khmt2023}. By reviewer decision, HT means prior study and is normalized to this hard prerequisite rule.
+  \item \emph{Corequisites.} A corequisite is a relaxed prerequisite: the required course must be passed in an earlier semester or taken in the same semester, with the dependent course credited only after the corequisite passes~\cite[Art.~2.1, p.~2]{qd285}. The specialized project \cs{CO4029} has the internship \cs{CO3335} as corequisite: the curriculum's SHT marker means song hành, as confirmed by the reviewer.
   \item \emph{Recommended orders.} The curriculum advises orders such as \cs{MT1007} before \cs{MT2013}. They are advice, not requirements~\cite[Art.~2.1, p.~2]{qd285}. Representing a broken recommendation through S6 implements this advisory meaning; S6's position in the objective order is planner strategy.
-  \item \emph{Graduation projects.} The internship, the specialized project and the capstone project require 65\%, 70\% and 85\% of the 128 credits, counting the other courses of their own semester.
+  \item \emph{Graduation projects.} The internship, the specialized project and the capstone project require 65\%, 70\% and 82.5\% of the 128 credits, counting the other courses of their own semester.
 \end{enumerate}
 
 \paragraph{Registration.}
 \begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
-  \item \emph{Year level.} A student is in year $y$ once $33(y-1)$ credits are accumulated~\cite[Art.~24]{qd285}. A course of level~2 (the first digit of its code) may be registered from year~2 on, and a course of level~3 or higher from year~3 on; from year~3, courses of every level are open.
-  \item \emph{Load.} The regular-term limits are 11 and 25 credits, and the summer maximum is 12 credits (school regulation; reviewer statement, 7 December 2026). Below 11 credits in a main semester leads to an academic warning; above 25 credits may lead to a warning or removal of registered courses. Exact regulation citations for these consequences and for the summer maximum remain to be added. Separately, the team permits a degree-completing final semester below 11 credits without a warning.
+  \item \emph{Year level and course level.} QD~285 uses the planned annual load of 33 credits for general study-year classification. When registration is constrained by study year, it instead uses $M=28$ credits for this full-time program, giving year~2, 3 and 4 thresholds of 28, 56 and 84~\cite[Art.~24, p.~17]{qd285}. The course level is the first digit of the course code: level-2 courses require study year~2, and levels~3, 4 and 5 require study year~3~\cite[Art.~15.4, p.~12]{qd285}. We enforce this as a hard registration constraint. QD~1260 later abolishes the underlying clause~\cite[Art.~2.2, p.~6]{qd1260}; retaining the documented QD~285 gate is the project's explicit reviewer-approved decision.
+  \item \emph{Load.} The ordinary full-time regular-term limits are 11 and 25 credits under QD~1260, effective 16 March 2026~\cite[Art.~1.2b, new Art.~5.3, p.~3]{qd1260}. Registering a nonzero load below the applicable minimum is grounds for forced suspension for one main semester, not an academic warning~\cite[Art.~37.2, p.~24]{qd285}; post-registration review may cancel some courses that violate the maximum~\cite[Art.~16.1, p.~13]{qd285}. The planner deliberately treats both regular underload and overload as soft: it may return those plans with actual-load warnings, because students can report reasons during the school's suspension or registration review. Explicit student-imposed limits remain hard and are not overridden by soft credit targets. The 12-credit summer reference maximum is a team policy because neither QD~285 nor QD~1260 specifies one. The degree-completing final-semester underload exemption is likewise a team/practice assumption, not a current regulatory exception.
   \item \emph{Semesters and offerings.} An academic year has two regular semesters and an optional summer semester. Compulsory courses run every semester; an elective runs in a semester only if enough students register and a lecturer is available.
 \end{enumerate}
 
@@ -404,7 +404,7 @@ A recorded in-progress course is assumed passed when registering for the next te
 
 \paragraph{Retakes, grades and duration.}
 \begin{enumerate}[label=(H\arabic*),leftmargin=*,resume]
-  \item \emph{Retakes.} Any course, failed or passed, may be registered again in any semester in which it is offered, and the highest result counts (school regulation; reviewer statement, 7 December 2026; exact regulation citation to be added). Failed-only or request-only retake scheduling is planner strategy, not part of this eligibility rule.
+  \item \emph{Retakes.} Failed mandatory courses must be retaken or replaced with an equivalent; failed electives may be retaken or replaced by another elective~\cite[Art.~3, p.~3]{qd285}. A passed course may also be retaken for grade improvement, and the highest completed result is its official grade~\cite[Art.~22, p.~16]{qd285}. Ordinary registration conditions still apply. Failed-only or request-only retake scheduling is planner strategy, not part of the eligibility rule.
   \item \emph{Grading.} Scores lie on a 0--10 scale; a course is passed with 4.00. Scores map to letter bands and to a 4-point scale (Table~\ref{tab:bands}), and the cumulative GPA is the credit-weighted average, rounded to two decimals.
   \item \emph{Graduation GPA.} A student graduates with a cumulative GPA of at least 2.50 on the 4-point scale.
   \item \emph{Duration.} A student may study at most 12 regular semesters (6 years, 18 semesters with summers) and is withdrawn after that~\cite{qd1260}.
@@ -420,7 +420,7 @@ A recorded in-progress course is assumed passed when registering for the next te
 \subsubsection{Module Structure}\label{sec:hcmut-modules}
 
 \paragraph{Modules and semesters.}
-The module set $M$ consists of the 91 courses that carry credits and belong to some group (H1, H2), and $c$ gives their curricular credits; the requirements of H16 are not modules. Following H10, $T=\{\text{regular},\text{summer}\}$ with $\tau(i)=\text{summer}$ iff $i\bmod 3=0$, and the part of the year of semester $i$ is $\mathit{part}(i)=((i-1)\bmod 3)+1$. The level $\mathit{level}(m)$ of a course is the first digit of its code.
+The base module set $M$ consists of the 91 credit-bearing KHMT courses plus catalogue-known outside courses and generated placeholders admitted to free allocation, and $c$ gives their credits; the requirements of H16 are not modules. Every planned course must carry credits and be allocated to at most one group, including free allocation when it belongs to no ordinary curriculum group. Following H10, $T=\{\text{regular},\text{summer}\}$ with $\tau(i)=\text{summer}$ iff $i\bmod 3=0$, and the part of the year of semester $i$ is $\mathit{part}(i)=((i-1)\bmod 3)+1$. The level $\mathit{level}(m)$ of a course is the first digit of its code.
 
 \paragraph{Groups.}
 The twelve groups of Table~\ref{tab:groups} are compulsory or elective:
@@ -428,7 +428,7 @@ The twelve groups of Table~\ref{tab:groups} are compulsory or elective:
   G_c=\{a_1,a_2,a_3,a_4,a_5,b_{3,1},d\},\qquad
   G_e=\{b_{3,2},b_{3,3},b_{3,4},b_{3,5},c\}.
 \]
-The free-elective group $c$ has the same courses as $b_{3,4}$. A major $j$ is a course list $M_j\subseteq b_{3,4}$, not a group of $G$; it restricts the plan only when declared (Section~\ref{sec:hcmut-input}).
+The free-elective group $c$ accepts generated free placeholders, reviewer-approved outside courses, and elective courses allocated beyond their origin groups' needs. A course not needed by any other group may therefore satisfy $c$, but never two groups at once. A major $j$ is a course list $M_j\subseteq b_{3,4}$, not a group of $G$; it restricts the plan only when declared (Section~\ref{sec:hcmut-input}).
 
 \begin{table}[h]
 \centering\small
@@ -450,9 +450,9 @@ $b_{3,2}$ & \cs{CO3101}, \cs{CO3103}, \cs{CO3105}, \cs{CO3119}, \cs{CO3127} & 1 
 $b_{3,3}$ & \cs{CO3107}, \cs{CO3109}, \cs{CO3111} & 1 & 1\\
 $b_{3,4}$ & 44 specialized electives \cs{CO3011}, \dots, \cs{CO4039} & 15 & --\\
 $b_{3,5}$ & \cs{IM1013}, \cs{IM1023}, \cs{IM1025}, \cs{IM1027}, \cs{IM3001} & 3 & 3\\
-$c$ & the courses of $b_{3,4}$ (free electives) & 9 & --\\
+$c$ & free placeholders, outside courses and electives allocated beyond their origin groups' needs & 9 & --\\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Majors (course lists $M_j$, not groups; earned with 15 credits)}}\\
+\multicolumn{4}{@{}l}{\emph{Majors (course lists $M_j$ constraining $b_{3,4}$ when declared)}}\\
 \cs{AI} & \cs{CO3029}, \cs{CO3035}, \cs{CO3037}, \cs{CO3041}, \cs{CO3043}, \cs{CO3045}, \cs{CO3049}, \cs{CO3051}, \cs{CO3061}, \cs{CO3085}, \cs{CO3089}, \cs{CO3117}, \cs{CO3133}, \cs{CO3135}, \cs{CO3137}, \cs{CO4025} & -- & --\\
 \cs{ASE} & \cs{CO3011}, \cs{CO3013}, \cs{CO3015}, \cs{CO3017}, \cs{CO3041}, \cs{CO3065}, \cs{CO3089}, \cs{CO3115}, \cs{CO3131} & -- & --\\
 \cs{CYB} & \cs{CO3047}, \cs{CO3049}, \cs{CO3051}, \cs{CO3069}, \cs{CO3083}, \cs{CO3089}, \cs{CO3151}, \cs{CO3153} & -- & --\\
@@ -487,7 +487,7 @@ Following H11 and H12:
 \begin{itemize}[leftmargin=*]
   \item $V_o=\{0.00,0.01,\dots,10.00\}$ with the usual order, and $V_s=\{\bot\}$; $\st(v)=\pass$ iff $v\ge 4.00$.
   \item $\GP=\{\gp_{10},\gp_4\}$ with $\gp_{10}(v)=v$ and $\gp_4(v)$ the points of the band containing $v$ (Table~\ref{tab:bands}); $\Rd=\{r\}$, where $r$ rounds half-up to two decimals.
-  \item \emph{The best attempt counts:} $\cnt(m)$ is the passed attempt with the highest score (the later one on ties); if no attempt is passed, the latest pending attempt; if there is none either, the failed attempt with the highest score. A further attempt therefore never lowers the final score of a passed course, and a failed course with a pending retake counts as pending.
+  \item \emph{The best attempt counts:} $\cnt(m)$ is the passed attempt with the highest score (the later one on ties), implementing the official-grade rule of QD~285 Art.~22, p.~16. If no attempt is passed, the planner uses the latest pending attempt; if there is none either, the failed attempt with the highest score. The pending-attempt selection is a planner convention. A further completed attempt therefore never lowers the final score of a passed course, and a failed course with a pending retake counts as pending in the planner.
   \item $\GPA=\{\GPA_{10},\GPA_4\}$ are the credit-weighted averages of Definition~\ref{def:gpa}, rounded once by $r$; failed final grades count with their points.
 \end{itemize}
 
@@ -514,7 +514,7 @@ Each constraint below formalizes the rule given in parentheses.
 \begin{itemize}[leftmargin=*]
   \item \emph{Groups} (H1, H2): every compulsory group is taken completely, $\{\pl\in\Plans\mid H\subseteq S\}$ for $H\in G_c$. Every counted elective counts toward one elective group: there is a partial function $\eta:S\rightharpoonup G_e$ with $m\in\eta(m)$ and, with $C_H=\{m\in S\mid\eta(m)=H\}$, $\{\pl\in\Plans\mid l(H)\le\sum_{m\in C_H}c(m)\le u(H)\}$ for $H\in G_e$ (omitting an undefined side), together with the numbers of modules (G2) $|C_H|=1$ for $H\in\{b_{3,2},b_{3,3},b_{3,5}\}$ and $|C_{b_{3,4}}|\ge 5$.
   \item \emph{Total credits} (H1): $\{\pl\in\Plans\mid \sum_{m\in C_{\mathrm{comp}}\cap S}c(m)+\sum_{H\in G_e}\sum_{m\in C_H}c(m)\ge 128\}$, where $C_{\mathrm{comp}}=\bigcup G_c$.
-  \item \emph{No surplus courses} (H2): $\{\pl\in\Plans\mid m\in S_i,\ i>t \text{ implies } m\in C_{\mathrm{comp}}\cup\bigcup_{H\in G_e} C_H\}$.
+  \item \emph{Every future course is allocated} (H2): $\{\pl\in\Plans\mid m\in S_i,\ i>t \text{ implies } m\in C_{\mathrm{comp}}\cup\bigcup_{H\in G_e} C_H\}$. A surplus origin elective is therefore permitted when it is allocated to $c$ rather than counted twice.
   \item \emph{Graduation GPA} (H13): $\{\pl\in\Plans\mid \GPA_4\pl\ge 2.50\}$.
   \item \emph{Duration} (H14): $\{\pl\in\Plans\mid n\le 18\}$.
 \end{itemize}
@@ -525,7 +525,6 @@ Each constraint below formalizes the rule given in parentheses.
   \item \emph{Prerequisites} (H4), one clause per relation, the prior-study relations included:
         \begin{align*}
           &\mathit{Pre}(\cs{CO2001})=\{\{\cs{CO1005}\}\},\quad
-           \mathit{Pre}(\cs{CO2007})=\{\{\cs{CO1023}\}\},\quad
            \mathit{Pre}(\cs{CO3031})=\{\{\cs{CO2003}\}\},\\
           &\mathit{Pre}(\cs{CO3041})=\{\{\cs{CO3001}\}\},\quad
            \mathit{Pre}(\cs{CO3005})=\mathit{Pre}(\cs{CO3015})=\{\{\cs{CO1027}\}\},\\
@@ -536,17 +535,17 @@ Each constraint below formalizes the rule given in parentheses.
            \mathit{Pre}(\cs{LA1009})=\{\{\cs{LA1007}\}\}.
         \end{align*}
         Hence (M5) has no instance at HCMUT.
-  \item \emph{Corequisites} (H5, M4): $\mathit{Co}(\cs{CO4029})=\{\{\cs{CO3335}\}\}$ and $\mathit{Co}(\cs{CO3049})=\{\{\cs{CO2013}\}\}$.
+  \item \emph{Corequisites} (H5, M4): $\mathit{Co}(\cs{CO4029})=\{\{\cs{CO3335}\}\}$.
   \item \emph{Credit milestones} (H7, M2 second form): \cs{CO3335}, \cs{CO4029} and \cs{CO4337} require $\lceil 0.65\cdot128\rceil=84$, $90$ and $109$ credits in $S_{\le i}$ without the course itself, e.g.
         \[\{\pl\in\Plans\mid (\cs{CO3335},k)\in A_i \text{ implies } \textstyle\sum_{m\in S_{\le i}\setminus\{\cs{CO3335}\}}c(m)\ge 84\}.\]
   \item \emph{Course level} (H8, M2 first form), for every course $m$ of level at least $2$:
-        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies } \textstyle\sum_{m'\in S_{<i}}c(m')\ge 33\,(\min(\mathit{level}(m),3)-1)\}.\]
-  \item \emph{Workload} (H9): $\{\pl\in\Plans\mid \sum_{(m,k)\in A_i}c(m)\le U_{\tau(i)} \text{ for } t<i\le n\}$ with $U_{\text{regular}}=25$ and $U_{\text{summer}}=12$. The maxima are hard in the planner. The 11-credit minimum is not a hard prohibition: its regulatory consequence is reported as an academic warning, and S11 penalizes the shortfall before the last term. No equation forces the next regular semester to be empty. The final-term exemption is a team choice, not a regulation.
+        \[\{\pl\in\Plans\mid (m,k)\in A_i \text{ implies } \textstyle\sum_{m'\in S_{<i}}c(m')\ge 28\,(\min(\mathit{level}(m),3)-1)\}.\]
+  \item \emph{Workload} (H9): School loads are soft, so neither regular 11--25 nor the team's summer maximum of 12 defines a hard set in $R_t$. The soft load goals penalize deviations, while result warnings report actual underload and regular/summer overload and advise the student about the school's review. Explicit student caps and minimums remain hard student constraints, and credit targets never raise them. The final-term underload exemption is a separate team choice.
 \end{itemize}
 H6 (recommended orders) defines no set of plans, and H16, H17 are outside the course plan.
 
 \subsubsection{Student Input}\label{sec:hcmut-input}\label{sec:hcmut-input-summary}
-The input has the general form of Section~\ref{sec:input}. At HCMUT a student also opens or closes each summer semester (a closed summer is a skipped semester), may declare a major $j$ (H3), which adds $\{\pl\in\Plans\mid\sum_{m\in M_j\cap S}c(m)\ge 15\}$, and may request a retake of any course (H11), including a passed one, which adds $\{\pl\in\Plans\mid (m,k)\in A_i \text{ for some } i>t\}$.
+The input has the general form of Section~\ref{sec:input}. At HCMUT a student also opens or closes each summer semester (a closed summer is a skipped semester), may declare a major $j$ (H3), which adds $\{\pl\in\Plans\mid C_{b_{3,4}}\subseteq M_j\}$ and therefore makes its 15 group-C credits come from $M_j$, and may request a retake of any course (H11), including a passed one, which adds $\{\pl\in\Plans\mid (m,k)\in A_i \text{ for some } i>t\}$.
 
 \subsubsection{Structural Analysis of the HCMUT Instance}\label{sec:hcmut-cpn}
 Curricula are commonly analyzed via \emph{course prerequisite networks} (CPNs), whose nodes are courses and whose directed edges are relations between two courses. Figure~\ref{fig:hcmut-cpn} shows the CPN of \cs{CS-2023-KHMT} as published by the curriculum database: its 96 nodes are the 91 modules and the 5 requirements of H16, and its columns are dependency levels, not semesters. Together with the data of this section, it supports the following remarks.
@@ -554,16 +553,16 @@ Curricula are commonly analyzed via \emph{course prerequisite networks} (CPNs), 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.65\textwidth,height=0.8\textheight,keepaspectratio]{hcmut-cpn.png}
-\caption{Course relationship graph of \cs{CS-2023-KHMT} (curriculum database, default filters: 37 recorded relations, 31 drawn, redundant edges hidden). Red: prerequisite; orange: prior study; purple: corequisite; gray: recommended. 56 courses have no drawn relation.}
+\caption{Course relationship graph of \cs{CS-2023-KHMT} (historical curriculum-database export used for this figure, default filters: 37 recorded relations, 31 drawn, redundant edges hidden). This is not a plot of the current 32-relation canonical/PDF set. Red: prerequisite; orange: prior study; purple: corequisite; gray: recommended. 56 courses have no drawn relation.}
 \label{fig:hcmut-cpn}
 \end{figure}
 
 \begin{enumerate}[label=(R\arabic*),leftmargin=*]
   \item \emph{The graph is sparse, and most of it is advice.} Of the 31 drawn relations, 19 are recommended orders and only 12 are hard (prerequisite, corequisite or prior study); 56 of the 96 courses have no drawn relation at all, including 32 of the 44 specialized electives. A plan that respects every hard edge can still violate every other rule of this section.
   \item \emph{Hard chains are short.} The longest hard chain is English~1 to~4 (four terms), which the English certificate discharges by transfer credit for many students; every other hard chain spans at most two terms (e.g.\ \cs{CO1027}~$\to$~\cs{CO3005}, or \cs{CO3335}/\cs{CO4029}~$\to$~\cs{CO4337}). By its edges alone the curriculum could be finished in four terms.
-  \item \emph{Course levels form credit layers.} The 128 credits split into 53 compulsory credits of level~1 (56 with an \cs{IM1}xxx course of $b_{3,5}$), 28 of level~2, and 44 of level~3 or~4 (47 with \cs{IM3001}), which include all electives of $b_{3,2}$, $b_{3,3}$, $b_{3,4}$, $c$ and the whole group $d$. H8 turns these into layers in time. Without transfer credit, $\sum_{S_{<2}}c\le 25<33$, so semesters 1 and 2 hold only level-1 courses, and $\sum_{S_{<4}}c\le 25+25+12=62<66$, so no course of level~3 or higher comes before semester~5 (the second regular semester of year~2). The 8 credits of English transferred at entrance move each bound one semester earlier ($33\le 25+8$, $66\le 62+8$). The level rule, not any edge, orders most of the curriculum.
-  \item \emph{For the course plan, earliest graduation is a capacity bound.} Counting only the course requirements H1--H15, and without summers and transfer credit, the workload cap requires $\lceil 128/25\rceil=6$ regular semesters, and the layers of (R3) and the milestones admit 6: courses of level~3 or higher in semesters 5, 7 and 8, \cs{CO3335} and \cs{CO4029} in semester 7, and \cs{CO4337} in semester 8. The cohort evaluation finds such a plan for every synthetic student (Section~\ref{sec:res-cohort}). The non-course requirements H16 (above all the English certificate) do not appear in the CPN and are out of scope; they can delay actual graduation independently of the course plan. Within the course plan, the milestones of $d$ make it the only hard chain whose position is fixed by accumulated credits rather than by its predecessors, so it occupies the last two semesters of a fast plan.
-  \item \emph{Electives are a choice of a subset, not of an order.} No hard relation connects two electives: every hard predecessor of an elective is compulsory (\cs{CO3001} for \cs{CO3041}, \cs{CO1027} for \cs{CO3015}, \cs{CO1027} and \cs{CO2003} for \cs{CO3135}, \cs{CO2003} for \cs{CO3031}, and the corequisite \cs{CO2013} for \cs{CO3049}), and all electives of $b_{3,4}$ have 3 credits. Choosing electives is thus selecting 8 of up to 44 interchangeable-looking courses (5 for $b_{3,4}$, 3 for $c$). This is the source of the symmetry that dominates the solvers' optimality proofs (Sections~\ref{sec:vars} and~\ref{sec:asp-opt}); only the single elective-to-elective recommended order (\cs{CO3061}~$\to$~\cs{CO3133}) and the edges from compulsory courses tell electives apart.
+  \item \emph{Course levels form credit layers.} The 128 credits split into 53 compulsory credits of level~1 (56 with an \cs{IM1}xxx course of $b_{3,5}$), 28 of level~2, and 44 of level~3 or~4 (47 with \cs{IM3001}), which include all electives of $b_{3,2}$, $b_{3,3}$, $b_{3,4}$, $c$ and the whole group $d$. H8 turns these into layers in time. Without transfer credit, $\sum_{S_{<2}}c\le 25<28$, so semesters 1 and 2 hold only level-1 courses, and $\sum_{S_{<3}}c\le 25+25=50<56$, so no course of level~3 or higher comes before semester~4. School maxima are soft in the current planner, so these inequalities describe the load-respecting boundary, not a bound on every warned deviation. The 8 credits of English transferred at entrance move each bound one semester earlier ($28\le 25+8$, $56\le 50+8$). The level rule, not any edge, orders most of the curriculum.
+  \item \emph{Load-respecting earliest graduation is a capacity bound.} Counting only the course requirements H1--H15, and without summers and transfer credit, the regular school maximum of 25 credits requires $\lceil 128/25\rceil=6$ regular semesters, and the layers of (R3) and the milestones admit 6: courses of level~3 or higher are confined to semesters 7 and 8, \cs{CO3335} and \cs{CO4029} are in semester 7, and \cs{CO4337} is in semester 8. Loads are soft: when a hard choice or deadline forces overload, the plan can still be returned with a warning. Because S11 ranks ahead of S1, the planner does not choose an overloaded shorter plan over a slower load-respecting one merely to graduate earlier. The cohort evaluation finds such a plan for every synthetic student (Section~\ref{sec:res-cohort}). The non-course requirements H16 (above all the English certificate) do not appear in the CPN and are out of scope; they can delay actual graduation independently of the course plan. Within the course plan, the milestones of $d$ make it the only hard chain whose position is fixed by accumulated credits rather than by its predecessors, so it occupies the last two semesters of a fast plan.
+  \item \emph{Electives are a choice of a subset, not of an order.} No hard relation connects two electives: every hard predecessor of an elective is compulsory (\cs{CO3001} for \cs{CO3041}, \cs{CO1027} for \cs{CO3015}, \cs{CO1027} and \cs{CO2003} for \cs{CO3135}, and \cs{CO2003} for \cs{CO3031}), and all electives of $b_{3,4}$ have 3 credits. Choosing electives is thus selecting 8 of up to 44 interchangeable-looking courses (5 for $b_{3,4}$, 3 for $c$). This is the source of the symmetry that dominates the solvers' optimality proofs (Sections~\ref{sec:vars} and~\ref{sec:asp-opt}); only the single elective-to-elective recommended order (\cs{CO3061}~$\to$~\cs{CO3133}) and the edges from compulsory courses tell electives apart.
   \item \emph{Majors overlap and add no credits.} \cs{CO3089} is on four major lists, and \cs{CO3049}, \cs{CO3051} are on three; 6 of the 8 courses of \cs{IPCV} are also on the \cs{AI} list, so five courses can earn both majors. Since every major course is a 3-credit course of $b_{3,4}$ and the groups $b_{3,4}$ and $c$ already require 8 such courses, declaring a major never adds credits or semesters (with every elective offered); it only restricts which electives are chosen.
   \item \emph{Retakes cannot hurt the transcript.} Because the best attempt counts, a further attempt can only enlarge $\Pass$ and raise the final grade of a module; its only costs are load, tuition and time. This is why the regulation needs no restriction on retakes, and why deciding which retakes to propose is a question of strategy (Section~\ref{sec:csp-strategy}).
 \end{enumerate}
@@ -580,7 +579,7 @@ The section first motivates the CSP (Section~\ref{sec:why}) and gives an overvie
 \subsection{Why a CSP}\label{sec:why}
 Two other representations of curriculum rules are common in the literature.
 
-A \emph{course prerequisite graph} has one node per course and one edge per prerequisite. Its value depends on the density of its edges. At HCMUT only 11 of the 91 modules have prerequisites (two of them through the obsolete prior-study relation) and 2 have a corequisite (Section~\ref{sec:hcmut-constraints}), so the graph is a few short chains and many isolated courses, and it says little about when most courses should be taken (Section~\ref{sec:hcmut-cpn}). Moreover, most of the rules (workload, milestones, levels, group bounds, tuition, GPA) are not relations between two courses, so they cannot be edges at all.
+A \emph{course prerequisite graph} has one node per course and one edge per prerequisite. Its value depends on the density of its edges. At HCMUT only 10 of the 91 modules have prerequisites (one through the reviewer-approved HT/prior relation) and one has a corequisite through the reviewer-approved SHT/song-hành mapping (Section~\ref{sec:hcmut-constraints}), so the graph is a few short chains and many isolated courses, and it says little about when most courses should be taken (Section~\ref{sec:hcmut-cpn}). Moreover, most of the rules (workload, milestones, levels, group bounds, tuition, GPA) are not relations between two courses, so they cannot be edges at all.
 
 A structure of \emph{sub-requirements}, as in Parameswaran et al.~\cite{parameswaran2011recommendation}, is expressive but has to be written and verified by curriculum experts for each program, and rewritten when the curriculum changes.
 
@@ -688,9 +687,8 @@ H3 major & hard if declared & a student constraint (Section~\ref{sec:hcmut-input
 H4, H5 prerequisites, corequisite & hard & (M3), (M4); prior study as (M3)\\
 H6 recommended orders & soft & objective: violated recommended orders\\
 H7 graduation projects & hard & milestones (M2)\\
-H8 year level & hard & level thresholds (M2)\\
-H9 load, maximum & hard & workload caps\\
-H9 load, 11-credit minimum & soft, warning & S11 and an academic-warning report before the graduation semester; the final-semester exception is a team choice\\
+H8 course level & hard & registration-specific credit thresholds (M2), with M = 28; retained by reviewer decision after QD~1260\\
+H9 school load, minimum or maximum & soft, warning & soft load deviations plus actual-load warnings; students may report reasons in the school's review, and the final-semester underload exception is a team choice\\
 H10 compulsory/announced offerings & hard & (M1); elective availability is unknown unless input or an availability assumption supplies it\\
 H11 retakes & by construction & (A1), (A2), (M1); which retakes are planned is decided by the student and by (P4)\\
 Recorded in-progress courses & by construction & assumed passed unless the request states an assumed failure (QD~285, Art.~15.1, p.~11)\\
@@ -724,7 +722,7 @@ preferences: wanted courses, interests, credit targets & soft & objectives (Sect
 (P3) GPA as objective & soft & see H13\\
 (P4) retakes only on failure or request & hard (generate), soft (repair) & yields to a retake request\\
 (S8) preferred regular load of 15--18 credits & soft & models preferred student loads; its band and priority are planner choices, and outside the band is not itself a regulation violation\\
-(S7) preferred summer load of 6--9 credits & soft & separate from the regulatory hard maximum of 12 credits\\
+(S7) preferred summer load of 6--9 credits & soft & separate from the team-selected soft reference maximum of 12 credits; actual overload emits a warning\\
 S6 priority and the remaining objective order & soft-goal order & configurable planner strategy; independent of H6's regulatory meaning\\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Assumptions}}\\
@@ -844,7 +842,7 @@ Table~\ref{tab:linear} gives the linear form of every HCMUT constraint next to i
 \multicolumn{3}{@{}l}{\emph{Regulation}}\\
 Offering (M1) & $(m,k)\in A_i\Rightarrow\Offer(i,m)$ & $x_{m,i}=0$ if $\neg\Offer(i,m)$\\
 Milestone (M2), e.g.\ \cs{CO3335} & $\sum_{S_{\le i}\setminus\{m\}}c\ge 84$ & $\sum_{m'\ne m}c(m')P^\le_{m',i}\ge 84\,x_{m,i}$\\
-Level (M2) & $\sum_{S_{<i}}c\ge 33(\min(\mathit{level}(m),3)-1)$ & $\sum_{m'}c(m')P^<_{m',i}\ge 33(\min(\mathit{level}(m),3)-1)\,x_{m,i}$\\
+Level (M2) & $\sum_{S_{<i}}c\ge 28(\min(\mathit{level}(m),3)-1)$ & $\sum_{m'}c(m')P^<_{m',i}\ge 28(\min(\mathit{level}(m),3)-1)\,x_{m,i}$\\
 Prerequisite (M3), clause $O$ & $O\cap S_{<i}\ne\emptyset$ & $x_{m,i}\le\sum_{m'\in O}P^<_{m',i}$\\
 Corequisite (M4) & $O\cap S_{\le i}\ne\emptyset$ & $x_{m,i}\le\sum_{m'\in O}P^\le_{m',i}$\\
 Compulsory group (G1) & $H\subseteq S$ & $P^\le_{m,n}=1$ for all $m\in H$\\
@@ -890,10 +888,10 @@ Linear does not mean easy: 0--1 ILP is NP-hard. What linearity decides is which 
 \textbf{Rank} & \textbf{Objective (minimize)}\\
 \midrule
 1 & number of soft families given up, draft cells included (repair mode only)\\
-2 & graduation semester $T$\\
-3 & projected GPA shortfall\\
-4 & number of planned retakes\\
-5 & non-empty regular semesters before $T$ with $L_i<11$, plus violated recommended orders\\
+2 & school-load deviation: regular underload/overload and summer overload (S11)\\
+3 & graduation semester $T$ (S1)\\
+4 & projected GPA shortfall\\
+5 & number of planned retakes, then violated recommended orders\\
 6 & total tuition of the planned semesters\\
 \bottomrule
 \end{tabular}
@@ -974,7 +972,7 @@ several explanations & MARCO over assumptions on \texttt{enf/2}: deletion to shr
 
 \paragraph{Reading the code.} A rule \texttt{h :- b1,...,bn.} derives \texttt{h} when all \texttt{bi} hold; \texttt{not} is negation as failure. A choice rule \texttt{\{ a : c \} 1 :- b.} lets the solver pick at most one \texttt{a}. An aggregate \texttt{\#sum\{ Cr,C : ... \}} sums over the \emph{set} of distinct tuples, so putting the course \texttt{C} into the tuple counts each course once. A constraint \texttt{:- b.} forbids \texttt{b}. All numbers are integers: tuition in thousandths of a million VND, milestones rounded up.
 
-{\sloppy\paragraph{Input.} Facts only, written by the adapter from the planner input: the calendar (\texttt{type/2}, \texttt{hist\_end/1}, the constant \texttt{horizon}, \texttt{skip/1}, \texttt{allow\_summer/1}, \texttt{frozen/1}); the curriculum (\texttt{credits/2}, \texttt{compulsory/1}, \texttt{elective/1}, \texttt{in\_group/2}, \texttt{min\_credits/2}, \texttt{min\_count/2}, \texttt{max\_count/2}, \texttt{total\_req/1}, \texttt{declared/1}, \texttt{major\_min/1}, \texttt{major\_list/2}); relations (\texttt{pre/3}, \texttt{co/3}, one fact per course, clause and option); levels and milestones (\texttt{not\_before/2}, \texttt{need\_before/2}, \texttt{need\_upto/2}); offering (\texttt{offer/2}, \texttt{offer\_x/3}, \texttt{summer\_course/1}); loads (\texttt{load\_max/2}, \texttt{load\_cap/2}, \texttt{sem\_min/2}, \texttt{formal\_min/2}); the record (\texttt{hist/3}, \texttt{enrolled/2}); the request (\texttt{pin/2}, \texttt{must\_retake/1}, \texttt{afail/2}); and per goal the facts of Table~\ref{tab:asp-goals}. The mode is the fact \texttt{mode/1}.\par}
+{\sloppy\paragraph{Input.} Facts only, written by the adapter from the planner input: the calendar (\texttt{type/2}, \texttt{hist\_end/1}, the constant \texttt{horizon}, \texttt{skip/1}, \texttt{allow\_summer/1}, \texttt{frozen/1}); the curriculum (\texttt{credits/2}, \texttt{compulsory/1}, \texttt{elective/1}, \texttt{in\_group/2}, \texttt{min\_credits/2}, \texttt{min\_count/2}, \texttt{max\_count/2}, \texttt{total\_req/1}, \texttt{declared/1}, \texttt{major\_min/1}, \texttt{major\_list/2}); relations (\texttt{pre/3}, \texttt{co/3}, one fact per course, clause and option); levels and milestones (\texttt{not\_before/2}, \texttt{need\_before/2}, \texttt{need\_upto/2}); offering (\texttt{offer/2}, \texttt{offer\_x/3}, \texttt{summer\_course/1}); loads (\texttt{formal\_max/2}, \texttt{formal\_min/2}, \texttt{load\_cap/2}, \texttt{sem\_min/2}); the record (\texttt{hist/3}, \texttt{enrolled/2}); the request (\texttt{pin/2}, \texttt{must\_retake/1}, \texttt{afail/2}); and per goal the facts of Table~\ref{tab:asp-goals}. The mode is the fact \texttt{mode/1}.\par}
 
 \subsection{The Constraints}\label{sec:asp-constraints}
 The listings are abridged from \texttt{planner.lp}. Four flags, derived from \texttt{mode/1}, decide which rules are grounded: \texttt{gen} (generate), \texttt{rep} (repair), \texttt{chk} (check), \texttt{exp} (explain), with \texttt{opt} for the modes that optimize goals (generate, repair), \texttt{full} for those that need every cell (check, explain), and \texttt{nogen} for every mode but generate.
@@ -994,11 +992,11 @@ cell(C,S)  :- cell0(C,S), need_n(C,N), N <= #count{ R : met(C,R,S) }.   % earlie
 cell(C,S)  :- full, course(C), plan(S).               % check, explain: every cell
 { take(C,S) : cell(C,S) } 1 :- plannable(C), not chk.
 take(C,S) :- chk, draft(C,S), cell(C,S).              % check: the draft is the plan
-{ eta(C,G) : elective(G), in_group(G,C) } 1 :- done(C).
+{ eta(C,G) : elective(G), in_group(G,C), not comp(C) } 1 :- done(C).
 by(C,S) :- take(C,S), open_c(C).                      % credited by term S
 by(C,S) :- by(C,S-1), plan(S).
 \end{lstlisting}
-The record is a constant: passed and pending courses are folded into $H$ (\texttt{rec\_cr}), and only planned courses carry \texttt{by/2} atoms. A requested retake of a passed course adds load but no credits, since \texttt{by/2} only holds for open courses. In generate mode a cell exists only where the course may go at all (open term, offered, level, after an assumed failure, and not before the earliest term its prerequisite and corequisite chains allow); in check and explain mode every cell exists, because a violation of those rules must be representable.
+The record is a constant: passed and pending courses are folded into $H$ (\texttt{rec\_cr}), and only planned courses carry \texttt{by/2} atoms. A requested retake of a passed course adds load but no credits, since \texttt{by/2} only holds for open courses. In generate mode a cell exists only where the course may go at all (open term, offered, level, after an assumed failure, and not before the earliest term its prerequisite and corequisite chains allow); in check and explain mode every cell exists, because a violation of those rules must be representable. The adapter's \texttt{in\_group} facts include both ordinary members and normalized free-allocation candidates: native slots, origin surplus and known outside courses, also when the free requirement is zero. Consequently one \texttt{eta} assignment lets a surplus course satisfy free electives rather than forcing a placeholder or counting the course twice.
 
 \paragraph{Temporal and student constraints.} Each constraint derives a violation with its family and key.
 \begin{lstlisting}
@@ -1024,14 +1022,13 @@ A clause of (M3)--(M4) holds if \emph{any} of its options qualifies, which is wh
 
 \paragraph{Loads.} The load of a term counts its planned courses and its fixed attempts (an assumed failure takes load but gives no credits).
 \begin{lstlisting}
-wmax(S,M) :- plan(S), type(S,Ty), load_max(Ty,M0), M = #max{ M0 ; X : wl_raise(S,X) }.
-viol(wl,S,0)  :- usable(S), wmax(S,M),
+% formal_max/formal_min: school references (soft S11), never viol(wl,...)
+viol(cap,S,0) :- usable(S), load_cap(S,M),
                  M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
-viol(cap,S,0) :- usable(S), load_cap(S,M), M < #sum{ ... }.     % the student's cap
 viol(smin,S,0):- sem_min(S,M), plan(S), late(S+1), M > #sum{ ... }.
 late(S) :- take(_,S).   late(S) :- fixed(_,S).   late(S) :- late(S+1), plan(S).
 \end{lstlisting}
-\texttt{late(S)} holds for every term up to the last used one. The school's cap \texttt{wmax} is raised to the credit target plus 2 in a term with a target (goal ST), as in CP-SAT.
+\texttt{late(S)} holds for every term up to the last used one. Only an explicit student \texttt{load\_cap} is a hard constraint (switchable in repair). School overload is soft S11, not a \texttt{wl} violation. A credit target merely supplies ST; it never raises the student's hard cap. Regular underload below 11, regular overload above 25 and summer overload above 12 incur \texttt{low\_credits} or \texttt{high\_credits} warnings.
 
 \paragraph{Graduation requirements and the graduation term.} The requirements are checked on the plan's end state; in the modes that switch rules, also term by term, which gives the graduation term and (P2).
 \begin{lstlisting}
@@ -1042,8 +1039,8 @@ fmiss((num,G))   :- elective(G), min_count(G,K),   K > #count{ C : eta(C,G) }.
 fmiss(total)     :- total_req(K), K > #sum{ Cr,C : counted(C), credits(C,Cr) }.
 fmiss((major,H)) :- declared(H), major_min(K), K > #sum{ ... major_list(H,C), done(C) ... }.
 viol(grad,R,0) :- fmiss(R).
-:- elective(G), max_count(G,K), K < #count{ C : eta(C,G) }.     % plan space, not a family
-viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).
+:- elective(G), max_count(G,K), K < #count{ C : eta(C,G) }.     % origin allocation only
+viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).     % no unallocated course
 miss(R,S) :- ...                     % the same requirements by term S (nogen only)
 reached(S) :- gsem(S), not miss(_,S).
 grad(S)    :- reached(S), not reached(S-1).
@@ -1085,10 +1082,10 @@ Every goal of the planner (Table~\ref{tab:objectives}) is a \texttt{\#minimize} 
 \midrule
 S1 & -- & \texttt{late(S)}: the terms up to the last used one\\
 S2 & -- & thresholds \texttt{s2\_over(V)}, $V>LB$: planned credits above the lower bound\\
-S11 & \texttt{formal\_min/2} & \texttt{short(S,V)}: each credit a term before the last falls short of 11\\
+S11 & \texttt{formal\_min/2}, \texttt{formal\_max/2} & regular shortfall below 11 before the last used term, regular excess above 25 and summer excess above 12; \texttt{high\_credits}/\texttt{low\_credits} warnings\\
 S5 & -- & \texttt{heavy(V)}: thresholds reached by some term's load (the heaviest load)\\
 S8 & \texttt{band/2} & \texttt{s8(S,K,V)}: each credit of a regular term above the band, and below it before the last term\\
-ST & \texttt{target/2}, \texttt{wl\_raise/2} & \texttt{st(S,K,V)}: $|$load $-$ target$|$, credit by credit\\
+ST & \texttt{target/2} & \texttt{st(S,K,V)}: $|$load $-$ target$|$, credit by credit\\
 S7 & \texttt{sband/2} & \texttt{s7(S,K,V)}: summer credits (internship excluded) outside the band, if the summer has study\\
 S10, S9 & \texttt{heavy\_c/1} & credits of summer courses (internship excluded); of level-3+ summer courses\\
 S4 & \texttt{wanted/1} & wanted courses neither passed nor planned\\
@@ -1106,7 +1103,7 @@ TA & \texttt{score/2} & minus the interest score of planned electives\\
 \end{table}
 
 \begin{lstlisting}
-ge(S,V) :- ldg, opt, wmax(S,M), V = 1..M,          % load of S is at least V
+ge(S,V) :- ldg, opt, search_max(S,M), V = 1..M,          % load of S is at least V
            #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } >= V.
 heavy(V) :- ge(S,V), goal(s5,_).
 #minimize{ 1@P,V : heavy(V), goal(s5,P) }.
@@ -1120,13 +1117,13 @@ in_tier(S,K) :- goal(fee,_), plan(S), type(S,Ty), fee_tier(Ty,K,Lo,Hi,_,_,_),
                        goal(fee,P) }.
 kn(C,A) :- opt, goal(s6,_), take(C,S), rcm(C,A), not rec(A), not by(A,S-1).
 \end{lstlisting}
-All load goals read one set of threshold atoms \texttt{ge(S,V)} (``the load of $S$ is at least $V$''), so no load value is ever computed: the heaviest load is the number of thresholds some term reaches, a deviation from a band is the number of thresholds above or missing below it, and the tuition of a term is its tier's base plus one rate per threshold above the tier's start. Since \texttt{wl} is hard in generate and repair, a load never exceeds \texttt{wmax}, and a threshold above it is correctly false.
+The load goals S5, S8 and ST share the threshold atoms \texttt{ge(S,V)} (``the load of $S$ is at least $V$''); S7 uses equivalent summer thresholds. \texttt{search\_max} supplies a finite mathematical domain (all plannable credits plus fixed load, tightened only by a student's cap), never a school cap. S11 separately derives regular shortfalls and regular/summer excess against \texttt{formal\_min} and \texttt{formal\_max}: the heaviest load is the number of thresholds some term reaches, a deviation from a band is the number of thresholds above or missing below it, and the tuition of a term is its tier's base plus one rate per threshold above the tier's start. No school overload is hard, so an overloaded plan can carry a positive S11 cost. S11 ranks ahead of S1, preventing that plan from winning solely by graduating earlier.
 
 \subsection{Making the Encoding Fast}\label{sec:asp-opt}
 The planner finds a best plan quickly on every realistic instance we tried; what takes time is \emph{proving} that no better plan exists. The methods below were found and measured in three steps: an ablation of the legacy, patched and new encodings (Section~\ref{sec:asp-opt-ablation}); the optimized encoding and its ingredients (Section~\ref{sec:asp-opt-encoding}); and the fixes made when the optimized encoding became the planner with modes and every goal (Section~\ref{sec:asp-planner-speed}). All study code and results are in \texttt{evaluation/asp\_speed\_study}; the planner fixes are documented in \texttt{docs/ASP-SPEED-FIXES.md}.
 
 \subsubsection{Ablation: Old, Patched and New}\label{sec:asp-opt-ablation}\label{sec:asp-opt-design}
-\paragraph{Design.} \emph{Old} is the legacy encoding; \emph{patched} is old with one or more of the changes of Table~\ref{tab:patches} applied as text replacements, each alone, cumulatively and left out of the full set; \emph{new} is \texttt{engine.lp}. Every version reads the facts of the legacy adapter (the new one through a bridge of rules that only read facts) on a shared core of rules: credits, groups, total credits, the record, retakes, prerequisites, corequisites, offering, the maximum load, the soft minimum load, credit milestones, closed summers, pins and the declared specialization. The goals are S1 alone, and S1, S2, S11. Seven instances (the realistic tier, Section~\ref{sec:syn-cases}), one clasp thread, 30\,s including grounding, three seeds (\texttt{--rand-freq=0.01}). The reference is CP-SAT's optimum. A version is correct on an instance when the validator accepts its plan and its goal values equal CP-SAT's.
+\paragraph{Design.} \emph{Old} is the legacy encoding; \emph{patched} is old with one or more of the changes of Table~\ref{tab:patches} applied as text replacements, each alone, cumulatively and left out of the full set; \emph{new} is \texttt{engine.lp}. Every version reads the facts of the legacy adapter (the new one through a bridge of rules that only read facts) on a shared core of rules: credits, groups, total credits, the record, retakes, prerequisites, corequisites, offering, the maximum load, the soft minimum load, credit milestones, closed summers, pins and the declared specialization. The historical ablation used S1 alone and S1, S2, S11; current comparisons use the order S11, S1, S2. Seven instances (the realistic tier, Section~\ref{sec:syn-cases}), one clasp thread, 30\,s including grounding, three seeds (\texttt{--rand-freq=0.01}). The reference is CP-SAT's optimum. A version is correct on an instance when the validator accepts its plan and its goal values equal CP-SAT's.
 
 \begin{table}[ht]
 \centering\small
@@ -1214,7 +1211,7 @@ and $LB=\max\bigl(F+\sum_H \mathit{need}(H),\ l(\text{total})-\text{credits of t
 Every valid plan plans at least $LB$ credits.
 \end{lemma}
 \begin{proof}
-The planned courses are the open compulsory courses, $F$ credits, and planned electives. A planned elective counts for exactly one elective group, since no surplus course is allowed and each course counts at most once. The credits counted for $H$ reach $l(H)$ and its count reaches $k(H)$; at most $h(H)$ credits and $c(H)$ courses of that come from members that are not planned electives, so the planned electives counted for $H$ carry at least $\Delta(H)$ credits in at least $\kappa(H)$ courses, hence at least $\mathit{need}(H)$ credits. Summing over the disjoint sets of planned electives counted per group gives the first term. The second is the implied credit bound of the legacy encoding.
+The planned courses are the open compulsory courses, $F$ credits, and planned electives. Every planned elective has one allocation, possibly to the free group, so it cannot be counted toward two groups at once. The credits counted for $H$ reach $l(H)$ and its count reaches $k(H)$; at most $h(H)$ credits and $c(H)$ courses of that come from members that are not planned electives, so the planned electives counted for $H$ carry at least $\Delta(H)$ credits in at least $\kappa(H)$ courses, hence at least $\mathit{need}(H)$ credits. Summing over the disjoint sets of planned electives counted per group gives the first term. The second is the implied credit bound of the legacy encoding.
 \end{proof}
 The S2 objective is $\sum_{V=LB+1}^{U}[\text{planned credits}\ge V]$, where $U$ is the credits of all open courses. It differs from the planned credits by the constant $LB$, so it orders plans in the same way, and when $LB$ is reached the proof is immediate.
 
@@ -1259,7 +1256,7 @@ The answer to ``how to make the ASP encoding fast'' is therefore not grounding s
 \subsubsection{From the Optimized Encoding to the Planner}\label{sec:asp-planner-speed}
 The planner adds modes and every goal to the optimized encoding. Each step was measured; a speed-up that is only valid when every rule is on is kept only in generate mode.
 
-\paragraph{Speed-ups per mode.} O1 prunes by every rule in generate mode, by the hard rules only in repair mode, and not at all in check and explain mode, where any cell may be needed. O4 and O5 hold in generate and repair mode. O6 holds in generate mode, and in repair mode with the school's caps only (the student's cap is soft). These guards were found by the mode cases (Section~\ref{sec:eval-modes}): with the implied credit bound and symmetry breaking active in explain mode, an explanation could consist of a single load rule.
+\paragraph{Speed-ups per mode.} O1 prunes by every rule in generate mode, by the hard rules only in repair mode, and not at all in check and explain mode, where any cell may be needed. O4 and O5 hold in generate and repair mode. O6 holds in generate mode, and in repair mode only where a genuine hard student cap is enforced; the soft school reference load never prunes candidates. These guards were found by the mode cases (Section~\ref{sec:eval-modes}): with the implied credit bound and symmetry breaking active in explain mode, an explanation could consist of a single load rule.
 
 \paragraph{F1: capacity of a closed term.} With the internship's summer exception, a summer the student did not open is usable for the internship, and O6 counted it with its full summer cap; the bound became too weak and 3 of the 47 benchmark instances were not proven in 30\,s in any seed. F1 caps a closed term at the credits that can go there (its cells and fixed attempts), which is sound because in generate mode a course can only be taken in a cell. Measured on 47 instances $\times$ 3 seeds (goals S1, S2, S11, 30\,s; \texttt{asp\_speed\_study/results/planner\_edits.md}): the same optimum on all 47; unproven runs 9 $\to$ 3; two of the three instances, students cut after 3 terms, are proven in 0.07--0.08\,s (median over the seeds); median time ratio 1.00. The third, a warned student cut after 5 terms, stays unproven in every seed with and without F1: the planner finds CP-SAT's optimum at once (S1 $=6$) but does not prove it, and no further bound was added for it.
 
@@ -1298,7 +1295,7 @@ Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible 
 
 The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only five real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/cohort}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
 
-\paragraph{What it can claim.} The generator is built correctly (tests, consistency checks, parameter recovery), it applies the attrition rules encoded in its legacy configuration, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. In particular, this legacy model forces suspension after underload instead of applying H9's academic-warning interpretation. The generated records and all dependent results below therefore describe that legacy model and are retained unchanged; they are not outputs of the warning-based classification. The generator does not show that the records match real students: no parameter is estimated from data.
+\paragraph{What it can claim.} The generator is checked by tests, consistency checks and parameter recovery; it applies the same warning-based underload treatment as the planner, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. The generator does not show that the records match real students: no parameter is estimated from data.
 
 \subsection{Steps}\label{sec:syn-steps}
 
@@ -1363,10 +1360,10 @@ The draws are keyed on the seed, the student and the term. The rates are placeho
 
 \subsection{Rules}\label{sec:syn-rules}
 
-\paragraph{Attrition.} This paragraph describes the legacy generator used for the reported datasets, not a restatement of the current H9 classification. Its numbers are read from \texttt{instances/hcmut/policy/regulation.json}; the older rule account and its sources are in \texttt{docs/ATTRITION.md}.
+\paragraph{Attrition.} The numbers are read from \texttt{instances/hcmut/policy/regulation.json}; their sources are in \texttt{docs/ATTRITION.md}. School load deviations are soft warnings across the planner and generator, not automatic suspension merely because the registered load is below 11.
 \begin{itemize}
-\item \emph{Academic warning}, at the end of each main semester, if the failed credits exceed 50\% of the registered credits, or the outstanding failed credits since enrollment exceed 24, or the semester GPA is below 0.8 (first semester) or 1.0, or the cumulative GPA is below 1.2, 1.4, 1.6 or 1.8 for year level 1, 2, 3 or later. The year level comes from accumulated credits, 33 per year.
-\item \emph{Legacy forced suspension} of the next main semester if a main semester is registered below 11 credits. This differs from H9's reviewer-supplied warning consequence. The legacy pipeline nevertheless keeps the team choice that a last semester completing the degree may be light without that suspension.
+\item \emph{Academic warning}, at the end of each main semester, if the failed credits exceed 50\% of the registered credits, or the outstanding failed credits since enrollment exceed 24, or the semester GPA is below 0.8 (first semester) or 1.0, or the cumulative GPA is below 1.2, 1.4, 1.6 or 1.8 for year level 1, 2, 3 or later. For this attrition calculation, year level uses the regulation's general classification step of 33 accumulated credits per year, not H8's registration-specific thresholds of 28, 56 and 84. The calculation still simplifies the regulation by omitting the non-credit conditions on general year classification.
+\item \emph{Underload warning} if a main semester is registered below 11 credits. The student can report reasons during the school's review (QD~285 Art.~37.2), so neither the planner nor the generator automatically forces the next semester to be empty for this reason alone. A degree-completing final semester retains the separate team underload exemption.
 \item \emph{Forced withdrawal} after more than 2 consecutive warnings, after more than 2 consecutive suspensions, past 12 main semesters (suspended ones included), or with no registration in a main semester.
 \end{itemize}
 Where the text is silent, the pipeline chooses: a suspended semester keeps the warning streak, a studied semester resets the suspension streak, a failed attempt counts 0 in the GPA until the course is passed and then the best attempt counts.
@@ -1383,7 +1380,7 @@ A \emph{case} is a record cut after $k$ finished main semesters, $k=0$ being enr
 
 Table~\ref{tab:syn-example} is the whole record of student 97 of the benchmark pool (200 students, seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed and prints it in readable form with the student's traits and the course names; any student of any pool can be printed the same way (options \texttt{--n} and \texttt{--seed}), and \texttt{--latex} prints the body of Table~\ref{tab:syn-example}. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
 
-The record shows the rules of Sections~\ref{sec:syn-students} and~\ref{sec:syn-rules} at work. Each of the four failed attempts (CO2017, CO3001, SP1037, CO3017) is retaken in the next term and passed. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders, not real courses. The internship (CO3335) is registered in main semester 6 and carried out in the following summer (253), which holds no other course. The last main semester has 6 credits, which the generator permits under the team's degree-completing final-semester exception. The student graduates after 8 main semesters and 2 summers with 128 credits passed, a CPA of 2.08, no warning, and 116.1 million VND of tuition.
+The record shows the rules of Sections~\ref{sec:syn-students} and~\ref{sec:syn-rules} at work. CO2017, CO3001 and SP1037 are retaken in the next available main semester and passed; CO1023 needs four attempts, and CO3017 is passed in summer 263. CO3115 remains open after four failed attempts. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders, not real courses. The internship (CO3335) is registered in main semester 6 and carried out in the following summer (253), which holds no other course. Its 2 credits and fee belong to semester 6 in the 16-credit load shown there. Three consecutive warning semesters (262, 271, 272) withdraw the student after 10 main semesters and 3 summers with 125 raw credits passed, a CPA of 2.07, four warnings, and 139.1 million VND of tuition. This record is not a graduation example; it shows the credit-bearing internship and the actual academic-withdrawal path.
 
 The benchmark instance \texttt{R3-s097-cut2} is this record cut after $k=2$: the 14 courses passed up to term 232 (the four transferred ones included), no open failed course, last finished term 232, and from the traits the specialization, the summer opt-in and the interest. It is one of the two runs where CP-SAT reports a wrong proof of optimality (Section~\ref{sec:res-compare}).
 
@@ -1395,17 +1392,20 @@ The benchmark instance \texttt{R3-s097-cut2} is this record cut after $k=2$: the
 \textbf{Term} & \textbf{k} & \textbf{Courses (score)} & \textbf{Cr.} & \textbf{Failed} & \textbf{Source} & \textbf{GPA} & \textbf{CPA} & \textbf{Warning}\\
 \midrule
 before entry & 0 & LA1003 T; LA1005 T; LA1007 T; LA1009 T &  &  & transfer &  &  & \\
-231 & 1 & CO1005 (4.7); CO1023 (4.6); MT1003 (5.8); PH1003 (5.2) & 14 & 0 & semester1 & 1.43 & 1.43 & \\
-232 & 2 & CH1003 (8.0); CO1007 (6.0); CO1027 (6.2); MT1005 (5.9); MT1007 (8.8); PH1007 (5.2) & 18 & 0 & ranked & 2.56 & 2.06 & \\
-233 &  & SP1007 (7.2); SP1031 (4.8) & 5 & 0 & summer &  &  & \\
-241 & 3 & CO2001 (7.1); CO2013 (5.5); CO2017 (3.9 F); MT2013 (5.9); SP1033 (4.7) & 16 & 3 & ranked & 1.69 & 1.93 & \\
-242 & 4 & CO2007 (5.4); CO2011 (6.8); CO2017 (4.8, attempt 2); CO2039 (6.1); ELECTIVE\_1 (4.8); SP1035 (4.5) & 18 & 0 & ranked & 1.53 & 1.90 & \\
-243 &  & ELECTIVE\_2 (4.9); SP1039 (8.3) & 5 & 0 & summer &  &  & \\
-251 & 5 & CO2003 (7.0); CO3001 (3.7 F); CO3005 (5.2); CO3093 (5.0); CO3109 (8.5); CO3127 (8.0); SP1037 (3.6 F) & 18 & 5 & ranked & 1.67 & 1.86 & \\
-252 & 6 & CO3001 (6.4, attempt 2); CO3013 (10.0); CO3335 (9.0); CO4029 (7.4); IM1013 (4.9); SP1037 (5.2, attempt 2) & 15 & 0 & drop\_hardest & 2.53 & 2.05 & \\
+231 & 1 & CO1005 (4.5); CO1023 (3.8 F); MT1003 (6.0); PH1003 (4.6) & 14 & 3 & semester1 & 1.07 & 1.07 & cpa$<$1.2\\
+232 & 2 & CH1003 (8.5); CO1007 (7.2); CO1023 (3.4 F, attempt 2); CO1027 (5.9); MT1005 (5.7); PH1007 (5.5) & 18 & 3 & ranked & 2.22 & 1.90 & \\
+233 &  & CO1023 (3.4 F, attempt 3); SP1007 (7.1) & 5 & 3 & summer &  &  & \\
+241 & 3 & CO1023 (4.6, attempt 4); CO2001 (7.2); CO2017 (3.4 F); CO2039 (5.8); MT1007 (9.4); SP1031 (4.8) & 18 & 3 & ranked & 1.83 & 2.04 & \\
+242 & 4 & CO2007 (5.2); CO2013 (5.6); CO2017 (4.4, attempt 2); MT2013 (6.5); SP1033 (4.4) & 17 & 0 & ranked & 1.71 & 2.05 & \\
+243 &  & CO3093 (5.5); SP1035 (4.2) & 5 & 0 & summer &  &  & \\
+251 & 5 & CO2003 (7.2); CO2011 (7.0); CO3001 (3.7 F); CO3005 (5.3); CO3109 (7.7); CO3127 (7.1); SP1039 (8.7) & 18 & 3 & ranked & 2.28 & 2.07 & \\
+252 & 6 & CO3001 (6.4, attempt 2); CO3335 (8.5); CO4029 (7.4); ELECTIVE\_1 (5.8); ELECTIVE\_2 (4.2); IM1013 (5.3) & 16 & 0 & drop\_hardest & 2.09 & 2.14 & \\
 253 &  & internship &  &  &  &  &  & \\
-261 & 7 & CO3017 (3.1 F); CO3041 (5.4); CO3115 (4.1); CO4337 (8.3); ELECTIVE\_3 (6.8) & 16 & 3 & ranked & 1.81 & 2.02 & \\
-262 & 8 & CO3015 (6.4); CO3017 (6.5, attempt 2) & 6 & 0 & ranked &  &  & \\
+261 & 7 & CO3041 (5.8); CO3115 (2.2 F); CO3131 (5.6); CO4337 (6.4); ELECTIVE\_3 (6.5); SP1037 (2.9 F) & 18 & 5 & ranked & 1.53 & 2.04 & \\
+262 & 8 & CO3015 (6.7); CO3017 (2.8 F); CO3115 (2.3 F, attempt 2); SP1037 (4.5, attempt 2) & 11 & 6 & ranked & 0.86 & 2.02 & failed$>$50\%, semester\_gpa$<$1.0\\
+263 &  & CO3017 (6.1, attempt 2) & 3 & 0 & summer &  &  & \\
+271 & 9 & CO3115 (1.2 F, attempt 3) & 3 & 3 & ranked & 0.00 & 2.07 & failed$>$50\%, semester\_gpa$<$1.0\\
+272 & 10 & CO3115 (1.0 F, attempt 4) & 3 & 3 & ranked & 0.00 & 2.07 & failed$>$50\%, semester\_gpa$<$1.0\\
 \bottomrule
 \end{tabular}
 \caption{The record of synthetic student 97 (pool of 200, seed 2026). Term YYS: year 20YY, S = 1, 2 main semesters, 3 summer. k: number of the main semester. Score on the 10-point scale; F: failed; T: transfer credit, no score. Source: why the agent registered the courses (Section~\ref{sec:syn-students}). GPA (of the term) and CPA on the 4-point scale, for main semesters only and not for the term the student graduates in. ``internship'': the internship registered in the term before is carried out in this summer.}
@@ -1612,7 +1612,7 @@ Table~\ref{tab:eval-methods} lists the methods; the rest of this section says ho
 \textbf{Method} & \textbf{Question} & \textbf{Data} & \textbf{Metric}\\
 \midrule
 Plan validator & Does a plan break a rule? & any plan & list of violated rules\\
-Constraint cases & Does a solver give the hand answer, rule by rule? & 98 tiny cases, 144 rows & pass/fail per row; brute-force optimum\\
+Constraint cases & Does a solver give the hand answer, rule by rule? & 104 cases, 149 rows & pass/fail per row; brute-force optimum\\
 Mode cases & Are check, repair and explain right? & 10 cases + every plan of small instances & equal sets of violations, repairs, explanations\\
 Speed study & Which encoding changes make ASP fast? & 7 realistic instances & proven runs, proof time, ground size\\
 Solver comparison, S1--S11 core & Same optimum as CP-SAT? How fast? & 47 frozen instances & agreement, proven runs, end-to-end time\\
@@ -1632,12 +1632,12 @@ Cohort evaluation & Solver plan vs official plan, for students & pool \texttt{ma
 \subsection{Constraint Cases}\label{sec:asp-opt-tests}
 \textbf{Why.} A solver can be fast and wrong. The constraint cases test each rule on its own, on instances small enough to solve by hand and by brute force, so that a wrong answer points to one rule.
 
-\textbf{How.} The suite (\texttt{evaluation/constraint\_cases}) has 98 cases, one claim per file, each with a tiny instance (at most five courses, eight terms) and the hand reasoning behind its answer (\texttt{cases/PLAN.md} is the index). There are two kinds of case.
+\textbf{How.} The suite (\texttt{evaluation/constraint\_cases}) has 104 cases, one claim per file, each with a tiny instance (at most five courses, eight terms) and the hand reasoning behind its answer (\texttt{cases/PLAN.md} is the index). There are two kinds of case.
 \begin{itemize}
 \item A \emph{check} case gives a plan and says whether it is valid. Every hard constraint of the planner has a plan that breaks only it, which must be rejected, and a plan that satisfies it, which must be accepted, so that a checker that rejects everything fails. A rejected case names the rule it breaks, and the validator must report that rule and no other. A solver judges a plan by requiring every planned cell and banning every other one (CP-SAT through locks, the ASP planner through its check mode).
 \item A \emph{solve} case lets the solver plan and checks the graduation term and the goal values it states. Interaction cases also re-solve with each rule removed and check the predicted change, which shows that the case depends on every rule it names.
 \end{itemize}
-A solve case is checked in up to three layers: the solver must prove optimality; its goal values must equal the optimum of a brute force that tries every plan, keeps those the validator accepts and scores them with the planner's scorer (\texttt{bruteforce.py}); and where brute force is too slow, they must equal CP-SAT's. A solve case may state the attempt number of a planned course, so a retake is told apart from a first attempt. With the \emph{without} re-solves the suite has 144 rows. The runner plays every row on CP-SAT, the ASP planner and the legacy ASP engine (\texttt{run\_cases.py}); a row that uses a rule a solver does not implement is marked not applicable. The goals are S1, S2, S11.
+A solve case is checked in up to three layers: the solver must prove optimality; its goal values must equal the optimum of a brute force that tries every plan, keeps those the validator accepts and scores them with the planner's scorer (\texttt{bruteforce.py}); and where brute force is too slow, they must equal CP-SAT's. A solve case may state the attempt number of a planned course, so a retake is told apart from a first attempt. With the \emph{without} re-solves the suite has 149 rows. The runner plays every row on CP-SAT, the ASP planner and the legacy ASP engine (\texttt{run\_cases.py}); a row that uses a rule a solver does not implement is marked not applicable. The goals are S11, S1, S2.
 
 \textbf{Mutation check.} A pass means something only if a wrong encoding fails. The suite was therefore also run on deliberately broken encodings (a rule removed, a bound too strong, an attempt counted from 0); Section~\ref{sec:res-cases} gives the outcome.
 
@@ -1718,9 +1718,9 @@ The results below were produced on 2026-12-04 by the commands of \texttt{evaluat
 
 \subsection{Correctness: Validator, Constraint Cases, Modes}\label{sec:res-cases}
 
-\paragraph{Constraint cases} (\texttt{constraint\_cases/results/report.md}). All 144 rows pass on CP-SAT, the ASP planner and the legacy ASP engine, each on the rows whose rules it implements: the legacy engine has no frozen terms, assumed failures or conditions on a student's minimum load, which are marked not applicable. On the 27 versions of the speed study (\texttt{asp\_speed\_study/results/version\_grid.md}) one row fails, and only on the 7 patched versions that contain the \texttt{grad} patch: a requested retake after the degree is complete, which that patch forbids because it allows no course after the term the requirements are met. The same bug was in the new encoding and was found by this case; the planner extends the graduation term to the last requested retake.
+\paragraph{Constraint cases} (\texttt{constraint\_cases/results/report.md}). All 149 rows pass on CP-SAT, the ASP planner and the legacy ASP engine, each on the rows whose rules it implements: the legacy engine has no frozen terms, assumed failures or conditions on a student's minimum load, which are marked not applicable. On the 27 versions of the speed study (\texttt{asp\_speed\_study/results/version\_grid.md}) one row fails, and only on the 7 patched versions that contain the \texttt{grad} patch: a requested retake after the degree is complete, which that patch forbids because it allows no course after the term the requirements are met. The same bug was in the new encoding and was found by this case; the planner extends the graduation term to the last requested retake.
 
-\paragraph{Do the cases catch errors?} (\texttt{constraint\_cases/results/mutation.md}.) The suite was run on 20 broken encodings, each with one rule of the new or the optimized encoding broken by a text edit (\texttt{python -m evaluation.constraint\_cases.mutation}). Every one fails at least one of the 144 rows, and the unbroken encodings fail none. Without the prerequisite rule the new encoding fails 16 rows, without the offering rule 14; two wrong forms of the bound O6 (firing when the caps equal $LB$, or counting only the caps of the terms before $T$) fail 30 and 29 rows. Four broken forms of the retake rules of the optimized encoding (crediting a retake of a passed course again, dropping the rule that a requested retake is planned, numbering attempts from 0, an S2 lower bound one credit too high) fail 1 to 30 rows; the first is caught by a single case. Five elective cases give two electives that look interchangeable but differ in their terms, credits, a lock or a prerequisite relation; treating one of the four differences as no difference for symmetry breaking fails exactly the case written for it and no other row. Eight broken forms of the request rules (no student minimum for a term, the minimum also after the last term, no internship summer, a frozen term left open, a frozen term dropping its locked course, an assumed failure without load, a retake in the term of the assumed failure, the failure not counted as an attempt) fail one or two rows each. The cases also exposed rules the validator did not check (frozen terms, assumed failures, condition courses, courses reported as offered in a summer); it checks them now.
+\paragraph{Do the cases catch errors?} (\texttt{constraint\_cases/results/mutation.md}.) The suite was run on 20 broken encodings, each with one rule of the new or the optimized encoding broken by a text edit (\texttt{python -m evaluation.constraint\_cases.mutation}). Every one fails at least one of the 149 rows, and the unbroken encodings fail none. Without the prerequisite rule the new encoding fails 16 rows, without the offering rule 14; two wrong forms of the bound O6 (firing when the caps equal $LB$, or counting only the caps of the terms before $T$) fail 30 and 29 rows. Four broken forms of the retake rules of the optimized encoding (crediting a retake of a passed course again, dropping the rule that a requested retake is planned, numbering attempts from 0, an S2 lower bound one credit too high) fail 1 to 30 rows; the first is caught by a single case. Five elective cases give two electives that look interchangeable but differ in their terms, credits, a lock or a prerequisite relation; treating one of the four differences as no difference for symmetry breaking fails exactly the case written for it and no other row. Eight broken forms of the request rules (no student minimum for a term, the minimum also after the last term, no internship summer, a frozen term left open, a frozen term dropping its locked course, an assumed failure without load, a retake in the term of the assumed failure, the failure not counted as an attempt) fail one or two rows each. The cases also exposed rules the validator did not check (frozen terms, assumed failures, condition courses, courses reported as offered in a summer); it checks them now.
 
 \paragraph{Modes} (\texttt{evaluation/tests/test\_modes\_*.py}). The brute-force reference agrees with the validator on every plan of every constraint case small enough for it, and its repairs and explanations are hitting-set duals. On the ten mode cases, the planner's check, repair and explain answers equal the hand answers and the reference's. The tests found three errors, all fixed: the implied credit bound and symmetry breaking were active in explain mode (an explanation could then be a single load rule), and check returned no violations for a draft it could not represent.
 
@@ -1774,7 +1774,7 @@ all                   & 105 & 65 & 2 & 22 & 0 & 16 & 57\\
 
 \begin{itemize}
 \item \emph{No goal is defined differently.} Where both solvers prove optimality (48 runs), they agree in 37; of the other 11, 10 are rule gaps and 1 is a run where the planner beats CP-SAT's proven optimum (below). No run is a goal mismatch: whenever CP-SAT's plan scores better, a hard rule of the planner rejects it.
-\item \emph{The rule gap is one rule.} 15 of the 22 gaps are rejected by the planner's surplus or graduation rule: CP-SAT lets an elective group's excess credits fill the free-elective slots, and with ST above S2 it even plans curriculum courses outside every group to reach a credit target, which the planner cannot represent (the other 7 gaps, all with credit targets). CP-SAT treats surplus as a soft cost through S2, the planner forbids it; \texttt{docs/CONSTRAINTS.md} states the planner's rule, the validator accepts both. The gaps concentrate in the variants where S2 is not decisive: a previous plan from CP-SAT contains such courses (9 of 21), and credit targets reward them (7 of 21).
+\item \emph{The historical allocation gap is now fixed.} Before the alignment, 15 of the 22 gaps came from surplus or graduation allocation: CP-SAT let an origin elective's excess fill free-elective slots and known outside courses reach a target, which the ASP encodings could not represent. The other seven involved credit targets. Reviewer testimony confirms CP-SAT's intended allocation model. Every engine now allocates whole courses to at most one group, including free electives with a zero requirement; known outside courses and origin surplus can replace slots, while fractional or double allocation is rejected. The validator independently checks the same property, and the constraint suite's C-surplus, \texttt{max\_count}, outside-course and mixed-credit cases pass on every engine.
 \item \emph{CP-SAT fails on long goal orders.} In 12 runs CP-SAT returns no plan within 0.12\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out); in 4 more it finds no plan within the 10\,s limit. In 2 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For both (\texttt{R3-s097-cut2} as given, \texttt{B-s120-cut3-warned} with credit targets) the planner's plan was pinned into CP-SAT (\texttt{solver\_comparison/results/all\_goals\_pins.md}): CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow.
 \end{itemize}
 
@@ -1786,7 +1786,7 @@ Part 2 compares the planner with the legacy engine under the full order with RT,
 \paragraph{A bias from the filter.} All 19 proof failures are students who do not study in summers. For them the internship's summer exception is the only way into a summer, and the optimized encoding found the optimum but could not prove it: its capacity bound counted a summer the student did not open with its full cap. This is the problem F1 fixes in the planner (Section~\ref{sec:asp-planner-speed}). Students without summers are 51\% of the cut states but 36\% of the 70 test and development cases, so the test set under-represents them; a rebuild with the planner would remove the bias, at the price of changing a frozen input. No LLM has been run on the test set yet, and the plausibility review of 22 records (\texttt{frozen/review.md}) is a manual step not yet done.
 
 \subsection{Cohort Evaluation}\label{sec:res-cohort}
-(\texttt{results/main/solver-asp\_opt/report.md}.) The ASP planner, with goals S1, S2, S11, plans each of the 200 students of pool \texttt{main} from enrollment; all 200 plans are proven optimal and accepted by the validator. Table~\ref{tab:cohort} compares the four plans.
+(\texttt{results/main/solver-asp\_opt/report.md}, a historical run before the current rule alignment.) The ASP planner, then using goals S1, S2, S11, planned each of the 200 students of pool \texttt{main} from enrollment; all 200 plans were proven optimal and accepted by the validator. The current objective order is S11, S1, S2. Table~\ref{tab:cohort} compares the four plans.
 
 \begin{table}[ht]
 \centering\small
@@ -1810,13 +1810,13 @@ Warned semesters & 1.35 [1.06, 1.65] & 1.91 [1.50, 2.33] & 1.86 [1.46, 2.27] & 1
 
 \paragraph{Paired differences, solver minus official plan.} Graduation $-2.00$ main semesters for every student; tuition $-7.3$ M VND [$-7.9$, $-6.7$]; expected failed credits $-0.26$ [$-0.34$, $-0.18$] and simulated failed credits $-0.31$ [$-0.57$, $-0.05$]; load deviation $+4.6$ [4.4, 4.8]; interest match $-0.29$ [$-0.31$, $-0.26$]. Against the agent record the solver graduates 1.65 semesters earlier [1.43, 1.87] but has 3.6 more expected failed credits [2.1, 5.4]: the record registers fewer courses (withdrawn students stop), so this difference mixes the plan with attrition.
 
-\paragraph{Discussion.} With S1 first, the solver packs every student's 124 credits into 6 main semesters (and 0.43 summers on average); this is what the goals ask for, not a recommendation. The first-attempt failure rate barely moves (the paired difference to the official plan is a quarter of a credit), but this depends on the year effect of the score model, which the sensitivity analysis shows decides its sign (Section~\ref{sec:sens-results}). The load deviation and the interest match are worse because the cohort runs only S1, S2 and S11: S8 (preferred load) and TA (interests) are not in its goal order. Running the cohort with the full goal order of the planner is now possible but was not done here: it would make the proofs much slower (Section~\ref{sec:res-compare}), and the cohort's question, how a plan that graduates earliest compares with the official plan, is the one S1, S2, S11 answer.
+\paragraph{Discussion.} In this historical S1-first run, the solver packed every student's 124 credits into 6 main semesters (and 0.43 summers on average); these are the values of that recorded configuration, not a recommendation or a measurement after the present S11-first review. The first-attempt failure rate barely moved (the paired difference to the official plan was a quarter of a credit), but it depends on the year effect of the score model, whose sensitivity analysis decides its sign (Section~\ref{sec:sens-results}). The load deviation and the interest match are worse because the cohort runs only S1, S2 and S11: S8 (preferred load) and TA (interests) are not in its goal order. Running the cohort with the full goal order of the planner is now possible but was not done here: it would make the proofs much slower (Section~\ref{sec:res-compare}), and the cohort's question, how a plan that graduates earliest compares with the official plan, is the one S1, S2, S11 answer.
 
 \subsection{What the Results Say}\label{sec:res-discussion}
 \begin{enumerate}
 \item \emph{Correctness is checked from several independent sides and holds.} The hand cases, the brute-force optima, the mode reference, the independent validator and the independent goal scorer agree with the ASP planner wherever they apply. Every difference to CP-SAT is explained: a hard-rule difference about surplus credits, CP-SAT's own overflow, or a time limit.
 \item \emph{Speed is about proofs, not plans.} On the core goals the optimized encoding proves every benchmark instance, faster than CP-SAT on all but the toy instance; the planner, which adds the internship's summer exception, proves 46 of the 47. With the full goal order it finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy engine has the same limitation.
-\item \emph{The models of the two production solvers still differ in one rule.} CP-SAT treats surplus credits as a soft cost (S2) and lets an elective group's excess fill the free-elective slots; the ASP planner forbids surplus. The validator accepts both. Which rule is intended has to be decided before the two can be called equivalent.
+\item \emph{The historical production allocation difference is now resolved.} CP-SAT, legacy ASP and the ASP planner now implement the same whole-course, one-group allocation. Surplus origin electives and known outside courses can satisfy free electives, even with a zero free-credit requirement; \texttt{max\_count} constrains only origin assignment. The independent validator accepts exactly those allocations. The full constraint suite passed 147 rows with no failure on 2026-12-08; that alignment check does not rerun or replace the historical measurements above.
 \item \emph{The cohort results describe the generator.} Earlier graduation at the same first-attempt failure rate is what the synthetic students give; whether real students would see it needs grades by study year.
 \end{enumerate}
 

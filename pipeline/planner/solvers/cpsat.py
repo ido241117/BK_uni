@@ -14,6 +14,7 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
+from planner.model.allocation import effective_members
 from planner.model.facts import (
     SCENARIO_FIELDS,
     assumed_fails,
@@ -32,6 +33,7 @@ from planner.model.facts import (
     pinned,
     plan_semesters,
     retake_requests,
+    school_credit_limit,
     preference_order,
     preferences,
     preferred_load,
@@ -69,7 +71,7 @@ def solve_cpsat(
     ``strict``: a request field or goal this solver does not implement raises ``FixtureError``
     instead of adding a warning (``facts.check_capabilities``).
     """
-    fixture = normalize(fixture)
+    fixture = normalize(fixture, scenario)
     scenario = with_pinned_retakes(fixture, scenario)
     validate_input(fixture, scenario)
     unsupported = check_capabilities(fixture, scenario, "cp-sat", CAPABILITIES["fields"], CAPABILITIES["goals"],
@@ -86,7 +88,9 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
     index = {code: i for i, code in enumerate(semesters, start=1)}
     sems = range(1, n + 1)
     in_curriculum = {cc["course_code"] for cc in fixture["curriculum_courses"]}
-    credits = {c["code"]: c["credits"] for c in fixture["courses"] if c["code"] in in_curriculum}
+    free_candidates = {c for g in fixture["course_groups"] for c in (g.get("_free_candidates") or [])}
+    credits = {c["code"]: c["credits"] for c in fixture["courses"]
+               if c["code"] in in_curriculum or c["code"] in free_candidates}
     limits = credit_limits(fixture, scenario)
     prefs = preferences(scenario)
 
@@ -132,33 +136,73 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         return sum(x[c, j] for j in sems if j < i or (inclusive and j == i))
 
     # --- Yeu cau tot nghiep ----------------------------------------------
-    # Du nhom tu chon (ke ca mon se hoc) tinh sang tu chon tu do (myBK "Da dung de xet TCTD", 22/11).
-    excess_vars = []
+    compulsory = {c for g in fixture["course_groups"] if g["kind"] == "required" for c in g["members"]}
+    elective_groups = [(k, g) for k, g in enumerate(fixture["course_groups"]) if g["kind"] == "elective"]
+    free_groups = [(k, g) for k, g in elective_groups if g.get("_free_slots")]
+    origin_groups = [(k, g) for k, g in elective_groups if not g.get("_free_slots")]
+    origin_codes = {c for _, g in origin_groups for c in g["members"]}
+    outside_raw = set(credits) - in_curriculum
+
+    def uniform_pool(group: dict[str, Any]) -> int | None:
+        values = {credits[c] for c in group["members"] if c in credits}
+        return next(iter(values)) if len(values) == 1 else None
+
+    # Fast path (including KHMT): origin pools are uniform and there is one free
+    # group, so whole surplus courses need no per-course allocation variables.
+    # In particular 4x4 credits toward min 15/count 4 leave zero surplus courses.
+    fast = len(free_groups) <= 1 and all(uniform_pool(g) is not None for _, g in origin_groups)
+    if fast:
+        surplus_vars = []
+        for k, group in origin_groups:
+            members = [c for c in group["members"] if c in credits]
+            per = uniform_pool(group)
+            if group["required_credits"] is not None:
+                model.add(sum(credits[c] * done(c) for c in members) >= group["required_credits"])
+            if group["required_count"] is not None:
+                model.add(sum(done(c) for c in members) >= group["required_count"])
+            need_courses = max(group["required_count"] or 0,
+                               -((-(group["required_credits"] or 0)) // per))
+            if group.get("max_count") is not None and need_courses > group["max_count"]:
+                model.add_bool_or([])
+            if free_groups and members:
+                # Credits of courses beyond the minimum whole-course origin allocation.
+                # max_count does not cap this surplus: it can go to the free group.
+                ex = model.new_int_var(0, sum(credits[c] for c in members), f"surplus_{k}")
+                model.add(ex <= sum(credits[c] * done(c) for c in members) - need_courses * per)
+                surplus_vars.append(ex)
+        for k, group in free_groups:
+            native = [c for c in group["members"] if c in credits]
+            outside = [c for c in (group.get("_free_candidates") or [])
+                       if c in credits and (c in outside_raw or c not in origin_codes)]
+            have = sum(credits[c] * done(c) for c in native + outside) + sum(surplus_vars)
+            model.add(have >= (group["required_credits"] or 0))
+    else:
+        # General whole-course allocation: no course (or fraction of its credits)
+        # counts toward two groups. This also handles several competing free groups.
+        allocate: dict[tuple[str, int], Any] = {}
+        for k, group in elective_groups:
+            for c in effective_members(group):
+                if c not in credits or c in compulsory:
+                    continue
+                allocate[c, k] = model.new_bool_var(f"alloc_{c}_{k}")
+                model.add(allocate[c, k] <= done(c))
+        for c in {c for c, _ in allocate}:
+            model.add(sum(var for (course, _), var in allocate.items() if course == c) <= 1)
+        for k, group in elective_groups:
+            mine = [var for (c, j), var in allocate.items() if j == k]
+            if group["required_credits"] is not None:
+                model.add(sum(credits[c] * allocate[c, k] for c, j in allocate if j == k)
+                          >= group["required_credits"])
+            if group["required_count"] is not None:
+                model.add(sum(mine) >= group["required_count"])
+            # max_count limits only origin allocation, never surplus sent to Free.
+            if group.get("max_count") is not None:
+                model.add(sum(mine) <= group["max_count"])
     for group in fixture["course_groups"]:
-        members = [c for c in group["members"] if c in credits]
-        if (group["kind"] == "elective" and group.get("pool_scope", "listed") == "listed" and group["required_credits"]
-                and not group.get("parent") and not group.get("specialization")):  # chi khoi goc, tranh dem hai lan
-            top = sum(credits[c] for c in members)
-            ex = model.new_int_var(0, max(top, 0), f"excess_{len(excess_vars)}")
-            model.add(ex <= sum(credits[c] * done(c) for c in members) - group["required_credits"])
-            excess_vars.append(ex)
-    free_groups = [g for g in fixture["course_groups"] if g.get("_free_slots")]
-    for group in fixture["course_groups"]:
-        members = [c for c in group["members"] if c in credits]
-        if group.get("_free_slots") and members:
-            # O tu do: du TC = so o x TC/o; phan du nhom tu chon (chia deu cho cac khoi tu do) bu vao.
-            per = credits[members[0]]
-            share = sum(excess_vars) if len(free_groups) == 1 else 0
-            model.add(sum(per * done(c) for c in members) + share >= per * len(members))
-            continue
         if group["kind"] == "required":
-            for c in members:
-                model.add(done(c) == 1)
-            continue
-        if group["required_credits"] is not None:
-            model.add(sum(credits[c] * done(c) for c in members) >= group["required_credits"])
-        if group["required_count"] is not None:
-            model.add(sum(done(c) for c in members) >= group["required_count"])
+            for c in group["members"]:
+                if c in credits:
+                    model.add(done(c) == 1)
 
     # --- Quan he giua cac mon (QD 285 Dieu 2) ----------------------------
     kn_terms = []
@@ -207,8 +251,18 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
     skipped = {index[s] for s in scenario.get("skip_semesters", []) if s in index}
     frozen = {index[s] for s in scenario.get("frozen_semesters", []) if s in index}
     for (c, i), var in x.items():
-        if (i in skipped or i in frozen) and pins.get(c) != i:
+        # HS skipped terms are always empty, including pinned courses; HF frozen terms admit only pins.
+        if i in skipped or (i in frozen and pins.get(c) != i):
             model.add(var == 0)
+    locked_at = {(item["course_code"], index[item["semester_code"]]) for item in scenario.get("locked", [])}
+    opted = set(scenario.get("summer_opt_in") or [])
+    invalid_fixed = any(
+        i in skipped or (i in frozen and (c, i) not in locked_at)
+        or (is_summer(semesters[i - 1]) and semesters[i - 1] not in opted)
+        for c, i in fails.items()
+    )
+    if invalid_fixed:
+        model.add_bool_or([])  # an assumed failed attempt also needs a legal registration term
 
     # --- Tin chi moi ky ---------------------------------------------------
     # A pinned passed course is a requested retake (facts.with_pinned_retakes), so it is in ``improve``.
@@ -217,7 +271,8 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
     load = {i: sum(credits[c] * x[c, i] for c in open_courses) + improve_load[i] + fail_load[i] for i in sems}
     # Load of term i that adds no credits: assumed fails, requested retakes.
     no_credit = {i: fail_load[i] + improve_load[i] for i in sems}
-    base_acc = sum(credits[c] for c in passed if c in credits) + fixture.get("_free_outside_credits", 0)
+    base_acc = (sum(credits[c] for c in passed if c in in_curriculum)
+                + fixture.get("_free_outside_credits", 0))
 
     def acc_before(i: int):
         return base_acc + sum(load[j] - no_credit[j] for j in sems if j < i)
@@ -256,16 +311,16 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
             model.add(through >= need_credits).only_enforce_if(x[g, i])
     used = {i: model.new_bool_var(f"used_{i}") for i in sems}
     targets = {index[s]: v for s, v in (scenario.get("semester_targets") or {}).items() if s in index}
-    # caps: muc toi da THAT cua tung ky (sau khi noi theo o TC dau ky va ghim). Moi bien phu ben
-    # duoi (max_load, over, s_over) phai lay can tren tu day, khong lay tu ``limits``; neu khong
-    # thi phan noi bi chan lai im lang (loi 23/11: muon 14 TC, toi da 11 -> chi xep 11).
+    # ``caps`` la mien HUU HAN cho bien muc tieu, khong phai luat cua truong. Khi sinh vien
+    # khong dat cap, moi mon co the o cung mot ky nen tong tai kha dung la can tren an toan.
+    # Target chi la muc tieu ST va tuyet doi khong duoc nang cap cung cua sinh vien.
+    total_possible = sum(credits.values()) + sum(fail_load.values())
     caps: dict[int, int] = {}
     for i in sems:
         hi = limits[semesters[i - 1]][1]
-        if i in targets:  # Q5: duoc lech toi 2 TC so voi so sinh vien muon
-            hi = max(hi, targets[i] + 2)
-        caps[i] = hi
-        model.add(load[i] <= hi)
+        caps[i] = min(total_possible, hi) if hi is not None else total_possible
+        if hi is not None:
+            model.add(load[i] <= hi)
         for c in open_courses + improve:
             model.add_implication(x[c, i], used[i])
         if fail_load[i]:
@@ -282,7 +337,9 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         model.add_max_equality(used_after[i], later)
         model.add(load[i] >= limits[semesters[i - 1]][0]).only_enforce_if(used_after[i])
 
-    # S11: ky chinh (tru ky cuoi) thieu so voi muc chung 11 TC; mem, duoi S2.
+    # S11: lech khoi muc tham khao cua truong. Giu nguyen phan thieu 11 TC o ky chinh truoc
+    # ky cuoi va cong them phan vuot 25 TC ky chinh / 12 TC ky he (ke ca ky cuoi va tai rot co dinh).
+    # Mot goal S11 duy nhat danh gia ca hai phia, nen muc trong gioi han truong van co chi phi 0.
     base_min = base_credit_limits(fixture)[0]
     deficits = []
     for i, flag in used_after.items():
@@ -291,6 +348,11 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         short = model.new_int_var(0, base_min, f"deficit_{i}")
         model.add(short >= base_min - load[i]).only_enforce_if(flag)
         deficits.append(short)
+    for i in sems:
+        reference_max = school_credit_limit(fixture, semesters[i - 1])
+        excess = model.new_int_var(0, caps[i], f"school_excess_{i}")
+        model.add(excess >= load[i] - reference_max)
+        deficits.append(excess)
 
     # S8: ky chinh lech khoi khoang dep; ky cuoi khong tinh phan thieu.
     band = preferred_load(fixture, scenario)
@@ -370,7 +432,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         "S10": (summer_load, sum(credits[c] for c in open_courses)),
         "S9": (summer_specialized_load, sum(credits[c] for c in open_courses)),
         "S8": (sum(deviation), n * (max_cap + (band[0] if band else 0))),
-        "S11": (sum(deficits), n * base_min),
+        "S11": (sum(deficits), n * (base_min + max_cap)),
     }
     objective, weight = 0, 1
     for name in reversed(preference_order(fixture, scenario)):

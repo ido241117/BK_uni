@@ -34,10 +34,9 @@ prerequisite, so the prerequisite cases cover it, and later cohorts no longer us
 - **Validator gaps found and fixed:** frozen terms, assumed failures, condition courses,
   courses reported as offered in a summer. (The `allow_conditions` flag for synthetic records is
   gone since 2026-12-03: the generator no longer registers PE and military classes.)
-- **Not changed (decision for you):** CP-SAT lets a student's locked course into a skipped term
-  (`cpsat.py`); the validator and the ASP engines keep a skipped term empty, as `docs/CONSTRAINTS.md`
-  HS says. The CP-SAT check test fixes plans without locks in skipped and frozen terms, so it does
-  not exercise this.
+- **Aligned (2026-12-08):** CP-SAT now keeps skipped terms empty, including pinned courses,
+  matching both ASP engines and the validator (`cpsat.py`). Frozen terms keep the distinct
+  pinned-course exception. A three-engine regression test checks this behavior.
 
 **A2. Anchor students: used as the anchor check, never as generator input (2026-12-03).** The
 generator does not read them (user, 2026-12-03), so the check is not circular. `synthetic/anchors.py` compares a pool with them, writing `data/<pool>/anchors.md`. On pool
@@ -154,7 +153,7 @@ flips the sign of the solver-minus-official expected failed credits (-1.98 to +0
 - [x] Stale pools, analyses and results deleted (2026-12-04): `synthetic/data/` keeps `main`, `sens-free`, `analysis/free`; `evaluation/results/` keeps `main`, `sens-free`
 
 ### Decide or supply (needs you)
-- [ ] CP-SAT allows a locked course in a skipped term; the validator and ASP do not (HS). Align CP-SAT, or change HS
+- [x] CP-SAT, both ASP engines, and validator reject a locked course in a skipped term (HS); frozen terms still admit only pinned courses (three-engine regression)
 - [x] A2: real student records supplied (`docs/REAL-STUDENT-RECORD.md`, 4 students, 2026-12-03)
 - [x] Record errors under A2 confirmed and fixed (2026-12-03)
 - [x] Official plan is a recommendation only (2026-12-03): the agent follows no plan
@@ -166,13 +165,13 @@ flips the sign of the solver-minus-official expected failed credits (-1.98 to +0
 - [x] Part B approved and implemented (2026-12-03): LLM-ready test set; load 14 / preferred / 25; horizon none / exact / minimum + 1
 - [ ] Agent rates `p_drop`, `p_drop_shock`, `p_summer`, summer load are placeholders: confirm or give targets
 - [x] ASP study's frozen benchmark (`evaluation/benchmark/synthetic.json`) rebuilt with the plan-free agent (user, 2026-12-04); ablation, `versus_cpsat` and `all_goals` rerun on it
-- [ ] The ASP planner does not prove `B-s043-cut5-warned` (rebuilt benchmark) within 30 s under S1, S2, S11, with or without F1; it finds the optimum. Leave it (no bound per stalling check) or look into it
+- [ ] The ASP planner does not prove `B-s043-cut5-warned` (rebuilt benchmark) within 30 s under S11, S1, S2, with or without F1; it finds the optimum. Leave it (no bound per stalling check) or look into it
 - [ ] Fix the optimized ASP's proof with the internship's summer exception (biases the test set against non-summer students), then rebuild the test set
 - [ ] Range of the year effect (`[grades] year_effect`, now −0.3 to 0.3 per year): narrow it or give a source; it decides more than any other parameter
 - [ ] Course difficulties: keep random per seed, or fix them (difficulty tiers from the faculty, or pass rates); random draws are the largest source of variation
 - [ ] How to report pool outcomes: as a range over seeds (recommended) or one fixed seed
-- [ ] Thesis threshold: QD1260 says 82.5%, `instances/hcmut/policy/regulation.json` says 85 (affects solvers and validator)
-- [ ] Internship term: QD1260 opens it only in summer; the model registers it in semester 6 (3 of 4 real records: registered in semester 6, done in summer 253, as modelled)
+- [x] Thesis threshold follows QD1260: 82.5% (106 credits at KHMT), updated in policy, both solvers and validator
+- [x] Internship term: QD1260 opens it on the summer schedule; registration credits/fee still count in the main semester (reviewer-confirmed). It is a normal course in every solver, with no bypass into closed summers; the practical-work summer is recorded separately
 - [x] LLM comparison in scope: the LLM comes next (user, 2026-12-03)
 
 ### Implement (when asked)

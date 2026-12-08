@@ -223,8 +223,8 @@ yet a finding about the planner.
 `--resolve m` re-solves m cases without the cache to test whether the solver reproduces its
 plans. Solver results are cached in `evaluation/cache/<solver>/`, keyed by solver input plus
 fingerprint, so a changed solver never reuses old results. Settings:
-`evaluation/cohort/config.toml`. ASP defaults to mode `conflicts` (1 thread, 20,000-conflict
-limit, reproducible). CP-SAT uses a 30 s wall-clock limit, 1 worker (not reproducible). Since
+`evaluation/cohort/config.toml`. The configuration currently uses mode `time` (1 thread, 60 s safety limit); mode `conflicts`
+(1 thread, 20,000-conflict limit, reproducible) is also supported. CP-SAT uses a 30 s wall-clock limit, 1 worker (not reproducible). Since
 2026-11-28 the solver fingerprints cover the shared planner code too, so every cached result
 from before that day is recomputed.
 
@@ -331,8 +331,7 @@ planner tests not running (`ortools` installed).
 | --- | --- | --- |
 | `synthetic/` and `tag_classifier/` not complete | Separate pipelines (synthetic data for evaluation; course tags) | Their open problems are listed in [synthetic/README.md](synthetic/README.md) (section 7) and [tag_classifier/README.md](tag_classifier/README.md) |
 | ASP no longer proves optimality on KHMT-size cases | Not proven after 180 s (1 thread) since it plans under the input's 11–25 TC with the soft minimum and the shared goals; its plans reached the CP-SAT optimal values of every shared goal | docs/PLANNER-PARITY.md, P1 |
-| `year_credit_thresholds` not set for KHMT | With `[28, 56, 84]` CP-SAT needs more than 60 s on a plan from enrollment (2.9 s without) | docs/PLANNER-PARITY.md, P4 |
-| Elective surplus and `max_courses` differ between solvers | docs/PLANNER-PARITY.md, P2 and P3 | Decide the rule, then align |
+| CP-SAT is slow with H11's required `[28, 56, 84]` study-year gate | The gate is now enabled for current HCMUT. Its previous from-enrollment check was unproven after 60 s | Reformulate and measure under the review/rerun gate; docs/PLANNER-PARITY.md P4 |
 | `military_education` in `external.json` not yet reviewed | Added 2026-11-28 with MI1003 (0 credits), `review: true`; the other entries are reviewed | Review |
 | Hand-merged fields inside the database curriculum | `curriculum.json` should hold database data only (instances/SCHEMA.md), but `program`, `offered_terms`, `max_courses` and the PE and MI1003 conditions were merged by hand from the deleted `cs_2023` file (28/11) and `fetch_curriculum` does not produce them: a re-fetch loses them | Extract them from the database in the importer, or move them to a hand-written overlay file with sources |
 | Stale docs | Updated 2026-11-30 (ASP README and ADAPTER, planner README §1, FIELDS-V1, synthetic and evaluation pointers). Still historical: `planner/README.md` sections 2–6 (numbers of the old encoding), dated logs in `synthetic/README.md` | Rewrite `planner/README.md` 2–6 when it is next in scope |

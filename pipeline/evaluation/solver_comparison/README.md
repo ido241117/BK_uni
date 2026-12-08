@@ -4,8 +4,8 @@ Different solvers on the same input: do they reach the same optimum, and how fas
 
 | File | Compares | Instances | Output |
 |---|---|---|---|
-| `versus_cpsat.py` | optimized ASP (the study's `evaluation/asp_speed_study/versions/optimized.lp`) vs CP-SAT, goals S1, S2, S11, one thread each | `evaluation/benchmark` (47) | `results/versus_cpsat_runs.json`, `results/versus_cpsat.md` |
-| `all_goals.py` | the ASP planner (`planner/solvers/asp_opt`) with every goal: vs CP-SAT on five goal variants (shared goals), vs legacy ASP (with RT, FEE, LO, TA); plans scored by an independent scorer; a CP-SAT plan the planner rejects is reported as a rule gap | 21 of the 47 | `results/all_goals_runs.json`, `results/all_goals.md` |
+| `versus_cpsat.py` | optimized ASP (the study's `evaluation/asp_speed_study/versions/optimized.lp`) vs CP-SAT, goals S11, S1, S2, one thread each | `evaluation/benchmark` (47) | `results/versus_cpsat_runs.json`, `results/versus_cpsat.md` |
+| `all_goals.py` | the ASP planner (`planner/solvers/asp_opt`) with every goal: vs CP-SAT on five goal variants (shared goals), vs legacy ASP (with RT, FEE, LO, TA); plans scored by an independent scorer; a CP-SAT plan the planner rejects is reported as a rule gap; `pin` locks the planner's plan into CP-SAT where the planner beats a proven CP-SAT optimum | 21 of the 47 | `results/all_goals_runs.json`, `results/all_goals.md`, `results/all_goals_pins.md` |
 | `compare.py` | legacy ASP vs CP-SAT, the planner's own goals | toy scenarios, or random data with `--benchmark` | printed table |
 
 ```
@@ -14,6 +14,7 @@ python -m evaluation.solver_comparison.versus_cpsat run     # ~45 min (4 process
 python -m evaluation.solver_comparison.versus_cpsat report
 python -m evaluation.solver_comparison.all_goals run        # ~40 min (sequential)
 python -m evaluation.solver_comparison.all_goals report
+python -m evaluation.solver_comparison.all_goals pin        # seconds: re-checks CP-SAT proofs the planner beats
 python -m evaluation.solver_comparison.compare [--benchmark]
 ```
 

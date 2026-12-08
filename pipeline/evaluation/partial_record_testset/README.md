@@ -10,6 +10,7 @@ cd pipeline
 python -m synthetic.run --pool main --n 200 --seed 1 --workers 4     # records (steps 1-2)
 python -m evaluation.partial_record_testset.build --pool main                       # about 14 min
 python -m pytest evaluation/tests/test_testset.py -q
+python -m evaluation.partial_record_testset.report                    # figures -> results/report.md
 ```
 
 Output, frozen: `frozen/testset.json` (settings, seeds, solver versions, every case with its state,
@@ -40,12 +41,12 @@ least 35 states.
 
 ## Filter, binding, tiers
 
-- Both CP-SAT and the optimized ASP encoding solve each case (goals S1, S2, S11, one thread, 30 s),
+- Both CP-SAT and the optimized ASP encoding solve each case (goals S11, S1, S2, one thread, 30 s),
   with the internship's summer exception on for both (CP-SAT and the validator always have it; without
   it the ASP solved a different problem and disagreed on one pilot case). A case is kept only if both
   prove the same optimum and the validator accepts both plans.
 - Horizon exact/plus1: `graduate_by` is set from the solver's graduation term and the case is solved
-  again. With S1 first, a deadline at or after the minimum does not change the optimum; it removes
+  again. Within-range load first (S11), then earliest graduation (S1): a deadline at or after the minimum does not change the optimum; it removes
   later-finishing plans, which an LLM must avoid.
 - Tiers: tertiles of remaining required courses (cuts 7 and 15): low 0-7 (0: only electives left),
   medium 8-15, high 16-29.

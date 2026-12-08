@@ -178,7 +178,7 @@ The agent is only used in step 2, to produce the records. Since 2026-12-03 it fo
 | Step 2 reference plan: none (plan-free agent; `mode = "official"` follows the official plan). The baseline rule is one of the four plans in step 4 | `agent.py`, `plans.py` |
 | Agent: plan-free ranking (`AGENT-MODEL.md` §3) | `agent.py` |
 | Minimum load: the plan-free agent registers every legal course up to its cap, so a semester under 11 credits means nothing more was legal; a drop never goes under 11 | `agent.py` |
-| Suspension exemption: only a semester that completes the degree (team decision 28/11). `[rules] forced_underload_exempt` (a sub-11 semester holding every still-needed registrable course) is off since 2026-12-02: not in the text (`docs/ATTRITION.md` section 2) | `simulate.py` |
+| Underload/overload: soft school reference deviation with a warning, not automatic suspension merely for registering below 11. A degree-completing final semester has a separate low-load warning exemption. The unused `forced_underload_exempt` setting and its old suspension rule are removed | `simulate.py`, `regulations.py`, `config.toml` |
 | Internship placement (agent, baseline, replay): within semesters 1–8 only in a term followed by a summer; past semester 8, or as the last course, in any term; also when nothing else can be registered | `plans.internship_allowed` |
 | Cuts: the record's next main semester when it is a suspension, and the summer right after the cut when the record spends it on the internship, go to the solver as `skip_semesters` | `cases.skip_after` |
 | Free electives in plans are named `ELECTIVE_j` (j-th in term order), the name of the j-th free-elective attempt in a record, so they share score draws | `plans.canonical` |

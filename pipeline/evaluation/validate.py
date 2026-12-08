@@ -14,6 +14,7 @@ import math
 import re
 from typing import Any
 
+from planner.model.allocation import allocate_groups
 from planner.model.facts import graduation_pairs, is_offered, with_pinned_retakes
 from planner.model.normalize import normalize
 
@@ -27,7 +28,8 @@ def validate_plan(
 
     ``plan``: [{"semester_code": ..., "courses": [...]}, ...]
     """
-    fixture = normalize(fixture)
+    # Normalization must see scenario-assumed history too, including outside free candidates.
+    fixture = normalize(fixture, scenario)
     scenario = with_pinned_retakes(fixture, scenario)
     errors: list[str] = []
     order = {code: i for i, code in enumerate(fixture["semesters"])}
@@ -44,22 +46,20 @@ def validate_plan(
         elif status == "in-progress" and scenario["in_progress_results"][code] == "pass":
             passed.add(code)
 
-    # Muc tin chi tung ky (tinh lai doc lap, khong dung facts.credit_limits).
+    # Chi cac gioi han do sinh vien dat la cung. Muc 11--25 TC cua truong va 12 TC mua he
+    # la tham khao: vuot chung duoc canh bao trong report, khong phai loi hop le o day.
     rules = fixture.get("rules") or {}
-    base_min = rules.get("credits_min", cur["min_semester_credits"])
-    base_max = rules.get("credits_max", cur["max_semester_credits"])
-    if scenario.get("max_credits") is not None:
-        base_max = min(base_max, scenario["max_credits"])
+    personal_max = scenario.get("max_credits")
 
     def summer(sem_code: str) -> bool:
         return re.fullmatch(r"\d\d3", sem_code) is not None
 
-    def limits_of(sem_code: str) -> tuple[int, int]:
+    def limits_of(sem_code: str) -> tuple[int, int | None]:
         own = (scenario.get("semester_limits") or {}).get(sem_code, {})
-        top = min(base_max, rules.get("summer_credits_max", 12)) if summer(sem_code) else base_max
-        hi = min(top, own.get("max", top))
+        values = [v for v in (personal_max, own.get("max")) if v is not None]
+        hi = min(values) if values else None
         lo = 0 if summer(sem_code) else own.get("min", 0)  # 11 TC chung la mem (19/11)
-        return min(lo, hi), hi
+        return min(lo, hi) if hi is not None else lo, hi
 
     # Mon -> ky trong lo trinh. A passed course may be planned again only on a retake request
     # (scenario.retakes); that attempt adds load but no credits (a passed course is credited once).
@@ -122,6 +122,12 @@ def validate_plan(
     # HA: an assumed failure is an attempt in its term (load, no credits); the retake comes later
     failed_at = {i["course_code"]: order[i["semester_code"]] for i in scenario.get("assumed_fail") or []}
     for course, f in failed_at.items():
+        if sem_of[f] in (scenario.get("skip_semesters") or []):
+            errors.append(f"{course}: assumed failure in skipped term {sem_of[f]}")
+        if sem_of[f] in (scenario.get("frozen_semesters") or []) and (course, sem_of[f]) not in locked_at:
+            errors.append(f"{course}: assumed failure in frozen term {sem_of[f]} (locked courses only)")
+        if summer(sem_of[f]) and sem_of[f] not in (scenario.get("summer_opt_in") or []):
+            errors.append(f"{course}: ky he {sem_of[f]} sinh vien chua bat")
         if course in when and when[course] <= f:
             errors.append(f"{course}: retake must come after the assumed failure in {sem_of[f]}")
     if scenario.get("graduate_by"):
@@ -188,34 +194,23 @@ def validate_plan(
     for t in range(current + 1, (last or current) + 1):
         total = load.get(t, 0)
         lo, hi = limits_of(sem_of[t])
-        if total > hi:
+        if hi is not None and total > hi:
             errors.append(f"ky {sem_of[t]}: {total} TC vuot toi da {hi}")
         if t != last and total < lo:
             errors.append(f"ky {sem_of[t]}: {total} TC duoi toi thieu {lo}")
 
-    # Yeu cau tot nghiep.
+    # Yeu cau tot nghiep. The allocation check is independent of solver eta/y:
+    # only the raw record and the submitted plan decide whether a witness exists.
     done = passed | set(when)
-    # Du khoi tu chon goc (ke ca mon se hoc) bu vao o tu chon tu do (giong solve_cpsat, 22/11).
-    excess = sum(
-        max(0, sum(credits[c] for c in g["members"] if c in done) - g["required_credits"])
-        for g in fixture["course_groups"]
-        if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed" and g["required_credits"]
-        and not g.get("parent") and not g.get("specialization")
-    )
-    free_groups = [g for g in fixture["course_groups"] if g.get("_free_slots")]
     for group in fixture["course_groups"]:
         members = group["members"]
-        if group.get("_free_slots") and members:
-            per = credits[members[0]]
-            have = sum(per for c in members if c in done) + (excess if len(free_groups) == 1 else 0)
-            if have < per * len(members):
-                errors.append(f"khoi '{group['name']}': {have}/{per * len(members)} TC tu chon tu do")
-            continue
         if group["kind"] == "required":
             for course in members:
                 if course not in done:
                     errors.append(f"thieu mon bat buoc {course}")
             continue
+        if group.get("_free_slots"):
+            continue  # surplus candidates require the joint allocation check below
         got = [c for c in members if c in done]
         if group["required_credits"] is not None:
             total = sum(credits[c] for c in got)
@@ -225,5 +220,16 @@ def validate_plan(
                 )
         if group["required_count"] is not None and len(got) < group["required_count"]:
             errors.append(f"khoi '{group['name']}': {len(got)}/{group['required_count']} mon")
+    if allocate_groups(fixture, done, require_compulsory=False) is None:
+        for group in fixture["course_groups"]:
+            if not group.get("_free_slots"):
+                continue
+            # Native credits left after the joint check fails. Origin candidates
+            # are intentionally not added here: they may all be needed at origin.
+            need = group["required_credits"] or 0
+            if not need:
+                continue  # a zero-credit free allocation pool imposes no additional requirement
+            have = sum(credits[c] for c in group["members"] if c in done)
+            errors.append(f"khoi '{group['name']}': {have}/{need} TC tu chon tu do")
 
     return errors

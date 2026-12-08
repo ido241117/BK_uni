@@ -73,8 +73,8 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 | `offered_slot(E, 1..3)` | `offered_terms` for every course and term part, with `summer_excluded` removing part 3; undeclared = every part | same |
 | `offer_x(E, I, false)` | Offering exception at one (course, term) | `offerings.records` with `not-offered`, `scenario.not_offered` |
 | `allow_summer(I)` | Summers the student opts into; closed summers stay empty for every course, including the internship | `summer_opt_in` |
-| `load_bound(Type, 0, Max)`, `formal_load(Type, Min, Max)` | Allowed load (hard, no minimum) and the regulation's load (soft minimum, goal S11) | `planner.model.facts.credit_limits` |
-| `load_cap(I, X)`, `sem_min(I, X)` | Per-term load wishes | `max_credits`, `semester_limits` |
+| `load_bound(Type, 0, Max)`, `formal_load(Type, Min, Max)` | Finite search-domain bounds and soft school reference loads; school under/overload is never a hard rejection | `base_credit_limits`, `school_credit_limit`; search-domain width is independent of student caps |
+| `load_cap(I, X)`, `sem_min(I, X)` | Per-term hard load limits, emitted only when the student imposes them; semester targets cannot raise `load_cap` | `max_credits`, `semester_limits` |
 | `pin(E, I)`, `skip(J)` | Pinned course, term kept empty | `locked`, `skip_semesters` |
 | `student_major(H)`, `major_group(H)`, `in(E, H)`, `map(l, H, L)` | Majors are groups earned by credits; a declared major is a constraint | `_specializations`, `target_specialization` |
 | `taken(X, I)`, `map(g, X, G)`, `raw_score(X, V)`, `result(X, S)` | The record: one attempt object per recorded attempt (`E`, then `rt(E, 1)`, `rt(E, 2)`, ...) | `student.attempts`, else `student_courses` and myBK `scores` |
@@ -117,9 +117,11 @@ Section numbers of `extension.lp` in brackets; the formulation's names in *itali
 - **Milestones [8].** `not_before/2`; `need_before/2` (*M2*, credits before the term);
   `need_upto/2` (*M2*, through the term, the course excluded).
 - **Deadlines [9].** `deadline(G, J)`: `G ⊆ S≤J`. Supported, not used by the HCMUT instance.
-- **Loads [10].** `sum(s(I), c, leq, Max)` from `load_bound/3`; `deficit/2` below `formal_load`'s
-  minimum in a term before the last used one (goal S11); `semester_credits/2`,
-  `semester_earned/2`, `total_planned/1`. A 0-credit term is a skipped term.
+- **Loads [10].** `term_max/2` is only a safe search/grounding domain (all available course
+  credits when there is no student cap); only `load_cap/2` is a hard maximum. `deficit/2` below
+  `formal_load`'s minimum and `excess/2` above its maximum both score S11. S11 precedes S1, so
+  overload never wins solely by graduating earlier. `semester_credits/2`, `semester_earned/2`,
+  `total_planned/1`. A 0-credit term is a skipped term.
 - **Degree [11].** `group_met/1`, `total_credit/1`, `degree_complete/0`.
 - **GPA [12].** `gpa(Scale, G)` (*Definition 4*): credit-weighted mean over the counted attempt of
   the **record** (`rec_cnt/2`, recorded attempts only), rounded half-up once; failed grades count.
@@ -156,7 +158,7 @@ the adapter emits `goal(Id, P)` for each active goal this engine implements, hig
 | S7, S8 | Credits outside the summer / regular band | yes |
 | S9 | Level-3+ credits in summer | yes |
 | S10 | Summer credits (internship excluded) | yes |
-| S11 | Credits below the regular minimum, before the last used term | yes |
+| S11 | Regular deficit below the minimum before the last used term plus regular/summer excess above the reference maximum; fixed failure load included. Ranked before S1 | yes |
 | OH | Placements where the course has not run in that part of the year | yes |
 | RT | Late retakes of failed courses; voluntary retakes | ASP only |
 | FEE | Future tuition | ASP only |
@@ -205,12 +207,12 @@ Team decisions of 29–30/11/2026 unless stated; the data (the database) wins ov
 | Deadline for mathematics, `H_math ⊆ S≤6` (2.5) | Not stated (`deadline/2` exists, no fact) | Decision: no math deadline (the PDF still states it) |
 | Prior module *M5* (2.5) | A `prior` relation is a prerequisite | Decision: prior = prerequisite |
 | Graduation GPA ≥ 2.50 as a constraint (2.5) | Report (`gpa_requirement_impossible`) | Every future attempt is ungraded, so the bound would reject all plans or none; parity with CP-SAT |
-| Course level by credits, `33·(level-1)` (2.5) | By cohort year (`not_before/2`); by credits only with `rules.year_by_credits` (not set for KHMT) | Decision: the rule of the data (`policy/regulation.json` `level_min_year`) |
+| Hard course-level gate | QĐ 285 Đ15.4 and Đ24; current HCMUT sets registration thresholds 28/56/84 through `rules.year_by_credits` (`need_before/2`). QĐ 1260 subsequently repealed the clause; the reviewer decided on 2026-12-07 to retain it as a hard project rule | Decision: the rule of the data (`policy/regulation.json` `level_min_year`, `year_credit_thresholds`) |
 | Offer = true everywhere (2.1) | `offered_terms` restricts parts 1, 2 and 3; `allowed_terms`/`summer_excluded` may forbid summer | The shared offering rule (`facts.is_offered`) |
 | External requirements left out (2.1) | Reported, never constrain a plan | Decision: reports only |
-| `|C_H| = 1` for groups A, B, D (2.5) | Enforced (`max_courses`); CP-SAT does not | Decision: ASP only (PLANNER-PARITY 2.3) |
+| `|C_H| = 1` for groups A, B, D (2.5) | Applies to allocation to the origin group only in every engine: surplus courses may instead fill free electives (`max_count` is not a take-at-most constraint) | Reviewer-approved surplus rule 2026-12-07 |
 | Retakes unlimited, improvement retakes (2.5) | One future retake per course; improvement retakes only on `must_retake/1`, which the adapter emits from `scenario.retakes` | Search restriction |
-| Free elective = the courses of b3,4 (2.1) | The data's free-elective group (slots) | Decision: groups follow the database |
+| Free elective restricted to b3,4 (2.1) | Free slots, catalogue-known outside courses and surplus origin electives can fill free electives; one course has at most one group allocation, even with no required free credits | Reviewer testimony 2026-12-07; normalized free-allocation candidates |
 | Grade cap (1.5, an example rule) | None | HCMUT has no cap |
 
 ---

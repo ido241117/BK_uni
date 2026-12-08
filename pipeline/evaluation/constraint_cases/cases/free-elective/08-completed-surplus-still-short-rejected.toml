@@ -1,0 +1,16 @@
+rules = ["free", "elective"]
+claim = "Completed surplus electives do not erase a free-elective shortfall through aggregate subtraction."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "C", credits = 15, count = 5, members = ["C1", "C2", "C3", "C4", "C5", "C6"] }]
+courses   = { A = 3, B = 3, C1 = 3, C2 = 3, C3 = 3, C4 = 3, C5 = 3, C6 = 3 }
+record    = { A = "completed", B = "completed", C1 = "completed", C2 = "completed", C3 = "completed" }
+free      = { credits = 6, per = 3 }
+max_load  = 30
+
+[check]
+plan     = {}
+valid    = false
+violates = ["free", "elective"]
+because  = "C1..C3 earned 9 credits; C still needs two courses/6 credits. The free block still needs 6 credits, even if completed surplus helps satisfy C through a different allocation."

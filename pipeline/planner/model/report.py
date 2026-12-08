@@ -10,18 +10,21 @@ from typing import Any
 
 from planner.model.facts import (
     DEFAULT_SUMMER_MAX,
+    SOLVER_GOALS,
+    assumed_fails,
+    base_credit_limits,
+    credit_limits,
     graduation_pairs,
+    is_summer,
+    internship_courses,
     offered_pairs,
     offered_terms,
     offering_soft,
-    base_credit_limits,
-    credit_limits,
-    is_summer,
     plan_semesters,
-    SOLVER_GOALS,
     preference_order,
     preferences,
     preferred_load,
+    school_credit_limit,
     summer_preferred_load,
     summer_specialized,
     with_pinned_retakes,
@@ -54,6 +57,8 @@ def metrics(
     load: dict[str, int] = {}
     for c, s in plan.items():
         load[s] = load.get(s, 0) + credits[c]
+    for c, s in assumed_fails(scenario).items():
+        load[s] = load.get(s, 0) + credits[c]
 
     broken = []
     for rel in fixture["course_relations"]:
@@ -66,8 +71,9 @@ def metrics(
     base_min = base_credit_limits(fixture)[0]
     s_lo, s_hi = summer_preferred_load(fixture)
     summer_loads: dict[str, int] = {}
+    internships = internship_courses(fixture)
     for c, s in plan.items():
-        if is_summer(s):
+        if is_summer(s) and c not in internships:
             summer_loads[s] = summer_loads.get(s, 0) + credits[c]
     summer_dev = sum(max(0, v - s_hi) + max(0, s_lo - v) for v in summer_loads.values() if v > 0)
     band = preferred_load(fixture, scenario)
@@ -82,15 +88,19 @@ def metrics(
             deviation += max(0, ld - band[1])
             if s != last:
                 deviation += max(0, band[0] - ld)
+    under = sum(max(0, base_min - load.get(s, 0)) for s in semesters
+                if not is_summer(s) and last and pos[s] < pos[last])
+    over = sum(max(0, load.get(s, 0) - school_credit_limit(fixture, s)) for s in semesters)
     return {
-        "S10": sum(credits[c] for c, s in plan.items() if is_summer(s)),
+        "S10": sum(credits[c] for c, s in plan.items() if is_summer(s) and c not in internships),
         "S7": summer_dev,
         "S7_loads": summer_loads,
         "S8": deviation,
-        "S11": sum(max(0, base_min - load.get(s, 0)) for s in semesters
-                   if not is_summer(s) and last and pos[s] < pos[last]),
-        "S9": sum(credits[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c, internship_exempt=False)),
-        "S9_courses": sorted(c for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c, internship_exempt=False)),
+        "S11": under + over,
+        "S11_under": under,
+        "S11_over": over,
+        "S9": sum(credits[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
+        "S9_courses": sorted(c for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
         "S1": max((pos[s] for s in plan.values()), default=0),
         "S6": sorted(set(broken)),
         "S4": [c for c in preferences(scenario)["wanted_courses"] if c not in done],
@@ -154,9 +164,15 @@ def preferences_report(
         out.append({"id": "S9", "detail": "Kỳ hè chỉ có môn đại cương, cơ sở ngành" if not heavy
                     else "Kỳ hè có môn ngành/chuyên ngành: " + ", ".join(heavy), "satisfied": not heavy})
     if "S11" in order:
-        out.append({"id": "S11", "detail": "Mọi kỳ chính (trừ kỳ cuối) đủ 11 TC" if m["S11"] == 0
-                    else f"Các kỳ chính thiếu tổng cộng {m['S11']} TC so với 11 TC (không học thừa để đủ)",
-                    "satisfied": m["S11"] == 0})
+        if m["S11"] == 0:
+            detail = "Mọi kỳ nằm trong mức tín chỉ tham khảo"
+        elif m["S11_under"] and m["S11_over"]:
+            detail = f"Các kỳ thiếu {m['S11_under']} TC và vượt {m['S11_over']} TC so với mức tham khảo"
+        elif m["S11_over"]:
+            detail = f"Các kỳ vượt tổng cộng {m['S11_over']} TC so với mức tham khảo"
+        else:
+            detail = f"Các kỳ chính thiếu tổng cộng {m['S11_under']} TC so với 11 TC (không học thừa để đủ)"
+        out.append({"id": "S11", "detail": detail, "satisfied": m["S11"] == 0})
     if "S8" in order:
         band = preferred_load(fixture, scenario)
         out.append({"id": "S8", "detail": f"Kỳ chính lệch khỏi khoảng {band[0]}–{band[1]} TC tổng cộng {m['S8']} TC",
@@ -195,7 +211,7 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
     base_min, _ = base_credit_limits(fixture)
     limits = credit_limits(fixture, scenario)
     for sem, (_, hi) in limits.items():
-        if hi < base_min:
+        if hi is not None and hi < base_min:
             out.append({
                 "kind": "limit", "semester": sem,
                 "text": f"Kỳ {sem}: bạn giới hạn {hi} TC, dưới mức tối thiểu {base_min}",
@@ -218,15 +234,28 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
         loads = {s: 0 for s in semesters[: semesters.index(last) + 1]}
         for c, s in plan.items():
             loads[s] += credits[c]
+        for c, s in assumed_fails(scenario).items():
+            loads.setdefault(s, 0)
+            loads[s] += credits[c]
         for s, load in loads.items():
+            which = f"Kỳ {s}"
+            reference_max = school_credit_limit(fixture, s)
+            if load > reference_max:
+                out.append({
+                    "kind": "high_credits", "semester": s,
+                    "text": f"{which} có {load} TC, vượt mức tham khảo {reference_max} TC; "
+                            "vẫn xếp theo lộ trình này, nên trao đổi với phòng đào tạo",
+                    "message": f"Kỳ này có {load} TC, vượt mức tham khảo {reference_max} TC. "
+                               "Nếu cần, bạn hỏi phòng đào tạo nhé.",
+                })
             # The last term may hold fewer credits than the minimum (university practice, 28/11/2026).
             if is_summer(s) or load >= base_min or s == last:
                 continue
-            which = f"Kỳ {s}"
             out.append({
                 "kind": "low_credits", "semester": s,
                 "text": f"{which} chỉ {load} TC, dưới {base_min} TC của kỳ chính (không học thừa để đủ). "
-                        "QĐ 285 Điều 15.3 và 37.2 có thể buộc tạm dừng học khi đăng ký dưới mức tối thiểu: "
+                        "QĐ 1260 quy định mức tối thiểu này; QĐ 285 Điều 37.2 có thể buộc tạm dừng học "
+                        "khi đăng ký dưới mức tối thiểu: "
                         "nên trao đổi với phòng đào tạo",
                 "message": f"Kỳ này có {load} TC, dưới mức tối thiểu {base_min} TC. "
                            "Nếu cần, bạn hỏi phòng đào tạo nhé.",
@@ -241,11 +270,12 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
 RULE_OF_KIND = {
     "english": "QĐ 285 Phụ lục 7",
     "mos": "QĐ 285 Phụ lục 9",
-    "limit": "QĐ 285 Điều 15.3",
+    "limit": "QĐ 1260 Điều 1.2b (Điều 5.3); giới hạn riêng của sinh viên là cứng",
     "corequisite": "QĐ 285 Điều 2.1",
-    "low_credits": "QĐ 285 Điều 15.3, 37.2",
+    "low_credits": "QĐ 1260 Điều 1.2b (Điều 5.3); QĐ 285 Điều 37.2 (cảnh báo mềm)",
+    "high_credits": "QĐ 1260 Điều 1.2b (Điều 5.3); QĐ 285 Điều 16.1; mức hè do nhóm chọn (cảnh báo mềm)",
     "skip_consecutive": "QĐ 285 Điều 32.1",
-    "target_over_law": "QĐ 285 Điều 15.3 (mức 11–25 do nhóm chọn)",
+    "target_over_law": "QĐ 1260 Điều 1.2b (Điều 5.3); mục tiêu mềm không nâng giới hạn cứng riêng",
     "offering_history": "Lịch sử mở lớp (nhóm tự đặt, không phải quy định)",
     "improvement_retake": "Yêu cầu học cải thiện của sinh viên",
 }

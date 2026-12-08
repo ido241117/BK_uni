@@ -18,9 +18,10 @@ their courses; a review whose recorded ``window`` no longer matches is reported,
 cannot silently keep an outdated review. ``allowed_terms`` (a rule, e.g. no projects in summer) is
 kept as it is; ``offered_in_summer`` is dropped (it is ``3 in offered_terms``).
 
-Warning: summer 243 lists 1084 courses, far more than any other summer (82-243) and more than
-any regular term; it looks like a catalogue import, not real classes, but is used as recorded
-(team, 2026-12-06). See docs/core/CONSTRAINTS.md, H8.
+Summer 243 is used only as an availability assumption under the same safeguards as every other
+term (confirmed 2026-12-07): this recent window, missing-history assume-open, persistent human
+reviews, named-term/request overrides, and optional ``offering_soft`` treatment. Its large record
+count is not treated as proof that every listed class actually ran. See docs/core/CONSTRAINTS.md, H8.
 """
 from __future__ import annotations
 

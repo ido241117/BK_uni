@@ -91,7 +91,7 @@ moves the specialized project and the thesis a year later.
   course difficulty, ability, the year and the retake bonus.
 - `p` is `p_drop` = 0.05, or `p_drop_shock` = 0.25 after a main semester with a fail or a warning.
 - A course with a 15% fail risk is dropped at the base rate. A risk of 30% doubles the chance.
-- On pool `main`: drops in 32% of the main semesters of the weakest third of students, 4.5% of the
+- On pool `main` (`python -m synthetic.summary --pool main`): drops in 32.6% of the main semesters of the weakest third of students, 4.7% of the
   middle third, 0.2% of the strongest; 12% overall.
 
 The draws are keyed on (seed, student[, term]), so a rerun makes the same choices. The score model

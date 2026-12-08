@@ -11,8 +11,9 @@ Nguon cua mot quan he trong dau vao bo giai (``source``):
     inferred    suy ra tu chuong trinh KHAC: cung cap mon, cung loai, xuat hien trong
                 it nhat ``INFER_MIN_SHARE`` so chuong trinh co ca hai mon, va mon do
                 khong co quan he cung loai nao trong chuong trinh cua sinh vien
-Chi suy ra tien quyet (TQ) va song hanh (SH); khuyen nghi (KN) khong suy ra; hoc truoc
-(HT) bi bo tu 18/11.
+Chi suy ra tien quyet (TQ) va song hanh (SH); khuyen nghi (KN) khong suy ra. Hoc truoc
+(HT) ghi ro trong chuong trinh van duoc giu lai va ap dung nhu TQ; chi viec suy ra HT moi
+tu chuong trinh khac bi loai tru.
 """
 
 from __future__ import annotations

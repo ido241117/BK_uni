@@ -39,7 +39,7 @@ offer(C,I) :- in(C,m), sem(I), not slot_declared(C).
 offer(C,I) :- offered_slot(C,P), part(I,P).
 
 % ---------- loads ------------------------------------------------------
-load_max(T,M)   :- load_bound(T,_,M).
+formal_max(T,M) :- formal_load(T,_,M).
 formal_min(T,M) :- formal_load(T,M,_).
 
 % ---------- summers: closed unless the student opts in (allow_summer/1) --

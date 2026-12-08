@@ -9,7 +9,7 @@ The policy reaches the solver through the planner input (``fixture["policy"]``, 
     tuition    policy/tuition.json        fee tiers per term type (needs curriculum.program)
     external   policy/external.json       requirements outside the course plan (reported only)
 
-Load bounds are NOT policy facts: the adapter emits ``load_bound/3`` from the fixture
+Load references are NOT policy facts: the adapter emits ``formal_load/3`` from the fixture
 (docs/PLANNER-PARITY.md), so every solver uses the same numbers.
 """
 

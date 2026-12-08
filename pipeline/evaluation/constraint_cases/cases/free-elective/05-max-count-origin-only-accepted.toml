@@ -1,0 +1,14 @@
+rules = ["free"]
+claim = "max_count limits only courses allocated to the origin group, not surplus allocated to free electives."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "D", credits = 3, count = 1, max_courses = 1, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 18
+
+[check]
+plan    = { 261 = ["A", "B", "D1", "D2", "D3", "FREE_3_1"] }
+valid   = true
+because = "One D course satisfies D and max_count = 1; the other D courses and one slot give 9 free credits."

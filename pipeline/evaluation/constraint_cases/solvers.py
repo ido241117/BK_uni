@@ -75,7 +75,7 @@ class AspVersion:
             problems, value = _score(ctx["fixture"], sc, rows) if r["plan"] is not None else ([], None)
         grad = rows[-1]["semester_code"] if rows else ("none" if r["plan"] is None else ctx["calendar"].code(ctx["t"]))
         return {"status": r["status"], "grad": grad, "value": value, "invalid": problems,
-                "attempts": r.get("attempts") or {}}
+                "attempts": r.get("attempts") or {}, "semesters": rows}
 
     def check(self, inst: dict, fx: dict, sc: dict, cells: set[tuple[str, str]]) -> dict:
         """Every cell of the plan required (old: pinned with pin/2), every other future cell banned.
@@ -111,7 +111,8 @@ class Asp:
             rows = plan_rows(r, ctx)
             problems, value = _score(ctx["fixture"], ctx["scenario"], rows) if r["plan"] is not None else ([], None)
         grad = rows[-1]["semester_code"] if rows else ("none" if r["plan"] is None else ctx["calendar"].code(ctx["t"]))
-        return {"status": r["status"], "grad": grad, "value": value, "invalid": problems, "attempts": r["attempts"]}
+        return {"status": r["status"], "grad": grad, "value": value, "invalid": problems,
+                "attempts": r["attempts"], "semesters": rows}
 
     def check(self, inst: dict, fx: dict, sc: dict, cells: set[tuple[str, str]]) -> dict:
         """Check mode on the given plan: accepted when it breaks no rule instance."""
@@ -151,11 +152,11 @@ class CpSat:
                 "invalid": problems, "semesters": r["semesters"]}
 
     def check(self, inst: dict, fx: dict, sc: dict, cells: set[tuple[str, str]]) -> dict:
-        """The given plan through the input: every other future cell is not offered, and each
-        planned cell is locked, except in skipped and frozen terms, where a lock is the student's
-        decision that the term admits (CP-SAT lets locked courses into both); a planned cell there
-        is only offered, so CP-SAT places the course there only if the rules let it. CP-SAT accepts
-        the plan when it then finds a solution."""
+        """The given plan through the input: every other future cell is not offered, and ordinary
+        planned cells are locked. Cells in skipped/frozen terms and unrequested improvement retakes
+        are only offered. CP-SAT must still place every course legally: skipped terms stay empty,
+        frozen terms admit only pins, and an unopened summer stays closed. It accepts the plan only
+        when a solution satisfying these rules exists."""
         from planner.solvers.cpsat import solve_cpsat
         future = [s for s in fx["semesters"] if s > fx["student"]["current_semester"]]
         sc = copy.deepcopy(sc)

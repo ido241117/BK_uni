@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import sys
 from pathlib import Path
 
@@ -13,6 +14,7 @@ sys.path.insert(0, str(PIPELINE))
 from profiling.__main__ import main, profile_university  # noqa: E402
 from profiling.catalog import profile_catalog  # noqa: E402
 from profiling.curriculum import dependents, longest_chain, prerequisite_graph, profile_curriculum  # noqa: E402
+from profiling.facts import facts  # noqa: E402
 from profiling.remarks import curriculum_remarks  # noqa: E402
 from profiling.students import profile_students  # noqa: E402
 
@@ -81,6 +83,23 @@ def test_curriculum_profile_known_answers(cur):
     assert p["majors"]["mean_jaccard_overlap"] == round(1 / 3, 3)      # {G2} / {G1, G2, G3}
 
 
+def test_prior_is_hard_and_strictly_earlier(cur):
+    cur = copy.deepcopy(cur)
+    cur["relations"].append(rel("D", "F", kind="prior"))
+    f = next(c for c in cur["courses"] if c["id"] == "F")
+    f.update(typical_year=2, typical_part=2)  # same term as D: a typical-order conflict
+
+    graph = prerequisite_graph(cur)
+    assert graph["D"] == {"C", "F"}
+    assert dependents(graph)["F"] == 1
+    p = profile_curriculum(cur)
+    assert p["relations"]["hard"] == 6
+    assert ["F", "D"] in p["quality"]["typical_term_contradicts_prerequisite"]
+
+    cur["relations"].remove(rel("D", "F", kind="prior"))
+    assert prerequisite_graph(cur)["D"] == {"C"}  # the D/F corequisite stays out of the graph
+
+
 def test_remarks_cite_the_numbers(cur):
     remarks = curriculum_remarks(profile_curriculum(cur))
     text = "\n".join(remarks)
@@ -106,6 +125,26 @@ def test_catalog_agreement():
     assert c["relations_stated_by_under_half"] == 0
 
 
+def test_catalog_prior_counts_in_hard_totals_and_agreement():
+    progs = [
+        {"id": "P1", "course_ids": ["A", "B"], "relations": [rel("B", "A", kind="prior")]},
+        {"id": "P2", "course_ids": ["A", "B"], "relations": []},
+    ]
+    c = profile_catalog(progs)
+    assert c["programs_without_hard_relations"] == 1
+    assert c["per_program"][0]["hard"] == 1
+    assert c["hard_relations_seen_in_2plus_programs"] == 1
+    assert c["mean_agreement"] == 0.5
+
+
+def test_facts_distinguish_standing_and_registration_credit_rules():
+    text = "\n".join(facts())
+    assert "general synthetic academic standing uses M = 33 credits per study year" in text
+    assert "level_min_year {'1': 1, '2': 2, '3': 3}" in text
+    assert "year_credit_thresholds [28, 56, 84] (M = 28)" in text
+    assert "28/56/84 accumulated credits before a term start study years 2/3/4" in text
+
+
 def test_students_outcomes_from_result_or_grade():
     doc = {"students": [{"student_id": "s"}],
            "attempts": [{"student_id": "s", "course": "A", "term": "2024-1", "grade": "F"},
@@ -122,6 +161,8 @@ def test_cli_on_committed_instances(tmp_path):
     prof = profile_university(PIPELINE / "instances" / "hcmut")
     k = prof["curricula"]["CS-2023-KHMT"]
     assert k["relations"]["by_type"] == {"prerequisite": 11, "recommended": 18, "prior": 2, "corequisite": 1}
+    assert k["relations"]["hard"] == 14
+    assert {"course": "CO2003", "dependents": 2} in k["relations"]["top_dependents"]
     assert prof["catalog"]["programs"] == 96 and prof["catalog"]["programs_without_hard_relations"] == 36
     assert main([str(PIPELINE / "instances" / "toy"), "--out", str(tmp_path)]) == 0
     assert (tmp_path / "report.md").read_text(encoding="utf-8").startswith("# Input profile: toy")

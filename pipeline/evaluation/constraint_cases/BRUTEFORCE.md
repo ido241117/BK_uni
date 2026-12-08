@@ -11,7 +11,7 @@ How (`bruteforce.py`):
    completing the degree.
 3. Each kept plan is scored with `planner.model.report.objective`: the value of every active
    shared goal, in priority order (the same scorer the solver parity tests use). The smallest
-   tuple wins. The study runs it under the study goals S1, S2, S11 (`evaluation/goals.py` `study_goals`).
+   tuple wins. The study runs it under the study goals S11, S1, S2 (`evaluation/goals.py` `study_goals`).
 
 It reuses those two files and defines no rule or goal of its own. A bug in either of them is
 shared with the brute force; the solvers are checked against them, not against a third copy.

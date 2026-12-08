@@ -19,6 +19,7 @@ from evaluation.goals import STUDY_GOALS as GOALS
 from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
 from planner.model.normalize import normalize
+from planner.model.report import warning_items
 
 REPORT = Path(__file__).parent / "results" / "report.md"
 # label -> adapter. "ASP" is the ASP planner (planner/solvers/asp_opt/planner.lp: generate mode
@@ -54,6 +55,19 @@ def judge(run: dict, expect: dict, layers: list[str], best: tuple | None) -> lis
     return problems
 
 
+def warning_problems(fx: dict, sc: dict, semesters: list[dict], spec: dict) -> list[str]:
+    """Missing or forbidden shared warning kinds for a case's actual plan.
+
+    TOML check/solve blocks may declare ``warnings = [...]`` (required) and
+    ``no_warnings = [...]`` (forbidden), so an overloaded plan cannot pass silently.
+    """
+    plan = {c: row["semester_code"] for row in semesters for c in row["courses"]}
+    kinds = {item["kind"] for item in warning_items(normalize(fx), sc, plan)}
+    out = [f"missing {kind} warning" for kind in spec.get("warnings", []) if kind not in kinds]
+    out += [f"unexpected {kind} warning" for kind in spec.get("no_warnings", []) if kind in kinds]
+    return out
+
+
 def solve_rows(name: str, case: dict, inst: dict, expect: dict, solvers: dict) -> dict:
     fx, sc = to_input(inst)
     rules = case.get("rules", [])
@@ -72,8 +86,10 @@ def solve_rows(name: str, case: dict, inst: dict, expect: dict, solvers: dict) -
             row["engines"][label] = {"text": "n/a", "problems": []}
             continue
         run = solver.solve(inst, fx, sc)
+        problems = judge(run, expect, layers, best)
+        problems += warning_problems(fx, sc, run.get("semesters", []), case["solve"])
         row["engines"][label] = {"text": f"{run['grad']} ({run['status']}); {goal_text(run['value'])}",
-                                 "problems": judge(run, expect, layers, best)}
+                                 "problems": problems}
     return row
 
 
@@ -95,6 +111,7 @@ def check_row(name: str, inst: dict, chk: dict, solvers: dict, rules: list[str] 
             continue
         r = solver.check(inst, fx, sc, cells)
         problems = list(val_problems)
+        problems += warning_problems(fx, sc, plan, chk)
         if r["accepted"] != chk["valid"]:
             problems.append(f"solver {verdict[r['accepted']]}")
         if r["accepted"] and r["plan"] != cells:
@@ -120,9 +137,11 @@ def run_case(path: Path, solvers: dict) -> list[dict]:
                      **solve_rows(name, case, inst, sol["expect"], solvers)})
         for rule, exp in sol.get("without", {}).items():
             reduced = copy.deepcopy(inst)
+            reduced_case = copy.deepcopy(case)
+            reduced_case["solve"].update(sol.get("without_warnings", {}).get(rule, {}))
             WITHOUT[rule](reduced)
             rows.append({"kind": "", "claim": "",
-                         **solve_rows(f"↳ without {rule}", case, reduced, exp, solvers)})
+                         **solve_rows(f"↳ without {rule}", reduced_case, reduced, exp, solvers)})
     return rows
 
 
@@ -151,9 +170,9 @@ def write_report(rows: list[dict], path: Path, *, title: str, command: str, main
         "Reading the columns: **Expected** is the hand answer in the case file (graduation term and "
         "any goal values it states, or the verdict on a given plan). Each solver column gives the "
         "graduation term (or verdict), the solver status, and the goal values of its plan rescored "
-        "with `planner.model.report.objective` under the study goals S1, S2, S11; zero goals are left "
-        "out. S1 is the position of the graduation term among the remaining terms, S2 the planned "
-        "credits, S11 the credits short of the soft minimum load. **Brute force** is the best goal "
+        "with `planner.model.report.objective` under the study goals S11, S1, S2; zero goals are left "
+        "out. S11 is the school-load deficit plus regular/summer excess, S1 the position of the "
+        "graduation term, and S2 planned credits. **Brute force** is the best goal "
         "values over every valid plan (`evaluation/constraint_cases/BRUTEFORCE.md`). A 'without' row "
         "re-solves the case with that rule removed. A check case fixes the given plan "
         "(`constraint_cases/solvers.py`, `check`); the solver accepts the plan when it then finds a "

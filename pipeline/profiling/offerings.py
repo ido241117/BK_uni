@@ -1,4 +1,4 @@
-"""Offering history of the HCMUT database: the figures behind the "assumed offered" threshold.
+"""Offering history of the HCMUT database behind recurring ``offered_terms`` inference.
 
     cd pipeline
     python -m profiling.offerings --pull   # backend API -> profiling/reports/hcmut/offering-history.json
@@ -154,8 +154,9 @@ def render(f: dict[str, Any], pulled: str) -> list[str]:
         "# Offering history in the HCMUT database",
         "",
         f"Written by `python -m profiling.offerings` from `offering-history.json` (pulled {pulled} from the",
-        "backend). Do not edit by hand. Use: choosing N for \"a course with at most N recorded",
-        "offerings is assumed offered\" (docs/core/CONSTRAINTS.md, H8).",
+        "backend). Do not edit by hand. Current use (docs/core/CONSTRAINTS.md, H8): infer",
+        "`offered_terms` from the latest two academic years, assume open without recent history,",
+        "then apply persistent human reviews, named-term overrides and optional `offering_soft`.",
         "",
         "## Coverage",
         "",

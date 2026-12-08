@@ -1,5 +1,5 @@
 rules = ["milestone", "max_load"]
-claim = "The load limit slows credit build-up, so the milestone course moves later."
+claim = "The milestone still requires other courses, but the school's load maximum is only soft."
 base  = "two-chain"
 # A dependent Z of T is needed: T can otherwise always go last, and a milestone on the last
 # course never moves graduation.
@@ -12,11 +12,11 @@ milestone = { T = 0.5 }            # ceil(0.5 x 12) = 6: A and B by the end of T
 
 [solve]
 layers  = ["goals", "bruteforce"]
+no_warnings = ["high_credits"]
 expect  = { graduation = "271", S2 = 12 }
 because = """
-1. T needs A and B credited by the end of its term; Z needs T in an earlier term.
-2. T in 261 means A, B, T in 261: 9 credits, over the 6-credit limit.
-3. So A, B in 261, T in 262, Z in 271.
+T needs A and B credited by the end of its term; Z needs T earlier. S11 chooses A and B in 261,
+T in 262 and Z in 271 within the 6-credit reference instead of overloading T's term.
 """
 
 [solve.without]

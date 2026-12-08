@@ -13,7 +13,7 @@ The first study compares CP-SAT, the frozen optimized-ASP reference, and one loc
 open-weight LLM on the existing partial-record test set. The comparison must preserve:
 
 - the same normalized fixture and scenario for every planner;
-- the same hard rules and goal order **S1 -> S2 -> S11**;
+- the same hard rules and goal order **S11 -> S1 -> S2**;
 - independent legality checking and objective recomputation for every proposed plan;
 - the frozen development/test split, reference objective vectors, and infeasible mutations;
 - complete prompts, raw responses, settings, timings, and error outcomes for audit;
@@ -78,7 +78,7 @@ The implementation must build on, rather than duplicate, these contracts:
   `solve`, and `stopped_by`, plus common status/result conversion.
 - `planner.model.result.make_result` accepts `(course_code, one_based_term_index)` pairs
   and builds the normal planner result.
-- `evaluation.goals.study_goals` fixes the study order to S1, S2, S11 for the planner and
+- `evaluation.goals.study_goals` fixes the study order to S11, S1, S2 for the planner and
   scorer.
 - `evaluation.validate.validate_plan` is the shared legality referee.
 - `planner.model.report.objective` recomputes the lexicographic study objective from the
@@ -102,8 +102,8 @@ The current `evaluation/partial_record_testset/frozen/testset.json` contains:
 - 10 held-out infeasible cases: four deadline mutations, three load-cap mutations, and
   three `course_not_offered` mutations;
 - scenario data, state data, features, tiers, splits, embedded prompts, and CP-SAT/`opt`
-  status, timing, S1/S2/S11 reference values, and validator results;
-- build settings including a 30-second reference limit, one solver thread, S1/S2/S11,
+  status, timing, S11/S1/S2 reference values, and validator results;
+- build settings including a 30-second reference limit, one solver thread, S11/S1/S2,
   OR-Tools 9.15.6755, clingo 5.8.2, pool seed 1, test-set seed 2026, and the source-pool
   configuration hash.
 
@@ -168,7 +168,7 @@ The baseline is deliberately narrow and fixed:
 | Prompting | Zero-shot |
 | Corrective loops | None |
 | Constrained decoding | None |
-| Goals | S1, then S2, then S11 |
+| Goals | S11 (load deviation), then S1 (earliest graduation), then S2 (planned credits) |
 
 The core model may reason and then emit one terminal JSON answer. It receives no ASP or
 CP-SAT encoding, reference plan, reference objective, validator feedback, or solver-produced
@@ -293,14 +293,14 @@ and `validate_plan`, not merely against the old template. At minimum, `v2` must 
    relations;
 6. credits, course levels, graduation-course thresholds, elective/free-slot rules, and all
    rule values from the fixture rather than hardcoded substitutions;
-7. the exact S1 -> S2 -> S11 objective, with lower lexicographic values preferred;
+7. the exact S11 -> S1 -> S2 objective, with lower lexicographic values preferred;
 8. instructions to use only listed course/term codes, to schedule each course at most once,
    and to emit no objective/status claims;
 9. the final answer schema and the rule that infeasibility is a model claim, not a proof.
 
 Interests may appear when present in the frozen scenario, but must be identified as
 non-scored metadata in this study. They must not silently activate TA or another goal while
-references contain only S1/S2/S11. If an active request asks for TA, the narrow core solver
+references contain only S11/S1/S2. If an active request asks for TA, the narrow core solver
 must reject it rather than changing the study objective.
 
 Use deterministic ordering for courses, relations, groups, tags, and scenario entries, with
@@ -363,7 +363,7 @@ For plan candidates:
   status="SAT_NOT_PROVEN_OPTIMAL", takes=...)`.
 - Recompute validation and objective independently in the evaluation driver from the saved
   candidate and normalized case. Do not trust the model's or adapter's reported objective.
-- Wrap study rendering/result reporting/scoring in the same S1/S2/S11 context used by the
+- Wrap study rendering/result reporting/scoring in the same S11/S1/S2 context used by the
   reference builders. Any objective-vector length other than three is a protocol error, not
   an ordinary suboptimal answer.
 
@@ -422,7 +422,7 @@ comparative evaluation.
 | `not_offered` | Supported; mandatory prompt regression coverage |
 | Frozen string-valued `interests` | Accepted as scenario metadata; no TA objective in the study |
 | `in_progress_results` | Frozen cases are empty; reject nonempty unsupported semantics rather than guessing |
-| S1, S2, S11 | Supported in exactly that order |
+| S11, S1, S2 | Supported in exactly that order |
 | Locks, offered overrides, assumed failures, retakes, frozen terms, per-term limits/targets | Unsupported initially |
 | Previous-plan goals, arbitrary preference orders, weighted interests | Unsupported initially |
 | ST, OH, TA, and other solver-specific/report-only goals | Unsupported in the core comparison |
@@ -607,7 +607,7 @@ study path:
 - CP-SAT: `solve_cpsat` under `study_goals`, one worker, 30 seconds;
 - optimized study ASP: `evaluation.benchmark.build.solve_both(fx, sc)`, which uses the study
   `optimized.lp` with the same internship placement rules as CP-SAT;
-- the same S1/S2/S11 scorer and `validate_plan` referee.
+- the same S11/S1/S2 scorer and `validate_plan` referee.
 
 Feasible cases must reproduce proven optimum status and the frozen three-component vector;
 infeasible cases must reproduce both proofs of infeasibility. Validation must accept any
@@ -670,7 +670,7 @@ Compute every metric from saved trial artifacts and the normalized case:
 | Parse rate | Trials with one parseable terminal JSON answer |
 | Schema-success rate | Parsed answers satisfying the response contract |
 | Valid-plan rate | `valid_plan` trials divided by all applicable model trials; no partial credit |
-| Reference-optimal rate | Valid plans whose recomputed `(S1,S2,S11)` exactly equals the frozen vector, divided by all feasible-case trials |
+| Reference-optimal rate | Valid plans whose recomputed `(S11,S1,S2)` exactly equals the frozen vector, divided by all feasible-case trials |
 | Objective difference | Component-wise differences and first differing component for valid nonmatching plans |
 | Correct infeasibility-claim rate | `infeasible_claim` on solver-proven infeasible cases divided by those trials |
 | False infeasibility-claim rate | `infeasible_claim` on feasible cases divided by feasible-case trials |
@@ -682,7 +682,7 @@ Use the same denominator rules for every tier and subgroup. Parse/schema failure
 silently removed from valid-plan or reference-optimal denominators. Report infrastructure
 failures separately as well as in the prespecified trial accounting.
 
-Do **not** use the old "within 0.1%" scalar optimality rule. S1/S2/S11 is lexicographic,
+Do **not** use the old "within 0.1%" scalar optimality rule. S11/S1/S2 is lexicographic,
 its components have different units, and zero components make percentage gaps undefined.
 If required for descriptive analysis, report component-specific absolute differences without
 combining them into a weighted scalar. Never accept an LLM-reported objective.
@@ -757,7 +757,7 @@ fake transport.
 
 **Objective and referee known answers**
 
-- a known plan's S1/S2/S11 vector is checked against a hand-computed value;
+- a known plan's S11/S1/S2 vector is checked against a hand-computed value;
 - each hand-broken plan triggers its intended constraint;
 - an objective unequal to the frozen vector is not called reference-optimal;
 - a better-than-reference or valid-on-proven-infeasible result triggers a protocol alarm.
@@ -816,7 +816,7 @@ untested model call.
 | Step | Work | Gate before continuing |
 |---|---|---|
 | 1 | Frozen case restoration, hashes, `v1-frozen` compatibility, normalized case artifacts | Every case restores and every legacy prompt reproduces byte-for-byte; frozen files unchanged |
-| 2 | `v2` renderer and field-by-field parity tests on development fixtures | Full horizon, mutations, rule values, and active S1/S2/S11 verified; no hidden inputs |
+| 2 | `v2` renderer and field-by-field parity tests on development fixtures | Full horizon, mutations, rule values, and active S11/S1/S2 verified; no hidden inputs |
 | 3 | Strict parser, candidate conversion, referee gate, `make_result`, outcomes | Hand-known valid/invalid/infeasible/parser/token cases pass without live inference |
 | 4 | Fake transport, settings, capability checks, registry/common metadata | All offline adapter, cache, status, and capability tests pass |
 | 5 | Local transport and CLI configuration | Server/model identity smoke test and mocked CLI pass; raw stdout remains contract JSON |
@@ -876,10 +876,10 @@ Every report using this solver must state:
 - non-summer students are underrepresented and the manual record review remains pending
   until completed and recorded;
 - reference-optimal rate means exact agreement with independently stored/recomputed
-  S1/S2/S11 references, not that the LLM proved optimality;
+  S11/S1/S2 references, not that the LLM proved optimality;
 - an LLM infeasibility response is a claim scored against exact-solver proofs, not an UNSAT
   certificate;
-- S1/S2/S11 scoring does not establish performance on ST/OH, TA, or other goals omitted by
+- S11/S1/S2 scoring does not establish performance on ST/OH, TA, or other goals omitted by
   `report.objective`;
 - validator independence is from solver search/encoding, not from every shared planner
   helper;

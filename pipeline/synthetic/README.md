@@ -87,11 +87,7 @@ Cost (4 cores, 4 workers): steps 1-2 for 200 students in about 20 s.
 
 **Attrition: `docs/ATTRITION.md` is the ground truth.** Warning at the end of each main semester
 (failed share > 50%, outstanding failed credits > 24, semester GPA, cumulative GPA by year
-level); a main semester under 11 credits is a **forced suspension** of the next main semester
-(not a warning); withdrawal after more than 2 consecutive warnings or suspensions, past 12 main
-semesters, or with no registration in a main semester. Only exception kept beyond the text: a
-semester that completes the degree may be light (team decision 28/11/2026).
-`[rules] forced_underload_exempt` (a light semester forced by prerequisites) is off.
+level); a main semester under 11 credits emits `load_warning = "below_minimum"` rather than automatically forcing suspension, because the student can report reasons in the school's review (the same soft-load policy as the solvers). Withdrawal after more than 2 consecutive warnings or suspensions, past 12 main semesters, or with no registration in a main semester. As a separate team exception, a semester completing the degree may be light without a low-load warning.
 
 **Scores.** `score = clip(mu + a(θ − b_c) + year_effect·(year−1) + retake_effect·[attempt>1] + ε, 0, 10)`,
 rounded to 0.1; θ ~ N(0,1); b_c = difficulty_sd · z_c, z_c ~ N(0,1) shared by all students;

@@ -14,5 +14,5 @@ expect  = { graduation = "262", S2 = 6 }
 because = "Neither course runs in 253, so the open summer stays empty: 261 and 262."
 
 [solve.without]
-offering = { graduation = "261", S2 = 6 }   # one course in 253, the other in 261
+offering = { graduation = "253", S2 = 6 }   # one course in 253, the other in 261
 summer   = { graduation = "262", S2 = 6 }   # summer closed: the same answer

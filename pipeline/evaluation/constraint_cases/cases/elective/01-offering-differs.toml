@@ -24,4 +24,4 @@ and give 262.
 """
 
 [solve.without]
-summer_excluded = { graduation = "261", S2 = 6 }   # any course may use 253
+summer_excluded = { graduation = "253", S2 = 6 }   # summer 253 is earlier and its 6 credits are within the summer reference   # any course may use 253

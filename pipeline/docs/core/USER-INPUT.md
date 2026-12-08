@@ -51,12 +51,12 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | Field | Meaning |
 |---|---|
 | `curriculum` | `code`, `name`, `cohort`, `duration_years`, `min_semester_credits`, `max_semester_credits`, optional `program` (selects the tuition rule) |
-| `rules` | Optional: `credits_min`, `credits_max` (override the curriculum bounds), `summer_credits_max` (default 12), `preferred_load` `[15, 18]` (S8), `summer_preferred_load` `[6, 9]` (S7), `course_level` (H11 on), `year_by_credits` `[28, 56, 84]` (H11 by credits), `graduation_thresholds` `{"internship": 0.65, "specialized_project": 0.70, "thesis": 0.85}`, `offering_soft` (history is goal OH, not a rule) |
+| `rules` | Optional: `credits_min`, `credits_max` (soft school reference bounds), `summer_credits_max` (soft reference, default 12), `preferred_load` `[15, 18]` (S8), `summer_preferred_load` `[6, 9]` (S7), `course_level` (H11 on), `year_by_credits` `[28, 56, 84]` (H11 by credits), `graduation_thresholds` `{"internship": 0.65, "specialized_project": 0.70, "thesis": 0.825}`, `offering_soft` (history is goal OH, not a rule) |
 | `semesters` | Every term of the horizon, in order |
 | `courses` | `{code, name, credits}` |
 | `curriculum_courses` | `{course_code, recommended_year, recommended_term}` (the official plan's term; not a rule) |
-| `course_relations` | `{course_code, related_course_code, type}`: `prerequisite`, `corequisite` (hard), `recommended` (S6), `prior` (an obsolete name of `prerequisite`, treated as one); optional `source`: `curriculum` or `inferred` |
-| `course_groups` | `{name, kind: required/elective, required_count, required_credits, members, pool_scope: listed/any, pool_course_credits, parent, specialization, max_count}`. `pool_scope: any` is the free elective (slots); `parent` + `specialization` mark a major's list refining a group; `max_count` is carried but not enforced |
+| `course_relations` | `{course_code, related_course_code, type}`: `prerequisite`, `corequisite` (hard), `recommended` (S6), `prior` (HT/prior study, reviewer-approved normalization to a hard prerequisite; SHT maps to corequisite); optional `source`: `curriculum` or `inferred` |
+| `course_groups` | `{name, kind: required/elective, required_count, required_credits, members, pool_scope: listed/any, pool_course_credits, parent, specialization, max_count}`. `pool_scope: any` supplies the free-elective requirement; normalization exposes native slots, surplus origin electives and known outside courses to free allocation. `parent` + `specialization` mark a major's list refining a group. `max_count` limits allocation to the origin group, never a surplus course assigned to free electives; it is enforced consistently |
 | `offerings` | `{unknown_policy: "assume-open", records: [{course_code, semester_code, status: confirmed/not-offered}]}` |
 | `conditions` | Condition courses (external requirements); every 0-credit course is treated as one too |
 | `summer_excluded` | Courses never in summer (projects) |
@@ -74,7 +74,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `attempts` | Optional full record: `{attempt_id, course_code, semester_code, grade, result, course_kind}` per attempt (the ASP engine uses it for retakes and GPA) |
 | `external_progress` | Optional `{requirement, semester_code, amount}` |
 | `block_overrides` | `{course: block name}`: the student's block choice (T46) |
-| `free_choices` | Courses outside the program typed into the free elective (T62) |
+| `free_choices` | Optional explicit choices typed into the free elective (T62). Additional catalogue-known outside courses can also be allocated to a free requirement without being listed here |
 | `scores` | Optional `{code, score, letter}` from a myBK file (ASP GPA when the grading policy is present) |
 | `graduation_conditions` | Optional `{code, passed}` from a myBK file (`ENG_GC_600` maps to `ENG_GC`) |
 | `flags` | Optional `english_grad_reading`, `mos` (false gives the thesis warnings) |
@@ -94,7 +94,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `graduate_by` | Latest finishing term | Hard (H10) |
 | `max_credits` | Cap on every term | Hard |
 | `semester_limits` | `{term: {"min"?, "max"?}}` | Hard |
-| `semester_targets` | `{term: credits}`; load within ±2, may exceed the bounds (warning) | Soft, first (ST) |
+| `semester_targets` | `{term: credits}`; load within ±2, may exceed soft school references (warning) but never raises a student's hard cap | Soft, first (ST) |
 | `summer_opt_in` | Summer terms the student will study | Hard (H14) |
 | `skip_semesters` | Terms kept empty | Hard (HS) |
 | `frozen_semesters` | Terms with pinned courses only | Hard (HF) |
@@ -134,7 +134,7 @@ The student, the program and the course statuses are **not sent**: the backend r
 the logged-in account (`loadSource`) and builds the planner input (`buildPlannerInput`,
 `planner-input.ts`): program courses, groups, relations, course statuses (from the imported myBK
 file plus the student's adjustments), block choices, and the rules of `PLANNER_RULES` (11–25,
-course levels, summer 12, 15–18, 6–9, 65/70/85 %). No name or student id goes to the solver.
+course levels, summer 12, 15–18, 6–9, 65/70/82.5 %). No name or student id goes to the solver.
 The earlier fields `max_credits` (removed from the page 23/11) and `semester_limits`,
 `student_flags` (H11, H12) are still accepted by the planner.
 
@@ -169,8 +169,8 @@ Where each field comes from (web database, as analysed on 22/11):
 | `curricula` (132) | `source_code`, total credits, 11–24 credits per term | Differs from QĐ 285 (14–21) | Program lookup by myBK code; the solver does **not** use the database's credit bounds |
 | `curriculum_courses` | Courses, recommended term | KHMT 2023: 37 of 96 courses have one | S6 / comparison; the group's term can fill in (Q10) |
 | `course_groups` | Mandatory / elective, credits or course count, major child groups; recommended term per group | The free elective lists no courses | H3, H13, H15 |
-| `course_categories` | "Tốt nghiệp" / "Học phần tốt nghiệp" / "Tốt nghiệp bậc cử nhân", "Điều kiện tốt nghiệp" | Project names vary ("Đồ án 2", "Đồ án ngành 1"…); 45 of 132 programs have no detected specialized project (Q11) | Graduation courses for 65/70/85 % (fixed for renamed groups on 21/11, T37) |
-| `course_relations` | Prerequisite, prior, corequisite, recommended per program (KHMT 2023: 37) | Source unclear (syllabus or program); KHMT: 37 in the database vs 32 in the program PDF (31 shared; 6 added, 1 missing), to check (Q16) | H4, H5, S6; inferred relations not used |
+| `course_categories` | "Tốt nghiệp" / "Học phần tốt nghiệp" / "Tốt nghiệp bậc cử nhân", "Điều kiện tốt nghiệp" | Project names vary ("Đồ án 2", "Đồ án ngành 1"…); 45 of 132 programs have no detected specialized project (Q11) | Graduation courses for 65/70/82.5 % (fixed for renamed groups on 21/11, T37) |
+| `course_relations` | Prerequisite, prior, corequisite, recommended per program (KHMT 2023: 32 in the current snapshot) | The canonical JSON and 19/11 snapshot match the PDF's 32 relations: 11 TQ, 18 KN, 2 HT, 1 SHT. Reviewer decision (confirmed 2026-12-07): HT means prior study and is a hard prerequisite; SHT means song hành and is a corequisite | H4, H5, S6; inferred relations not used |
 | `course_opened_semesters` | Terms a course **has** run (KHMT 2023: 201–261, with summers) | Not an offering plan | Summer history (H14), offering history (OH) |
 | `curriculum_regulations`, `student_regulation_statuses` | Military and physical education, English, student activities, self-declared | Overlaps the graduation conditions; page hidden 22/11 | Not read by the solver (conditions come from the adjustment page, Q12) |
 | `student_profiles` | Program, intake year, target major | Target major rarely filled | Cohort (H11), H15 |
@@ -226,7 +226,10 @@ stdout) gives the normalized data the backend stores:
 
 - `status`: `OPTIMAL`, `SAT_NOT_PROVEN_OPTIMAL`, `UNSAT`, `TIMEOUT`, `INPUT_ERROR` (then `error`
   gives the reason).
-- `violations` non-empty means a solver bug; the page shows a red warning.
+- `credit_rules` gives school reference maxima for warnings, not a hidden hard cap. `max_credits`
+  and `semester_limits` are the explicit hard student limits. Output format is unchanged.
+- `violations` non-empty means a solver bug; the page shows a red warning. School-only underload
+  or overload does not add a violation; `low_credits` or `high_credits` carries the warning.
 - `engine_report` (ASP only): objective per goal, GPA, tuition per term, majors, external
   requirements, recommendations broken, load deficits, offering misses, interests, stop reason.
 - Texts shown to students are Vietnamese; internal validator messages are not accented.

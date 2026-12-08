@@ -1,4 +1,4 @@
-claim = "A deadline the load limit cannot meet: no repair a student could make, four explanations."
+claim = "A school reference overload is not a repairable rule violation; the plan is valid unchanged."
 
 [instance]
 terms         = ["251", "252", "253"]
@@ -11,18 +11,9 @@ summer_opt_in = ["253"]
 graduate_by   = "253"              # only 253 is left before the deadline
 
 [repair]
-expect  = []
-because = "Both courses in 253 break the school limit (hard); leaving one out breaks graduation (hard)."
+expect  = [[]]
+because = "Both courses in 253 exceed only the school's soft reference load; no student limit is violated."
 
 [explain]
-expect  = [
-  [["wl", "253"], ["grad", "comp", "Required"]],
-  [["wl", "253"], ["grad", "total"]],
-  [["cap", "253"], ["grad", "comp", "Required"]],
-  [["cap", "253"], ["grad", "total"]],
-]
-because = """
-Placing both courses in 253 breaks wl(253) and cap(253) (the student's maximum equals the
-school's here); leaving one out breaks the required group and the total. Each explanation is
-one of each. The deadline itself is no family: it shortens the horizon.
-"""
+expect  = []
+because = "There is no hard conflict to explain: the school overload is S11 cost, not wl/cap."

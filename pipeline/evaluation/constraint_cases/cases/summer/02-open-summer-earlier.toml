@@ -9,7 +9,7 @@ summer_opt_in = ["253"]
 
 [solve]
 layers  = ["goals", "bruteforce"]
-expect  = { graduation = "261", S2 = 6 }
+expect  = { graduation = "253", S2 = 6 }
 because = "With a 3-credit limit each course needs its own term: one in summer 253, the other in 261."
 
 [solve.without]

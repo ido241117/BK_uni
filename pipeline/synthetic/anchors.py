@@ -127,12 +127,35 @@ def report(cfg, pool: str) -> str:
     lines += ["", f"Mean share in range over {len(rows)} courses: {np.mean([r[4] for r in rows]):.0%}.", ""]
 
     grad = o[o["status"] == "graduated"]
+    records = load(cfg)
+    real_main = rt[~rt["summer"]].groupby("record")["k"].max().tolist()
+    retakes = [improvement_retakes(rec) for rec in records]
     lines += ["## Duration", "",
-              f"Real: records end at 262; every record is on track for 8 main semesters or fewer "
-              f"(see docs/REAL-STUDENT-RECORD.md). Synthetic: {len(grad) / len(o):.0%} graduate, "
+              f"Real: main semesters up to the last listed term {real_main}. Synthetic: {len(grad) / len(o):.0%} graduate, "
               f"{(grad['main_semesters'] <= 8).sum() / len(o):.0%} within 8 main semesters, "
               f"{(grad['main_semesters'] <= 7).sum() / len(o):.0%} within 7.", ""]
+    lines += ["## Improvement retakes", "",
+              f"Real records with a retake of a passed course: {sum(bool(x) for x in retakes)} of {n_rec}; "
+              f"per record {[len(x) for x in retakes]} ({retakes}). The generator makes none.", ""]
     return "\n".join(lines)
+
+
+def passed(grade: str) -> bool:
+    """'Pass', or a 10-point score of at least PASS_SCORE; 'Fail' or a lower score fails."""
+    from synthetic.grades import PASS_SCORE
+    if grade.lower().startswith("fail"):
+        return False
+    m = re.match(r"\s*(\d+(?:\.\d+)?)", grade)
+    return m is None or float(m.group(1)) >= PASS_SCORE
+
+
+def improvement_retakes(rec) -> list[tuple[str, str]]:
+    """(term, course) of every attempt at a course the record already passed in an earlier term."""
+    done, out = set(), []
+    for code, rows in rec:
+        out += [(code, c) for c, _, _, _ in rows if c in done]
+        done |= {c for c, _, g, _ in rows if passed(g)}
+    return out
 
 
 def main(argv=None) -> None:

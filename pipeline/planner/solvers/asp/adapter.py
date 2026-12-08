@@ -27,6 +27,7 @@ from typing import Any
 
 import clingo
 
+from planner.model.allocation import effective_members
 from planner.model.facts import (
     FixtureError,
     with_pinned_retakes,
@@ -52,6 +53,7 @@ from planner.model.facts import (
     plan_semesters,
     preference_order,
     required_year,
+    school_credit_limit,
     semester_year,
     validate_input,
     year_thresholds,
@@ -141,14 +143,14 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     out.extend(f"empty(s({i}))." for i in future if i not in plannable)
 
     # -- Curriculum: groups, credits, relations ------------------------------------
-    # Groups as the data defines them (normalize: free electives become slots). l and u are
-    # partial: a compulsory group has l = u = its credits; an elective group only the bounds the
-    # data states (min credits, min/max courses), no upper credit bound.
+    # Groups as the data defines them. Free groups expose native slots plus origin/outside
+    # candidates; eta assigns every course to at most one group. l and u are partial: a compulsory
+    # group has l = u = its credits; an elective group only the bounds the data states.
     members: set[str] = set()
     lower_total = 0
     for k, group in enumerate(fixture["course_groups"], start=1):
         gid = f"g{k}"
-        codes = sorted(group["members"])
+        codes = sorted(effective_members(group))
         members.update(codes)
         out.append(f"group({gid}).  % {group['name']}")
         out.extend(f"in({_q(c)}, {gid})." for c in codes)
@@ -189,9 +191,9 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     # Course level (data: planning.level_min_year): level L only from year required_year(L). The
     # year is the cohort year (not_before/2: the first term of that year), or with
     # rules.year_by_credits the year reached by accumulated credits (need_before/2), as in
-    # CP-SAT. Credits outside the program (counted as free electives) are not in the engine, so
-    # they are subtracted from the threshold.
-    outside = fixture.get("_free_outside_credits", 0)
+    # CP-SAT. Raw outside histories are emitted below through free-allocation membership, so they
+    # already count exactly once; do not apply the normalized scalar a second time here.
+    outside = 0
     if level_enabled(fixture):
         thresholds = year_thresholds(fixture)
         cohort = cur["cohort"]
@@ -255,16 +257,16 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
                 out.append(f"tag({_q(code)}, {_q(tag)}).")
                 course_tags.setdefault(code, []).append(tag)
 
-    # -- Loads (D2, D3): the same numbers as CP-SAT, from the input -------------------
+    # -- Loads: muc truong la tham khao S11; chi cap do sinh vien dat moi la cung --------
     base_min, base_max = base_credit_limits(fixture)
     limits = credit_limits(fixture, scenario)
-    summer_max = max(max((hi for sem, (lo, hi) in limits.items() if is_summer(sem)), default=0), 0)
-    # Allowed load (hard, no minimum) and the regulation's load (soft minimum, goal S11).
-    out.append(f"load_bound(regular, 0, {base_max}). load_bound(summer, 0, {summer_max}).")
+    summer_max = max((school_credit_limit(fixture, sem) for sem in plan_index if is_summer(sem)),
+                     default=(fixture.get("rules") or {}).get("summer_credits_max", 12))
     out.append(f"formal_load(regular, {base_min}, {base_max}). formal_load(summer, 0, {summer_max}).")
     for sem, i in sorted(plan_index.items(), key=lambda kv: kv[1]):
         lo, hi = limits[sem]
-        out.append(f"load_cap({i}, {hi}).")
+        if hi is not None:
+            out.append(f"load_cap({i}, {hi}).")
         if lo > 0:
             out.append(f"sem_min({i}, {lo}).")
         out.append(f"summer_plan({i})." if is_summer(sem) else f"regular_plan({i}).")
@@ -506,7 +508,7 @@ def solve_asp(
     ``strict``: a request field or goal this solver does not implement raises ``FixtureError``
     instead of adding a warning (``facts.check_capabilities``).
     """
-    fixture = normalize(fixture)
+    fixture = normalize(fixture, scenario)
     scenario = with_pinned_retakes(fixture, scenario)
     validate_input(fixture, scenario)
     unsupported = check_capabilities(fixture, scenario, "asp", CAPABILITIES["fields"], CAPABILITIES["goals"],

@@ -126,9 +126,10 @@ def test_curriculum_view_takes_the_planning_rules_from_the_regulation():
         "first_term": "2023-1", "horizon": 18, "summer_terms": True, "duration_years": 4,
         "min_load": 11, "max_load": 25, "summer_max_load": 12, "preferred_load": [15, 18],
         "summer_preferred_load": [6, 9],
-        "level_min_year": {"1": 1, "2": 2, "3": 3}}
+        "level_min_year": {"1": 1, "2": 2, "3": 3},
+        "year_credit_thresholds": [28, 56, 84]}
     assert {m["course"]: m["min_credit_percent"] for m in cur["milestones"]} == {
-        "CO3335": 65, "CO4029": 70, "CO4337": 85}
+        "CO3335": 65, "CO4029": 70, "CO4337": 82.5}
     toy = load_university(INSTANCES / "toy").curricula["TOY-2025"]["curriculum"]["planning"]
     assert (toy["first_term"], toy["horizon"], toy["summer_terms"], toy["min_load"], toy["max_load"]) == \
         ("2025-1", 6, False, 3, 12)

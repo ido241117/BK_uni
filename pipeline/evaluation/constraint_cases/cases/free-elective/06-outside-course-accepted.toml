@@ -1,0 +1,14 @@
+rules = ["free"]
+claim = "A known course outside the curriculum counts as a free elective without a free_choices declaration."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 3 }
+free     = { credits = 3, per = 3 }
+max_load = 9
+
+[check]
+plan    = { 261 = ["A", "B", "X"] }
+valid   = true
+because = "X is known to the catalogue but not in curriculum_courses, so its 3 credits satisfy the free block."

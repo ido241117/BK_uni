@@ -5,10 +5,11 @@
 It runs the planner's own adapter (``planner/solvers/asp_opt/adapter.py``). Against the legacy
 ``asp`` solver:
 
-* goals S1, S2, S11 only (no interests, preferred load, fee or summer goals), run under
+* goals S11, S1, S2 only (no interests, preferred load, fee or summer goals), run under
   ``evaluation.goals.study_goals``;
-* every hard constraint of ``docs/CONSTRAINTS.md`` but H6. Internships follow the same
-  offered_terms and summer opt-in rules as every other course.
+* every hard constraint of ``docs/CONSTRAINTS.md`` but H6. Explicit prior (HT) relations remain
+  enforced as prerequisites. Internships follow the same offered_terms and summer opt-in rules
+  as every other course.
 
 One clasp thread, ``[solver.asp_opt] time_limit`` seconds.
 """

@@ -14,13 +14,13 @@ Khoa học Máy tính (Computer Science) - khóa 2023
 | Elective groups / free-elective credits | 4 / 9 |
 | Share of degree chosen by the student | 23% |
 | Relations by type | {'prerequisite': 11, 'recommended': 18, 'prior': 2, 'corequisite': 1} |
-| Hard relations per course | 0.132 |
-| Courses in a hard relation | 18% |
+| Hard relations per course | 0.154 |
+| Courses in a hard relation | 21% |
 | Longest prerequisite chain | 4 (LA1003 -> LA1005 -> LA1007 -> LA1009) |
 | Regular terms: nominal / by load / by chain | 8 / 6 / 4 |
 | Load needed on time (allowed) | 16.0 (11-25) |
 | Typical term known | 37% |
-| Offering known (offered_terms, parts 1/2/3) | 100% |
+| Offering known (offered_terms, parts 1/2/3) | 97% |
 | Majors (mean overlap) | 5 (0.104) |
 
 | Elective group | Pool courses | Pool credits | Required credits | Slack |
@@ -30,21 +30,21 @@ Khoa học Máy tính (Computer Science) - khóa 2023
 | G4 Tự chọn nhóm C (học kỳ 7 và 8) | 44 | 132 | 15 | 8.8 |
 | G5 Tự chọn nhóm D (học kỳ 7) | 5 | 15 | 3 | 5.0 |
 
-Courses most others depend on: CO1027 (3), LA1003 (3), LA1005 (2), CO1005 (1), CO2003 (1).
+Courses most others depend on: CO1027 (3), LA1003 (3), CO2003 (2), LA1005 (2), CO1005 (1).
 
 ### Remarks
 
-- Sparse ordering: 12 prerequisite/corequisite relations for 96 courses (0.132 per course); only 18% of courses take part in one. Plans will differ mainly through load limits, groups, offering and the objective, not through course order.
+- Sparse ordering: 14 hard prerequisite/prior/corequisite relations for 96 courses (0.154 per course); only 21% of courses take part in one. Plans will differ mainly through load limits, groups, offering and the objective, not through course order.
 - Calendar has room: 8 nominal regular terms; lower bounds 6 (degree credits / max load) and 4 (longest prerequisite chain); slack 2 term(s). On-time graduation needs 16.0 credits per regular term on average (allowed 11-25).
 
 ## All programs (database snapshot)
 
-96 programs; courses per program {'min': 44, 'p25': 48, 'median': 50.0, 'p75': 65, 'max': 98}; relation types {'prior': 50, 'prerequisite': 503, 'recommended': 1284, 'corequisite': 175}; hard relations per course {'min': 0.0, 'p25': 0.0, 'median': 0.12132043734230447, 'p75': 0.16, 'max': 0.8297872340425532}.
+96 programs; courses per program {'min': 44, 'p25': 48, 'median': 50.0, 'p75': 65, 'max': 98}; relation types {'prior': 50, 'prerequisite': 503, 'recommended': 1284, 'corequisite': 175}; hard relations per course {'min': 0.0, 'p25': 0.0, 'median': 0.125, 'p75': 0.18, 'max': 0.851063829787234}.
 
 ### Remarks
 
-- Across 96 programs the median is 0.12 hard relations per course (max 0.83); 36 programs state none at all.
-- Of 158 hard relations whose two courses appear together in two or more programs, programs agree 33% of the time on average; 114 are stated by fewer than half of those programs. Missing relations are more likely omissions than different rules.
+- Across 96 programs the median is 0.12 hard relations per course (max 0.85); 36 programs state none at all.
+- Of 180 hard relations whose two courses appear together in two or more programs, programs agree 34% of the time on average; 128 are stated by fewer than half of those programs. Missing relations are more likely omissions than different rules.
 
 ## Students: khmt2023-demo
 

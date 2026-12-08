@@ -1,5 +1,5 @@
 rules = ["assumed_fail", "max_load"]
-claim = "An assumed failure takes load in its term, is retaken later as attempt 2, and delays graduation."
+claim = "An assumed failure takes load in its term and is retaken later as attempt 2; overload is soft."
 base  = "two-chain"
 
 [instance]
@@ -10,11 +10,12 @@ assumed_fail = { A = "261" }
 
 [solve]
 layers  = ["goals", "bruteforce"]
+no_warnings = ["high_credits"]
 expect  = { graduation = "272", S2 = 9, attempts = { A = 2 } }
 because = """
-1. 261 is full with the failed A (3 credits, the limit).
-2. A, B and C need one term each after it: 262, 271, 272.
+The failed A counts as load in 261, but S11 prefers spreading the remaining courses within the
+3-credit reference over finishing earlier with overload. A is retaken after its failed attempt.
 """
 
 [solve.without]
-assumed_fail = { graduation = "271", S2 = 9 }
+assumed_fail = { graduation = "271", S2 = 9 }   # without the fixed failure, S11 still prefers three load-respecting terms

@@ -4,7 +4,7 @@
     python -m evaluation.solver_comparison.all_goals report   # -> results/all_goals.md
     python -m evaluation.solver_comparison.all_goals pin      # -> results/all_goals_pins.md (seconds)
 
-Unlike versus_cpsat.py (goals S1, S2, S11 only), every solver runs with the planner's own goal order
+Unlike versus_cpsat.py (goals S11, S1, S2 only), every solver runs with the planner's own goal order
 (planner.model.facts.preference_order), and every plan is scored by an independent scorer written
 from the goal definitions: cpsat.py for the shared goals (ST, S1-S11, OH), the legacy ASP engine
 (planner/solvers/asp/core/optimize.lp) for RT, FEE, LO, TA. No solver's own cost is used.
@@ -12,7 +12,7 @@ from the goal definitions: cpsat.py for the shared goals (ST, S1-S11, OH), the l
 Part 1, shared goals: ASP planner vs CP-SAT on INSTANCES x VARIANTS. A variant turns goals on:
   base          the instance as it is (S6, S8, S4 and, with summer opt-ins, S7, S9, S10 are on)
   s5_s4_summer  balanced load (S5), two wanted electives (S4), the first two summers opted in
-  st            credit targets 14 and 20 in the first two regular terms (ST; caps rise to target + 2)
+  st            credit targets 14 and 20 in the first two regular terms (soft goal ST)
   recfirst_oh   recommendations first (S6 above S1), offering history soft (OH)
   prev          a previous plan (S3): CP-SAT's base plan with two courses moved one term later
 When CP-SAT's plan scores better, the planner's check mode is run on it: if a hard rule of the
@@ -39,6 +39,7 @@ from instances.policy import fee_tiers
 from planner.model.calendar import Calendar
 from planner.model.facts import (SOLVER_GOALS, assumed_fails, base_credit_limits, course_level, is_summer,
                                  offered_pairs, offered_terms, offering_soft, pinned, plan_semesters,
+                                 school_credit_limit,
                                  preference_order, preferences, preferred_load, retake_requests, internship_courses,
                                  summer_preferred_load, summer_specialized, with_pinned_retakes)
 from planner.model.normalize import normalize
@@ -110,7 +111,8 @@ def score(fx: dict, sc: dict, plan: dict[str, str], prev: dict[str, str] | None)
                 v["S8"] += max(0, load[s] - band[1]) + (max(0, band[0] - load[s]) if pos[s] < last else 0)
     v["S9"] = sum(cr[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fx, c))
     v["S10"] = sum(cr[c] for c, s in plan.items() if is_summer(s) and c not in intern)
-    v["S11"] = sum(max(0, base_min - load[s]) for s in sems if not is_summer(s) and pos[s] < last)
+    v["S11"] = (sum(max(0, base_min - load[s]) for s in sems if not is_summer(s) and pos[s] < last)
+                + sum(max(0, load[s] - school_credit_limit(fx, s)) for s in sems))
     v["ST"] = sum(abs(load[s] - w) for s, w in (sc.get("semester_targets") or {}).items() if s in pos)
     v["OH"] = 0
     if offering_soft(fx):

@@ -17,7 +17,9 @@ Output is reduced to one common record (``common_result``) with a common status:
 | INFEASIBLE | proven: no plan exists |
 | NO_PLAN | no plan and no proof (a limit stopped the search first) |
 
-Built in: ``asp`` (``planner.solvers.asp.adapter``) and ``cpsat`` (``planner.solvers.cpsat``). Another
+Built in: ``asp`` (the ASP planner, ``planner.solvers.asp_opt.adapter``, generate mode) and
+``cpsat`` (``planner.solvers.cpsat``). The legacy ASP engine (``planner/solvers/asp``) is not
+registered: it is used only to compare the ASP versions (``evaluation/``). Another
 solver plugs in with ``[solver] name = "package.module:factory"``, where ``factory()``
 returns an object with the four calls above and a ``name`` attribute. Changing a solver's
 sources changes its fingerprint, so cached results of the old version are not reused.
@@ -43,12 +45,29 @@ def hash_files(paths) -> str:
 
 def shared_model_files() -> tuple[str, ...]:
     """Planner code every built-in solver runs (input checks, normalization, result building)."""
-    from planner.model import facts, normalize, report, result, student_requests
-    return tuple(m.__file__ for m in (facts, normalize, report, result, student_requests))
+    from planner.model import allocation, facts, normalize, report, result, student_requests
+    return tuple(m.__file__ for m in (allocation, facts, normalize, report, result, student_requests))
+
+
+def asp_opt_fingerprint(extra_files=()) -> str:
+    """Production ASP sources and external inputs, plus adapter-specific sources."""
+    from instances import policy
+    from planner.model import calendar, student_report
+    from planner.solvers.asp_opt import adapter
+    files = (__file__, adapter.ENCODING, adapter.__file__, calendar.__file__, policy.__file__,
+             student_report.__file__, student_report.ALIASES_FILE, *shared_model_files(), *extra_files)
+    h = hashlib.sha256(bytes.fromhex(hash_files(files)))
+    tags = Path(adapter.TAGS_FILE)
+    if tags.is_file():
+        h.update(b"course-tags:present\0" + tags.read_bytes())
+    else:
+        h.update(b"course-tags:missing\0")
+    return h.hexdigest()
 
 
 class AspSolver:
-    """``planner.solvers.asp.adapter`` (engine in ``pipeline/planner/solvers/asp``).
+    """The ASP planner: ``planner.solvers.asp_opt.adapter`` (``planner.lp``, generate mode), with the
+    goal order of the input.
 
     [solver.asp] mode = "conflicts": 1 thread, stop after ``solve_limit`` conflicts
     (reproducible; ``time_limit`` is a safety net). mode = "time": ``threads`` threads,
@@ -62,18 +81,14 @@ class AspSolver:
             return {"threads": 1, "solve_limit": int(s["solve_limit"]), "time_limit": float(s["time_limit"])}
         if s["mode"] == "time":
             return {"threads": int(s["threads"]), "solve_limit": None, "time_limit": float(s["time_limit"])}
-        raise ValueError(f"unknown [solver.asp] mode {s['mode']!r}")
+        raise ValueError(f"unknown [solver.{self.name}] mode {s['mode']!r}")
 
     def fingerprint(self) -> str:
-        from planner.solvers.asp import adapter as S
-        from planner.solvers.asp import policy
-        return hash_files((*S.SOURCES_BEFORE, *S.SOURCES_AFTER, S.__file__, policy.__file__, S.TAGS_FILE,
-                           S.ALIASES_FILE, *shared_model_files()))
+        return asp_opt_fingerprint()
 
     def solve(self, fx: dict, sc: dict, st: dict) -> dict:
-        from planner.solvers.asp.adapter import solve_asp
-        return solve_asp(fx, sc, None, st["time_limit"], threads=st["threads"],
-                         solve_limit=st["solve_limit"])
+        from planner.solvers.asp_opt.adapter import solve
+        return solve(fx, sc, None, st["time_limit"], threads=st["threads"], solve_limit=st["solve_limit"])
 
     def stopped_by(self, r: dict, st: dict) -> str:
         return (r.get("engine_report") or {}).get("stopped_by") or "unknown"

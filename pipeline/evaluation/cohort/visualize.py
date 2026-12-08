@@ -293,6 +293,9 @@ def build(path: Path, sdir: Path) -> list[Path]:
     piv = piv[[p for p in PLAN_ORDER if p in piv.columns]].reindex([m for m, _, _ in METRICS])
     md += ["## 4.1 Full plans", "", f"![plans](figures/{f.name})", "",
            _md(piv.reset_index().rename(columns=PLAN_LABEL)), ""]
+    legal = ev.groupby("plan")["legal"].agg(["sum", "count"]).reindex([p for p in PLAN_ORDER if p in set(ev["plan"])])
+    md += ["Plans the validator accepts (`legal`): "
+           + ", ".join(f"{PLAN_LABEL.get(p, p)} {int(r['sum'])}/{int(r['count'])}" for p, r in legal.iterrows()) + ".", ""]
     f, t = fig_paired(plt, ev, out)
     if f:
         files.append(f)
@@ -317,6 +320,15 @@ def build(path: Path, sdir: Path) -> list[Path]:
     if f:
         files.append(f)
         md += ["## Step 5: sensitivity", "", f"![sensitivity](figures/{f.name})", "", _md(sens, 3), ""]
+        if "p_year_effect" in students.columns:
+            from evaluation.cohort.sensitivity import outputs
+            d = outputs(path, sdir).join(students.set_index("id")["p_year_effect"]).dropna(
+                subset=["solver_minus_official_exp_failed"])
+            bins = pd.cut(d["p_year_effect"], [-0.30, -0.15, 0.0, 0.15, 0.30], include_lowest=True)
+            t = d.groupby(bins, observed=True)["solver_minus_official_exp_failed"].agg(["mean", "count"])
+            t.loc["all"] = [d["solver_minus_official_exp_failed"].mean(), len(d)]
+            md += ["Solver minus official plan, expected failed credits, by the student's year effect:", "",
+                   _md(t.reset_index().rename(columns={"p_year_effect": "year effect", "count": "students"})), ""]
     for name in ("solver_full.json",):
         if (sdir / name).exists():
             res = pd.DataFrame(json.loads((sdir / name).read_text(encoding="utf-8"))).T

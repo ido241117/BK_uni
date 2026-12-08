@@ -1,0 +1,15 @@
+rules = ["free"]
+claim = "One course cannot satisfy an elective group's minimum and supply free credits at the same time."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "C", credits = 15, count = 4, members = ["C1", "C2", "C3", "C4"] }]
+courses   = { A = 3, B = 3, C1 = 4, C2 = 4, C3 = 4, C4 = 4 }
+free      = { credits = 1, per = 1 }
+max_load  = 24
+
+[check]
+plan      = { 261 = ["A", "B", "C1", "C2", "C3", "C4"] }
+valid     = false
+violates  = ["free"]
+because   = "All four 4-credit C courses are needed for C's 15 credits; none is left for the 1 free credit, even though 16-15 = 1."

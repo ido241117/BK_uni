@@ -76,8 +76,8 @@ def test_mode_case(name: str) -> None:
 
 
 def test_check_refuses_a_draft_it_cannot_represent() -> None:
-    """A draft course the engine does not know (here: in no group) must not read as 'no violation'."""
-    fx, sc = to_input({"terms": ["251", "252", "253", "261"], "current": "252", "courses": {"A": 3, "Z": 3},
+    """A string absent from the catalogue is unknown; a group-less known course would be a free elective."""
+    fx, sc = to_input({"terms": ["251", "252", "253", "261"], "current": "252", "courses": {"A": 3},
                        "required": ["A"], "max_load": 6, "min_load": 0})
     with pytest.raises(ValueError, match="cannot be checked"):
-        EngineModes(fx, sc).check({"A": "261", "Z": "261"})
+        EngineModes(fx, sc).check({"A": "261", "UNKNOWN_NOT_IN_CATALOGUE": "261"})

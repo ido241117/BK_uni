@@ -14,6 +14,7 @@ from synthetic import grades as G
 from synthetic import regulations as R
 from synthetic.agent import (_chains, deviate, drop_probability, free_main, free_summer, main_bundle, ranked,
                              risks, summer_bundle, taste)
+from synthetic.anchors import improvement_retakes
 from synthetic.anchors import load as load_anchors
 from synthetic.anchors import real_rows
 from synthetic.checks import crn_problems, predictive_summary, record_problems
@@ -25,6 +26,8 @@ from synthetic.population import Student, interest_weights, latin_hypercube, sam
 from synthetic.recovery import fit
 from synthetic.run import make_students, param_ranges, run_records
 from synthetic.simulate import Context, State
+from planner.model.allocation import allocate_groups
+from planner.model.normalize import normalize
 
 RULES = R.load_rules(Path(__file__).resolve().parents[2] / "instances" / "hcmut" / "policy" / "regulation.json")
 
@@ -47,6 +50,16 @@ def students(cfg, cur):
 @pytest.fixture(scope="module")
 def records(cfg, students):
     return run_records(cfg, students, 3)
+
+
+def test_extra_free_elective_difficulty_is_stable(cur, cfg, students):
+    """A failed free elective may become ELECTIVE_13 or higher without an index error."""
+    ctx = Context(cfg, cur, 3)
+    a = ctx.score(students[0], "ELECTIVE_13", "271", 1)
+    b = ctx.score(students[0], "ELECTIVE_13", "271", 1)
+    assert a == b and 0 <= a <= 10
+    assert ctx.course_index["ELECTIVE_13"] > 0
+    assert "ELECTIVE_13" in ctx.z_difficulty
 
 
 def reasons(**kw):
@@ -105,13 +118,13 @@ def test_clean_semester_resets_warning_streak():
         assert s.close_main_semester(sem, w, False) is None
 
 
-def test_max_duration_counts_suspensions():
+def test_underload_does_not_force_suspension():
     s = R.Standing(RULES)
-    for i in range(10):
-        assert s.close_main_semester(str(i), [], False) is None
-    assert s.close_main_semester("x", [], True) is None
-    assert s.suspended_next
-    assert s.serve_suspension() == "max_duration"
+    assert s.close_main_semester("231", [], True) is None
+    assert not s.suspended_next
+    # Actual academic-warning criteria still follow their original counters.
+    assert s.close_main_semester("232", ["x"], True) is None
+    assert s.consecutive_warnings == 1 and not s.suspended_next
 
 
 # --- grades -------------------------------------------------------------------
@@ -207,7 +220,10 @@ def test_graduation_needs_every_requirement(cfg, cur):
     assert cur.graduated("TTNT", every)
     assert not cur.graduated("TTNT", set())
     assert not cur.graduated("TTNT", every - {"CO4337"})          # the thesis
-    assert not cur.graduated("TTNT", every - {"ELECTIVE_1"})      # one free elective short
+    # One surplus origin credit can replace one native free credit. The other six
+    # still require whole free/outside courses, so removing all three is incomplete.
+    without_free = {c for c in every if not c.startswith("ELECTIVE_")}
+    assert not cur.graduated("TTNT", without_free)
 
 
 def test_internship_threshold_counts_its_own_term(cfg, cur):
@@ -378,6 +394,20 @@ def test_condition_courses_are_never_registered(cur, records):
     assert not set(tx["course"]) & cur.conditions
 
 
+def test_school_underload_is_a_separate_warning_not_academic_warning(cfg, cur, students):
+    # A high-performing student with a hard personal cap of 3 must produce real low-load terms.
+    # This is deterministic; it does not rely on the old forced-suspension path making a 0-credit row.
+    from synthetic.agent import record
+    student = dataclasses.replace(students[0], preferred_load=(3, 3), english_met=0, theta=4.0)
+    _, sems, _ = record(Context(cfg, cur, 3), student, load_official(cfg))
+    under = [r for r in sems if r.get("event") == "studied" and not cur.is_summer(r["semester"])
+             and r["credits"] < RULES.min_main_load]
+    assert under
+    assert all(r["load_warning"] == "below_minimum" for r in under)
+    assert all(not r["suspended_next"] for r in under)
+    assert all(not r.get("warning", "") for r in under)
+
+
 def test_first_semester_is_the_official_plan(cfg, cur, students, records):
     _, _, tx = records
     off = load_official(cfg)
@@ -436,15 +466,23 @@ def test_english_transfer_credit(cfg, cur, students, met):
         studied = [r["semester"] for r in sems if r.get("event") == "studied" and not cur.is_summer(r["semester"])]
         assert when >= studied[met - 1]
     if o["status"] == "graduated":
-        assert o["credits_passed"] >= 128
+        assert cur.graduated(s.specialization, set(tx.loc[tx["passed"], "course"]))
 
 
-def test_withdrawals_have_a_rule_reason(records):
-    o = records[0]
+def test_withdrawals_have_a_rule_reason(cur, students, records):
+    o, _, tx = records
     w = o[o["status"] == "withdrawn"]
     assert set(w["reason"]) <= {"warned>2_consecutive", "suspended>2_consecutive",
                                 "max_duration", "no_registration"}
-    assert (o.loc[o["status"] == "graduated", "credits_passed"] >= 128).all()
+    for s in students:
+        if o.loc[o["student"] == s.id, "status"].iloc[0] != "graduated":
+            continue
+        passed = set(tx.loc[(tx["student"] == s.id) & tx["passed"], "course"])
+        assert cur.graduated(s.specialization, passed)
+        # Outside/surplus courses need not raise raw passed credits to the nominal 128.
+        # Completeness is instead witnessed by all required groups plus whole free allocations.
+        fx = normalize(cur.state_fixture(s.specialization, passed, (), cur.start))
+        assert allocate_groups(fx, passed) is not None
 
 
 def test_first_attempt_scores_reuse_the_record_draws(cfg, cur, students, records):
@@ -524,7 +562,7 @@ def test_skip_after_states_the_internship_summer_and_a_suspension(cur):
 # --- plan-free agent and anchors (2026-12-03) -------------------------------------
 def test_anchor_records_parse(cfg, cur):
     terms, first = real_rows(cur, load_anchors(cfg))
-    assert terms["record"].nunique() == 4
+    assert terms["record"].nunique() == 5
     f = first.set_index(["record", "course"])["k"]
     assert f[(3, "SP1031")] == 3 and f[(3, "SP1037")] == 5     # summers 233, 243 count as the next main
     assert f[(4, "MT1003")] == 1                                # first attempt (failed), not the retake
@@ -532,6 +570,26 @@ def test_anchor_records_parse(cfg, cur):
     assert not set(first["course"]) & cur.conditions
     t4 = terms[(terms["record"] == 4) & (terms["term"] == "242")]
     assert t4["credits"].item() == 15
+
+
+def test_anchor_records_are_consistent(cfg, cur):
+    """Typing errors in docs/REAL-STUDENT-RECORD.md: a term code given twice or out of order shifts every
+    later main semester; a course row whose credits differ from the curriculum changes the term loads."""
+    credits = {c["code"]: c["credits"] for c in cur.raw["courses"]}
+    for r, rec in enumerate(load_anchors(cfg), start=1):
+        codes = [code for code, _ in rec]
+        assert codes == sorted(set(codes)), f"record {r}: term codes not unique and increasing: {codes}"
+        wrong = [(code, row[0], row[1], credits[row[0]]) for code, rows in rec for row in rows
+                 if row[0] in credits and row[1] != credits[row[0]]]
+        assert not wrong, f"record {r}: (term, course, credits in the record, in the curriculum): {wrong}"
+
+
+def test_anchor_improvement_retakes():
+    """A retake counts only after a passed attempt: 'Pass' or a score >= 4.0 (grade D included)."""
+    rec = [("231", [("A", 3, "3.9 - F - 0.0", ""), ("B", 3, "4.6 - D  - 1.0", ""), ("C", 3, "Pass", "")]),
+           ("232", [("A", 3, "6.0 - C - 2.0", ""), ("B", 3, "8.0 - B+ - 3.5", ""), ("D", 3, "Fail", "")]),
+           ("241", [("C", 3, "Pass", "Improvement retake"), ("D", 3, "Pass", ""), ("D", 3, "Pass", "")])]
+    assert improvement_retakes(rec) == [("232", "B"), ("241", "C")]
 
 
 def test_free_semester_one_is_set_with_english_one_only_when_needed(cfg, cur, students):

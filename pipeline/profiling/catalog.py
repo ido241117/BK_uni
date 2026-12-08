@@ -10,7 +10,7 @@ import statistics
 from collections import Counter, defaultdict
 from typing import Any
 
-HARD = ("prerequisite", "corequisite")
+HARD = ("prerequisite", "corequisite", "prior")
 
 
 def _quantiles(values: list[float]) -> dict[str, float] | None:

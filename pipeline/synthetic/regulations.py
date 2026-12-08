@@ -7,7 +7,8 @@ for HCMUT the sources are cited in that file). The rule shapes below are the mod
   outstanding failed credits, term GPA, cumulative GPA by year level);
 * withdrawal after more than N consecutive warnings or suspensions, or when the
   maximum number of main terms is reached;
-* a main term registered below the minimum load triggers a suspension next term.
+* a main term below the school's reference load gets a separate load warning in
+  the simulation output; students may report reasons, so it never forces suspension.
 
 Simplifications (each is an assumption of the synthetic model, not a rule):
 
@@ -17,8 +18,6 @@ Simplifications (each is an assumption of the synthetic model, not a rule):
 * GPA counts failed attempts as 0 until the course is passed again; the best
   attempt of a course counts (highest grade counts: user, 2026-12-03). Improvement
   retakes of passed courses are not generated.
-* A main term below the minimum load is exempt when it contains everything the
-  student still needs (final term exemption).
 * Discipline, voluntary leave and deferrals are not modelled.
 """
 
@@ -124,7 +123,9 @@ class Standing:
             self.consecutive_warnings = 0
         if self.consecutive_warnings > self.rules.max_consecutive_warnings:
             return f"warned>{self.rules.max_consecutive_warnings}_consecutive"
-        self.suspended_next = under_min_load
+        # R1: school underload is only a warning (recorded by simulate.run_student).
+        # ``under_min_load`` is accepted for API compatibility but never suspends the student.
+        self.suspended_next = False
         return self._duration_check()
 
     def serve_suspension(self) -> str | None:

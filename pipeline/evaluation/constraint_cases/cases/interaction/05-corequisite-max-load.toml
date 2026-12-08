@@ -1,5 +1,5 @@
 rules = ["corequisite", "max_load"]
-claim = "The pair cannot share a term under the load limit, so B must follow A."
+claim = "Same-term corequisites may exceed the school reference maximum because it is soft."
 base  = "two-chain"
 
 [instance]
@@ -8,12 +8,9 @@ max_load = 3
 
 [solve]
 layers  = ["goals", "bruteforce"]
+no_warnings = ["high_credits"]
 expect  = { graduation = "262", S2 = 6 }
-because = """
-1. 6 credits with a 3-credit limit: one course per term.
-2. B needs A earlier or in the same term, and they cannot share: A in 261, B in 262.
-   (B in 261 with A in 262 is invalid.)
-"""
+because = "Corequisites allow a shared term, but S11 prefers A in 261 and B in 262 without overload."
 
 [solve.without]
 max_load = { graduation = "261", S2 = 6 }

@@ -16,8 +16,9 @@ Sources (PDFs one folder above the repository):
 Where the rules live today: `regulation.json` (numbers and sources), `synthetic/regulations.py` and
 `synthetic/simulate.py` (the only code that applies them), `evaluation/cohort/evaluate.py` (counts the
 warnings a plan's first-attempt grades would trigger). The planner and the solvers (old ASP,
-optimized ASP, CP-SAT) do not model attrition; the planner only warns about a light main term
-(`planner/model/report.py`, kind `low_credits`).
+optimized ASP, CP-SAT) treat school underload/overload as soft and issue `low_credits` /
+`high_credits` warnings. The generator likewise emits a load warning instead of suspending solely
+for underload; GPA/failure-based academic standing is unchanged.
 
 ## 1. Academic warning (cảnh báo học vụ), QD285 Điều 37.1, p.24
 
@@ -48,19 +49,20 @@ A student is suspended for **one main semester** if:
 
 After the suspension the student must apply to be readmitted.
 
-**A light main semester is a suspension, not a warning.** The text gives no academic warning for
-registering under 11 credits, and no exception for the last semester or for a student who has
-fewer than 11 credits left to take. Consequences for modelling:
+**Regulation vs planner treatment.** The regulation gives no *academic-warning* trigger for
+registering under 11 credits: it treats underload as a forced-suspension condition. The planner
+still issues a load warning because the student can report reasons in that review, and the current
+synthetic model emits `load_warning = "below_minimum"` without setting `suspended_next`. There is
+no regulatory final-semester exception. Consequences for modelling:
 
 - The suspension costs a main semester, which counts toward the maximum duration (section 4).
 - Suspensions have their own counter: more than 2 consecutive suspended main semesters is a
   withdrawal (section 3). A light semester does not add to the warning streak.
 
-**Team decision, not in the text:** the last semester may be under 11 credits without a
-suspension (team, 28/11/2026, `docs/CONSTRAINTS.md` 5.4 and 5.8: "allowed in practice"). The
-synthetic pipeline keeps this exception (a semester that completes the degree is never a
-suspension reason). Any other exemption is off by default (`synthetic/config.toml`
-`[rules] forced_underload_exempt = false`).
+**Team decision, not in the text:** a degree-completing final semester may be under 11 credits
+without `low_credits` (team, 28/11/2026). This is separate from the general soft-load policy: it
+suppresses only the final-term warning. Other underloaded terms receive a load warning rather
+than automatic suspension.
 
 ## 3. Forced withdrawal (buộc thôi học), QD1260 Điều 1.7 (new text of 14.3), p.5
 
@@ -101,12 +103,15 @@ semesters removed = ⌊standard semesters × exempted credits / program credits�
 
 ## 6. Related rules found while checking (not attrition)
 
-- **Internship only in summer** (QD1260 Điều 1.2c, new text of 5.5, p.3–4): the external
-  internship opens only in the summer term, registered on the summer schedule from mid-semester
-  2; a main-semester internship needs the faculty's approval. The synthetic pipeline registers it
-  in the main semester before the summer, in which it is carried out (`synthetic/DESIGN.md` B1).
-- **Thesis threshold 82.5%** (same article): QD1260 lowers the thesis requirement to 82.5% of the
-  program credits (song ngành 86%); `regulation.json` still has 85 (`graduation_course_min_credit_percent.thesis`,
-  sourced to QD285 Điều 15.5). Not changed here: it affects the solvers, the validator and their tests.
+- **Internship placement and credit load** (QD1260 Điều 1.2c, new text of 5.5, pp.3–4): the
+  internship opens on the summer schedule. For this planner, however, CO3335 is also a **normal
+  course** for registration, credit load and fee accounting in the main semester in which the
+  student registers it (reviewer-confirmed 2026-12-08). The following summer of practical work is
+  recorded as `internship` in synthetic records, not opened for another registration. Every
+  engine applies the same offered-term and summer opt-in rules to a course genuinely registered
+  in summer; no special bypass can put it into a closed summer.
+- **Thesis threshold 82.5%** (same article): QD1260 lowers the thesis requirement to 82.5% of
+  program credits (song ngành 86%). `regulation.json` now uses 82.5, so the 128-credit KHMT
+  threshold is 106 credits. All solvers, validator, prompts and tests were updated accordingly.
 - **GPA ≥ 2.0 to register any graduation course** (same article, from semester 1 of 2025–2026):
   not modelled.

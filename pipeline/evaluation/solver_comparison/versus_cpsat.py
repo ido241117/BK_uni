@@ -131,6 +131,34 @@ def category(name: str) -> str:
     return "at enrollment (cut 0)" if cut == 0 else "early (cut 1-3)" if cut <= 3 else "late (cut 4-7)"
 
 
+def _derived(runs: list[dict], ref: dict, names: list[str]) -> list[str]:
+    """Per-instance comparison of CP-SAT with the optimized encoding (median end to end over its seeds)."""
+    opt = {n: _med([r["end_to_end"] for r in runs if r["engine"] == "opt" and r["instance"] == n]) for n in names}
+    cp = {n: ref[n]["end_to_end"] for n in names}
+    ratio = {n: cp[n] / opt[n] for n in names}
+    slower = [n for n in names if opt[n] >= cp[n]]
+    enrol = [n for n in names if category(n).startswith("at enrollment")]
+    saved = [cp[n] - opt[n] for n in names]
+    slowest = max(names, key=lambda n: cp[n])
+    atoms = [r["atoms"] for r in runs if r["engine"] == "opt"]
+    seeds = {n: [r["end_to_end"] for r in runs if r["engine"] == "opt" and r["instance"] == n] for n in names}
+    spread = {n: max(v) - min(v) for n, v in seeds.items()}
+    return ["## Derived figures (CP-SAT vs optimized, per instance)", "",
+            f"- Optimized faster on {len(names) - len(slower)} of {len(names)} instances; not faster on: "
+            + (", ".join(f"{n} (CP-SAT {cp[n]:.2f} s, optimized {opt[n]:.2f} s)" for n in slower) or "none") + ".",
+            f"- Time ratio CP-SAT / optimized: {min(ratio.values()):.1f} to {max(ratio.values()):.1f}, "
+            f"median {_med(list(ratio.values())):.1f}.",
+            f"- At enrollment ({len(enrol)} instances): CP-SAT {min(cp[n] for n in enrol):.1f} to "
+            f"{max(cp[n] for n in enrol):.1f} s, optimized {min(opt[n] for n in enrol):.2f} to "
+            f"{max(opt[n] for n in enrol):.2f} s.",
+            f"- CP-SAT's slowest instance: {slowest} ({cp[slowest]:.2f} s, {category(slowest)}).",
+            f"- Optimized ground program: median {_med(atoms) / 1000:.1f}k atoms over its runs.",
+            f"- Time saved by the optimized encoding: at most {max(saved):.2f} s per instance; more than 1 s on "
+            f"{sum(s > 1 for s in saved)} instances.",
+            f"- Spread of the optimized encoding between the seeds of one instance (max - min end to end): largest "
+            f"{max(spread.values()):.2f} s ({max(spread, key=spread.get)}), median {_med(list(spread.values())):.2f} s."]
+
+
 def report() -> None:
     data = json.loads(RUNS.read_text(encoding="utf-8"))
     runs, st = data["runs"], data["settings"]
@@ -144,7 +172,7 @@ def report() -> None:
     L = ["# Optimized ASP vs CP-SAT", "",
          f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/versus_cpsat_runs.json` (runs started "
          f"{st['started']}) by `python -m evaluation.solver_comparison.versus_cpsat report`. Do not edit by hand.", "",
-         f"Instances: {len(names)} (`realistic.benchmark()`). Goals S1, S2, S11. One thread per solver, "
+         f"Instances: {len(names)} (`realistic.benchmark()`). Goals S11, S1, S2. One thread per solver, "
          f"{st['time_limit']:.0f} s per run, {st['workers']} runs in parallel processes. ASP seeds "
          f"{', '.join(map(str, st['seeds']))} (`--rand-freq={st['rand_freq']}`) for the optimized versions, "
          "seed 1 for old and new. **Agrees** = the plan has the goal values of CP-SAT's plan. **End to end** "
@@ -184,6 +212,7 @@ def report() -> None:
         stat = ", ".join(sorted({r["status"] for r in rs}))
         L.append(f"| {n} | {ref[n]['value']} | {_f(ref[n]['end_to_end'])} | {_f(_med([r['end_to_end'] for r in rs]))} "
                  f"| {stat} | {_f(_med([r['atoms'] for r in rs]), 0)} |")
+    L += [""] + _derived(runs, ref, names)
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"report -> {REPORT}")
 

@@ -15,11 +15,13 @@ sys.path.insert(0, str(PIPELINE))
 from planner.model.input import TOY, load_fixture  # noqa: E402
 
 
-def call(payload: str | dict, solver: str = "cpsat") -> dict:
+def call(payload: str | dict, solver: str | None = "cpsat") -> dict:
     data = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+    cmd = [sys.executable, "-m", "planner.cli"]
+    if solver is not None:
+        cmd += ["--solver", solver]
     proc = subprocess.run(
-        [sys.executable, "-m", "planner.cli", "--solver", solver],
-        cwd=PIPELINE, input=data.encode("utf-8"), capture_output=True,
+        cmd, cwd=PIPELINE, input=data.encode("utf-8"), capture_output=True,
     )
     assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")
     return json.loads(proc.stdout.decode("utf-8"))
@@ -36,11 +38,12 @@ def request(**scenario) -> dict:
 def test_cli_base_matches_contract(solver):
     out = call(request(), solver)
     assert out["status"] == "OPTIMAL"
+    assert out["solver"] == ("cp-sat" if solver == "cpsat" else "asp")
     assert out["graduation_semester"] == "271"
     # Both solvers use the input's load bounds (docs/PLANNER-PARITY.md): no violation.
     assert out["violations"] == []
-    if solver != "cpsat":
-        assert out["engine_report"]["objective"]
+    if solver == "clingo":
+        assert out["engine_report"]["stopped_by"] == "proven"
     first = out["semesters"][0]
     assert set(first) == {"semester_code", "credits", "courses"}
     assert set(first["courses"][0]) == {"code", "credits", "reason", "locked", "block", "slot"}
@@ -50,6 +53,14 @@ def test_cli_base_matches_contract(solver):
     reasons = {c["code"]: c["reason"] for s in out["semesters"] for c in s["courses"]}
     assert reasons["MA102"] == "retake"
     assert reasons["CS401"] == "required"
+
+
+def test_cli_default_uses_new_asp():
+    out = call(request(), None)
+    assert out["status"] == "OPTIMAL"
+    assert out["solver"] == "asp"
+    assert out["graduation_semester"] == "271"
+    assert out["violations"] == []
 
 
 def test_cli_unknown_course_is_input_error():

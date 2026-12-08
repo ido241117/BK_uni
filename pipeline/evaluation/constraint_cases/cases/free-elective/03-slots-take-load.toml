@@ -1,5 +1,5 @@
 rules = ["free", "max_load"]
-claim = "Free-elective slots are planned like courses and take load."
+claim = "Free-elective slots are planned like courses and take load; school overload is soft."
 base  = "two-chain"
 
 [instance]
@@ -7,5 +7,6 @@ free = { credits = 6, per = 3 }
 
 [solve]
 layers  = ["goals", "bruteforce"]
+no_warnings = ["high_credits"]
 expect  = { graduation = "262", S2 = 12 }
-because = "A, B and two 3-credit slots are 12 credits; a term holds 6, so two terms."
+because = "S11 prefers two terms within the 6-credit reference over one overloaded term."

@@ -6,7 +6,7 @@
    current ``synthetic/config.toml``): traits, then one agent record per student.
 2. Candidates: ``synthetic.cases.select_cases``, ``CANDIDATES_PER_K`` records cut after k = 0..7
    finished main semesters, round-robin over the record types, each student once.
-3. Solve each candidate with CP-SAT and the optimized ASP encoding, goals S1, S2, S11,
+3. Solve each candidate with CP-SAT and the optimized ASP encoding, goals S11, S1, S2,
    one thread, ``TIME_LIMIT`` seconds. Keep it only if both prove optimality, find the same goal
    values, and the validator accepts both plans; every discard is logged with its reason
    (a disagreement is an encoding bug to look at, not only a case to drop).

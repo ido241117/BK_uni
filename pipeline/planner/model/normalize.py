@@ -8,10 +8,15 @@ ba cung nhin mot du lieu. Cac buoc:
 2. Khoi con theo chuyen nganh (co ``parent``): neu sinh vien chon chuyen nganh
    (``student.target_specialization``), danh sach mon cua khoi goc thu lai con
    danh sach cua khoi con do (H15). Khong chon thi bo cac khoi con.
-3. Khoi tu chon tu do (``pool_scope = "any"``, H13) doi thanh cac o trong
-   ``FREE_k`` bat buoc, moi o ``pool_course_credits`` TC, khong co tien quyet.
-   Tru truoc phan hoc vuot cac nhom tu chon (mon trong chuong trinh), roi moi
-   tru mon da dat ngoai chuong trinh (thu tu cua file tien do myBK).
+3. Khoi tu chon tu do (``pool_scope = "any"``, H13) doi thanh khoi phan bo
+   tu chon gom cac o trong ``FREE_k``, moi o ``pool_course_credits`` TC, khong co
+   tien quyet. Mon du cua khoi tu chon goc va mon ngoai chuong trinh (da biet
+   trong catalogue) la ung vien cua khoi nay; moi mon chi lap mot khoi.
+   Mon da dat van giu nguyen so tin chi yeu cau cho den khi phan bo nguyen mon;
+   khong tru roi lai dung chinh mon do mot lan nua.
+ Neu khong khai bao khoi tu do nhung con
+   mon da biet khong thuoc khoi nao, tao khoi phan bo 0 TC de mon do van duoc
+   ghim hoac dung cho muc tai mem.
 4. Ghi ``_total_credits`` = tong TC chuong trinh (bat buoc + nguong cac khoi
    goc), dung cho nguong mon tot nghiep (QD 285 Dieu 15.5).
 """
@@ -27,10 +32,18 @@ from planner.model.facts import FixtureError
 DEFAULT_FREE_SLOT_CREDITS = 3
 
 
-def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
+def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -> dict[str, Any]:
     if fixture.get("_normalized"):
         return fixture
     fx = copy.deepcopy(fixture)
+    if scenario is not None:
+        # An assumed pass is history for allocation too, not only for the validated final record.
+        # Keep this at the common boundary so direct solvers, CLI and evaluators see the same state.
+        results = scenario.get("in_progress_results") or {}
+        fx["student"]["_assumed_pass"] = sorted(
+            sc["course_code"] for sc in fx["student"]["student_courses"]
+            if sc["status"] == "in-progress" and results.get(sc["course_code"]) == "pass"
+        )
     credits = {c["code"]: c["credits"] for c in fx["courses"]}
     # "prior" (hoc truoc) is an obsolete name of a prerequisite (decision of 28/11/2026).
     for rel in fx["course_relations"]:
@@ -81,6 +94,9 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
     # 2. Chuyen nganh.
     target = fx["student"].get("target_specialization")
     children = [g for g in groups if g.get("parent")]
+    refined_names = {g["parent"] for g in children}
+    specialization_only = {c for g in groups if g.get("parent") or g["name"] in refined_names
+                           for c in g["members"]}
     # Khoi con theo chuyen nganh truoc khi gop: engine ASP dung lam major/major_course.
     fx["_specializations"] = [
         {"code": g.get("specialization"), "name": g["name"], "members": list(g["members"]),
@@ -109,26 +125,34 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
         else:
             total += g["required_credits"] or 0
 
-    # 3. Tu chon tu do -> o trong. Thu tu tinh tin chi theo file tien do myBK:
-    #    bat buoc > tu chon > tu chon tu do; khi xet tu chon tu do thi mon TRONG
-    #    chuong trinh (phan hoc vuot nhom tu chon) truoc, mon NGOAI chuong trinh sau.
+    # Free allocation (H13): preserve complete courses and outside-catalogue courses as candidates.
+    # Never estimate historical surplus by credit subtraction: 4 courses of 4 credits (16 TC) do
+    # not become 15 TC origin + 1 TC free when all four are needed by the origin group. Allocate
+    # whole courses in every engine and independently in the validator.
     in_curriculum = {cc["course_code"] for cc in fx["curriculum_courses"]}
-    #    Mon dang hoc gia dinh dau (``_assumed_pass``, cli.run ghi theo kich ban) tinh nhu da dat (22/11:
-    #    truoc day mon ngoai CTDT dang hoc khong duoc tru, lo trinh xep du mot o tu chon tu do).
     completed = {sc["course_code"] for sc in fx["student"]["student_courses"] if sc["status"] == "completed"}
     completed |= set(fx["student"].get("_assumed_pass") or [])
-    excess = 0
-    for g in groups:
-        if g["kind"] == "elective" and g["pool_scope"] == "listed" and g["required_credits"]:
-            got = sum(credits[c] for c in g["members"] if c in completed)
-            excess += max(0, got - g["required_credits"])
-    outside = sum(credits.get(c, 0) for c in completed if c not in in_curriculum or c in to_free)
+    outside_history = sum(credits.get(c, 0) for c in completed if c not in in_curriculum)
     #    Giai doan 12 (T62, 23/11): mon NGOAI chuong trinh sinh vien go ma vao o tu chon tu do
     #    (``student.free_choices``, backend ghim kem). Tru vao o trong sau mon da dat; mon nay thanh khoi
     #    bat buoc rieng de bo giai xep dung cho ghim.
     planned_free = sorted({c for c in fx["student"].get("free_choices") or []
                            if c in credits and c not in in_curriculum and c not in completed})
     planned_credits = sum(credits[c] for c in planned_free)
+    origin_electives = [c for g in groups
+                        if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed"
+                        for c in g["members"]]
+    grouped = {c for g in groups for c in g["members"]}
+    outside_candidates = [
+        c["code"] for c in fx["courses"]
+        if c["code"] not in planned_free and c["code"] not in conditions
+        and c["code"] not in grouped and c["code"] not in to_listed
+        and (c["code"] not in in_curriculum or c["code"] in to_free
+             or not any(g["pool_scope"] == "any" for g in groups))
+        # Deselecting a specialization must not turn its other courses into free
+        # electives. An explicit student override still wins.
+        and (c["code"] not in specialization_only or c["code"] in to_free)
+    ]
     out_groups = []
     for k, g in enumerate(groups, start=1):
         if g["pool_scope"] != "any":
@@ -136,23 +160,33 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
             continue
         need = g["required_credits"] or 0
         per = g.get("pool_course_credits") or DEFAULT_FREE_SLOT_CREDITS
-        used_excess = min(excess, need)
-        excess -= used_excess
-        used_outside = min(outside, need - used_excess)
-        outside -= used_outside
-        used_planned = min(planned_credits, need - used_excess - used_outside)
+        # Completed surplus/outside history stays in the requirement as whole-course candidates.
+        # Deducting it here AND allocating it below would count the same passed course twice.
+        # Only explicit future free choices occupy a separately required group outside this pool.
+        used_planned = min(planned_credits, need)
         planned_credits -= used_planned
-        left = max(0, need - used_excess - used_outside - used_planned)
+        left = max(0, need - used_planned)
         slots = [f"FREE_{k}_{j}" for j in range(1, math.ceil(left / per) + 1)]
         for code in slots:
             fx["courses"].append({"code": code, "name": f"O tu chon tu do ({g['name']})", "credits": per})
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None,
                                              "recommended_term": None})
-        out_groups.append({"name": f"{g['name']} (o trong)", "kind": "required", "required_count": None,
-                           "required_credits": None, "pool_scope": "listed", "members": slots,
-                           "_free_slots": True})
-        fx.setdefault("_free_outside_credits", 0)
-        fx["_free_outside_credits"] += used_outside
+        out_groups.append({"name": f"{g['name']} (o trong)", "kind": "elective", "required_count": None,
+                           "required_credits": left, "pool_scope": "listed", "members": slots,
+                           "pool_course_credits": per, "_free_slots": True,
+                           "_free_candidates": list(dict.fromkeys(
+                               [*origin_electives, *outside_candidates]))})
+    # Historical credits outside the curriculum count once toward levels/milestones, across all pools.
+    # Whole-course allocation, not this scalar, decides the unsatisfied free-elective requirements.
+    fx["_free_outside_credits"] = outside_history
+    if not any(g["pool_scope"] == "any" for g in groups) and outside_candidates:
+        # A catalogue course without a remaining origin group is still a free
+        # elective for a pin or a soft load goal, even with no declared free block.
+        out_groups.append({"name": "Tu chon tu do (o trong)", "kind": "elective", "required_count": None,
+                           "required_credits": 0, "pool_scope": "listed", "members": [],
+                           "pool_course_credits": DEFAULT_FREE_SLOT_CREDITS, "_free_slots": True,
+                           "_free_candidates": list(dict.fromkeys(
+                               [*origin_electives, *outside_candidates]))})
     if planned_free:
         for code in planned_free:
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None, "recommended_term": None})
