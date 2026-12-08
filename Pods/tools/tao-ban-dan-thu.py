@@ -72,9 +72,33 @@ def main() -> None:
              f"Ngành: {curriculum.get('name') or 'Ngành bịa'} - {code}", f"Áp dụng từ năm: {curriculum.get('cohort') or cohort}",
              "Họ và tên: SINH VIEN THU", f"Mã sinh viên: {cohort % 100:02d}99999", f"Mã lớp: XX{cohort % 100:02d}",
              f"Số tín chỉ tích lũy: {credits}/{total}", "Cập nhật cuối: 01/12/2026 08:00",
-             "Stt\tMã môn học\tTên môn học\tĐiểm số\tĐiểm chữ\tTín chỉ\tĐạt\tGhi chú",
-             "Khối bịa\t0/0\t\tKhối kiến thức Bắt buộc"]
-    lines += [f"{i}\t{c['code']}\t{c.get('name') or 'Môn'}\t{s}\t{l}\t{c['credits']}\t\t" for i, (c, s, l) in enumerate(rows, 1)]
+             "Stt\tMã môn học\tTên môn học\tĐiểm số\tĐiểm chữ\tTín chỉ\tĐạt\tGhi chú"]
+    # Khối như trang Tiến độ myBK: Bắt buộc, từng nhóm tự chọn gốc (có danh sách môn), Tự chọn tự do.
+    # Mỗi môn chỉ ở một khối (bộ đọc báo lỗi nếu trùng). Dòng khối: "tên\tđạt/cần\t\tKhối kiến thức Bắt buộc|Tự chọn".
+    by_id = {it["course"]["id"]: it["course"]["code"] for it in src["items"]}
+    row_of = {c["code"]: (c, sc, lt) for c, sc, lt in rows}
+    passed = lambda code: row_of[code][1] not in ("--", "3.5")  # noqa: E731
+    used, blocks = set(), []
+    for g in src["groups"]:
+        if g.get("parent_group_id") or g.get("pool_scope") == "any":
+            continue
+        members = [by_id[i] for i in g["member_course_ids"] if i in by_id and by_id[i] not in used]
+        used.update(members)
+        blocks.append((g["name"], "Tự chọn", g.get("required_credits") or 0, members))
+    required = [c for c, _, _ in rows if c["code"] not in used]
+    blocks.insert(0, ("Khối kiến thức bắt buộc", "Bắt buộc", sum(c["credits"] or 0 for c in required),
+                      [c["code"] for c in required]))
+    free = next((g for g in src["groups"] if g.get("pool_scope") == "any"), None)
+    if free:
+        blocks.append((free["name"], "Tự chọn", free.get("required_credits") or 0, []))
+    i = 0
+    for name, kind, need, members in blocks:
+        got = sum(row_of[m][0]["credits"] or 0 for m in members if passed(m))
+        lines.append(f"{name}\t{min(got, need) if kind == 'Tự chọn' else got}/{need}\t\tKhối kiến thức {kind}")
+        for m in members:
+            c, sc, lt = row_of[m]
+            i += 1
+            lines.append(f"{i}\t{c['code']}\t{c.get('name') or 'Môn'}\t{sc}\t{lt}\t{c['credits']}\t\t")
     text = "\n".join(lines)
 
     out = ROOT / ".runtime" / "ban-dan-thu"

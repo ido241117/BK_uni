@@ -311,6 +311,21 @@ function consumeSlots(cards) {
     if (b.required_credits != null) slotLeft[name] = Math.max(0, b.required_credits - (b.done_credits || 0) - (chosen[name] || 0));
   }
 }
+// 08/12 (người dùng: "đủ rồi mà sao thêm 1 nùi tự do"): lõi xếp thêm môn tự chọn khi khối còn thiếu, NHƯNG cũng khi
+// kỳ chính (trừ kỳ cuối) dưới 11 TC (luật cứng QĐ 285, cpsat.py H "used_after") hoặc để kỳ gần 15–18 TC (S8). Phần
+// dư đó lõi gắn nhãn "Tự chọn tự do". Ô nào nằm trong phần khối còn thiếu (slotLeft) → "còn X/Y"; phần ngoài → "extra".
+function markExtraSlots(cards) {
+  const left = {...slotLeft}, first = new Set();
+  const slots = [...cards.values()].filter((c) => isSlot(c.course) || isFree(c.course))
+    .sort((a, b) => order(a.semester) - order(b.semester));
+  for (const card of slots) {
+    const name = card.course.block || "Tự chọn tự do";
+    const need = name in left ? left[name] : 0;
+    card.extra = need <= 0;
+    card.firstNeed = !card.extra && !first.has(name);
+    if (!card.extra) { first.add(name); left[name] = need - (card.course.credits || 0); }
+  }
+}
 function warningsOf(course, semester) {
   if (!solvedResult || scenarioChanges().length) return [];
   return (solvedResult.warning_items || []).filter((w) => (course ? w.course === course : !w.course) && (!semester || !w.semester || w.semester === semester));
@@ -458,8 +473,15 @@ function bead(key, c, semester, opts = {}) {
   if (c.reason === "retake") head.appendChild(el("span", "pin-mark retake-mark", "học lại"));
   b.append(head, el("span", "bead-name", slot || free ? `${c.block || "Tự chọn tự do"} · ${c.credits} TC` : (names[c.code] || c.name || "")));
   if (slot || free) {
-    const need = blockNeed(c.block || "Tự chọn tự do");
-    if (need) b.appendChild(el("small", "bead-need", need));
+    if (opts.extra) {
+      b.appendChild(el("small", "bead-need extra", "thêm cho kỳ đủ TC"));
+      b.title = "Khối này đã đủ. Lõi thêm môn để kỳ chính (trừ kỳ cuối) đủ tối thiểu 11 TC (QĐ 285 Điều 15.3), " +
+        "hoặc để kỳ gần mức 15–18 TC bạn ưu tiên. Chọn môn nào cũng được; tắt ưu tiên 'Kỳ chính 15–18 TC' nếu muốn kỳ nhẹ hơn.";
+    } else {
+      const need = opts.firstNeed ? blockNeed(c.block || "Tự chọn tự do") : "khối còn thiếu";
+      if (need) b.appendChild(el("small", "bead-need", need));
+    }
+    if (c.failed_elective) b.appendChild(el("small", "bead-need", `thay ${c.code} (rớt)`));
   }
   if (!slot && !free) {
     b.draggable = true;
@@ -667,8 +689,14 @@ function drawBoard(body) {
   const cards = new Map(), failedCards = [];
   // Môn sinh viên tự chọn (free_choices): lõi trả reason "required", không có khối với môn ngoài CTĐT → hiện "Bạn chọn".
   const chosenCodes = new Set(scenario.free_choices.map((x) => x.course_code));
+  // 08/12 (người dùng): rớt môn tự chọn thì trả lại KHỐI, không bắt học lại đúng môn đó. Lõi có xếp lại môn rớt
+  // (để khối/kỳ đủ TC) thì hiện là ô "Tự chọn" của khối, bấm để chọn môn khác. Môn bắt buộc rớt vẫn là "học lại".
+  const pinnedCodes = new Set(scenario.locked.map((x) => x.course_code));
+  const electiveOf = (code) => Object.keys(blockInfo).find((n) => (blockInfo[n].members || []).some((m) => m.code === code));
   for (const s of r.semesters) for (const c0 of s.courses) {
-    const c = chosenCodes.has(c0.code) && !c0.slot
+    const back = c0.reason === "retake" && !c0.slot && !pinnedCodes.has(c0.code) && !chosenCodes.has(c0.code) ? electiveOf(c0.code) : null;
+    const c = back ? {...c0, slot: true, block: back, reason: "elective", failed_elective: true}
+      : chosenCodes.has(c0.code) && !c0.slot
       ? {...c0, reason: "chosen", block: c0.block || (knownCourses[c0.code] || {}).block || "Tự chọn tự do"} : c0;
     if (c.assumed_fail) failedCards.push({course: c, semester: s.semester_code});
     else cards.set(isFree(c) || isSlot(c) ? `${c.code}@${s.semester_code}` : c.code, {course: c, semester: s.semester_code, moved: false});
@@ -688,6 +716,7 @@ function drawBoard(body) {
     }
   }
   consumeSlots(cards);
+  markExtraSlots(cards);
   for (const a of scenario.assumed_fail) if (!failedCards.some((f) => f.course.code === a.course_code)) pending.push(`học lại ${a.course_code}`);
   boardCards = cards;
   currentPlacement = new Map([...cards.values()].filter((c) => !isFree(c.course)).map((c) => [c.course.code, c.semester]));
@@ -755,7 +784,7 @@ function drawBoard(body) {
     }
     const pinnedHere = new Set([...scenario.locked, ...scenario.free_choices].filter((x) => x.semester_code === code).map((x) => x.course_code));
     failedHere.forEach((f) => beads.appendChild(failedBead(f.course, code)));
-    for (const [key, c] of items) beads.appendChild(bead(key, c.course, code, {moved: c.moved, pinned: pinnedHere.has(c.course.code)}));
+    for (const [key, c] of items) beads.appendChild(bead(key, c.course, code, {moved: c.moved, pinned: pinnedHere.has(c.course.code), extra: c.extra, firstNeed: c.firstNeed}));
     if (!items.length && !failedHere.length) beads.appendChild(el("small", "muted", "Chưa có môn"));
     if (okHint) {
       const go = el("button", "move-here", "Chuyển vào đây");
@@ -795,15 +824,8 @@ function drawDoing() {
       chip("Rớt", fail, () => { scenario.in_progress_results[code] = "fail"; changed(`${code}: rớt`); drawDoing(); }));
     row.append(name, seg);
     if (source === "import") {
-      if (blocks.length && known.credits) {  // môn 0 TC (sinh hoạt…) không tính khối
-        const select = el("select", "block-select compact");
-        select.setAttribute("aria-label", `Khối tính ${code}`);
-        select.appendChild(new Option("Khối: tự xếp", ""));
-        for (const bl of blocks) select.appendChild(new Option(bl.name, bl.id));
-        select.value = markedBlocks[code] || "";
-        select.addEventListener("change", () => { if (select.value) markedBlocks[code] = select.value; else delete markedBlocks[code]; });
-        row.appendChild(select);
-      }
+      // 08/12 (người dùng): bỏ ô chọn khối. Khối của môn theo CTĐT (lõi tự tính, môn dư sang Tự chọn tự do); chỉ hiện để biết.
+      if (known.credits && known.block) name.appendChild(el("small", "muted", ` · ${known.block}`));
       const remove = el("button", "icon-button small-x", "✕");
       remove.type = "button";
       remove.setAttribute("aria-label", `Bỏ ${code} khỏi môn đang học`);

@@ -79,3 +79,10 @@ Dữ liệu JSON bịa, chạy qua đúng hàm của `POST /api/core-plan`. Lư�
 | K6 | Chấm môn tương lai → Thử nếu rớt kỳ này → Giải lại | xếp học lại ở kỳ sau | Đạt |
 
 **Lỗi lõi K1 (chưa sửa, theo CLAUDE.md chỉ ghi lại):** `normalize.py` bước 3 đã trừ TC học vượt nhóm tự chọn (môn đã đạt) khi tính số ô `FREE_`; `cpsat.py` H13 (`share = sum(excess_vars)`) cộng phần vượt đó **lần nữa** → ô `FREE_` còn lại bị coi là đủ. Gặp thật trên tài khoản thử 08/12: rớt IM3047 + CO3017 nhưng lộ trình không thêm ô Tự chọn tự do. Sửa gợi ý: normalize ghi lại phần vượt đã dùng, H13 trừ phần đó khỏi `share`.
+
+## 8. Sửa 08/12 tối theo góp ý dùng thử
+
+- Lõi xếp "một nùi Tự chọn tự do" dù khối đủ: không phải do khối, mà do **luật cứng kỳ chính (trừ kỳ cuối) ≥ 11 TC** (QĐ 285 Điều 15.3, `cpsat.py` ràng buộc `used_after`) cộng ưu tiên S8 (kỳ chính 15–18 TC). Ví dụ: rớt CO4029 thì CO4337 phải sang kỳ sau, nên kỳ 262 không còn là kỳ cuối và phải đủ 11 TC. Phần lõi độn thêm được gắn nhãn "Tự chọn tự do". Trang giờ tách: ô thuộc phần khối còn thiếu ghi "còn X/Y" (ô đầu) hoặc "khối còn thiếu"; phần độn ghi "thêm cho kỳ đủ TC", rê chuột thấy lý do.
+- Rớt môn tự chọn: trả lại **khối**, không bắt học lại đúng môn. Lõi có xếp lại môn rớt thì trang hiện là ô "Tự chọn" của khối, ghi "thay <mã> (rớt)", bấm để chọn môn khác. Môn bắt buộc rớt vẫn "học lại".
+- Popup Môn đang học: bỏ ô chọn khối (khối theo CTĐT, lõi tự tính, môn dư sang Tự chọn tự do); chỉ hiện tên khối để biết.
+- `tools/tao-ban-dan-thu.py`: bản dán có đủ khối thật của CTĐT (Bắt buộc, các nhóm tự chọn, Tự chọn tự do) thay cho "Khối bịa".
