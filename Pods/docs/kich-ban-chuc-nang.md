@@ -59,3 +59,8 @@ Lượt chạy 08/12 (tối): 284 unit test qua, E2E 31/31 bước qua.
 - Kéo thả bằng chuột thật và trên điện thoại (E2E chỉ bắn sự kiện drag).
 - Trần TC mọi kỳ chính, môn muốn học: đổi rồi Giải lại, xem lộ trình có theo không.
 - Ô tải PDF đang ẩn: quyết bật lại hay xóa.
+
+## 6. Sinh viên năm 1 (thấy 08/12 khi thử bằng `tools/tao-ban-dan-thu.py`)
+
+- Năm 1 (chưa đạt môn nào hoặc mới xong 1 kỳ): lõi trả **TIMEOUT** với giới hạn 20 s (`TIME_LIMIT`, `core.py`), cả CTĐT KHMT 2024 lẫn 2026. Nâng lên 60 s thì OPTIMAL nhưng mất ~58 s. Năm 2, năm 3: OPTIMAL bình thường.
+- Nguyên nhân: còn gần hết môn → bài toán lớn. Lỗi lõi, chưa sửa (CLAUDE.md: chỉ ghi lại). Hướng có thể: hết giờ thì thử lại với giới hạn dài hơn, hoặc cho lõi trả lời giải tốt nhất đang có.
