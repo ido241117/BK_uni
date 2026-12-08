@@ -93,6 +93,20 @@ class CoreTest(unittest.TestCase):
         self.assertEqual(plain, [h["code"] for h in core.search_courses("Giải tích")])
         self.assertIn("MT1003", plain)
 
+    def test_free_elective_block_counts_passed_course_outside_curriculum(self):
+        """08/12 (người dùng): đã đạt IM3047 (ngoài CTĐT KHMT) thì khối Tự chọn tự do còn 6/9, không phải 9/9.
+        Cùng cách tính với lõi (normalize.py bước 3): lõi cũng chỉ xếp thêm 6 TC."""
+        im = next(c for c in ci._tables()["courses"] if c["code"] == "IM3047")
+        extra = [{"course": {k: im[k] for k in ("id", "code", "name", "credits")}, "status": "completed"}]
+        for student, done in ((fake_khmt_student(), 0), (fake_khmt_student() + extra, 3)):
+            built = core.build_input(KHMT, student, {}, current_semester="251", admission_year=2023)
+            free = core.block_summary(built, {})["Tự chọn tự do"]
+            self.assertEqual((free["required_credits"], free["done_credits"]), (9, done))
+            out = core.solve(built)
+            planned = sum(c["credits"] for s in out["semesters"] for c in s["courses"]
+                          if c["code"].startswith("FREE_") or c.get("block") == "Tự chọn tự do")
+            self.assertEqual(planned, 9 - done)
+
     def test_free_choice_outside_curriculum_is_planned(self):
         """Môn tự chọn tự do ngoài CTĐT (danh mục toàn trường) được xếp đúng kỳ sinh viên chọn."""
         in_curriculum = {c["code"] for c in self.payload()["courses"]}

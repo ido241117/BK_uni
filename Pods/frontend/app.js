@@ -255,8 +255,18 @@ function attemptLine(attempt) {
   line.append(summary, info);
   return line;
 }
+// Bản dán myBK (Ctrl+A, Ctrl+V) không có học kỳ của từng môn (08/12): không gom "Chưa rõ kỳ", hiện thẳng danh sách môn.
+const gradesWithoutTerm = () => gradeRows.length > 0 && gradeRows.every((r) => !r.semester);
 function drawGrades() {
   const query = searchable($("grade-search").value.trim());
+  if (gradesWithoutTerm()) {
+    const rows = gradeRows.filter((r) => !query || searchable(`${r.code || ""} ${r.name || ""}`).includes(query))
+      .sort((a, b) => (a.code || "").localeCompare(b.code || ""));
+    const body = el("div", "grade-group-body"); rows.forEach((row) => body.appendChild(attemptLine(row)));
+    replace($("attempts-list"), rows.length ? [body] : [empty("Không tìm thấy môn phù hợp.")]);
+    $("grade-meta").textContent = query && rows.length ? `${rows.length} môn phù hợp` : "";
+    return;
+  }
   const grouped = new Map();
   for (const row of gradeRows) {
     if (query && !searchable(`${row.code || ""} ${row.semester || ""}`).includes(query)) continue;
@@ -398,8 +408,11 @@ function render(data) {
   $("catalog-hits").replaceChildren();
   adjusting = false; adjustDraft.clear(); drawAdjustBar();
   drawCourses();
-  $("grade-count").textContent = data.source_status.grades === "success" ? `${data.attempts.length} lần học` : "Chưa có dữ liệu";
   gradeRows = data.attempts; openGradeTerms.clear(); gradesAvailable = data.source_status.grades === "success";
+  const noTerm = gradesWithoutTerm();
+  $("grade-count").textContent = gradesAvailable ? `${data.attempts.length} ${noTerm ? "môn có điểm" : "lần học"}` : "Chưa có dữ liệu";
+  $("grade-hint").textContent = noTerm ? "Bản dán từ myBK không có học kỳ của từng môn (đồng bộ SSO thì có)." : "Chọn học kỳ rồi chọn môn để xem điểm.";
+  $("grade-search").placeholder = noTerm ? "Tìm mã hoặc tên môn..." : "Tìm mã môn hoặc học kỳ...";
   $("grade-search").value = ""; drawGrades();
   showPanel(location.hash === "#grades" ? "grades" : data.source === "import" ? "courses" : "schedule");
 }

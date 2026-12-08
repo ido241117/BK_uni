@@ -272,14 +272,28 @@ def block_summary(built: dict[str, Any], dto: dict[str, Any]) -> dict[str, dict[
     done = {sc["course_code"] for sc in built["student"]["student_courses"]
             if sc["status"] == "completed" or (sc["status"] == "in-progress" and results.get(sc["course_code"], "pass") == "pass")}
     info = {c["code"]: c for c in built["courses"]}
+    credits = lambda codes: sum(info[c]["credits"] or 0 for c in codes if c in info)  # noqa: E731
+    top = [g for g in built["course_groups"] if g["kind"] == "elective" and not g.get("parent")]
+    # Khối "Tự chọn tự do" (pool any) không có danh sách môn: tính như lõi (planner/model/normalize.py bước 3):
+    # TC học vượt các nhóm tự chọn có danh sách, rồi môn ngoài CTĐT đã đạt (vd IM3047 với KHMT) hoặc môn sinh viên
+    # chỉ định tính vào khối này. Trước 08/12 chỉ đếm thành viên → luôn 0, ô hiện "còn 9/9" dù đã đạt môn ngoài CTĐT.
+    in_curriculum = {cc["course_code"] for cc in built["curriculum_courses"]}
+    any_names = {g["name"] for g in top if g.get("pool_scope") == "any"}
+    to_free = {c for c, n in (built["student"].get("block_overrides") or {}).items() if n in any_names}
+    excess = sum(max(0, credits(c for c in g.get("members") or [] if c in done) - g["required_credits"])
+                 for g in top if g.get("pool_scope") != "any" and g.get("required_credits"))
+    free_done = excess + credits(c for c in done if c not in in_curriculum or c in to_free)
     out = {}
-    for g in built["course_groups"]:
-        if g["kind"] != "elective" or g.get("parent"):
-            continue
+    for g in top:
         members = g.get("members") or []
+        if g.get("pool_scope") == "any":
+            got = min(free_done, g.get("required_credits") or 0)
+            free_done -= got
+        else:
+            got = credits(c for c in members if c in done)
         out[g["name"]] = {
             "required_credits": g.get("required_credits"), "required_count": g.get("required_count"),
-            "done_credits": sum(info[c]["credits"] for c in members if c in done and c in info),
+            "done_credits": got,
             "any_course": g.get("pool_scope") == "any",
             "members": [{"code": c, "name": info[c]["name"], "credits": info[c]["credits"]}
                         for c in members if c not in done and c in info]}
