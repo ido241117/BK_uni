@@ -66,8 +66,6 @@ def term_rows(cur, sems: list[dict], txs: list[dict]) -> list[tuple[str, ...]]:
                 mark = "" if t["passed"] else " F"
                 retake = f", attempt {t['attempt']}" if t["attempt"] > 1 else ""
                 cells.append(f"{t['course']} ({_num(t['score'], 1)}{mark}{retake})")
-        if r["event"] != "studied" and not cells:
-            cells = [r["event"]]
         k = "" if is_summer(term) or r.get("k") is None or r["k"] != r["k"] else str(int(r["k"]))
         rows.append((term, k, "; ".join(cells) or "-", _num(r.get("credits"), 0), _num(r.get("failed_credits"), 0),
                      r.get("source", ""), _num(r.get("semester_gpa")), _num(r.get("cpa")),
@@ -87,18 +85,17 @@ def render(sid: int, n: int = POOL_N, seed: int = POOL_SEED) -> str:
     L = [f"# Synthetic student {sid} (pool of {n}, seed {seed})", "",
          "| Trait | Value |", "|---|---|",
          f"| Ability theta | {st.theta:.2f} |",
-         f"| Specialization | {st.specialization} |",
+         f"| Specialization | {st.specialization or 'none declared (fall-back)'} |",
          f"| Preferred load (main semester) | {st.preferred_load[0]}-{st.preferred_load[1]} credits |",
          f"| Summer user | {'yes, ' + str(st.summer_load) + ' credits per summer' if st.summer_opt_in else 'no'} |",
          f"| Interests | {', '.join(st.interests) or '-'} |",
          f"| English requirement met | "
          f"{'at entrance' if st.english_met == 0 else 'never' if st.english_met is None else f'after main semester {st.english_met}'} |",
          "", "## Terms", "",
-         "Term YYS: year 20YY, S = 1, 2 main semesters, 3 summer. k = number of the main semester (a "
-         "suspended one counts). Score on the 10-point scale; F = failed; T = transfer credit (English, no score). Source = why "
+         "Term YYS: year 20YY, S = 1, 2 main semesters, 3 summer. k = number of the main semester. "
+         "Score on the 10-point scale; F = failed; T = transfer credit (English, no score). Source = why "
          "the agent registered these courses (`synthetic/agent.py`). Term GPA and CPA on the 4-point scale; "
-         "they and the warnings are computed for main semesters only, not for the term the student graduates in. "
-         "\"internship\": the internship registered in the term before is carried out in this summer.", "",
+         "they and the warnings are computed for main semesters only, not for the term the student graduates in.", "",
          "| Term | k | Courses (score) | Credits | Failed cr. | Source | Term GPA | CPA | Warning |",
          "|---|---|---|---|---|---|---|---|---|"]
     L += ["| " + " | ".join(row) + " |" for row in term_rows(cur, sems, txs)]

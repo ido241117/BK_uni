@@ -14,8 +14,8 @@ order. Decisions behind it (user, 2026-12-03):
 - The drop chance grows with the course's fail risk.
 - No improvement retakes.
 
-`mode = "official"` follows the official plan instead (failed courses, the internship, overdue
-courses, then the semester's courses).
+`mode = "official"` follows the official plan instead (failed courses, overdue courses, then the
+semester's courses; the internship is an ordinary course there too; same drop rule).
 
 ## 1. What the agent is for
 
@@ -48,51 +48,45 @@ The traits are independent of each other and of ability.
 | Main semester 1 | Set by the university: CO1005, CO1023, MT1003, PH1003 (14 credits), plus LA1003 when the English requirement is not met at entrance (16) | `semester1` |
 | Main semester k | Every still-needed course that is legal now, ranked (below), registered greedily within the load cap (at most 25) | `ranked` |
 | ... deviation | The riskiest course is dropped with probability `min(1, p · risk / 0.15)`, if the rest is legal and still reaches 11 credits | `drop_hardest` |
-| ... nothing legal | Retried with the internship allowed in any term | `all_left` |
-| Summer, summer user | Failed courses, then the other ranked courses legal in that summer (internship excluded), within the summer load | `summer` |
+| ... nothing legal | Retried without the advised order (it is advice, not a rule) | `all_left` |
+| Summer, summer user | Failed courses, then the other ranked courses legal in that summer, within the summer load | `summer` |
 | Summer, others | Nothing | – |
 
 **Still needed:**
 - required courses not yet passed (PE and military are graduation conditions, never registered);
 - for each elective group not yet complete, its members in the student's preference order (more tags
   shared with the interests first). Only as many legal members as the group still needs are kept;
-- the open free-elective slots.
+- the free-elective slots still owed: the program's slots minus the free electives already passed
+  (the planner input lists the free-slot codes as options, not as what is still owed).
 
 **Legal now:** offered this term, prerequisites passed, corequisites met, course level and credit
-thresholds met, internship window (below). The agent adds three rules of its own:
+thresholds met (the internship is a course like any other: offered in terms 1 and 2). The agent adds
+two rules of its own:
 - A course is not taken while a still-needed required course that the curriculum advises before it is
   open. This uses the "recommended" relations as prerequisites, e.g. SP1031 → SP1033 → SP1035 →
   SP1039 → SP1037, MT1003 → MT1005.
 - Main semester 2 holds no SP course (`closed_in_semester2`), so SP courses start in year 2.
-- The internship window is set by the plans (below).
 
 The validator and the solvers do not enforce the advised order or the semester-2 rule: they shape
 the records only.
 
 **Ranking:**
 1. Failed courses.
-2. The internship, when its window is open.
-3. Required courses.
-4. Electives and free electives.
+2. Required courses (the internship among them; plan I.8).
+3. Electives and free electives.
 
-Within 3 and 4, courses are ordered by `chain − level + rank_noise · taste`:
+Within 2 and 3, courses are ordered by `chain − level + rank_noise · taste`:
 - `chain` is the length of the longest chain of courses that need this one (prerequisite,
   corequisite, recommended), so blocking courses come first (SP1031: 4, LA1003: 3, CO3335: 2);
 - `level` is the first digit of the code.
 
-**Internship window** (`plans.internship_allowed`): within semesters 1-8, only a main semester
-followed by a summer, in which it is carried out (that summer holds no course). Past semester 8, as
-the last course, or when nothing else can be registered, it is allowed in any term.
-The internship ranks right after the failed courses because its window comes once a year: missing it
-moves the specialized project and the thesis a year later.
-
 **Drop rule:**
-- `risk` is the student's probability of failing the course under the score model. It depends on the
-  course difficulty, ability, the year and the retake bonus.
+- `risk` is the student's true probability of failing the course under the score model (plan I.4:
+  a limitation, real students cannot know it). It depends on the course difficulty, ability, the
+  year, the retake bonus and the workload term of the whole bundle (0 at base; plan I.5).
 - `p` is `p_drop` = 0.05, or `p_drop_shock` = 0.25 after a main semester with a fail or a warning.
 - A course with a 15% fail risk is dropped at the base rate. A risk of 30% doubles the chance.
-- On pool `main` (`python -m synthetic.summary --pool main`): drops in 32.6% of the main semesters of the weakest third of students, 4.7% of the
-  middle third, 0.2% of the strongest; 12% overall.
+- Measured shares: `python -m synthetic.summary --pool main` (section "Agent").
 
 The draws are keyed on (seed, student[, term]), so a rerun makes the same choices. The score model
 grades the registered courses and the attrition rules apply (`README.md` section 3).
@@ -110,25 +104,17 @@ grades the registered courses and the attrition rules apply (`README.md` section
 
 All of these are placeholders. Five records cannot estimate a rate.
 
-## 5. Anchor check (`anchors.py`, pool `main`, 200 students, seed 1)
+## 5. Anchor check (`anchors.py`)
 
-Written to `data/main/anchors.md`. The figures below were measured on 2026-12-03 against the 4
-records available then, on the pool made before the offering input (`README.md` section 8); rerun
-`synthetic.anchors` before quoting them. The generator does not read the records, so the comparison is a
-real test.
-- **First attempts:** on average 77% of the synthetic first attempts fall within the 4 records' range,
-  over the 30 required courses every record places. SP1007 is the largest gap: median semester 3,
-  real 3-7.
-- **Credits per main semester 2-7:** median 15-18, real 13-19.
-- **Duration:** 61% of all students graduate within 8 main semesters (91% of those with θ ≥ 0) and
-  28% within 7. All 4 records are on track for 8 semesters or fewer, one for 7.
-- **Semester 1:** 16 credits for the students without the English transfer. The 4 real records all
-  had the transfer, so 14.
+Written to `data/<pool>/anchors.md`; figures are quoted from there after each regeneration
+(`README.md` section 5). The generator does not read the records, and no parameter is fitted to
+them; but they were used to adjust two agent rules (the advised order and no SP course in
+semester 2), so for those rules the comparison is not an independent check (plan D7).
 
 ## 6. What the agent does not do
 
 - No improvement retakes (user, 2026-12-03), though two real records have them.
 - No cost reasoning. Fees are computed for the cohort evaluation but do not steer choices.
-- No voluntary leave, dropping out by choice, or skipped terms by choice. Withdrawal comes only from
-  the rules.
+- No leave, suspension, dropping out by choice, or skipped main semesters (plan A5). Withdrawal
+  comes only from the rules.
 - It does not look ahead beyond the current term.

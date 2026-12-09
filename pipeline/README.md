@@ -31,8 +31,8 @@ university-specific code lives only in the importers.
 5. **Simulate.** `synthetic` generates students and runs each through the program with an
    agent, without a solver (steps 1-2).
 6. **Evaluate.** `evaluation.plan_quality` solves each synthetic student, compares the solver plan
-   with the official plan, a baseline and the agent's record, and runs sensitivity analysis
-   (steps 3-5).
+   with the official plan, a baseline and the agent's record, and scans the break-even of the
+   workload and year effects (steps 3-5).
 
 One side tool sits next to this flow: `tag_classifier` derives course tags from syllabi for
 the ASP interest objective.
@@ -58,7 +58,7 @@ the ASP interest objective.
                                                 ▼                     ▼
                                            evaluation/
                                            validate.py: independent plan check
-                                           cohort: steps 3-5, solve, compare, sensitivity
+                                           cohort: steps 3-5, solve, compare, break-even
                                            results/<pool>/solver-<label>/
 ```
 
@@ -71,7 +71,7 @@ All packages are run from `pipeline/` as `python -m <package>...`.
 | `instances/` | Canonical data format (schema 3), loader, HCMUT importers | `python -m instances.loader instances/<uni>` | its own JSON | nothing (importers write `instances/hcmut/`) |
 | `planner/` | Plan model and solvers (ASP, CP-SAT) behind one adapter registry | `planner.cli` (JSON stdin to stdout) | planner input built from `instances/` | plan JSON |
 | `evaluation/` | Independent validator, solver comparison, cohort evaluation | `evaluation.run_scenarios`, `evaluation.solver_comparison.compare`, `evaluation.plan_quality.run` | `instances/`, `synthetic/data/<pool>/` | `evaluation/results/<pool>/`, `evaluation/cache/<solver>/` |
-| `synthetic/` | Synthetic cohort: population, agent records, checks, parameter recovery | `synthetic.run`, `synthetic.checks`, `synthetic.official_plan` | `instances/hcmut/` curriculum and policy | `synthetic/data/<pool>/` (git-ignored) |
+| `synthetic/` | Synthetic cohort: population, agent records, checks, anchor comparison | `synthetic.run`, `synthetic.checks`, `synthetic.official_plan` | `instances/hcmut/` curriculum and policy | `synthetic/data/<pool>/` (git-ignored) |
 | `profiling/` | Metrics and automatic remarks for one university instance | `python -m profiling instances/<uni>` | `instances/<uni>/` | `profiling/reports/<uni>/profile.json`, `report.md` |
 | `tag_classifier/` | Course tags from syllabi (NLI scoring, review workbooks) | `tag_classifier.extract` ... `export` (6 steps) | web database (read-only) | `data/`, `reports/`, `review/*.xlsx`, `instances/hcmut/course-tags.json` |
 | `docs/` | `GUIDELINES.md` (teammate guide); planner reference `CONSTRAINTS.md`, `FEATURES.md`, `USER-INPUT.md`; `PLANNER-PARITY.md` (solver differences) | | | |
@@ -171,25 +171,26 @@ Design: [synthetic/DESIGN.md](synthetic/DESIGN.md); agent:
 | Step | Module | What it does |
 | --- | --- | --- |
 | 0 | `official_plan.py` | Checks the transcribed official plan (`official_plan.json`, from the PDF) against the curriculum |
-| 1 | `population.py` | Student traits, interests, optional per-student model parameters (Latin hypercube); one random stream per kind of draw |
+| 1 | `population.py` | Student traits, interests, declared major or none; one random stream per kind of draw |
 | 2 | `agent.py`, `simulate.py` | Agent picks a course bundle each term from the official plan; semester loop with grading and attrition |
-| 6 | `checks.py` | `predictive`: prior predictive check of the score model against `[targets]`. `pool`: registration legality, graduation agreement, common random numbers, rerun reproducibility |
-| 6 | `recovery.py` | Fits the score model to simulated transcripts and compares with the true parameters |
+| 6 | `checks.py` | `pool`: registration legality, graduation agreement, common random numbers, rerun reproducibility |
+| 6 | `anchors.py` | The pool against the real records: loads, first-attempt semesters, duration, first-attempt scores (description) |
 
 Supporting modules: `curriculum.py` (curriculum, policy files, legality via the validator),
-`grades.py` (score model), `plans.py` (official and baseline plans, internship placement),
+`grades.py` (score model), `plans.py` (official and baseline plans),
 `regulations.py` (attrition rules from `policy/regulation.json`).
 
 **Score model** (`grades.py`):
 
 ```
-score = clip(mu + a*(theta - b_c) + year_effect*(year - 1)
-             + retake_effect*[attempt > 1] + eps, 0, 10),   eps ~ N(0, noise_sd)
+score = clip(mu + a*(theta - b_c) + year_effect*(year - 1) + retake_effect*[attempt > 1]
+             - workload_effect*max(0, L - 18) + eps, 0, 10),   eps ~ N(0, noise_sd), L = term credits
 ```
 
-Every parameter in `synthetic/config.toml` has base/low/high; low/high are the sensitivity
-range. The file states these are modelling assumptions, not estimates from data. Base
-values: mu 6.3, a 1.2, difficulty_sd 0.5, noise_sd 1.2, year_effect 0.0, retake_effect 0.5.
+Ranged parameters in `synthetic/config.toml` have base/low/high; low/high document an assumed
+range that no analysis reads. The file states these are modelling assumptions, not estimates from
+data. Base values: mu 6.3, a 1.2, difficulty_sd 0.5, noise_sd 1.2, year_effect 0.0, retake_effect
+0.5, workload_effect 0.0.
 
 **Pools.** `python -m synthetic.run --pool <name> --n N --seed S` writes
 `synthetic/data/<pool>/` (git-ignored): `pool.json` (n, seed, config used), `students.csv`,
@@ -216,7 +217,7 @@ yet a finding about the planner.
 | --- | --- | --- |
 | 3a | `solve.py` | `solver_full.json`: one full plan per student, from enrollment |
 | 4 | `evaluate.py` | `eval_full.csv`, `summary.json` |
-| 5 | `sensitivity.py` | `sensitivity.csv` (standardized regression coefficients or SALib delta); needs a pool with per-student parameters |
+| 5 | `breakeven.py` | `breakeven.json`: break-even of the workload and year effects on the stored solver and official plans |
 | viz | `visualize.py` | `figures/*.png`, `report.md` |
 
 `--resolve m` re-solves m cases without the cache to test whether the solver reproduces its
@@ -303,7 +304,7 @@ python -m evaluation.solver_comparison.compare --benchmark                      
 python -m synthetic.official_plan                             # step 0
 python -m synthetic.run --pool base --n 200 --seed 1 --workers 8          # steps 1-2
 python -m evaluation.plan_quality.run --pool base --solver cpsat --workers 8    # steps 3-5, figures
-python -m synthetic.checks predictive --n 2000 --seed 1       # step 6
+python -m synthetic.anchors --pool base                       # step 6
 python -m synthetic.checks pool --pool base
 ```
 

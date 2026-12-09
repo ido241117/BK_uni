@@ -6,11 +6,11 @@ real records are anchors for checking the output, never an input). Each term (``
 | Term | Courses registered | Source |
 |---|---|---|
 | Main semester 1 | Set by the university: the official plan's semester-1 courses; English 1 (LA1003) only when the English requirement is not met at entrance (14 or 16 credits) | ``semester1`` |
-| Main semester k | Every still-needed course that is legal now (offered, prerequisites, corequisites, level, credit thresholds, internship window) and not advised after a still-needed required course (the curriculum's "recommended" relations, e.g. SP1031 -> SP1033 -> SP1035), ranked: failed courses, the internship when its window is open, then required courses before electives, each by ``chain - level + rank_noise * eps``; registered greedily within the load cap | ``ranked`` |
+| Main semester k | Every still-needed course that is legal now (offered, prerequisites, corequisites, level, credit thresholds) and not advised after a still-needed required course (the curriculum's "recommended" relations, e.g. SP1031 -> SP1033 -> SP1035), ranked: failed courses, then required courses (the internship among them, plan I.8) before electives, each by ``chain - level + rank_noise * eps``; registered greedily within the load cap | ``ranked`` |
 | ... main semester 2 | Courses whose code starts with ``closed_in_semester2`` (SP) are not registered (user, 2026-12-03) | |
-| ... deviation | The course with the highest fail risk is dropped with probability ``min(1, p * risk / drop_risk_ref)`` (``drop_risk_ref`` = 0.15), ``p`` = ``p_drop`` (``p_drop_shock`` after a main semester with a fail or a warning), if the rest is legal and still reaches 11 credits | ``drop_hardest`` |
-| ... nothing legal | Retried with the internship allowed in any term | ``all_left`` |
-| Summer, summer users | Failed courses, then the other ranked courses (internship excluded) legal in that summer, within the student's summer load | ``summer`` |
+| ... deviation | The course with the highest fail risk is dropped with probability ``min(1, p * risk / drop_risk_ref)`` (``drop_risk_ref`` = 0.15), ``p`` = ``p_drop`` (``p_drop_shock`` after a main semester with a fail or a warning), if the rest is legal and still reaches 11 credits. The risk is the true one under the score model, workload term included (plan I.4, I.5) | ``drop_hardest`` |
+| ... nothing legal | Retried without the advised order (it is advice, not a rule), so a student is not withdrawn only because an advised-first course is not offered this term | ``all_left`` |
+| Summer, summer users | Failed courses, then the other ranked courses legal in that summer (offered in summer), within the student's summer load | ``summer`` |
 | Summer, others | Nothing | ``none`` |
 
 ``chain``: length of the longest chain of courses that need this one (prerequisite or corequisite)
@@ -20,8 +20,9 @@ come first (SP1031 heads a chain of 4); ``level``: the code's first digit; ``eps
 the student's preference order (``plans.elective_order``), only as many legal ones as the group
 still needs. Free electives: the open free slots.
 
-``mode = "official"``: the plan follower of 2026-12-03 on the official plan (failed, internship,
-overdue, this semester's courses; filled to 11 credits), with the same drop rule.
+``mode = "official"``: follows the official plan (failed, overdue, this semester's courses; filled
+to 11 credits; summer users take failed, overdue and later plan courses offered in summer), with
+the same drop rule. The internship is an ordinary course there too.
 
 Draws are keyed on (seed, student[, term]), so a rerun makes the same choices. The rates are
 placeholders (``config.toml`` ``[agent]``).
@@ -33,9 +34,9 @@ from functools import lru_cache
 
 import numpy as np
 
+from synthetic.curriculum import FREE_PREFIX
 from synthetic.grades import fail_probability
-from synthetic.plans import (MAX_MAIN_CREDITS, due, fit, internship_allowed, official_spec,
-                             slot_credits)
+from synthetic.plans import MAX_MAIN_CREDITS, due, fit, official_spec, slot_credits
 
 _STREAM_AGENT = 3
 _STREAM_TASTE = 10
@@ -103,12 +104,17 @@ def needed(cur, student, state, order) -> tuple[list[str], list[tuple[list[str],
         cr_short = (g.get("required_credits") or 0) - sum(credits[c] for c in done)
         if cr_short > 0:
             groups.append(([c for c in order[key] if c not in state.passed], cr_short))
-    return required, groups, cur.free_slots(spec, state.passed)
+    # free_slots lists the slot codes as options whatever free electives are passed, so the agent
+    # counts its own passed ones against the slots the program needs (failed ones are not owed).
+    n_passed = sum(c.startswith(FREE_PREFIX) for c in state.passed)
+    need = len(cur.free_slots(spec, ()))
+    return required, groups, cur.free_slots(spec, state.passed)[:max(0, need - n_passed)]
 
 
 def ranked(ctx, student, state, semester: str, k: int, order, tastes, force: bool = False,
            summer_opt_in=None) -> list[str]:
-    """Still-needed courses legal now, in the agent's order (module docstring)."""
+    """Still-needed courses legal now, in the agent's order (module docstring). ``force``: ignore
+    the curriculum's advised order."""
     cur, spec = ctx.cur, student.specialization
     sigma = ctx.params(student)[1]["rank_noise"]
     required, groups, free = needed(cur, student, state, order)
@@ -117,8 +123,6 @@ def ranked(ctx, student, state, semester: str, k: int, order, tastes, force: boo
         closed = tuple(ctx.cfg["agent"].get("closed_in_semester2", ()))
         pool = [c for c in pool if not c.startswith(closed)] if closed else pool
     if not force:
-        if not internship_allowed(cur, semester, pool, k):
-            pool = [c for c in pool if c not in cur.internships]
         # The curriculum's advised order: not before a still-needed required course advised first.
         open_req = set(required)
         pool = [c for c in pool if not _advised_before(cur, spec).get(c, set()) & open_req]
@@ -139,19 +143,25 @@ def ranked(ctx, student, state, semester: str, k: int, order, tastes, force: boo
 
     req = [c for c in required if c in legal]
     failed = sorted(c for c in req + electives if c in state.failed_open)
-    intern = [c for c in req if c in cur.internships and c not in failed]
-    rest_req = sorted((c for c in req if c not in failed and c not in intern), key=lambda c: (-value(c), c))
+    rest_req = sorted((c for c in req if c not in failed), key=lambda c: (-value(c), c))
     rest_el = sorted((c for c in electives + [c for c in free if c in legal] if c not in failed),
                      key=lambda c: (-value(c), c))
-    return failed + intern + rest_req + rest_el
+    return failed + rest_req + rest_el
+
+
+def semester1(cur, official, state, student, semester: str) -> list[str]:
+    """Main semester 1, set by the university: the official plan's semester-1 required courses not
+    yet passed, fitted under the school's maximum. Also the solver's fixed semester 1 under the
+    ``preferred`` load mapping (``evaluation/plan_quality/solve.py``)."""
+    sem1 = [c for s in official["semesters"] if s["semester"] == 1 for c in s["required"]
+            if c not in cur.conditions and c not in state.passed]
+    return fit(cur, state, student, semester, sem1, MAX_MAIN_CREDITS)
 
 
 def free_main(ctx, student, state, semester: str, k: int, official, order, tastes) -> tuple[list[str], str]:
     cur = ctx.cur
     if k == 1:
-        sem1 = [c for s in official["semesters"] if s["semester"] == 1 for c in s["required"]
-                if c not in cur.conditions and c not in state.passed]
-        return fit(cur, state, student, semester, sem1, MAX_MAIN_CREDITS), "semester1"
+        return semester1(cur, official, state, student, semester), "semester1"
     cap = min(MAX_MAIN_CREDITS, student.preferred_load[1])
     for force in (False, True):
         r = ranked(ctx, student, state, semester, k, order, tastes, force)
@@ -166,8 +176,7 @@ def free_summer(ctx, student, state, semester: str, k: int, order, tastes) -> li
     if not student.summer_opt_in:
         return []
     opt_in = cur.summers_from(cur.start)
-    r = [c for c in ranked(ctx, student, state, semester, k, order, tastes, summer_opt_in=opt_in)
-         if c not in cur.internships]
+    r = ranked(ctx, student, state, semester, k, order, tastes, summer_opt_in=opt_in)
     return fit(cur, state, student, semester, r, student.summer_load, opt_in) if r else []
 
 
@@ -178,33 +187,26 @@ def main_bundle(ctx, ps, state, student, semester: str, k: int) -> tuple[list[st
     cur, spec = ctx.cur, student.specialization
     cap = min(MAX_MAIN_CREDITS, student.preferred_load[1])
     low = cur.standing.min_main_load
-    for force in (False, True):
-        this, back = due(cur, ps, state, student, k, semester, force)
-        if k == 1:
-            bundle = fit(cur, state, student, semester, this, MAX_MAIN_CREDITS) if this else []
-            source = "plan"
-        else:
-            failed = [c for c in back if c in state.failed_open]
-            intern = [c for c in back + this if c in cur.internships and c not in failed]
-            ranked_ = (failed + intern + [c for c in back if c not in state.failed_open and c not in intern]
-                       + [c for c in this if c not in intern])
-            bundle = fit(cur, state, student, semester, ranked_, cap) if ranked_ else []
-            source = "plan"
-            if credits_of(cur, spec, bundle) < low:
-                later = sorted((c for c, s in ps.semester.items()
-                                if s > k and c not in state.passed and c not in bundle
-                                and (force or c not in cur.internships)),
-                               key=lambda c: (ps.semester[c], c))
-                for c in later:
-                    if credits_of(cur, spec, bundle) >= low:
-                        break
-                    trial = bundle + [c]
-                    if credits_of(cur, spec, trial) <= cap and not cur.registration_errors(
-                            spec, state.passed, state.failed_open, state.current, semester, trial):
-                        bundle, source = trial, "fill"
-        if bundle:
-            return bundle, (source if not force else "all_left")
-    return [], "none"
+    this, back = due(cur, ps, state, student, k)
+    if k == 1:
+        bundle = fit(cur, state, student, semester, this, MAX_MAIN_CREDITS) if this else []
+        return bundle, ("plan" if bundle else "none")
+    # back = retakes first, then overdue courses in plan order (plans.due)
+    ranked_ = back + this
+    bundle = fit(cur, state, student, semester, ranked_, cap) if ranked_ else []
+    source = "plan"
+    if credits_of(cur, spec, bundle) < low:
+        later = sorted((c for c, s in ps.semester.items()
+                        if s > k and c not in state.passed and c not in bundle),
+                       key=lambda c: (ps.semester[c], c))
+        for c in later:
+            if credits_of(cur, spec, bundle) >= low:
+                break
+            trial = bundle + [c]
+            if credits_of(cur, spec, trial) <= cap and not cur.registration_errors(
+                    spec, state.passed, state.failed_open, state.current, semester, trial):
+                bundle, source = trial, "fill"
+    return bundle, (source if bundle else "none")
 
 
 def summer_bundle(ctx, ps, state, student, semester: str, k: int) -> list[str]:
@@ -212,20 +214,22 @@ def summer_bundle(ctx, ps, state, student, semester: str, k: int) -> list[str]:
     if not student.summer_opt_in:
         return []
     opt_in = cur.summers_from(cur.start)
-    failed = sorted(c for c in state.failed_open if c not in cur.internships)
-    this, back = due(cur, ps, state, student, k, semester)
+    failed = sorted(state.failed_open)
+    this, back = due(cur, ps, state, student, k)
     later = sorted((c for c, s in ps.semester.items() if s > k and c not in state.passed),
                    key=lambda c: (ps.semester[c], c))
-    ranked_ = failed + [c for c in back + this + later if c not in failed and c not in cur.internships]
+    ranked_ = failed + [c for c in back + this + later if c not in failed]
     return fit(cur, state, student, semester, ranked_, student.summer_load, opt_in) if ranked_ else []
 
 
 # --- deviation, shared --------------------------------------------------------------------
 
 def risks(ctx, student, state, semester: str, bundle) -> dict[str, float]:
-    """Fail probability of each course of ``bundle`` for this student (the score model)."""
+    """Fail probability of each course of ``bundle`` for this student (the score model, with the
+    workload term of the whole bundle's load: the agent knows its true risk, plan I.4, I.5)."""
     p, _, diff = ctx.params(student)
     year = ctx.year(semester)
+    load = credits_of(ctx.cur, student.specialization, bundle)
     out = {}
     for c in bundle:
         name = c
@@ -235,7 +239,7 @@ def risks(ctx, student, state, semester: str, bundle) -> dict[str, float]:
             out[c] = 0.0
             continue
         out[c] = fail_probability(p, student.theta, diff[name], year, state.attempts.get(name, 0) + 1,
-                                  ctx.pass_score(name))
+                                  ctx.pass_score(name), load)
     return out
 
 

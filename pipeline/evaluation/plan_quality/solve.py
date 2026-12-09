@@ -6,7 +6,8 @@ built and solved by ``evaluation/solver_vs_llm``.)
 Solver-agnostic: the solver is ``[solver] name`` (``planner/solvers/registry.py``: ``asp``, ``cpsat`` or
 a plugged-in ``module:factory``). What the solver sees from a student (DESIGN.md B2):
 specialization, summer opt-in, interests and the enrollment state (transfer credits count as
-passed). The preferred load is passed only with ``load_mapping = "max_credits"``.
+passed). The preferred load is passed only with ``load_mapping = "max_credits"`` (one cap for every
+term) or ``"preferred"`` (the agent's own caps, solver conditions B and C).
 
 Cache: ``evaluation/cache/<solver>/<sha256>.json``, the key hashing the fixture, the scenario,
 the solver settings and the solver's fingerprint (its source files).
@@ -21,23 +22,63 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 
+from synthetic.agent import semester1
 from synthetic.cases import state_input
 from synthetic.curriculum import Curriculum
+from synthetic.plans import entrance_passed, load_official
+from synthetic.simulate import State
 from planner.solvers.registry import common_result, get_solver, solver_name, solver_settings, upgrade
 
 CACHE_ROOT = Path(__file__).resolve().parents[1] / "cache"
+LOAD_MAPPINGS = ("none", "max_credits", "preferred")
 
 
 # --- solver input and cache ---------------------------------------------------------
 
+_OFFICIAL: dict[str, dict] = {}
+
+
+def official_plan(cfg) -> dict:
+    """``plans.load_official``, loaded once per plan file."""
+    key = cfg["run"]["official_plan"]
+    if key not in _OFFICIAL:
+        _OFFICIAL[key] = load_official(cfg)
+    return _OFFICIAL[key]
+
+
 def solver_input(cur: Curriculum, cfg, student) -> tuple[dict, dict]:
     """``synthetic.cases.state_input`` at enrollment (transfer credits at entrance included), plus
-    the preferred load when ``load_mapping = "max_credits"``."""
+    the preferred load per ``[solver] load_mapping``:
+
+    * ``"none"``: no student cap (condition A); the school's 11-25 range is the soft goal S11.
+    * ``"max_credits"``: the preferred maximum caps every term.
+    * ``"preferred"``: what the agent registers under (``synthetic/agent.py``). Main semester 1 is
+      the agent's own (set by the university, ``agent.semester1``): frozen, with exactly its courses
+      pinned. Every later main semester is capped at the preferred maximum, every summer the
+      student opted into at the summer load (other summers stay closed). Hard limits, as
+      ``semester_limits``.
+    """
     mapping = cfg["solver"]["load_mapping"]
-    if mapping not in ("none", "max_credits"):
+    if mapping not in LOAD_MAPPINGS:
         raise ValueError(f"unknown load_mapping {mapping!r}")
-    max_credits = student.preferred_load[1] if mapping == "max_credits" else None
-    return state_input(cur, student, max_credits=max_credits)
+    if mapping != "preferred":
+        max_credits = student.preferred_load[1] if mapping == "max_credits" else None
+        return state_input(cur, student, max_credits=max_credits)
+    fx, sc = state_input(cur, student)
+    first = cur.main_code(1)
+    start = State(current=cur.start, passed=set(entrance_passed(cur, student)))
+    sem1 = semester1(cur, official_plan(cfg), start, student, first)
+    sc["frozen_semesters"] = [first]
+    sc["locked"] = [{"course_code": c, "semester_code": first} for c in sem1]
+    limits = {}
+    for sem in cur.semesters[1:]:
+        if cur.is_summer(sem):
+            if student.summer_opt_in:
+                limits[sem] = {"max": int(student.summer_load)}
+        elif sem != first:
+            limits[sem] = {"max": int(student.preferred_load[1])}
+    sc["semester_limits"] = limits
+    return fx, sc
 
 
 def cache_key(fx: dict, sc: dict, settings: dict, engine: str) -> str:

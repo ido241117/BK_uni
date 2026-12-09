@@ -6,7 +6,8 @@
       use, load fit, interest match.
     * Grade comparison, first attempts only (DESIGN.md B4): every course of a plan is
       scored once at its planned term with the keyed draw of attempt 1, so the same
-      course gets the same noise in every plan (common random numbers).
+      course gets the same noise in every plan (common random numbers). The workload
+      term uses the plan's credits in that term.
     * Replay after a fail (separate option): the plan is followed with a fixed repair
       rule (retakes, overdue, this term's courses) and real grades; reports extra
       semesters, extra cost and attrition.
@@ -21,8 +22,7 @@ from synthetic import grades as G
 from synthetic import regulations as R
 from synthetic.curriculum import FREE_PREFIX, Curriculum
 from synthetic.plans import (MAX_MAIN_CREDITS, MAX_SUMMER_CREDITS, allpass_plan, baseline_spec,
-                             canonical, elective_order, entrance_passed, fit, internship_allowed,
-                             official_spec,
+                             canonical, elective_order, entrance_passed, fit, official_spec,
                              plan_completes, plan_errors, slot_credits, spec_plan)
 
 PLANS = ("solver", "record", "official", "baseline")
@@ -121,14 +121,16 @@ def first_attempt_grades(ctx, student, plan: dict[str, list[str]], passed=()) ->
     first = True
     for sem in sorted(plan):
         cr = slot_credits(cur, spec, plan[sem])
+        load = sum(cr.values())
         year = ctx.year(sem)
         reg = failed = 0
         s_pts = s_w = 0.0
         for c in plan[sem]:
             ps = ctx.pass_score(c)
-            s = ctx.score(student, c, sem, 1, p, diff)
+            s = ctx.score(student, c, sem, 1, p, diff, load)
             # score() may register an extra free elective and extend the context's difficulty map.
-            exp_failed += cr[c] * G.fail_probability(p, student.theta, ctx.z_difficulty[c], year, 1, ps)
+            exp_failed += cr[c] * G.fail_probability(p, student.theta, ctx.difficulty(c, p, diff), year, 1,
+                                                     ps, load)
             ok = s >= ps
             reg += cr[c]
             if not ok:
@@ -188,8 +190,6 @@ def replay_policy(ctx, student, plan: dict[str, list[str]]):
         ranked = retake + overdue + this + slots
         if summer:
             ranked = [c for c in ranked if c in planned_now or c in retake]
-        if not internship_allowed(cur, semester, ranked, k) and not summer:
-            ranked = [c for c in ranked if c not in cur.internships] or ranked
         planned_cr = sum(slot_credits(cur, spec, planned_now).values())
         cap = (min(MAX_SUMMER_CREDITS, max(planned_cr, 12)) if summer
                else min(MAX_MAIN_CREDITS, max(planned_cr, student.preferred_load[1])))
@@ -255,7 +255,15 @@ FULL_METRICS = ("legal", "complete", "grad_k", "credits", "cost", "summers", "lo
                 "warned_semesters", "passed_by_k4", "passed_by_k8")
 
 
-def summarize_full(df: pd.DataFrame, n_boot: int, on_time: int) -> dict:
+PAIRED_METRICS = ("grad_k", "cost", "exp_failed_credits", "failed_credits", "gpa_first", "load_dev",
+                  "interest_match")
+LOAD_METRICS = ("load_dev",)   # not compared with the record when the solver has the agent's load caps
+
+
+def summarize_full(df: pd.DataFrame, n_boot: int, on_time: int, load_vs_record: bool = True) -> dict:
+    """``load_vs_record=False`` (load mappings other than "none"): the solver plans under the agent's
+    own load caps, so solver minus record on the load metrics would agree by construction and is
+    left out."""
     out: dict = {"by_plan": {}, "paired": {}}
     av = df[df["available"]]
     for name, g in av.groupby("plan"):
@@ -283,6 +291,5 @@ def summarize_full(df: pd.DataFrame, n_boot: int, on_time: int) -> dict:
         out["paired"][f"solver_minus_{other}"] = {
             k: bootstrap_mean((pd.to_numeric(w[k]["solver"], errors="coerce")
                                - pd.to_numeric(w[k][other], errors="coerce")).to_numpy(float), n_boot)
-            for k in ("grad_k", "cost", "exp_failed_credits", "failed_credits", "gpa_first",
-                      "load_dev", "interest_match")}
+            for k in PAIRED_METRICS if load_vs_record or other != "record" or k not in LOAD_METRICS}
     return out

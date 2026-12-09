@@ -153,7 +153,7 @@ This version overhaul the previous version's structure, update the content and m
       \item \textbf{Formal Study Regulation \& HCMUT Instantiation} An abstract formal language representation for the problem of course planning. Then apply the above representation to our program, as well as exploring many other representation related to courses and regulations.
       \item \textbf{Planning as a Constraint Satisfaction Problem:} Modeling the planning problem as a CSP to bridge the gap between formulation and implementation. We would cover some specific cases of CSP too, i.e. ILP and SAT.
       \item \textbf{Solver Encodings:} Show how we construct constraints in each solver.
-      \item \textbf{Synthetic Student Simulation \& Sensitivity Analysis:}
+      \item \textbf{Synthetic Students (Appendix~\ref{app:synthetic}):} The generator of the evaluation's student records, described with the ODD protocol and checked with Sargent's verification and validation framework.
       \item \textbf{Evaluation \& Results}:
       \item \textbf{Discussion, Limitations \& Next Steps:}
 \end{enumerate}
@@ -1338,309 +1338,6 @@ Table~\ref{tab:explain} gives explain mode with F2, F3 and F5 on the infeasible 
 
 
 %======================================================================
-\section{Synthetic Data}\label{sec:synthetic}\label{sec:synthetic-pipeline}
-%======================================================================
-
-The synthetic pipeline (\texttt{pipeline/synthetic}) produces students of one real program, the computer science curriculum of cohort 2023 (KHMT), for which only five real per-term records are available to us; they serve as anchors to check the output against, never as input. For each student it produces three things: the student's traits; one record of the whole study (the courses registered each term, the grades, the warnings and suspensions, and the graduation or withdrawal); and planning cases, which are the record cut after $k$ finished main semesters. No solver runs inside the pipeline. Its output feeds three users: the cohort evaluation (\texttt{evaluation/plan_quality}), which solves and scores plans for whole pools; the test set of partial student records (\texttt{evaluation/partial\_record\_testset}, Section~\ref{sec:syn-testset}), which every solver, and an LLM next, gets as the same input; and the frozen benchmark of Section~\ref{sec:syn-cases} (\texttt{evaluation/benchmark/synthetic.json}). The code documentation is in \texttt{synthetic/README.md}; the attrition rules are in \texttt{docs/ATTRITION.md}.
-
-\paragraph{What it can claim.} The generator is checked by tests, consistency checks and parameter recovery; it applies the same warning-based underload treatment as the planner, and every other assumption is stated with a range in \texttt{synthetic/config.toml}. The generator does not show that the records match real students: no parameter is estimated from data.
-
-\subsection{Steps}\label{sec:syn-steps}
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{9.2cm}@{}}
-\toprule
-\textbf{Step} & \textbf{Code} & \textbf{What it does}\\
-\midrule
-0 & \texttt{official\_plan.py} & Checks the official study plan transcribed from the faculty's PDF against the curriculum: the same required courses, each in its recommended semester, the semester totals, and a legal, complete plan for every specialization.\\
-1 & \texttt{population.py} & Draws each student's traits (Table~\ref{tab:syn-traits}).\\
-2 & \texttt{agent.py}, \texttt{simulate.py} & Runs each student through the program once: each term the agent ranks the courses it may take and registers them, the score model grades them, and the attrition rules apply.\\
-3 & \texttt{cases.py} & Cuts records into planning cases and builds the planner input of a case.\\
-checks & \texttt{checks.py}, \texttt{recovery.py}, \texttt{anchors.py} & Legality of every registration, determinism, common random numbers, the prior predictive check and parameter recovery of the score model; the anchor check against the real records.\\
-\bottomrule
-\end{tabular}
-\caption{Steps of the synthetic pipeline.}
-\label{tab:syn-steps}
-\end{table}
-
-Each kind of random draw has its own random stream keyed on the seed and the student, so changing one parameter never changes the other draws, and a rerun with the same seed gives the same records.
-
-\subsection{Students}\label{sec:syn-students}
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.2cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
-\toprule
-\textbf{Trait} & \textbf{Distribution} & \textbf{Used for}\\
-\midrule
-Ability $\theta$ & $N(0,1)$ & Grades; fail risk in the drop rule\\
-Specialization & Uniform over the five specializations of group C & Elective group C; planner input\\
-Preferred load & $[\max-3,\max]$, $\max\sim N(18,1.5)$ rounded, clipped to $[14,22]$ & The agent's load cap ($\max$); planner input\\
-Summer user & Bernoulli($p_{\text{summer}}=0.5$) & Registers courses in summers; summer opt-in of the planner input\\
-Summer load & Uniform on $\{2,\dots,6\}$ credits & Most credits a summer user registers in a summer\\
-Interests & 1 to 3 tags, weighted by the specialization's courses & Elective order; planner input\\
-Taste & One $N(0,1)$ draw per (student, course), times $\sigma_{\text{rank}}=1$ & The agent's course ranking\\
-English requirement & Met at entrance ($p=0.5$), else later ($p=0.5$, after a main semester uniform on 1..8), else never & Transfer credit (Section~\ref{sec:syn-rules}); English~1 in semester 1\\
-\bottomrule
-\end{tabular}
-\caption{Student traits (step 1). The traits are independent of each other. The values are assumptions, not estimates.}
-\label{tab:syn-traits}
-\end{table}
-
-\paragraph{Score model.} A course $c$ taken by student $s$ in study year $y$ as attempt $a$ gets
-\[
-\mathit{score}=\operatorname{clip}_{[0,10]}\bigl(\mu+\alpha(\theta_s-b_c)+\beta_y(y-1)+\beta_r[a>1]+\varepsilon\bigr),\qquad \varepsilon\sim N(0,\sigma^2),
-\]
-rounded to 0.1, with $b_c=\sigma_b z_c$ and $z_c\sim N(0,1)$ shared by all students. Base values: $\mu=6.3$, $\alpha=1.2$, $\sigma_b=0.5$, $\sigma=1.2$, $\beta_y=0$, $\beta_r=0.5$. A course is passed with 4.0, a graduation course (internship, specialized project, capstone) with 5.5. The noise of a (student, course, attempt) comes from a generator keyed on those three, so the same attempt gets the same draw in every plan that is scored (common random numbers). The project courses are special courses toward graduation and are not graded like ordinary ones: the programming integration projects (group A, with the computer networks project), the multidisciplinary projects (group B), the internship, the specialized project and the capstone have $b_c$ set so that an average student expects $\mu_{\text{proj}}=8.0$. For the internship this fails about 7\% of all students at 5.5 (the target is under 10\%), and far fewer of those who reach it; on the pool \texttt{main}, 2.3\% of the 899 first attempts at project courses fail.
-
-\paragraph{No plan.} The official plan of the faculty is a recommendation, not a rule, and the synthetic student does not follow it, nor any other plan. The five per-term records of real KHMT 2023 students (\texttt{docs/REAL-STUDENT-RECORD.md}) are \emph{anchor students}: the generator never reads them, they are only compared with its output (\texttt{synthetic/anchors.py}) and serve as worked examples for an LLM prompt. An earlier version drew each course's semester from the official plan and these records; it was withdrawn because it made the comparison circular. The plan-following agent remains available on the official plan alone (\texttt{[agent] mode = "official"}).
-
-\paragraph{The agent.} The agent stands for the student; it follows no plan and calls no solver.
-\begin{itemize}
-\item Main semester 1 is set by the university: CO1005, CO1023, MT1003 and PH1003 (14 credits), plus English~1 (LA1003) if the English requirement is not met at entrance (16 credits).
-\item In main semester $k>1$ it lists every still-needed course that is legal now: offered, prerequisites passed, corequisites met, course level and credit thresholds met, and the internship window open. Still needed are the required courses not passed, for each unfinished elective group its members in the student's preference order (more tags shared with the interests first) as far as the group still needs them, and the open free-elective slots. Two rules of the agent come on top of legality: a course is not taken while a still-needed required course that the curriculum advises before it is open (the ``recommended'' relations act as prerequisites, e.g.\ SP1031 $\to$ SP1033 $\to$ SP1035 $\to$ SP1039 $\to$ SP1037), and main semester 2 holds no SP course. The solvers do not have these two rules.
-\item It ranks the list: failed courses, the internship when its window is open, required courses, then electives; within the last two by $\mathit{chain}(c)-\mathit{level}(c)+\sigma_{\text{rank}}\,\eta_{s,c}$, where $\mathit{chain}(c)$ is the length of the longest chain of courses that need $c$ (prerequisite, corequisite or recommended), so that blocking courses come first, $\mathit{level}(c)$ is the first digit of the code, and $\eta_{s,c}$ is the student's taste. It registers the list in that order greedily within its load cap.
-\item It may drop the course $h$ with the highest fail risk $r_h$, the probability under the score model that the student fails it. It does so with probability $\min(1,\,p\,r_h/0.15)$, with $p=p_{\text{drop}}=0.05$, or $p_{\text{shock}}=0.25$ after a main semester with a failed course or a warning, if the rest is legal and still reaches 11 credits. A course with a 15\% fail risk is dropped at the base rate. On the pool \texttt{main} the weakest third of the students drop a course in 32.6\% of their main semesters, the middle third in 4.7\%, the strongest in 0.2\% (\texttt{python -m synthetic.summary --pool main}).
-\item A summer user registers in each summer its failed courses, then the other ranked courses that are legal in that summer (internship excluded), within its summer load. Other students register nothing in summers.
-\end{itemize}
-The draws are keyed on the seed, the student and the term. The rates are placeholders: five records cannot estimate a rate. Improvement retakes of passed courses, which three real records have, are not generated.
-
-\subsection{Rules}\label{sec:syn-rules}
-
-\paragraph{Attrition.} The numbers are read from \texttt{instances/hcmut/policy/regulation.json}; their sources are in \texttt{docs/ATTRITION.md}. School load deviations are soft warnings across the planner and generator, not automatic suspension merely because the registered load is below 11.
-\begin{itemize}
-\item \emph{Academic warning}, at the end of each main semester, if the failed credits exceed 50\% of the registered credits, or the outstanding failed credits since enrollment exceed 24, or the semester GPA is below 0.8 (first semester) or 1.0, or the cumulative GPA is below 1.2, 1.4, 1.6 or 1.8 for year level 1, 2, 3 or later. For this attrition calculation, year level uses the regulation's general classification step of 33 accumulated credits per year, not H8's registration-specific thresholds of 28, 56 and 84. The calculation still simplifies the regulation by omitting the non-credit conditions on general year classification.
-\item \emph{Underload warning} if a main semester is registered below 11 credits. The student can report reasons during the school's review (QD~285 Art.~37.2), so neither the planner nor the generator automatically forces the next semester to be empty for this reason alone. A degree-completing final semester retains the separate team underload exemption.
-\item \emph{Forced withdrawal} after more than 2 consecutive warnings, after more than 2 consecutive suspensions, past 12 main semesters (suspended ones included), or with no registration in a main semester.
-\end{itemize}
-Where the text is silent, the pipeline chooses: a suspended semester keeps the warning streak, a studied semester resets the suspension streak, a failed attempt counts 0 in the GPA until the course is passed and then the best attempt counts.
-
-\paragraph{The internship.} The agent registers the internship in a main semester followed by a summer (semester 6 at the earliest, by the credit threshold), or later in any term once it is past semester 8 or the internship is the last course left. When its window is open it comes right after the failed courses: the window comes once a year, and missing it moves the specialized project and the capstone that follow it a year later. The internship is carried out in the summer after its term, which therefore holds no course. No main semester is blocked. When a case is cut right before that summer, the planner input lists the summer as skipped: the student states it, and the solvers need no internship rule for the next term. QD 1260 opens the internship only in the summer term; the model keeps the official plan's semester 6, where its credits and fee count.
-
-\paragraph{Transfer credit.} The pipeline has one transfer credit, used to make records realistic. Once a student meets the English requirement, the four English courses not yet passed (English 1 to 4, 2 credits each) count as passed at once, with no grade. The transferred credits count as accumulated credits (year level, graduation thresholds, completion) and cost no fee, and they are not in any GPA. A student who meets the requirement at entrance starts every plan with the four courses passed. The graded exemptions by test score are not modelled.
-
-\subsection{Planning Cases}\label{sec:syn-cuts}
-
-A \emph{case} is a record cut after $k$ finished main semesters, $k=0$ being enrollment. Its state is what the student would bring to the planner then: the courses passed by the cut (transfer credits included), the courses failed and not passed since, the last finished term, and the terms after the cut the student states as skipped (the internship's summer, or the next main semester when the record is suspended in it). The student's traits add the specialization, the summer opt-in and the interests. Cases are drawn per $k$ among the students still enrolled after $k$ semesters, round-robin over the record types (clean, one fail, several fails, warned) so that the rare types are not left out, each student at most once.
-
-\subsection{An Example Student}\label{sec:syn-example}
-
-Table~\ref{tab:syn-example} is the whole record of student 97 of a pool of 200 students (seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed and prints it in readable form with the student's traits and the course names; any student of any pool can be printed the same way (options \texttt{--n} and \texttt{--seed}), and \texttt{--latex} prints the body of Table~\ref{tab:syn-example}. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
-
-The record shows the rules of Sections~\ref{sec:syn-students} and~\ref{sec:syn-rules} at work. CO2017, CO3001 and SP1037 are retaken in the next available main semester and passed; CO1023 needs four attempts, and CO3017 is passed in summer 263. CO3115 remains open after four failed attempts. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders, not real courses. The internship (CO3335) is registered in main semester 6 and carried out in the following summer (253), which holds no other course. Its 2 credits and fee belong to semester 6 in the 16-credit load shown there. Three consecutive warning semesters (262, 271, 272) withdraw the student after 10 main semesters and 3 summers with 125 raw credits passed, a CPA of 2.07, four warnings, and 139.1 million VND of tuition. This record is not a graduation example; it shows the credit-bearing internship and the actual academic-withdrawal path.
-
-\nosource The former benchmark instance \texttt{R3-s097-cut2} was this record cut after $k=2$: the 14 courses passed up to term 232 (the four transferred ones included), no open failed course, last finished term 232, and from the traits the specialization, the summer opt-in and the interest. It is one of the two runs where CP-SAT reports a wrong proof of optimality (Section~\ref{sec:res-compare}).
-
-\begin{table}[ht]
-\centering\footnotesize
-\begin{tabular}{@{}l c >{\raggedright\arraybackslash}p{6.2cm} c c l c c >{\raggedright\arraybackslash}p{1.4cm}@{}}
-\toprule
-% python -m synthetic.show 97 --n 200 --seed 2026 --latex
-\textbf{Term} & \textbf{k} & \textbf{Courses (score)} & \textbf{Cr.} & \textbf{Failed} & \textbf{Source} & \textbf{GPA} & \textbf{CPA} & \textbf{Warning}\\
-\midrule
-before entry & 0 & LA1003 T; LA1005 T; LA1007 T; LA1009 T &  &  & transfer &  &  & \\
-231 & 1 & CO1005 (4.5); CO1023 (3.8 F); MT1003 (6.0); PH1003 (4.6) & 14 & 3 & semester1 & 1.07 & 1.07 & cpa$<$1.2\\
-232 & 2 & CH1003 (8.5); CO1007 (7.2); CO1023 (3.4 F, attempt 2); CO1027 (5.9); MT1005 (5.7); PH1007 (5.5) & 18 & 3 & ranked & 2.22 & 1.90 & \\
-233 &  & CO1023 (3.4 F, attempt 3); SP1007 (7.1) & 5 & 3 & summer &  &  & \\
-241 & 3 & CO1023 (4.6, attempt 4); CO2001 (7.2); CO2017 (3.4 F); CO2039 (5.8); MT1007 (9.4); SP1031 (4.8) & 18 & 3 & ranked & 1.83 & 2.04 & \\
-242 & 4 & CO2007 (5.2); CO2013 (5.6); CO2017 (4.4, attempt 2); MT2013 (6.5); SP1033 (4.4) & 17 & 0 & ranked & 1.71 & 2.05 & \\
-243 &  & CO3093 (5.5); SP1035 (4.2) & 5 & 0 & summer &  &  & \\
-251 & 5 & CO2003 (7.2); CO2011 (7.0); CO3001 (3.7 F); CO3005 (5.3); CO3109 (7.7); CO3127 (7.1); SP1039 (8.7) & 18 & 3 & ranked & 2.28 & 2.07 & \\
-252 & 6 & CO3001 (6.4, attempt 2); CO3335 (8.5); CO4029 (7.4); ELECTIVE\_1 (5.8); ELECTIVE\_2 (4.2); IM1013 (5.3) & 16 & 0 & drop\_hardest & 2.09 & 2.14 & \\
-253 &  & internship &  &  &  &  &  & \\
-261 & 7 & CO3041 (5.8); CO3115 (2.2 F); CO3131 (5.6); CO4337 (6.4); ELECTIVE\_3 (6.5); SP1037 (2.9 F) & 18 & 5 & ranked & 1.53 & 2.04 & \\
-262 & 8 & CO3015 (6.7); CO3017 (2.8 F); CO3115 (2.3 F, attempt 2); SP1037 (4.5, attempt 2) & 11 & 6 & ranked & 0.86 & 2.02 & failed$>$50\%, semester\_gpa$<$1.0\\
-263 &  & CO3017 (6.1, attempt 2) & 3 & 0 & summer &  &  & \\
-271 & 9 & CO3115 (1.2 F, attempt 3) & 3 & 3 & ranked & 0.00 & 2.07 & failed$>$50\%, semester\_gpa$<$1.0\\
-272 & 10 & CO3115 (1.0 F, attempt 4) & 3 & 3 & ranked & 0.00 & 2.07 & failed$>$50\%, semester\_gpa$<$1.0\\
-\bottomrule
-\end{tabular}
-\caption{The record of synthetic student 97 (pool of 200, seed 2026). Term YYS: year 20YY, S = 1, 2 main semesters, 3 summer. k: number of the main semester. Score on the 10-point scale; F: failed; T: transfer credit, no score. Source: why the agent registered the courses (Section~\ref{sec:syn-students}). GPA (of the term) and CPA on the 4-point scale, for main semesters only and not for the term the student graduates in. ``internship'': the internship registered in the term before is carried out in this summer.}
-\label{tab:syn-example}
-\end{table}
-
-\subsection{Verification}\label{sec:syn-verification}
-
-\begin{itemize}
-\item \emph{Tests.} 71 tests (\texttt{synthetic/tests}) cover the rule thresholds and counters, the score model, the project courses' mean and the internship's fail rate, the fees, the official plan check (and that it catches a moved course), that graduation needs every requirement, the English draws and transfers, the plan-free agent (semester 1 with English~1 only when needed, the chain lengths, a legal ranking with failed courses first and required before electives, the advised order, no SP course in semester 2, the internship first in its window, the summer load), the drop probability and that the riskiest course goes, the official-plan follower, the parsing of the anchor records, that condition courses are never registered, the internship's summer, that every registration of every record is legal (and that an illegal one is caught), common random numbers, the case selection, and that the readable record of \texttt{synthetic.show} gives the frozen benchmark cuts.
-\item \emph{Pool checks} on a 200-student pool (seed 1): every registration passes the validator from the record's own state, the scores used when plans are scored equal the record's, and a rerun reproduces the records exactly.
-\item \emph{Prior predictive check} (2\,000 simulated students, first attempts): the score standard deviation, the fail rate and the share of clipped scores are within their target ranges; the course means are not (10th percentile 5.72 against a target of at least 5.8). The targets are assumed ranges that need expert input.
-\item \emph{Parameter recovery} (\texttt{recovery.py}): the score model is fitted back, by alternating least squares, to the transcripts of 500 simulated students (21\,747 graded attempts). The estimates are close to the values used: discrimination 1.20 (true 1.2), noise 1.17 (1.2), retake effect 0.53 (0.5), year effect 0.036 (0), and course-difficulty spread 0.57 against the 0.60 actually used (the fixed difficulty of the project courses included). The intercept comes out at 6.38 (6.3), likely because the project courses' high mean and the selection of who takes which course make the attempts in the data easier on average (not isolated). The fit ignores clipping (3.0\% of the scores).
-\end{itemize}
-
-\paragraph{A pool of 200 students (seed 1, pool \texttt{main}).} 159 graduate and 41 are withdrawn (40 after a third consecutive warning, 1 at the 12-semester limit); 10 main semesters are suspensions. Graduates take 7 to 12 main semesters (7: 55, 8: 67, 9: 18, 10: 11, 11: 5, 12: 3), so 61\% of all students graduate within the planned 8 semesters and 28\% within 7: 91\% of the students with $\theta\ge0$ and 32\% of the others graduate within 8. By ability tercile, 39\%, 100\% and 100\% graduate. 7.2\% of first attempts fail, and 30.5\% of the students are warned at least once. From main semester 2 on, 14.1\% of the main semesters drop a course. The 101 summer users study 2.16 summers each, with 1 to 6 credits. 6 of the 185 internship attempts fail. A student has a median of 104 credits after 6 main semesters. 119 students get the English transfer credit, 96 of them at entrance.
-
-\paragraph{Anchor check} (\texttt{synthetic/anchors.py}, against the five real records, which the generator does not read).
-\begin{itemize}
-\item \emph{First attempts.} Over the 30 required courses that every record places, on average 78\% of the synthetic first attempts fall in the main semester range of the real records. The largest gaps between the synthetic median and the real mean are SP1007 (1.8 semesters; synthetic median semester 3, real 3 to 7, so every synthetic first attempt is in range) and CO2013 (1.4; synthetic median 3, real 4 to 5); CO2001 and CO2017 come a semester earlier and CO2007 and CO2011 a semester later than in the records, which we accept.
-\item \emph{Load.} The median credits registered in main semesters 2 to 7 are 15 to 18, the real ones 13 to 22. Semester 1 has 16 credits for the 104 of the 200 students who have not met the English requirement at entrance; four of the five real students had met it (14 credits), and the fifth took English~3 in semester 1 (16 credits).
-\item \emph{Duration.} The real records end after 8 main semesters (four of them) and 7 (one); 91\% of the synthetic students with $\theta\ge0$ graduate within 8 and 28\% of all students within 7.
-\end{itemize}
-Two rules of the agent came out of this check: before the advised order, the whole SP series was taken in semesters 2 and 3; before the closed semester 2, SP courses started there.
-
-\paragraph{Limitations.} No parameter is calibrated against real records; the anchor check is a comparison, not a fit. The real records come from one circle of peers and are a selective sample. Course difficulties are random and redrawn with each seed. Free electives are placeholder courses. Discipline, voluntary leave, improvement retakes and the GPA condition for graduation courses are not modelled, and a heavier semester does not lower grades. There is one curriculum and one cohort.
-
-
-\subsection{Sensitivity Analysis}\label{sec:sensitivity}
-
-Every number of the synthetic pipeline is an assumption with a stated range (\texttt{synthetic/config.toml}). The sensitivity analysis asks how much the records, and the comparison of solver plans with the official plan, depend on those assumptions. It answers that question for the generator only. It says nothing about real students: it shows which assumptions decide the results within their ranges, and so which ones need data first. The code is \texttt{synthetic/sensitivity.py} and step~5 of \texttt{evaluation/plan_quality}; the record analyses were measured on 2026-12-03 with the plan-free agent, the solver part on 2026-12-04 with the ASP planner, and the project courses graded with their own mean (Section~\ref{sec:syn-students}). The outputs are in \texttt{synthetic/data/analysis/free/} and \texttt{evaluation/results/sens-free/}.
-
-\subsubsection{Design}\label{sec:sens-design}
-
-\paragraph{Parameters.} The 14 ranged parameters of the score model, the population and the agent (Table~\ref{tab:sens-params}). Their ranges are assumptions, not estimates, so a parameter ``matters'' only relative to its stated range.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{7.6cm}rr@{}}
-\toprule
-\textbf{Parameter} & \textbf{Part} & \textbf{Meaning} & \textbf{Base} & \textbf{Range}\\
-\midrule
-$\mu$ & score & intercept of the score & 6.3 & 5.8--6.8\\
-$\alpha$ & score & discrimination (effect of ability) & 1.2 & 0.8--1.6\\
-$\sigma_b$ & score & spread of course difficulties & 0.5 & 0.25--0.8\\
-$\sigma$ & score & noise of a score & 1.2 & 0.8--1.6\\
-$\beta_y$ & score & year effect, per study year & 0 & $-0.3$--$0.3$\\
-$\beta_r$ & score & retake effect & 0.5 & 0--1\\
-$\mu_{\text{proj}}$ & score & mean of the project courses & 8.0 & 7.5--8.5\\
-$\bar m$ & population & mean of the preferred maximum load & 18 & 16--20\\
-$p_{\text{summer}}$ & population & share of summer users & 0.5 & 0.25--0.75\\
-$p_{\text{entry}}$ & population & English requirement met at entrance & 0.5 & 0.3--0.7\\
-$p_{\text{later}}$ & population & English requirement met later & 0.5 & 0.3--0.7\\
-$\sigma_{\text{rank}}$ & agent & taste noise in the course ranking & 1 & 0--2\\
-$p_{\text{drop}}$ & agent & drop rate at the reference fail risk & 0.05 & 0--0.2\\
-$p_{\text{shock}}$ & agent & the same after a fail or a warning & 0.25 & 0--0.5\\
-\bottomrule
-\end{tabular}
-\caption{Parameters of the sensitivity analysis.}
-\label{tab:sens-params}
-\end{table}
-
-\paragraph{Outputs.} Per pool, or per student in the global analysis: the share graduated; the share graduated within the 8 planned semesters (on time); the main semesters graduates take; the share of first attempts failed; the share ever warned; the tuition of graduates; summers studied per student; and the share of main semesters in which the agent drops a course.
-
-\paragraph{Three analyses on the records, one on the solver.}
-\begin{enumerate}
-\item \emph{Seed variability.} All parameters at base, seeds 1 to 10, 300 students per seed. A new seed redraws the students, the course difficulties and the score noise. The standard deviation between seeds is the yardstick for the other analyses: an effect smaller than that is not distinguishable from a different random draw.
-\item \emph{One parameter at a time (OAT).} Each parameter at its low and its high value, all others at base, seeds 1 to 3, 300 students each (84 runs plus the 3 base runs). Runs with the same seed share the students, the course difficulties and the noise draws (common random numbers), so the difference high minus low is paired and isolates the parameter. The ratio $|\text{high}-\text{low}|/(2\,\mathit{sd}_{\text{seed}})$ compares it with the seed yardstick: above 1, the parameter moves the pool value more than the random draws do.
-\item \emph{Global analysis.} One pool of 1\,000 students (seed 2) in which every student draws all 14 parameters by a Latin hypercube over their ranges, so each student is one sample of parameters and outcomes. Each per-student output is regressed on all parameters with the student's ability $\theta$ as a control. The standardized regression coefficient (SRC) is the change of the output, in standard deviations, per standard deviation of the parameter with all others and $\theta$ held fixed; 95\% intervals come from 500 bootstrap resamples, and the same regression on ranks (SRRC) checks monotone but non-linear effects. Unlike OAT, all parameters vary at once, so an effect is averaged over the others.
-\item \emph{Solver part.} Step~5 of the cohort evaluation on the same pool: the ASP planner plans each student from enrollment, the plan is scored against the official plan with the same score draws, and the differences are regressed on the parameters in the same way.
-\end{enumerate}
-
-\subsubsection{Results}\label{sec:sens-results}
-
-\paragraph{Seed variability.} At base values graduation ranges from 0.82 to 0.88 between seeds and the on-time share from 0.57 to 0.67 (Table~\ref{tab:sens-seeds}). A binomial share of 300 students at 0.84 has a standard deviation of about 0.021, the same as the measured 0.020, so the students drawn explain the spread and the course difficulties add little.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-\textbf{Output} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{Max}\\
-\midrule
-Graduated (share) & 0.842 & 0.020 & 0.820 & 0.880\\
-On time (share) & 0.618 & 0.036 & 0.570 & 0.670\\
-Main semesters of graduates & 8.13 & 0.11 & 7.93 & 8.32\\
-Failed first attempts (share) & 0.069 & 0.006 & 0.057 & 0.077\\
-Ever warned (share) & 0.260 & 0.031 & 0.203 & 0.317\\
-Suspended semesters per student & 0.05 & 0.02 & 0.02 & 0.09\\
-Summers studied per student & 1.11 & 0.05 & 1.05 & 1.21\\
-Tuition of graduates (M VND) & 113.0 & 1.3 & 111.0 & 115.2\\
-Main semesters with a drop (share) & 0.144 & 0.022 & 0.113 & 0.177\\
-\bottomrule
-\end{tabular}
-\caption{Seed variability: base values, 10 seeds of 300 students.}
-\label{tab:sens-seeds}
-\end{table}
-
-\paragraph{One parameter at a time.} Table~\ref{tab:sens-oat} gives the paired change from the low to the high value of each parameter, averaged over the 3 seeds; the sign is the same on every seed wherever the ratio to the seed yardstick exceeds 1.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-\textbf{Parameter} & \textbf{Graduated} & \textbf{On time} & \textbf{Semesters} & \textbf{First fails} & \textbf{Warned} & \textbf{Tuition}\\
-\midrule
-$\beta_y$ (year effect) & \textbf{+0.273} & \textbf{+0.267} & \textbf{$-$0.36} & \textbf{$-$0.062} & \textbf{$-$0.271} & \textbf{$-$3.1}\\
-$\mu$ (intercept) & \textbf{+0.212} & \textbf{+0.246} & \textbf{$-$0.38} & \textbf{$-$0.057} & \textbf{$-$0.259} & \textbf{$-$4.5}\\
-$\alpha$ (discrimination) & \textbf{$-$0.189} & \textbf{$-$0.174} & +0.20 & \textbf{+0.039} & \textbf{+0.173} & +2.5\\
-$\sigma$ (noise) & \textbf{+0.054} & \textbf{$-$0.207} & \textbf{+0.92} & \textbf{+0.073} & +0.054 & \textbf{+11.2}\\
-$\sigma_b$ (difficulty spread) & \textbf{$-$0.076} & \textbf{$-$0.181} & \textbf{+0.49} & \textbf{+0.030} & \textbf{+0.117} & \textbf{+6.1}\\
-$\beta_r$ (retake effect) & \textbf{+0.051} & +0.036 & $-$0.04 & +0.007 & $-$0.039 & 0.0\\
-$\mu_{\text{proj}}$ (projects) & +0.011 & +0.031 & $-$0.06 & $-$0.003 & $-$0.012 & $-$0.2\\
-$\bar m$ (preferred load) & +0.024 & \textbf{+0.328} & \textbf{$-$1.17} & +0.001 & $-$0.012 & \textbf{$-$10.9}\\
-$p_{\text{summer}}$ & +0.009 & \textbf{+0.076} & \textbf{$-$0.24} & +0.001 & +0.003 & +1.7\\
-$p_{\text{entry}}$ & +0.007 & +0.022 & $-$0.08 & $-$0.001 & +0.003 & $-$1.6\\
-$p_{\text{later}}$ & $-$0.001 & +0.007 & $-$0.04 & 0.000 & 0.000 & $-$0.5\\
-$\sigma_{\text{rank}}$ & $-$0.003 & +0.002 & +0.03 & $-$0.001 & +0.006 & 0.0\\
-$p_{\text{drop}}$ & $-$0.002 & $-$0.062 & +0.18 & 0.000 & +0.007 & +1.8\\
-$p_{\text{shock}}$ & $-$0.008 & $-$0.043 & +0.16 & 0.000 & +0.014 & +1.6\\
-\midrule
-Seed SD (yardstick) & 0.020 & 0.036 & 0.11 & 0.006 & 0.031 & 1.3\\
-\bottomrule
-\end{tabular}
-\caption{One parameter at a time: high minus low, mean over 3 paired seeds of 300 students. Bold: more than twice the seed standard deviation. Semesters: main semesters of graduates; tuition of graduates in M VND.}
-\label{tab:sens-oat}
-\end{table}
-
-\paragraph{Global analysis.} Table~\ref{tab:sens-global} lists the coefficients. Ability is the strongest variable for every academic outcome (SRC 0.59 on graduation, $-0.72$ on the share of failed first attempts). Among the parameters, the year effect, the intercept and the discrimination have the largest coefficients on graduation ($0.19$, $0.17$, $-0.16$) and the intercept, the discrimination and the year effect on the failed first attempts ($-0.19$, $0.15$, $-0.15$); the mean preferred load has the largest coefficient on the on-time share ($0.19$), the semesters of graduates ($-0.31$) and their tuition ($-0.30$). The agent's three parameters have intervals that include 0 for graduation, on time, the semesters of graduates, failed first attempts and warnings. The drop rates move only the share of main semesters with a drop (SRC 0.09 and 0.23, against $-0.63$ for ability: weak students drop because their fail risk is high), and the summer share mainly the summers studied (0.28) and the on-time share (0.09). The rank regression agrees in sign for every coefficient of at least 0.05 in absolute value but one, the retake effect on the suspensions ($-0.06$ against $+0.01$). The explained variance is moderate: $R^2$ is 0.48 for graduation, 0.43 for on time, 0.34 for the semesters of graduates and 0.63 for failed first attempts, so much of the variation between students comes from the score noise and the course draws, not from ability or the parameters.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lllll@{}}
-\toprule
-\textbf{Variable} & \textbf{Graduated} & \textbf{On time} & \textbf{Semesters} & \textbf{First fails}\\
- & ($R^2=0.48$) & ($R^2=0.43$) & ($R^2=0.34$) & ($R^2=0.63$)\\
-\midrule
-$\theta$ (control) & +0.59 [0.56, 0.63] & +0.54 [0.50, 0.59] & $-$0.45 [$-$0.50, $-$0.40] & $-$0.72 [$-$0.75, $-$0.69]\\
-$\beta_y$ & +0.20 [0.15, 0.24] & +0.14 [0.09, 0.18] & $-$0.12 [$-$0.18, $-$0.06] & $-$0.15 [$-$0.18, $-$0.11]\\
-$\mu$ & +0.17 [0.12, 0.21] & +0.12 [0.07, 0.17] & $-$0.10 [$-$0.15, $-$0.04] & $-$0.19 [$-$0.22, $-$0.16]\\
-$\alpha$ & $-$0.16 [$-$0.20, $-$0.12] & $-$0.03 [$-$0.08, 0.01] & +0.03 [$-$0.03, 0.08] & +0.15 [0.12, 0.19]\\
-$\sigma$ & +0.02 [$-$0.03, 0.07] & $-$0.10 [$-$0.15, $-$0.06] & +0.13 [0.07, 0.19] & +0.09 [0.05, 0.13]\\
-$\sigma_b$ & $-$0.04 [$-$0.09, 0.00] & $-$0.11 [$-$0.15, $-$0.06] & +0.11 [0.04, 0.16] & +0.05 [0.01, 0.08]\\
-$\bar m$ & +0.06 [0.02, 0.11] & +0.19 [0.14, 0.24] & $-$0.31 [$-$0.37, $-$0.25] & $-$0.05 [$-$0.09, $-$0.02]\\
-$p_{\text{summer}}$ & $-$0.01 [$-$0.05, 0.04] & +0.09 [0.04, 0.14] & $-$0.10 [$-$0.15, $-$0.04] & +0.01 [$-$0.03, 0.05]\\
-$\sigma_{\text{rank}}$ & +0.03 [$-$0.02, 0.08] & +0.04 [$-$0.01, 0.09] & $-$0.04 [$-$0.09, 0.02] & $-$0.01 [$-$0.05, 0.02]\\
-$p_{\text{drop}}$ & 0.00 [$-$0.04, 0.05] & $-$0.02 [$-$0.07, 0.02] & +0.02 [$-$0.04, 0.08] & 0.00 [$-$0.03, 0.04]\\
-$p_{\text{shock}}$ & $-$0.01 [$-$0.05, 0.03] & $-$0.03 [$-$0.08, 0.01] & 0.00 [$-$0.05, 0.06] & 0.00 [$-$0.04, 0.03]\\
-\bottomrule
-\end{tabular}
-\caption{Global analysis: SRC with 95\% bootstrap interval (1\,000 students, per-student Latin hypercube). Semesters: of graduates ($n=790$). The retake effect, the project mean and the two English parameters are below 0.06 in absolute value on all four outputs and are left out.}
-\label{tab:sens-global}
-\end{table}
-
-\paragraph{The solver against the official plan.} The ASP planner (goals S1, S2, S11) plans every student of the pool to graduate in semester 6, two semesters before the official plan, whatever the parameters, so that difference has no variance to explain. Whether its denser plan costs more failed credits does depend on the parameters, and almost only on one: the difference in expected failed credits (solver minus official plan, first attempts, same score draws) has an SRC of 0.65 on the year effect ($R^2=0.45$), and every other coefficient is below 0.09 in absolute value. Its mean changes sign with the year effect (Table~\ref{tab:sens-solver}): courses taken earlier are taken in a lower study year, which helps only when later years are harder.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lrr@{}}
-\toprule
-\textbf{Year effect $\beta_y$} & \textbf{Solver minus official (expected failed credits)} & \textbf{Students}\\
-\midrule
-$-0.30$ to $-0.15$ & $-2.26$ & 250\\
-$-0.15$ to $0$ & $-1.05$ & 250\\
-$0$ to $0.15$ & $-0.03$ & 250\\
-$0.15$ to $0.30$ & $+0.68$ & 250\\
-\midrule
-All & $-0.67$ & 1\,000\\
-\bottomrule
-\end{tabular}
-\caption{Solver part: expected failed credits of the solver plan minus the official plan, by year effect.}
-\label{tab:sens-solver}
-\end{table}
-
-\subsubsection{What the Results Say}\label{sec:sens-findings}
-
-\begin{enumerate}
-\item \emph{Pool outcomes vary little between seeds now, but are still one draw.} At base values graduation moves by 0.06 between seeds, about the binomial noise of 300 students. A single pool's numbers, such as those of Section~\ref{sec:synthetic-pipeline}, should still be read with that margin.
-\item \emph{The score model decides whether students graduate.} The year effect, the intercept, the discrimination, the noise and the difficulty spread are the parameters that move graduation, failed first attempts or warnings beyond the seed yardstick, in OAT and in the global analysis alike.
-\item \emph{The load cap decides when they graduate.} The plan-free agent registers every legal course up to its cap, so the mean preferred load is now the largest parameter for the on-time share ($+0.33$ over its range), the semesters of graduates ($-1.2$) and their tuition ($-10.9$ M VND), with almost no effect on graduation.
-\item \emph{The agent's own parameters hardly matter.} The taste noise changes nothing beyond the yardstick. The drop rates change the on-time share by at most 0.06 over their whole range and graduation not at all; the summer share changes the summers studied and, slightly, the on-time share. Calibrating them would change little.
-\item \emph{The year effect needs data first.} In OAT it is the largest or second-largest parameter for graduation, the on-time share, the failed first attempts and the warnings, and it alone decides the sign of the solver's effect on failed credits: from $-2.3$ credits when later years are easier to $+0.7$ when they are harder. Whether the solver's faster plans cost students more failures cannot be answered from the synthetic data; it needs grades by study year, which real transcripts with grades would give.
-\end{enumerate}
-
-\paragraph{Limitations.} The ranges are assumptions, and a parameter's importance is relative to its range. OAT ignores interactions; the global analysis fits a linear model, which the rank regression confirms in sign but which explains only part of the variance. OAT uses 3 seeds. Course difficulties and students share one seed, so their contributions to the seed variability are not separated. All results describe the generator, not real students.
-
-
-%======================================================================
 \section{Evaluation}\label{sec:evaluation}
 %======================================================================
 
@@ -1649,7 +1346,7 @@ The evaluation asks four questions, each answered by its own method in \texttt{p
 \item \emph{Is a plan legal?} Every plan of every solver is checked by an independent validator.
 \item \emph{Does each solver implement the model?} Hand-made cases with known answers, one rule per case, and a brute-force reference for the modes.
 \item \emph{How fast is each solver, and do the solvers agree?} The speed study of the ASP encodings (Section~\ref{sec:asp-opt}) and the solver comparisons on a frozen benchmark of realistic instances.
-\item \emph{What do the plans mean for students?} The cohort evaluation, which scores solver plans against the official plan on synthetic students, and the test set of partial records on which every solver and an LLM answer the same questions (its frozen build was deleted on 2026-12-09 and awaits a rebuild; Section~\ref{sec:syn-testset}).
+\item \emph{What do the plans mean for students?} The cohort evaluation, which scores solver plans against the official plan on synthetic students, and the test set of partial records on which every solver and an LLM answer the same questions. Both use records of synthetic students (Section~\ref{sec:eval-synthetic}, Appendix~\ref{app:synthetic}).
 \end{enumerate}
 Table~\ref{tab:eval-methods} lists the methods; the rest of this section says how each is built and why. The results are in Section~\ref{sec:results}.
 
@@ -1666,8 +1363,8 @@ Speed study & Which encoding changes make ASP fast? & 7 realistic instances & pr
 Solver comparison, S1--S11 core & Same optimum as CP-SAT? How fast? & 47 frozen instances & agreement, proven runs, end-to-end time\\
 Solver comparison, all goals & Same optimum with every goal? & 21 instances $\times$ 5 goal variants & agreement under an independent scorer; rule gaps\\
 Explain speed & How fast are explanations? & one infeasible input & time and solves to $k$ explanations, re-verified\\
-Partial-record test set (solver vs LLM) & A common question set for every solver and the LLM & none at present (80 cases from pool \texttt{main}, deleted 2026-12-09) & kept/discarded cases, coverage\\
-Cohort evaluation & Solver plan vs official plan, for students & pool \texttt{main} (200 students) & paired differences with bootstrap intervals\\
+Partial-record test set (solver vs LLM) & A common question set for every solver and the LLM & 70 cases + 10 infeasible, from pool \texttt{main} & kept/discarded cases, coverage\\
+Cohort evaluation & Solver plan vs official plan, for students & pool \texttt{main} (200 students) & paired differences with bootstrap intervals; break-even scans\\
 \bottomrule
 \end{tabular}
 \caption{Evaluation methods.}
@@ -1716,11 +1413,24 @@ How the ASP encodings were made fast is part of the encoding and is described wi
 \nosource
 \texttt{asp\_speed\_study/explain\_speed.py} measures explain mode on one infeasible input: the KHMT demo student with a graduation deadline one regular term after the record. It reports the time and the number of solves to $k=1,2,3,5$ explanations under the default limits (5\,s per check, 60\,s per call), and re-verifies every explanation outside the driver with 60\,s checks: no plan with its instances on, and a plan with any one of them removed.
 
+\subsection{Synthetic Students}\label{sec:eval-synthetic}
+\textbf{Why.} Apart from five per-term records of real KHMT 2023 students, no transcripts are available. The test set and the cohort evaluation need many complete, legal records of one real program, so they use records from a generator built for that purpose. The generator is a tool of the evaluation, not a contribution: Appendix~\ref{app:synthetic} describes it with the ODD protocol \cite{grimm2020odd} and checks it with Sargent's framework for verification and validation \cite{sargent2013vv}.
+
+\textbf{How the records are made.} Each synthetic student draws its traits once at entry: ability $\theta\sim N(0,1)$, specialization, preferred load, whether it studies in summers, interests and English status. A rule-based agent then takes the student through the program term by term. It registers every still-needed course that is legal now, blocking courses first, up to the student's load cap; a score model grades each course; and the university's warning and withdrawal rules apply. No solver runs inside the generator, and it never reads the real records. One run gives a \emph{pool}; the evaluation uses pool \texttt{main} (200 students, seed 1).
+
+\textbf{What the records support.} Every parameter is an assumption: five records cannot fit a rate. The records serve two uses with different claims. As \emph{test inputs for the solvers} they must be legal and varied and cover the planning situations, and this is checked directly: every registration of every record passes the independent validator, and the test set covers each factor level (Appendix~\ref{app:syn-vv}, \ref{app:syn-coverage}). As a \emph{cohort illustration} they depend on simulated grades, so cohort results hold only under the stated assumptions. Four assumptions matter most for them (Appendix~\ref{app:syn-assumptions}):
+\begin{enumerate}
+\item A heavier term does not lower grades: the workload effect $\beta_L$ is 0, so a plan that packs credits into few terms is never penalized.
+\item Later years are neither easier nor harder: the year effect $\beta_y$ is 0.
+\item Synthetic first-attempt scores are lower than those of the three real records with scores (mean 6.56 against 8.33, Figure~\ref{fig:realism}), so failure rates are not realistic.
+\item A plan is scored once, each course as a first attempt at its planned term, and a failure never delays later courses: a plan's graduation semester assumes that every course is passed.
+\end{enumerate}
+Section~\ref{sec:res-breakeven} measures how far the first two can move before the cohort conclusion reverses.
+
 \subsection{The Test Set of Partial Student Records}\label{sec:syn-testset}
-\notestset
 \textbf{Why.} The comparisons above use the solvers' own benchmark. A test set built once, with controlled factors and a prompt generated from the same input, lets every solver, and an LLM next, answer exactly the same questions.
 
-\textbf{How.} A test case is a record cut after $k$ finished main semesters together with the settings the student states. One structured record is the single source of the CP-SAT data, the ASP facts and the prompt, so every solver answers the same question. The test set follows Part~B of \texttt{docs/test-case-construction-plan.md} and is built by \texttt{evaluation/partial\_record\_testset/build.py} from the pool \texttt{main}. Each case is described by six factors (Table~\ref{tab:testset-factors}). Three are \emph{natural}: they are read from the record, and cases are selected by them rather than injected. Three are \emph{set}: they are written into the planner input.
+\textbf{How.} A test case is a record cut after $k$ finished main semesters together with the settings the student states. One structured record is the single source of the CP-SAT data, the ASP facts and the prompt, so every solver answers the same question. The test set follows Part~B of \texttt{docs/test-case-construction-plan.md} and is built by \texttt{evaluation/solver\_vs\_llm/build.py} from the pool \texttt{main}. Each case is described by six factors (Table~\ref{tab:testset-factors}). Three are \emph{natural}: they are read from the record, and cases are selected by them rather than injected. Three are \emph{set}: they are written into the planner input.
 
 \begin{table}[ht]
 \centering\small
@@ -1741,33 +1451,37 @@ Interests & none, stated (the student's tags) & set & \texttt{interests}\\
 \end{table}
 
 \begin{enumerate}
-\item \emph{Combinations.} 120 combinations of factor levels are drawn from the full product with a fixed seed and without repeats; the first 12 are chosen greedily so that every pair of levels of two factors appears at least once (pairwise coverage).
+\item \emph{Combinations.} 120 combinations of factor levels are drawn from the full product with a fixed seed and without repeats; the first are chosen greedily so that every pair of levels of two factors appears at least once (pairwise coverage).
 \item \emph{Cases.} Each combination takes a cut state that matches its natural factors, from a student not used before; the set factors are then written into the input.
-\item \emph{Solve and filter.} CP-SAT and the optimized ASP encoding solve each case (goals S1, S2, S11, one thread, 30\,s). A case is kept only if both prove optimality with the same goal values and the validator accepts both plans.
-\item \emph{Binding.} For the horizons \emph{exact} and \emph{minimum $+1$}, the deadline is set from the graduation term found, and the case is solved again.
-\item \emph{Tiers.} Tiers are the tertiles of the remaining required courses: low (0--7), medium (8--15) and high (16--29). 20 cases per tier form the test set and 10 more the development set.
-\item \emph{Infeasible cases.} 10 unused kept cases get one mutation each (a deadline one term before the minimum, a load limit too low for the deadline, or a required course not offered up to the deadline), and both solvers must prove that no plan exists.
+\item \emph{Solve and filter.} CP-SAT and the optimized ASP encoding solve each case (goals S11, S1, S2, one thread, 30\,s); every course, the internship included, follows the same offering and summer opt-in rules. A case is kept if at least one solver returns a plan and the validator accepts every returned plan. The reference answer is the better of the two plans (the smaller goal vector), proven optimal or not; where both solvers prove optimality, their optima must agree.
+\item \emph{Binding.} For the horizons \emph{exact} and \emph{minimum $+1$}, the deadline is set from the graduation term found, and the case is solved and filtered again.
+\item \emph{Tiers.} Tiers are the tertiles of the remaining required courses: low (0--9), medium (10--20) and high (21--30). 20 cases per tier form the test set and 10 more the development set.
+\item \emph{Infeasible cases.} 10 unused kept cases get one mutation each (a deadline before the minimum, a load limit too low, or a required course not offered up to the deadline), and both solvers must prove that no plan exists.
 \item \emph{Prompt and freeze.} A fixed template is filled from the planner input, so the prompt cannot disagree with the solver input. Everything is frozen in \texttt{frozen/testset.json} with the seeds, the solver versions and every discard with its reason.
 \end{enumerate}
 
 \subsection{Cohort Evaluation}\label{sec:eval-cohort}
-\textbf{Why.} The comparisons above say whether a plan is optimal for the stated goals, not whether it is good for a student. The cohort evaluation (\texttt{evaluation/plan_quality}, metric definitions in \texttt{EVALUATION.md}) asks what a solver plan would mean for the synthetic students of Section~\ref{sec:synthetic}, against the plans they could otherwise follow.
+\textbf{Why.} The comparisons above say whether a plan is optimal for the stated goals, not whether it is good for a student. The cohort evaluation (\texttt{evaluation/plan\_quality}, metric definitions in \texttt{EVALUATION.md}) asks what a solver plan would mean for the synthetic students of Section~\ref{sec:eval-synthetic}, against the plans they could otherwise follow.
 
 \textbf{How.} Students and records are generated once, each student is solved once from enrollment (cached by input and solver fingerprint), and every metric is computed from the stored files, not from the solver's report. Four plans are compared per student:
 \begin{itemize}
-\item \emph{Solver}: the solver's full plan from enrollment (the ASP planner, goals S1, S2, S11);
+\item \emph{Solver}: the solver's full plan from enrollment (the ASP planner, goals S11, S1, S2, one thread, 60\,s);
 \item \emph{Official}: the faculty's plan, with electives in the student's own preference order;
 \item \emph{Baseline}: follow the curriculum, every course assumed passed;
 \item \emph{Agent record}: the courses the agent actually registered, at their first attempt.
 \end{itemize}
-Each course of a plan is scored once, at its planned term, as a first attempt, with the score model of Section~\ref{sec:syn-students}. The noise of a (student, course, attempt) is drawn from a generator keyed on those three (\emph{common random numbers}), so the same course gets the same draw in every plan and differences come from the plans, not from luck. Comparisons are paired per student (solver minus the other plan), with 95\% percentile bootstrap intervals over students (2\,000 resamples). An interval that excludes 0 says the difference is not sampling noise \emph{for this synthetic population}; it says nothing about real students. Metrics per student and plan (\texttt{eval\_full.csv}): the graduation semester; the credits and the tuition; the summers used; the load deviation from the student's preferred band; the interest match of the electives; the expected failed credits (the sum over courses of credits times the probability of failing under the score model) and the simulated failed credits; the GPA of the first attempts; and the semesters the attrition rules would warn. Expected failed credits are the main risk measure because they do not depend on one noise draw.
+Each course of a plan is scored once, at its planned term, as a first attempt, with the score model of Appendix~\ref{app:syn-submodels}. The noise of a (student, course, attempt) is drawn from a generator keyed on those three (\emph{common random numbers}), so the same course gets the same draw in every plan and differences come from the plans, not from luck. Comparisons are paired per student (solver minus the other plan), with 95\% percentile bootstrap intervals over students (2\,000 resamples). An interval that excludes 0 says the difference is not sampling noise \emph{for this synthetic population}; it says nothing about real students. Metrics per student and plan (\texttt{eval\_full.csv}): the graduation semester; the credits and the tuition; the summers used; the load deviation from the student's preferred band; the interest match of the electives; the expected failed credits (the sum over courses of credits times the probability of failing under the score model) and the simulated failed credits; the GPA of the first attempts; and the semesters the attrition rules would warn. Expected failed credits are the main risk measure because they do not depend on one noise draw.
+
+\textbf{Solver conditions.} What the solver is told about the student decides how heavy its plans may be. In condition A, reported in Section~\ref{sec:res-cohort}, the solver gets the student's specialization, summer opt-in, interests and enrollment state, but not the preferred load (\texttt{load\_mapping = "none"}). It may then fill every main semester up to the school's soft maximum of 25 credits and every opted-in summer up to 12, while the agent stays within the student's preferred maximum (14 to 22 credits) and summer load (2 to 6). Two more conditions are planned. In condition B the solver also gets the preferred maximum and the summer load as hard caps (25 in main semester 1, as for the agent). In condition C summers are closed for every student and for the solver, which is the fair comparison with the official plan, since the official plan has no summers. In B and C the solver has the agent's own load caps, so load metrics are not compared with the agent record there: they would agree by construction.
+
+\textbf{Break-even scans.} Two score-model assumptions can change the comparison with the official plan, and neither has data behind it: the workload effect $\beta_L$ and the year effect $\beta_y$ (Appendix~\ref{app:syn-assumptions}). Instead of choosing a value, the plans are kept fixed and rescored with common random numbers while one effect is raised from 0 in small steps, the other held at 0, until the mean solver-minus-official difference in expected failed credits changes sign (\texttt{evaluation/plan\_quality/breakeven.py}). The scan stops at the sign change or at a bound where scores would be pinned at 0. The break-even value gets a bootstrap interval over students (2\,000 resamples). A reader can judge whether the break-even value is realistic without knowing the true value.
 
 
 %======================================================================
 \section{Evaluation Results}\label{sec:results}
 %======================================================================
 
-The results below were produced on 2026-12-04 by the commands of \texttt{evaluation/README.md}; each paragraph names the generated report it is taken from. The speed results of the ASP encodings are reported with the methods they measure, in Section~\ref{sec:asp-opt}.
+The results below were produced by the commands of \texttt{evaluation/README.md}; each paragraph names the generated report it is taken from and, where it differs from 2026-12-04, its date. The speed results of the ASP encodings are reported with the methods they measure, in Section~\ref{sec:asp-opt}.
 
 \subsection{Correctness: Validator, Constraint Cases, Modes}\label{sec:res-cases}
 
@@ -1835,13 +1549,12 @@ all                   & 105 & 65 & 2 & 22 & 0 & 16 & 57\\
 Part 2 compares the planner with the legacy engine under the full order with RT, FEE, LO and TA. Both prove optimality on 11 of the 21 instances, and on all 11 every goal value is equal (10 to 14 goals, depending on the instance's order). On the other 10 the planner does not prove optimality in 20\,s (the legacy engine does on 2); its best plan is better than the legacy engine's in 8 and equal in 2. No plan of either is rejected by the validator.
 
 \subsection{The Test Set of Partial Records}\label{sec:res-testset}
-\notestset
-(Formerly \texttt{partial\_record\_testset/frozen/testset.json}, built on 2026-12-03, deleted 2026-12-09.) The pool \texttt{main} gives 1\,261 cut states. Of the 120 drawn combinations, 99 are kept and 21 discarded: 19 as not proven within 30\,s, all by the optimized ASP encoding while CP-SAT proved the optimum, and 2 because no unused student had a matching state. No case is discarded for a disagreement or a validator rejection. The final set has 60 test cases (20 per tier), 10 development cases and 10 infeasible cases; the 60 test cases still cover every pair of factor levels. On the kept cases CP-SAT needs at most 7.0\,s and the optimized ASP encoding a median of 0.06 to 0.12\,s per tier (at most 4.7\,s). A prompt has about 3\,500 characters.
+(\texttt{solver\_vs\_llm/frozen/testset.json}, built on 2026-12-09; counts from \texttt{python docs/latex/figures.py}.) The pool \texttt{main} gives 1\,267 cut states. Of the 120 drawn combinations, 118 are kept and 2 discarded, both because no unused student had a matching state; no case is discarded for an invalid plan. The final set has 60 test cases (20 per tier), 10 development cases and 10 infeasible cases (4 deadlines before the minimum, 3 load limits too low, 3 courses not offered), and both solvers prove all 10 infeasible.
 
-\paragraph{A bias from the filter.} All 19 proof failures are students who do not study in summers. For them the internship's summer exception is the only way into a summer, and the optimized encoding found the optimum but could not prove it: its capacity bound counted a summer the student did not open with its full cap. This is the problem F1 fixes in the planner (Section~\ref{sec:asp-planner-speed}). Students without summers are 51\% of the cut states but 36\% of the 70 test and development cases, so the test set under-represents them; a rebuild with the planner would remove the bias, at the price of changing a frozen input. No LLM has been run on the test set yet, and the plausibility review of 22 records (\texttt{frozen/review.md}) is a manual step not yet done.
+On the 70 test and development cases, CP-SAT proves the optimum of 68 within 30\,s (median 0.51\,s) and the optimized ASP encoding of 32; the ASP encoding usually stops at the 30\,s limit with a plan. Where both prove optimality (31 cases), the optima agree. The goal values differ in 2 cases, and in both CP-SAT stopped at the limit: in one the ASP encoding proves a plan that graduates a term earlier, in the other neither solver proves its plan. No returned plan is rejected by the validator. A prompt has a median of 5\,641 characters. No LLM has been run on the test set yet, and the plausibility review of 22 records (\texttt{frozen/review.md}) is a manual step not yet done.
 
 \subsection{Cohort Evaluation}\label{sec:res-cohort}
-(\texttt{results/main/solver-asp\_opt/report.md}, a historical run before the current rule alignment.) The ASP planner, then using goals S1, S2, S11, planned each of the 200 students of pool \texttt{main} from enrollment; all 200 plans were proven optimal and accepted by the validator. The current objective order is S11, S1, S2. Table~\ref{tab:cohort} compares the four plans.
+(\texttt{results/main/solver-asp\_opt/report.md}, run of 2026-12-09; figures and the load counts from \texttt{python docs/latex/figures.py}.) \emph{Condition A}: summers open to the students who opted in, no preferred load passed to the solver (Section~\ref{sec:eval-cohort}). The ASP planner planned each of the 200 students of pool \texttt{main} from enrollment. All 200 plans are accepted by the validator and complete the degree. None is proven optimal: every solve stopped at the 60\,s limit with a feasible plan, and since the limit is wall-clock time, a rerun can return other plans. Table~\ref{tab:cohort} compares the four plans.
 
 \begin{table}[ht]
 \centering\small
@@ -1849,31 +1562,407 @@ Part 2 compares the planner with the legacy engine under the full order with RT,
 \toprule
 \textbf{Metric} & \textbf{Solver} & \textbf{Official} & \textbf{Baseline} & \textbf{Agent record}\\
 \midrule
-Graduation (main semesters) & 6.00 & 8.00 & 8.00 & 7.64 [7.43, 7.87]\\
-Tuition (M VND) & 102.7 [102.1, 103.3] & 110.0 & 109.8 [109.7, 110.0] & 103.3 [100.5, 106.0]\\
-Credits & 124.2 & 124.2 & 124.2 & 115.7\\
-Summers used & 0.43 [0.34, 0.53] & 0 & 0 & 0.90 [0.76, 1.04]\\
-Load deviation from preferred band & 6.18 [6.07, 6.29] & 1.60 [1.48, 1.72] & 2.02 [1.91, 2.12] & 2.70 [2.51, 2.90]\\
-Interest match of electives & 0.41 [0.39, 0.44] & 0.70 [0.67, 0.73] & 0.70 [0.67, 0.73] & 0.69 [0.66, 0.73]\\
-Expected failed credits & 12.8 [10.4, 15.3] & 13.1 [10.7, 15.6] & 13.1 [10.7, 15.6] & 9.2 [7.8, 10.6]\\
-Warned semesters & 1.35 [1.06, 1.65] & 1.91 [1.50, 2.33] & 1.86 [1.46, 2.27] & 1.62 [1.26, 2.01]\\
+Graduation (main semesters) & 5.01 [4.92, 5.11] & 8.00 & 8.00 & 7.62 [7.42, 7.82]\\
+Tuition (M VND) & 102.8 [101.8, 103.8] & 110.0 & 109.8 [109.7, 110.0] & 104.9 [102.2, 107.5]\\
+Credits & 124.2 & 124.2 & 124.2 & 116.3\\
+Summers used & 1.01 [0.87, 1.15] & 0 & 0 & 1.21 [1.01, 1.40]\\
+Load deviation from preferred band & 6.84 [6.64, 7.06] & 1.60 [1.48, 1.72] & 2.02 [1.91, 2.12] & 2.73 [2.53, 2.94]\\
+Interest match of electives & 0.40 [0.37, 0.43] & 0.72 [0.69, 0.74] & 0.72 [0.69, 0.74] & 0.70 [0.67, 0.74]\\
+Expected failed credits & 12.7 [10.4, 15.3] & 13.1 [10.7, 15.6] & 13.1 [10.7, 15.6] & 9.3 [8.0, 10.7]\\
+Warned semesters & 1.07 [0.82, 1.32] & 1.90 [1.50, 2.31] & 1.85 [1.45, 2.25] & 1.60 [1.24, 1.97]\\
 \bottomrule
 \end{tabular}
-\caption{Cohort evaluation, pool \texttt{main} (200 students), means with 95\% bootstrap intervals over students; scores of first attempts with common random numbers. The agent record counts only the courses actually registered (withdrawn students included), so its credits and failures are not comparable to the full plans.}
+\caption{Cohort evaluation, condition A, pool \texttt{main} (200 students): means with 95\% bootstrap intervals over students; scores of first attempts with common random numbers. The agent record counts only the courses actually registered (withdrawn students included), so its credits and failures are not comparable to the full plans.}
 \label{tab:cohort}
 \end{table}
 
-\paragraph{Paired differences, solver minus official plan.} Graduation $-2.00$ main semesters for every student; tuition $-7.3$ M VND [$-7.9$, $-6.7$]; expected failed credits $-0.26$ [$-0.34$, $-0.18$] and simulated failed credits $-0.31$ [$-0.57$, $-0.05$]; load deviation $+4.6$ [4.4, 4.8]; interest match $-0.29$ [$-0.31$, $-0.26$]. Against the agent record the solver graduates 1.65 semesters earlier [1.43, 1.87] but has 3.6 more expected failed credits [2.1, 5.4]: the record registers fewer courses (withdrawn students stop), so this difference mixes the plan with attrition.
+\paragraph{The solver plans graduate early because condition A lets them.} The solver plans finish in main semester 4 (46 students), 5 (105) or 6 (49); the official plan finishes in 8 for everyone, and the agent's graduates in 7 to 12 (Figure~\ref{fig:cohort-gradk}). The reason is in the goals and the input. S11 costs nothing while a term stays within the school's range, so S1 (earliest graduation) fills each term up to the soft maximum of 25 credits: the median main semester of a solver plan holds 24 credits, 78\% hold 22 or more, and 6 plans have one 26-credit term, paid for in S11 and warned. Every one of the 101 students who opted into summers gets 2 summers of 9 to 12 credits in the plan; the 99 others get none. The agent, by contrast, stays within the student's preferred maximum (14 to 22) and a summer load of 2 to 6. The early graduation is therefore what a solver does with no load preference, not evidence of a better order of courses. The graduation semester also assumes that every course is passed (Section~\ref{sec:eval-synthetic}).
 
-\paragraph{Discussion.} In this historical S1-first run, the solver packed every student's 124 credits into 6 main semesters (and 0.43 summers on average); these are the values of that recorded configuration, not a recommendation or a measurement after the present S11-first review. The first-attempt failure rate barely moved (the paired difference to the official plan was a quarter of a credit), but it depends on the year effect of the score model, whose sensitivity analysis decides its sign (Section~\ref{sec:sens-results}). The load deviation and the interest match are worse because the cohort runs only S1, S2 and S11: S8 (preferred load) and TA (interests) are not in its goal order. Running the cohort with the full goal order of the planner is now possible but was not done here: it would make the proofs much slower (Section~\ref{sec:res-compare}), and the cohort's question, how a plan that graduates earliest compares with the official plan, is the one S1, S2, S11 answer.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/cohort_grad_k.pdf}
+\caption{Condition A: students by the main semester in which each plan graduates. The agent record shows only its 160 graduates.}
+\label{fig:cohort-gradk}
+\end{figure}
+
+\paragraph{Paired differences} (Figure~\ref{fig:cohort-paired}). Solver minus official plan: graduation $-2.98$ main semesters [$-3.08$, $-2.89$]; tuition $-7.22$ M VND [$-8.16$, $-6.23$]; expected failed credits $-0.35$ [$-0.44$, $-0.25$], against about 13 for either plan; first-attempt GPA $+0.018$ [$0.009$, $0.028$]; simulated failed credits $-0.26$ [$-0.58$, $0.06$]. The load deviation ($+5.24$ [$4.97$, $5.51$]) and the interest match ($-0.32$ [$-0.34$, $-0.30$]) are worse because the cohort runs only S11, S1, S2: neither the preferred load (S8) nor the interests (TA) are goals, and condition A does not pass the preferred load. Against the agent record the solver graduates 2.60 semesters earlier [2.40, 2.80] but has 3.40 more expected failed credits [1.91, 5.22]: the record holds fewer courses, since withdrawn students stop, so this difference mixes the plan with attrition.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/cohort_paired.pdf}
+\caption{Condition A: mean per-student difference, solver plan minus the other plan, with 95\% bootstrap intervals over 200 students.}
+\label{fig:cohort-paired}
+\end{figure}
+
+\subsection{Break-Even Scans}\label{sec:res-breakeven}
+(\texttt{results/main/solver-asp\_opt/breakeven.json}, condition A.) At $\beta_L=\beta_y=0$ the solver plans have 0.347 fewer expected failed credits than the official plans. Figure~\ref{fig:cohort-breakeven} shows how the difference moves:
+\begin{itemize}
+\item \emph{Workload effect.} The difference changes sign at $\beta_L=0.0056$ points per credit above 18 (95\% interval 0.0042 to 0.0070). A 25-credit term, 7 credits above the threshold, would then lower each of its scores by about 0.04 points: a tiny effect already reverses the result.
+\item \emph{Year effect, later years easier.} The difference changes sign at $\beta_y=0.036$ points per year since enrollment (0.027 to 0.046): courses the solver takes early lose that bonus.
+\item \emph{Year effect, later years harder.} No sign change up to the bound of 3.33 points per year, in every bootstrap resample: the solver keeps its small advantage.
+\end{itemize}
+The solver's lower expected failure in condition A is therefore conditional on heavy terms and later years having almost no effect on grades, and any statement of it must say so.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/cohort_breakeven.pdf}
+\caption{Condition A: mean solver-minus-official expected failed credits as one effect grows, the other at 0. Below the dashed line the solver plan is better. Vertical line: break-even; shading: its 95\% bootstrap interval.}
+\label{fig:cohort-breakeven}
+\end{figure}
+
+\subsection{Realism of the Records}\label{sec:res-realism}
+(\texttt{synthetic/data/main/anchors.md}; figure from \texttt{python docs/latex/figures.py}.) Figure~\ref{fig:realism} sets pool \texttt{main} beside the five real records. The generator never reads them, so they are a yardstick, not a fit; with five records the comparison is a description, not a test. Loads agree: 37 of the 39 real main-semester loads lie within the middle 80\% of the synthetic students of the same semester (the exceptions are 22 credits in semester 6 and 19 in semester 7). Scores do not: the 115 first-attempt scores of the three real records with scores have a mean of 8.33 and no failure, the 8\,038 synthetic first attempts a mean of 6.56 and 7.3\% failures. Three records are too few to estimate a score model, and they may come from stronger than average students, but the gap matters for any claim about failure rates.
+
+\begin{figure}[ht]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/realism_loads.pdf}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{figures/realism_scores.pdf}
+\end{minipage}
+\caption{Pool \texttt{main} against the real records. Left: credits registered per main semester (synthetic median and 10th to 90th percentile; dots: the five real students). Right: share of first attempts per one-point score bin.}
+\label{fig:realism}
+\end{figure}
 
 \subsection{What the Results Say}\label{sec:res-discussion}
 \begin{enumerate}
 \item \emph{Correctness is checked from several independent sides and holds.} The hand cases, the brute-force optima, the mode reference, the independent validator and the independent goal scorer agree with the ASP planner wherever they apply. Every difference to CP-SAT is explained: a hard-rule difference about surplus credits, CP-SAT's own overflow, or a time limit.
 \item \emph{Speed is about proofs, not plans.} On the core goals the optimized encoding proves every benchmark instance, faster than CP-SAT on all but one; the planner, which adds the internship's summer exception, proves 46 of the 47. With the full goal order it finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy engine has the same limitation.
 \item \emph{The historical production allocation difference is now resolved.} CP-SAT, legacy ASP and the ASP planner now implement the same whole-course, one-group allocation. Surplus origin electives and known outside courses can satisfy free electives, even with a zero free-credit requirement; a capped group is never exceeded and gives no surplus. The independent validator accepts exactly those allocations. The full constraint suite passed 160 rows with no failure on 2026-12-09; that alignment check does not rerun or replace the historical measurements above.
-\item \emph{The cohort results describe the generator.} Earlier graduation at the same first-attempt failure rate is what the synthetic students give; whether real students would see it needs grades by study year.
+\item \emph{The cohort results describe the generator under condition A.} The solver plans graduate about three main semesters before the official plan because condition A lets the solver fill terms to the school maximum and use every allowed summer, and their slightly lower expected failure holds only while heavy terms and later years have almost no effect on grades. Conditions B and C (the student's own load, then no summers) will show how much of the gain remains; whether real students would see it needs grades by study year and by load.
 \end{enumerate}
+
+
+%======================================================================
+\appendix
+\section{The Synthetic Student Generator}\label{app:synthetic}\label{sec:synthetic}\label{sec:synthetic-pipeline}
+%======================================================================
+
+The generator (\texttt{pipeline/synthetic}) produces the student records of the test set (Section~\ref{sec:syn-testset}) and the cohort evaluation (Section~\ref{sec:eval-cohort}). It is described here with the ODD protocol (Overview, Design concepts, Details) in its 2020 form \cite{grimm2020odd}, which asks first for the model's purpose and the patterns it must reproduce, and it is checked with Sargent's framework for verification and validation \cite{sargent2013vv}. Every number below is a value of \texttt{synthetic/config.toml} or of the pool \texttt{main} (200 students, seed 1); \texttt{docs/latex/NUMBERS.md} names the command behind each.
+
+\subsection{Purpose and Patterns}\label{app:syn-purpose}
+
+\paragraph{Purpose.} The generator exists to evaluate the course planner. It produces records of students of the computer science program, cohort 2023 (KHMT), that obey the program's regulations, cover the situations a planner must handle, and look plausible to a reader who knows the program. Its parameters are assumptions, not estimates: apart from five per-term records of real students, no data is available to fit them. Results that depend on simulated grades are therefore illustrations under stated assumptions, not predictions for real students.
+
+\paragraph{Two uses.} Sargent's central point is that a model is valid only for a stated purpose. The generator has two uses, and they need different levels of realism (Table~\ref{tab:syn-uses}).
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Use} & \textbf{Where} & \textbf{What the records must be} & \textbf{What can be claimed}\\
+\midrule
+U1. Test inputs for the solvers & Test set of partial records (Section~\ref{sec:syn-testset}) & Legal, varied, covering every planning situation & Solver correctness and speed on realistic inputs\\
+U2. Cohort illustration & Cohort evaluation (Section~\ref{sec:eval-cohort}) & Plausible, with the score model's assumptions stated & ``Under these assumptions, solver plans compare with the official plan as follows''\\
+\bottomrule
+\end{tabular}
+\caption{The two uses of the generator.}
+\label{tab:syn-uses}
+\end{table}
+
+\paragraph{Records, not inputs.} The generator produces \emph{records} only: what happened up to a point (courses, grades, warnings, graduation or withdrawal). The future requests of a student (a deadline, a load limit, skipped terms, pinned courses) are not drawn inside the generator; the test-set builder adds them afterwards by a factor design, each labelled (Section~\ref{sec:syn-testset}). The planner input of a case is the record's state, plus defaults from the student's traits (specialization, summer opt-in, interests), plus the builder's requests.
+
+\paragraph{Patterns.} With no data to fit, the records are judged by qualitative patterns, stated before the model as ODD asks:
+\begin{enumerate}[label=P\arabic*.]
+\item Every registration in every record is legal under the regulations and the offering input (checked by the validator).
+\item Term loads lie in the range of the real records, about 13 to 22 credits in main semesters (comparison with the real records).
+\item Graduation is spread over several durations, most students near the planned 8 main semesters, some later, some withdrawn (pool summary).
+\item Failed courses, retakes and warnings occur, in a minority of students (pool summary).
+\item A reader who knows the program finds the records plausible (face validity, not yet done).
+\end{enumerate}
+
+\subsection{Model Description}\label{app:syn-odd}
+
+\paragraph{Entities, state and scales.} The entities are students and courses. A course has its credits, a difficulty $b_c$, a level, its relations (prerequisite, corequisite, recommended order) and the terms in which it is offered. A student has traits drawn once (Table~\ref{tab:syn-traits}) and the dynamic state of Table~\ref{tab:syn-state}. One time step is one term, a main semester or a summer; the horizon is 12 main semesters.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{11.5cm}@{}}
+\toprule
+\textbf{Variable} & \textbf{Meaning}\\
+\midrule
+passed, failed & Courses passed; courses whose latest attempt failed and that are still owed\\
+attempts, best & Attempts per course; best score per course (the highest grade counts)\\
+shock & The last main semester had a failed course or a warning (raises the drop rate)\\
+main semesters & Main semesters elapsed\\
+warning streak & Consecutive warned main semesters (withdrawal above 2)\\
+English status & The main semester after which the English requirement is met, or never\\
+derived each term & Accumulated credits, term GPA, CPA, the credit-based year level (for the warning thresholds), the calendar year since enrollment (for the score model)\\
+\bottomrule
+\end{tabular}
+\caption{Dynamic state of a synthetic student.}
+\label{tab:syn-state}
+\end{table}
+
+\paragraph{Process overview and scheduling.} Students do not interact, so each is simulated on its own and the order between students does not matter. Within a term the order is:
+\begin{enumerate}
+\item If the English requirement is met by now, the English courses not yet passed become transfer credit.
+\item The agent chooses the courses of the term: main semester 1 is fixed; otherwise it ranks the legal still-needed courses and registers them up to its load cap, and may drop the riskiest one. A summer user does the same within its summer load.
+\item No course chosen: a summer is skipped; a main semester means withdrawal (no registration, QD~1260 Art.~1.7).
+\item The score model grades every registered course; passed, failed and best scores are updated.
+\item Graduation is checked; a graduating term gets no warning.
+\item Main semesters only: term GPA, CPA and the academic warning; withdrawal after a third consecutive warning or past 12 main semesters.
+\end{enumerate}
+
+\paragraph{Design concepts.} Table~\ref{tab:syn-concepts} gives the ODD design concepts.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{11.8cm}@{}}
+\toprule
+\textbf{Concept} & \textbf{In this model}\\
+\midrule
+Basic principles & Grades follow an ability-minus-difficulty model, a linear form of item response theory\\
+Emergence & Graduation time, warnings and withdrawal arise from registration, grades and the rules\\
+Adaptation & The drop rate rises after a failed course or a warning\\
+Objectives & The agent registers as much legal, still-needed load as its cap allows\\
+Learning & None\\
+Prediction, sensing & The agent knows its true fail risk under the score model (assumption A10)\\
+Interaction & None: no peers, no seat limits, no advisor\\
+Stochasticity & One random stream per kind of draw, keyed on the seed, the student and the term; the score noise of a (student, course, attempt) is the same in every plan that is scored (common random numbers)\\
+Collectives & None\\
+Observation & One record per student; pool summaries; planning cases cut after $k$ main semesters\\
+\bottomrule
+\end{tabular}
+\caption{ODD design concepts.}
+\label{tab:syn-concepts}
+\end{table}
+
+\paragraph{Initialization.} Each student's traits are drawn at entry (Table~\ref{tab:syn-traits}). Main semester 1 is set by the university. A student who meets the English requirement at entrance starts with English~1 to~4 as transfer credit.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{6.4cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Trait} & \textbf{Distribution} & \textbf{Used for}\\
+\midrule
+Ability $\theta$ & $N(0,1)$ & Grades; fail risk in the drop rule\\
+Specialization & Uniform over the five specializations of group C; a share $p_{\text{no major}}=1/6$ declares none and takes the fall-back (5 courses from all of group C) & Elective group C; planner input\\
+Preferred load & $[\max-3,\max]$, $\max\sim N(18,1.5)$ rounded, clipped to $[14,22]$ & The agent's load cap ($\max$); planner input in conditions B and C\\
+Summer user & Bernoulli($p_{\text{summer}}=0.5$) & Registers courses in summers; summer opt-in of the planner input\\
+Summer load & Uniform on $\{2,\dots,6\}$ credits & Most credits a summer user registers in a summer\\
+Interests & 1 to 3 tags, weighted by the specialization's courses & Elective order; planner input\\
+Taste & One $N(0,1)$ draw per (student, course), times $\sigma_{\text{rank}}=1$ & The agent's course ranking\\
+English requirement & Met at entrance ($p=0.5$), else later ($p=0.5$, after a main semester uniform on 1..8), else never & Transfer credit; English~1 in semester 1\\
+\bottomrule
+\end{tabular}
+\caption{Student traits. They are independent of each other. The values are assumptions, not estimates.}
+\label{tab:syn-traits}
+\end{table}
+
+\paragraph{Input data.} The curriculum with the terms each course is offered in (\texttt{curriculum.json}), the regulation thresholds (\texttt{instances/hcmut/policy/regulation.json}, sources in \texttt{docs/ATTRITION.md}), the tuition table, and the official study plan transcribed from the faculty's document. There is no time series.
+
+\subsubsection{Submodels}\label{app:syn-submodels}\label{sec:syn-students}
+
+\paragraph{Score model.} A course $c$ taken by student $s$ in calendar year $y$ since enrollment, as attempt $a$, in a term with $L$ registered credits gets
+\[
+\mathit{score}=\operatorname{clip}_{[0,10]}\bigl(\mu+\alpha(\theta_s-b_c)+\beta_y(y-1)+\beta_r[a>1]-\beta_L\max(0,L-18)+\varepsilon\bigr),\qquad \varepsilon\sim N(0,\sigma^2),
+\]
+rounded to 0.1, with $b_c=\sigma_b z_c$ and $z_c\sim N(0,1)$ shared by all students. Base values: $\mu=6.3$, $\alpha=1.2$, $\sigma_b=0.5$, $\sigma=1.2$, $\beta_y=0$, $\beta_r=0.5$, $\beta_L=0$. A positive $\beta_y$ makes later years easier; $\beta_L$ lowers every score of a term of 19 credits or more. A course is passed with 4.0, a graduation course (internship, specialized project, capstone) with 5.5. The project courses and the internship have $b_c$ set so that an average student expects $\mu_{\text{proj}}=8.0$. Two notions of ``year'' exist: the score model uses the calendar year since enrollment, the warning thresholds the credit-based year level.
+
+\paragraph{The agent.} The agent stands for the student. It follows no plan, calls no solver, and does not look beyond the current term.
+\begin{itemize}
+\item Main semester 1 is set by the university: CO1005, CO1023, MT1003 and PH1003 (14 credits), plus English~1 (LA1003) if the English requirement is not met at entrance (16 credits).
+\item In main semester $k>1$ it lists every still-needed course that is legal now: offered in that term, prerequisites passed, corequisites met, course level and credit thresholds met. Still needed are the required courses not passed, for each unfinished elective group its members in the student's preference order (more tags shared with the interests first), and the free electives still owed. Two rules of the agent come on top of legality: a course is not taken while a still-needed required course that the curriculum advises before it is open (the recommended relations act as prerequisites, e.g.\ SP1031 $\to$ SP1033 $\to$ SP1035 $\to$ SP1039 $\to$ SP1037), and main semester 2 holds no SP course. The solvers do not have these two rules.
+\item It ranks the list: failed courses, required courses (the internship among them), then electives; within the last two by $\mathit{chain}(c)-\mathit{level}(c)+\sigma_{\text{rank}}\,\eta_{s,c}$, where $\mathit{chain}(c)$ is the length of the longest chain of courses that need $c$, so blocking courses come first, $\mathit{level}(c)$ is the first digit of the code, and $\eta_{s,c}$ is the student's taste. It registers the list in that order greedily within its load cap (the preferred maximum, at most 25 credits).
+\item It may drop the course $h$ with the highest fail risk $r_h$, the probability under the score model, workload term included, that the student fails it. It does so with probability $\min(1,\,p\,r_h/0.15)$, with $p=p_{\text{drop}}=0.05$, or $p_{\text{shock}}=0.25$ after a main semester with a failed course or a warning, if the rest is legal and still reaches 11 credits.
+\item A summer user registers in each summer its failed courses, then the other ranked courses offered in that summer, within its summer load. Other students register nothing in summers.
+\end{itemize}
+
+\paragraph{Attrition.}\label{sec:syn-rules} The thresholds come from \texttt{regulation.json} (QD~285 Art.~37, QD~1260 Art.~1.7).
+\begin{itemize}
+\item \emph{Academic warning}, at the end of a main semester, if the failed credits exceed 50\% of the registered credits, or the outstanding failed credits since enrollment exceed 24, or the term GPA is below 0.8 (first semester) or 1.0, or the CPA is below 1.2, 1.4, 1.6 or 1.8 for year level 1, 2, 3 or later (33 accumulated credits per year level).
+\item \emph{Underload}: a main semester below 11 credits is labelled, not warned, as in the planner (a degree-completing semester is exempt). QD~285 Art.~37.2 suspends a student only for underload or discipline; the team treats underload as soft and discipline is out of scope, so records contain no suspension.
+\item \emph{Forced withdrawal} after more than 2 consecutive warnings, past 12 main semesters, or with no registration in a main semester.
+\end{itemize}
+A failed attempt counts 0 in the GPA until the course is passed, and then the best attempt counts.
+
+\paragraph{The internship.} The internship (CO3335) is an ordinary course: the offering input (main semesters 1 and 2 of a year), its prerequisites and the credit threshold decide when it can be taken, as for any course. It is special only in grading ($\mu_{\text{proj}}$ and the pass mark 5.5).
+
+\paragraph{Transfer credit.} Once a student meets the English requirement, the English courses not yet passed (English~1 to~4, 2 credits each) count as passed, with no grade. They count toward accumulated credits but not toward any GPA, and they cost no fee.
+
+\paragraph{Planning cases.}\label{sec:syn-cuts} A \emph{case} is a record cut after $k$ finished main semesters. Its state is what the student brings to the planner then: the courses passed by the cut (transfer credits included), the courses failed and not passed since, and the last finished term; the traits add the specialization, the summer opt-in and the interests.
+
+\subsection{Assumptions}\label{app:syn-assumptions}
+
+Every assumption has a type, so a reader sees which parts rest on the regulations and which are our choices (Table~\ref{tab:syn-register}). One rule decides the type: the generator should agree with the regulations but not copy the planner's own choices, since data that already shares a choice cannot test it. Table~\ref{tab:syn-params} lists the numeric parameters; every value in it is an assumption.
+
+\begin{table}[ht]
+\centering\footnotesize
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.0cm}c>{\raggedright\arraybackslash}p{6.2cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Assumption} & \textbf{Type} & \textbf{Source or note}\\
+\midrule
+A1 & Semester 1 holds CO1005, CO1023, MT1003, PH1003 (+ English~1 if needed) & R & University schedule\\
+A2 & Prerequisites, corequisites, course levels, credit thresholds, offered terms & R & QD~285 Art.~2.1, 15.4, 24; QD~1260 Art.~1.2c; offering input\\
+A3 & Academic warning and withdrawal conditions & R & QD~285 Art.~37; non-credit conditions of the year level omitted\\
+A4 & A main semester under 11 credits is labelled, neither warned nor suspended & T & Team reading of QD~285 Art.~37.2; shared with the planner\\
+A5 & No suspension and no leave: a record registers in every main semester until it ends & X & Approved leave is a student request (an input), not part of a record\\
+A6 & The internship is an ordinary course under the offering input & R & Curriculum, offering input, QD~1260 Art.~1.2c\\
+A7 & The English certificate itself is not modelled; English~1--4 are courses or transfer credit & X & Design rule; other requirements already block graduation\\
+A8 & No seat limits, sections or timetable clashes & X & Every legal, offered course can be registered\\
+A9 & The agent registers every legal, still-needed course up to its load cap & B & Optimistic: real students may register less\\
+A10 & The agent knows its true fail risk & B & Drops are better targeted than real ones; failed attempts may be slightly underestimated\\
+A11 & Recommended orders act as prerequisites for the agent; no SP course in semester 2 & B & Adjusted after comparing with the real records, which are then no independent check of these two rules\\
+A12 & Traits independent of each other (e.g.\ ability and preferred load) & B & Simplification\\
+A13 & Score = ability $-$ difficulty + noise, linear, clipped to 0--10 & S & Standard additive student--course model\\
+A14 & A heavier term lowers grades only through $\beta_L$, 0 at base & S & Decides the cohort result (Section~\ref{sec:res-breakeven})\\
+A15 & Year effect $\beta_y=0$ at base & S & Decides the sign of the cohort result (Section~\ref{sec:res-breakeven})\\
+A16 & No improvement retakes of passed courses & X & 3 of the 5 real records have some\\
+A17 & Free electives are placeholder courses & X & ---\\
+A18 & One curriculum, one cohort & X & Scope\\
+A19 & A share $p_{\text{no major}}$ declares no major and takes the fall-back specialization & B & Team design\\
+\bottomrule
+\end{tabular}
+\caption{Assumption register. Types: R regulation, T team or planner policy, B behaviour, S score model, X simplification (left out on purpose).}
+\label{tab:syn-register}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{8.4cm}r@{}}
+\toprule
+\textbf{Parameter} & \textbf{Part} & \textbf{Meaning} & \textbf{Value}\\
+\midrule
+$\mu$ & score & intercept & 6.3\\
+$\alpha$ & score & discrimination (effect of ability) & 1.2\\
+$\sigma_b$ & score & spread of course difficulties & 0.5\\
+$\sigma$ & score & noise of a score & 1.2\\
+$\beta_y$ & score & year effect, per calendar year since enrollment & 0\\
+$\beta_r$ & score & retake effect & 0.5\\
+$\beta_L$ & score & workload effect, per credit above 18 & 0\\
+$\mu_{\text{proj}}$ & score & mean of the project courses & 8.0\\
+$\bar m$, sd & population & mean and sd of the preferred maximum load & 18, 1.5\\
+$p_{\text{summer}}$ & population & share of summer users & 0.5\\
+$p_{\text{no major}}$ & population & share without a declared major & 1/6\\
+$p_{\text{entry}}$, $p_{\text{later}}$ & population & English requirement met at entrance; met later & 0.5, 0.5\\
+$\sigma_{\text{rank}}$ & agent & taste noise in the course ranking & 1\\
+$p_{\text{drop}}$, $p_{\text{shock}}$ & agent & drop rate at a 15\% fail risk; the same after a fail or a warning & 0.05, 0.25\\
+\bottomrule
+\end{tabular}
+\caption{Numeric parameters (\texttt{synthetic/config.toml}). All are assumptions; none is estimated from data.}
+\label{tab:syn-params}
+\end{table}
+
+\subsection{Verification and Validation}\label{app:syn-vv}
+
+Sargent separates the checks of a simulation model into data validity, conceptual model validity, verification and operational validity \cite{sargent2013vv}. Without data from the real system, operational validity can only be judged subjectively, and Sargent notes that high confidence cannot then be obtained. The claims of this report are limited accordingly: correctness and coverage for use U1, conditional statements for use U2. Table~\ref{tab:syn-vv} maps each check to its method.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{6.2cm}@{}}
+\toprule
+\textbf{Sargent's category} & \textbf{Question} & \textbf{Method and result}\\
+\midrule
+Data validity & Is the curriculum data right (courses, credits, relations, offered terms, official plan)? & \texttt{official\_plan.py} checks the transcribed official plan against the curriculum: no problem\\
+Conceptual model validity & Are the rules those of the regulations; are the other assumptions reasonable? & Assumption register with an article for every type-R row (Table~\ref{tab:syn-register}); type B and S judged by face validity\\
+Verification & Does the code do what the model says? & 75 unit tests (\texttt{synthetic/tests}); the validator on every registration of every record; reruns give identical records; common random numbers checked\\
+Verification, extreme conditions & Does the model behave sensibly at the edges? & Tests: very low ability never graduates; very high ability graduates in 7 or 8 main semesters; a load cap of 11 takes longer or does not finish; a student who is no summer user never studies in summer\\
+Verification, traces & Can one student be followed step by step? & \texttt{python -m synthetic.show}, the example student (Section~\ref{sec:syn-example})\\
+Operational validity (coverage) & Do the records cover the situations the planner must handle? & Coverage table (Section~\ref{app:syn-coverage})\\
+Operational validity (comparison) & How close are synthetic records to real ones? & Description against the 5 real records (Section~\ref{sec:res-realism})\\
+Operational validity (face validity) & Do people who know the program find the records plausible? & Planned with 1--2 reviewers; not done\\
+\bottomrule
+\end{tabular}
+\caption{Verification and validation of the generator, after Sargent.}
+\label{tab:syn-vv}
+\end{table}
+
+\paragraph{Pool checks.} On the pool \texttt{main} every registration passes the validator from the record's own state, the scores used when plans are scored equal the record's, and a rerun reproduces the records exactly (\texttt{python -m synthetic.checks pool --pool main}).
+
+\paragraph{Comparison with the real records.} With five records this is a description, not a statistical test, and the records shaped two agent rules (A11). Credit loads and first-attempt scores are shown in Figure~\ref{fig:realism}. Over the 30 required courses that every real record places, 73\% of the synthetic first attempts fall within the main-semester range of the real records; the largest gap is SP1007 (synthetic median semester 3, real 3 to 7). Three of the five real students used summers (5 + 2, 6, and 9 + 4 credits); half of the synthetic students are summer users, with a summer load of 2 to 6 credits. The real records end after 7 or 8 main semesters; 61\% of the synthetic students graduate within 8 and 30\% within 7.
+
+\subsection{Coverage of Planning Situations}\label{app:syn-coverage}
+
+Coverage is the most direct evidence that the records serve use U1. Record situations come from the generator; request situations come from the test-set builder. Table~\ref{tab:syn-coverage} counts them over the 70 test and development cases.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+\textbf{Situation} & \textbf{From} & \textbf{Cases (of 70)}\\
+\midrule
+Early, middle, late progress & Records (natural factor) & 21, 22, 27\\
+Open failed courses 0, 1, 2 or more & Records (natural factor) & 30, 23, 17\\
+English transfer, none & Records (natural factor) & 31, 39\\
+Specialization & Records (trait) & CNDL 15, CNPM 10, MMANM 6, TTNT 10, XLA 15, no major 14\\
+Deadline none, exact, minimum $+1$ & Builder (set factor) & 19, 18, 33\\
+Load limit light, preferred, heavy & Builder (set factor) & 25, 22, 23\\
+Interests none, stated & Builder (set factor) & 35, 35\\
+Infeasible request & Builder (one mutation) & 10 more cases\\
+Skipped term, requested retake, assumed failure, frozen term & Not yet in the builder & Constraint and mode cases (Sections~\ref{sec:asp-opt-tests}, \ref{sec:eval-modes})\\
+\bottomrule
+\end{tabular}
+\caption{Coverage of planning situations by the test set.}
+\label{tab:syn-coverage}
+\end{table}
+
+\subsection{The Pool and Its Seed Variability}\label{app:syn-pool}
+
+\paragraph{Pool \texttt{main}} (200 students, seed 1). 160 graduate and 40 are withdrawn (39 after a third consecutive warning, 1 past 12 main semesters); 41 declare no major. Graduates take 7 to 12 main semesters (7: 59, 8: 63, 9: 23, 10: 10, 11: 4, 12: 1), so 61\% of all students graduate within 8 main semesters and 30\% within 7: 90\% of the students with $\theta\ge0$ and 33\% of the others graduate within 8. By ability tercile, 40\%, 100\% and 100\% graduate. 7.3\% of 8\,038 graded first attempts fail (2.2\% of 893 at project courses), and 29.5\% of the students are warned at least once. From main semester 2 on, 13.4\% of the main semesters drop a course; by ability tercile, 30.5\%, 4.4\% and 0.2\% of all studied main semesters. The 101 summer users study 2.82 summers each.
+
+\paragraph{Seed variability.} The same generator was run with seeds 1 to 10, 300 students each; a new seed redraws the students, the course difficulties and the noise (Table~\ref{tab:sens-seeds}). The spread is the yardstick for one pool: a difference smaller than about two standard deviations is not distinguishable from another random draw. A binomial share of 300 students at 0.85 has a standard deviation of about 0.021, close to the measured 0.024 for graduation. Pool \texttt{main} graduates 0.80, below this range: it is another draw (seed 1 at 200 students), about 2 standard deviations below the mean.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Output} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{Max}\\
+\midrule
+Graduated (share) & 0.852 & 0.024 & 0.817 & 0.897\\
+Graduated within 8 main semesters (share) & 0.610 & 0.038 & 0.557 & 0.663\\
+Withdrawn after warnings (share) & 0.141 & 0.025 & 0.100 & 0.180\\
+Main semesters of graduates & 8.12 & 0.10 & 7.93 & 8.27\\
+Warned at least once (share) & 0.257 & 0.030 & 0.200 & 0.313\\
+Failed first attempts (share) & 0.069 & 0.006 & 0.057 & 0.078\\
+Summers with courses per student & 1.48 & 0.06 & 1.37 & 1.59\\
+Tuition of graduates (M VND) & 115.1 & 1.1 & 113.1 & 117.0\\
+Final CPA of graduates & 2.57 & 0.04 & 2.48 & 2.64\\
+Main semesters with a drop (share) & 0.137 & 0.021 & 0.110 & 0.166\\
+\bottomrule
+\end{tabular}
+\caption{Seed variability: base values, 10 seeds of 300 students.}
+\label{tab:sens-seeds}
+\end{table}
+
+\paragraph{What was removed.} Earlier versions also ran a one-at-a-time analysis and a global regression over ranges of all parameters. Both described the generator, not the planner, and were removed; the break-even scans of Section~\ref{sec:res-breakeven} replace them for the one question that matters to the evaluation.
+
+\subsection{Limitations}\label{app:syn-limits}
+
+No parameter is fitted to data; the comparison with the real records is a description, and those records come from one circle of peers and shaped two agent rules. Synthetic first-attempt scores are clearly lower than the real ones (Figure~\ref{fig:realism}). Heavy terms do not lower grades at base ($\beta_L=0$), the agent knows its true fail risk, and there are no seat limits, improvement retakes, leave or discipline. Free electives are placeholders. There is one curriculum and one cohort. Without real-system data, operational validity is judged subjectively, so the generator supports correctness and coverage claims (U1) and conditional cohort statements (U2), not predictions for real students.
+
+\subsection{An Example Student}\label{sec:syn-example}
+
+Table~\ref{tab:syn-example} is the whole record of student 97 of a pool of 200 students (seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed with the course names and traits; \texttt{--latex} prints the body of the table. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
+
+The record shows the rules at work. CO2017, CO3001, SP1037 and CO3017 fail once and are passed at the next attempt; CO3001 fails in a summer, and CO3017 is passed in one. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. The internship (CO3335) is registered in main semester 5 like any course. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders. The student graduates after 8 main semesters and 4 summers with 128 credits, a CPA of 2.02, no warning, and 123.5 million VND of tuition.
+
+\begin{table}[ht]
+\centering\footnotesize
+\begin{tabular}{@{}l c >{\raggedright\arraybackslash}p{6.2cm} c c l c c >{\raggedright\arraybackslash}p{1.4cm}@{}}
+\toprule
+% python -m synthetic.show 97 --n 200 --seed 2026 --latex
+\textbf{Term} & \textbf{k} & \textbf{Courses (score)} & \textbf{Cr.} & \textbf{Failed} & \textbf{Source} & \textbf{GPA} & \textbf{CPA} & \textbf{Warning}\\
+\midrule
+before entry & 0 & LA1003 T; LA1005 T; LA1007 T; LA1009 T &  &  & transfer &  &  & \\
+231 & 1 & CO1005 (4.7); CO1023 (4.6); MT1003 (5.8); PH1003 (5.2) & 14 & 0 & semester1 & 1.43 & 1.43 & \\
+232 & 2 & CH1003 (8.0); CO1007 (6.0); CO1027 (6.2); MT1005 (5.9); MT1007 (8.8); PH1007 (5.2) & 18 & 0 & ranked & 2.56 & 2.06 & \\
+233 &  & SP1007 (7.2); SP1031 (4.8) & 5 & 0 & summer &  &  & \\
+241 & 3 & CO2001 (7.1); CO2013 (5.5); CO2017 (3.9 F); MT2013 (5.9); SP1033 (4.7) & 16 & 3 & ranked & 1.69 & 1.93 & \\
+242 & 4 & CO2011 (6.8); CO2017 (4.8, attempt 2); CO2039 (6.1); CO3093 (5.0); SP1035 (4.5) & 14 & 0 & ranked & 1.64 & 1.95 & \\
+243 &  & CO3001 (3.7 F); SP1039 (8.3) & 5 & 3 & summer &  &  & \\
+251 & 5 & CO2003 (7.0); CO2007 (5.4); CO3001 (6.4, attempt 2); CO3109 (8.5); CO3335 (9.0); CO4029 (7.4); SP1037 (3.6 F) & 18 & 2 & ranked & 2.33 & 2.07 & \\
+252 & 6 & CO3005 (5.2); CO3127 (8.0); ELECTIVE\_1 (4.8); ELECTIVE\_2 (4.9); SP1037 (5.2, attempt 2) & 13 & 0 & ranked & 1.42 & 2.03 & \\
+253 &  & IM1013 (4.9) & 3 & 0 & summer &  &  & \\
+261 & 7 & CO3041 (5.4); CO3115 (4.1); CO3131 (5.3); CO4337 (8.3); ELECTIVE\_3 (6.8) & 16 & 0 & ranked & 2.09 & 2.01 & \\
+262 & 8 & CO3015 (6.4); CO3017 (3.1 F) & 6 & 3 & ranked & 1.00 & 1.96 & \\
+263 &  & CO3017 (6.5, attempt 2) & 3 & 0 & summer &  &  & \\
+\bottomrule
+\end{tabular}
+\caption{The record of synthetic student 97 (pool of 200, seed 2026). Term YYS: year 20YY, S = 1, 2 main semesters, 3 summer. k: number of the main semester. Score on the 10-point scale; F: failed; T: transfer credit, no score. Source: why the agent registered the courses. GPA (of the term) and CPA on the 4-point scale, for main semesters only.}
+\label{tab:syn-example}
+\end{table}
 
 
 \bibliographystyle{plainnat}

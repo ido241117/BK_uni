@@ -44,16 +44,6 @@ def base_values(section: dict[str, Any], overrides: dict[str, float] | None = No
     return out
 
 
-def ranges(cfg: dict[str, Any]) -> dict[str, tuple[str, float, float, float]]:
-    """{param: (section, base, low, high)} over all ranged entries."""
-    out = {}
-    for sec, body in cfg.items():
-        for k, v in body.items():
-            if isinstance(v, dict) and {"base", "low", "high"} <= v.keys():
-                out[k] = (sec, v["base"], v["low"], v["high"])
-    return out
-
-
 @dataclass(frozen=True)
 class Scale:
     """Grade cut-offs on the 10-point scale and their 4-point grade points."""
@@ -122,7 +112,7 @@ class Curriculum:
     def all_codes(self) -> tuple[str, ...]:
         """Stable course index for random-number keys (union over specializations)."""
         codes = set()
-        for s in self.specializations:
+        for s in [*self.specializations, None]:     # None: the fall-back specialization
             codes |= set(self.credits(s))
         return tuple(sorted(codes))
 
@@ -196,10 +186,8 @@ class Curriculum:
         return self._fixture(spec, passed, failed, current)
 
     def scenario(self, summer_opt_in: list[str] | None = None, interests=None,
-                 max_credits: int | None = None, skip_semesters=None) -> dict[str, Any]:
+                 max_credits: int | None = None) -> dict[str, Any]:
         sc: dict[str, Any] = {"id": "sim", "in_progress_results": {}}
-        if skip_semesters:
-            sc["skip_semesters"] = list(skip_semesters)
         if summer_opt_in:
             sc["summer_opt_in"] = list(summer_opt_in)
         if interests:

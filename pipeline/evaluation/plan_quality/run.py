@@ -5,16 +5,17 @@
     .venv/Scripts/python -m evaluation.plan_quality.run --pool base --solver cpsat --workers 8
     .venv/Scripts/python -m evaluation.plan_quality.run --pool base --steps 4 --replay   # re-evaluate only
     .venv/Scripts/python -m evaluation.plan_quality.run --pool base --resolve 5          # solver reproducible?
+    .venv/Scripts/python -m evaluation.plan_quality.run --pool main --load-mapping preferred  # condition B
 
-Steps: 3a solve full plans, 4 evaluate, 5 sensitivity (pools made with --per-student-params),
-viz figures and report. Default: 3a,4,viz (plus 5 when the pool has per-student parameters).
+Steps: 3a solve full plans, 4 evaluate, 5 break-even scans of the workload and year effects
+(``breakeven.py``, plan Part G), viz figures and report. Default: all.
 Solver plans from partial records (cut after k semesters) are the test set's job:
 ``evaluation/solver_vs_llm``.
 
 Reads the pool ``synthetic/data/<pool>/``; writes ``evaluation/results/<pool>/``:
-per solver, ``solver-<label>/``: solver_full.json, eval_full.csv, summary.json, sensitivity.csv,
+per solver, ``solver-<label>/``: solver_full.json, eval_full.csv, summary.json, breakeven.json,
 figures/, report.md. Metric definitions: EVALUATION.md. Settings: config.toml next to
-this file ([solver], [evaluation], [sensitivity]); the pool keeps its own.
+this file ([solver], [evaluation]); the pool keeps its own.
 """
 
 from __future__ import annotations
@@ -34,8 +35,11 @@ RESULTS = Path(__file__).resolve().parents[1] / "results"
 STEPS = ("3a", "4", "5", "viz")
 
 
-def load_eval_config(pool: Path, solver: str | None = None, label: str | None = None) -> tuple[dict, int, int]:
-    """Pool config (steps 1-2) plus this module's evaluation sections."""
+def load_eval_config(pool: Path, solver: str | None = None, label: str | None = None,
+                     load_mapping: str | None = None) -> tuple[dict, int, int]:
+    """Pool config (steps 1-2) plus this module's evaluation sections. A ``load_mapping`` other than
+    ``"none"`` without a ``label`` gets the label ``<solver label>-<mapping>``, so its outputs never
+    overwrite those of the configured mapping."""
     cfg, n, seed = load_pool(pool)
     with open(CONFIG, "rb") as fh:
         cfg.update(tomllib.load(fh))
@@ -43,6 +47,14 @@ def load_eval_config(pool: Path, solver: str | None = None, label: str | None = 
         cfg["solver"]["name"], cfg["solver"]["label"] = solver, ""
     if label:
         cfg["solver"]["label"] = label
+    if load_mapping:
+        from evaluation.plan_quality.solve import LOAD_MAPPINGS
+        from planner.solvers.registry import solver_label
+        if load_mapping not in LOAD_MAPPINGS:
+            raise SystemExit(f"unknown --load-mapping {load_mapping!r}; one of {LOAD_MAPPINGS}")
+        if load_mapping != cfg["solver"]["load_mapping"] and not label:
+            cfg["solver"]["label"] = f"{solver_label(cfg)}-{load_mapping}"
+        cfg["solver"]["load_mapping"] = load_mapping
     return cfg, n, seed
 
 
@@ -80,6 +92,8 @@ def main(argv=None) -> None:
     ap.add_argument("--solver", default=None,
                     help="solver name (asp, cpsat, module:factory); default [solver] name")
     ap.add_argument("--label", default=None, help="output label; default the solver name")
+    ap.add_argument("--load-mapping", default=None,
+                    help='preferred load -> solver: none, max_credits, preferred; default [solver] load_mapping')
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--replay", action="store_true", help="step 4: also replay after a fail")
     ap.add_argument("--resolve", type=int, default=0,
@@ -87,7 +101,7 @@ def main(argv=None) -> None:
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # paths with non-ASCII letters
     pool = DATA / args.pool
-    cfg, n, seed = load_eval_config(pool, args.solver, args.label)
+    cfg, n, seed = load_eval_config(pool, args.solver, args.label, args.load_mapping)
     sdir = solver_dir(args.pool, cfg)
     cur = Curriculum(cfg)
     students = make_students(cfg, n, seed, cur)
@@ -98,8 +112,7 @@ def main(argv=None) -> None:
         log(json.dumps({"solver_reproducible": resolve_check(cfg, cur, students, full, args.resolve)}))
         return
 
-    steps = (args.steps.split(",") if args.steps
-             else ["3a", "4"] + (["5"] if cfg["population"]["per_student_params"] else []) + ["viz"])
+    steps = args.steps.split(",") if args.steps else list(STEPS)
     if bad := [s for s in steps if s not in STEPS]:
         raise SystemExit(f"unknown steps {bad}")
     sdir.mkdir(parents=True, exist_ok=True)
@@ -120,15 +133,20 @@ def main(argv=None) -> None:
         ev = evaluate_full(ctx, students, official, full, tx, o, args.replay)
         ev.to_csv(sdir / "eval_full.csv", index=False)
         e = cfg["evaluation"]
-        summary = {"full": summarize_full(ev, e["bootstrap"], e["on_time_main_semesters"])}
-        summary["solver"] = {"name": cfg["solver"]["name"], "label": sdir.name}
+        mapping = cfg["solver"]["load_mapping"]
+        summary = {"full": summarize_full(ev, e["bootstrap"], e["on_time_main_semesters"],
+                                          load_vs_record=mapping == "none")}
+        summary["solver"] = {"name": cfg["solver"]["name"], "label": sdir.name, "load_mapping": mapping}
         _json(sdir / "summary.json", summary)
         log(json.dumps(summary, indent=1, default=str))
     if "5" in steps:
-        from evaluation.plan_quality.sensitivity import analyze
-        res = analyze(cfg, pool, sdir)
-        res.to_csv(sdir / "sensitivity.csv", index=False)
-        log(res.to_string(index=False))
+        from evaluation.plan_quality.breakeven import analyze, markdown
+        from synthetic.plans import load_official
+        from synthetic.simulate import Context
+        full = json.loads((sdir / "solver_full.json").read_text(encoding="utf-8"))
+        res = analyze(Context(cfg, cur, seed), students, load_official(cfg), full, cfg["evaluation"]["bootstrap"])
+        _json(sdir / "breakeven.json", res)
+        log(markdown(res))
     if "viz" in steps:
         from evaluation.plan_quality.visualize import build
         for f in build(pool, sdir):

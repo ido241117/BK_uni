@@ -13,8 +13,8 @@ Run every command from `pipeline/`.
 | `instance_set.py` | (shared) Realistic instances for the speed study and the solver comparison: none at present. The former `benchmark/` (HCMUT demo student, 45 frozen synthetic students) was deleted on 2026-12-09; scripts that read it stop with `NoInstanceSet` | | |
 | `asp_speed_study/` | Which encoding changes make ASP fast? (old vs patched vs new ASP); how fast is explain mode? | `instance_set.py` (none at present: benchmark deleted 2026-12-09), `constraint_cases/` | `results/ablation.md`, `results/version_grid.md`, `results/explain_speed.md` |
 | `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? The ASP planner with every goal vs CP-SAT and legacy ASP: same optimum? | `instance_set.py` (none at present: benchmark deleted 2026-12-09) | `results/versus_cpsat.md`, `results/all_goals.md` |
-| `solver_vs_llm/` | Test set for solver vs LLM: partial student records that every solver and the LLM answer (frozen data deleted 2026-12-09; rebuild with `build.py`) | `synthetic/` records | `frozen/testset.json` (when built) |
-| `plan_quality/` | Over a simulated cohort, how do solver plans from enrollment compare with the agent's record and the official plan? Sensitivity to the synthetic parameters | `synthetic/data/<pool>/` | `results/<pool>/`, `cache/` |
+| `solver_vs_llm/` | Test set for solver vs LLM: partial student records that every solver and the LLM answer (rebuilt 2026-12-09 from pool `main`) | `synthetic/` records | `frozen/testset.json`, `review.md` |
+| `plan_quality/` | Over a simulated cohort, how do solver plans from enrollment compare with the agent's record and the official plan? Break-even of the workload and year effects | `synthetic/data/<pool>/` | `results/<pool>/`, `cache/` |
 | `tests/` | pytest for all of the above | | |
 
 ## Which folder for which kind of test
@@ -55,8 +55,8 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `plan_qua
 | `python -m evaluation.constraint_cases.mutation` | ~20 min |
 | `python -m evaluation.solver_vs_llm.report` | ~10 s |
 | `python -m evaluation.asp_speed_study.explain_speed` | ~2 min |
-| `python -m evaluation.plan_quality.run --pool main --workers 4` (and `--pool sens-free`) | ~1 min, ~5 min |
-| `python -m evaluation.solver_vs_llm.build --pool main` | ~14 min |
+| `python -m evaluation.plan_quality.run --pool main --workers 4` | ~40 min (2026-12-09: every solve stops at the 60 s limit) |
+| `python -m evaluation.solver_vs_llm.build --pool main` | ~2 h (2026-12-09; many 30 s time limits) |
 
 `results/` and `cache/` folders are ignored by git (`.gitignore`); rerun the commands to regenerate them.
 
@@ -80,10 +80,9 @@ Set Programming", "Evaluation" and "Evaluation Results").
 | Optimized ASP (study encoding) vs CP-SAT, goals S11, S1, S2 | `solver_comparison/results/versus_cpsat_runs.json`, `versus_cpsat.md` | `solver_comparison.versus_cpsat run`, `report` | no |
 | ASP planner with every goal vs CP-SAT and legacy ASP | `solver_comparison/results/all_goals_runs.json`, `all_goals.md` | `solver_comparison.all_goals run`, `report` | no |
 | CP-SAT proofs the planner beats, re-checked with the planner's plan locked in | `solver_comparison/results/all_goals_pins.md` | `solver_comparison.all_goals pin` | no |
-| Plan quality (`plan_quality/`): solver plans vs official plan, baseline, agent record | `results/main/solver-asp_opt/` (`solver_full.json`, `eval_full.csv`, `summary.json`, `figures/`, `report.md`) | `plan_quality.run --pool main` | no |
-| Solver part of the sensitivity analysis | `results/sens-free/solver-asp_opt/` (the same files plus `sensitivity.csv`) | `plan_quality.run --pool sens-free` | no |
+| Plan quality (`plan_quality/`): solver plans vs official plan, baseline, agent record; break-even scans | `results/main/solver-asp_opt/` (`solver_full.json`, `eval_full.csv`, `summary.json`, `breakeven.json`, `figures/`, `report.md`) | `plan_quality.run --pool main` | no |
 | Solver cache of the plan-quality runs | `cache/asp_opt/` (key: solver input and source fingerprint) | `plan_quality.run` | no |
 | Solver-vs-LLM test set (none at present; deleted 2026-12-09) | `solver_vs_llm/frozen/testset.json`, `review.md` | `solver_vs_llm.build` | yes, once rebuilt |
-| Synthetic pools and the sensitivity analysis of the records | `synthetic/data/main/`, `synthetic/data/sens-free/`, `synthetic/data/analysis/free/` | `synthetic.run`, `synthetic.sensitivity` (see `synthetic/README.md`) | no |
+| Synthetic pools and the seed variability of the records | `synthetic/data/main/`, `synthetic/data/analysis/main/` | `synthetic.run`, `synthetic.sensitivity` (see `synthetic/README.md`) | no |
 
 The tests (`python -m pytest evaluation/tests planner/tests -q`) print their result and write no file.

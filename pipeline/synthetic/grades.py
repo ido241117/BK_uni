@@ -1,7 +1,12 @@
 """Score model: a linear IRT-style model on the 10-point scale.
 
     score = clip(mu + a*(theta - b_c) + year_effect*(year - 1)
-                 + retake_effect*[attempt > 1] + eps, 0, 10),  eps ~ N(0, noise_sd)
+                 + retake_effect*[attempt > 1] - workload_effect*max(0, L - workload_threshold)
+                 + eps, 0, 10),  eps ~ N(0, noise_sd)
+
+L = credits registered in the course's term. workload_effect is 0 at base (plan D1, I.5): a heavy term
+(19 credits or more with the threshold 18) lowers every score of that term only when it is set above 0,
+as the break-even scan of evaluation/plan_quality/breakeven.py does.
 
 theta ~ N(0, 1) fixes the yardstick; b_c ~ N(0, difficulty_sd) is the same for
 every student, except the project courses (the internship among them), whose b_c is set so that
@@ -34,9 +39,14 @@ def project_difficulty(p: dict) -> float:
     return (p["mu"] - p["project_mu"]) / p["discrimination"]
 
 
-def expected_score(p: dict, theta: float, b: float, year: int, attempt: int) -> float:
+def workload_penalty(p: dict, load: int) -> float:
+    """Points taken off every score of a term with ``load`` credits (0 at base)."""
+    return p["workload_effect"] * max(0, load - p["workload_threshold"])
+
+
+def expected_score(p: dict, theta: float, b: float, year: int, attempt: int, load: int = 0) -> float:
     return (p["mu"] + p["discrimination"] * (theta - b) + p["year_effect"] * (year - 1)
-            + p["retake_effect"] * (attempt > 1))
+            + p["retake_effect"] * (attempt > 1) - workload_penalty(p, load))
 
 
 def noise(seed: int, student: int, course_index: int, attempt: int) -> float:
@@ -44,14 +54,15 @@ def noise(seed: int, student: int, course_index: int, attempt: int) -> float:
                  .standard_normal())
 
 
-def draw_score(p: dict, theta: float, b: float, year: int, attempt: int, z: float) -> float:
-    raw = expected_score(p, theta, b, year, attempt) + p["noise_sd"] * z
+def draw_score(p: dict, theta: float, b: float, year: int, attempt: int, z: float,
+               load: int = 0) -> float:
+    raw = expected_score(p, theta, b, year, attempt, load) + p["noise_sd"] * z
     step = p["round_to"]
     return min(10.0, max(0.0, round(round(raw / step) * step, 2)))
 
 
 def fail_probability(p: dict, theta: float, b: float, year: int, attempt: int,
-                     pass_score: float = PASS_SCORE) -> float:
+                     pass_score: float = PASS_SCORE, load: int = 0) -> float:
     """P(score < pass_score) under the model (rounding ignored)."""
-    z = (pass_score - expected_score(p, theta, b, year, attempt)) / p["noise_sd"]
+    z = (pass_score - expected_score(p, theta, b, year, attempt, load)) / p["noise_sd"]
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))

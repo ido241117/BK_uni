@@ -2,6 +2,7 @@
 
     cd pipeline
     .venv/Scripts/python -m synthetic.run --pool base --n 200 --seed 1 --workers 8
+    .venv/Scripts/python -m synthetic.run --pool main-nosummer --n 200 --seed 1 --no-summer   # condition C
 
 Steps: 1 population, 2 records (agent, no solver). Default: both.
 Pool folder ``synthetic/data/<pool>/``: pool.json (n, seed, config used for steps 1-2),
@@ -21,7 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from synthetic.curriculum import Curriculum, base_values, load_config, ranges
+from synthetic.curriculum import Curriculum, base_values, load_config
 from synthetic.population import sample_students
 
 DATA = Path(__file__).resolve().parent / "data"
@@ -31,15 +32,17 @@ STEPS = ("1", "2")
 
 # --- pool ------------------------------------------------------------------------
 
-def param_ranges(cfg) -> dict[str, tuple[float, float]]:
-    return {k: (lo, hi) for k, (sec, _, lo, hi) in ranges(cfg).items()
-            if sec in ("grades", "population", "agent")}
-
-
 def make_students(cfg, n: int, seed: int, cur: Curriculum | None = None):
     cur = cur or Curriculum(cfg)
-    pr = param_ranges(cfg) if cfg["population"]["per_student_params"] else None
-    return sample_students(n, base_values(cfg["population"]), seed, cur, pr)
+    return sample_students(n, base_values(cfg["population"]), seed, cur)
+
+
+def no_summer(cfg: dict) -> dict:
+    """``cfg`` with no summer user (solver condition C). Only the share changes: every draw keeps its
+    stream, so the students equal those of the same seed and size with summers, summer use aside."""
+    cfg = copy.deepcopy(cfg)
+    cfg["population"]["p_summer"] = 0.0
+    return cfg
 
 
 def load_pool(path: Path) -> tuple[dict, int, int]:
@@ -102,8 +105,8 @@ def main(argv=None) -> None:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--steps", default="1,2", help="comma list of 1,2")
     ap.add_argument("--workers", type=int, default=1)
-    ap.add_argument("--per-student-params", action="store_true",
-                    help="step 1: draw ranged parameters per student (for sensitivity, step 5)")
+    ap.add_argument("--no-summer", action="store_true",
+                    help="step 1: no student studies in summers (p_summer = 0, stored in pool.json)")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # paths with non-ASCII letters
     path = DATA / args.pool
@@ -115,7 +118,8 @@ def main(argv=None) -> None:
         if (path / "pool.json").exists():
             raise SystemExit(f"{path} exists; pick another --pool or run step 2 only")
         cfg = load_config()
-        cfg["population"]["per_student_params"] = bool(args.per_student_params)
+        if args.no_summer:
+            cfg = no_summer(cfg)
         path.mkdir(parents=True)
         _json(path / "pool.json", {"n": args.n, "seed": args.seed, "config": cfg})
     cfg, n, seed = load_pool(path)

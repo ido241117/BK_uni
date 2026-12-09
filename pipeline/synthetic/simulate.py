@@ -4,8 +4,9 @@ Used by step 2 (the agent's records, ``agent.py``) and by the replay-after-a-fai
 option of ``evaluation/plan_quality/evaluate.py``. No solver is called here.
 
 A policy is ``policy(state, k, semester, sem_index) -> (bundle, source)`` with ``k`` the
-index of this main semester (suspended and internship semesters included).
-School underload is reported in ``load_warning`` and never automatically suspends a student.
+index of this main semester. A record registers in every main semester until it graduates or is
+withdrawn: no suspension and no leave are modelled (plan A5). School underload is reported in
+``load_warning`` (not in a term that completes the degree, plan D15) and never suspends a student.
 """
 
 from __future__ import annotations
@@ -42,9 +43,8 @@ class Context:
         self.cohort = cur.raw["curriculum"]["cohort"] % 100
 
     def params(self, student) -> tuple[dict, dict, dict[str, float]]:
-        """(grade params, agent params, course difficulties) for this student."""
-        p = {**self.grades, **{k: v for k, v in student.params.items() if k in self.grades}}
-        a = {**self.agent, **{k: v for k, v in student.params.items() if k in self.agent}}
+        """(grade params, agent params, course difficulties); the same for every student."""
+        p, a = self.grades, self.agent
         diff = {c: p["difficulty_sd"] * z for c, z in self.z_difficulty.items()}
         diff.update({c: G.project_difficulty(p) for c in self.cur.projects})
         return p, a, diff
@@ -68,16 +68,28 @@ class Context:
         difficulty = course_difficulties(expanded, 1.0, self.seed)[course]
         return len(self.course_index), difficulty
 
-    def score(self, student, course: str, semester: str, attempt: int, p=None, diff=None) -> float:
-        """Keyed draw: the same (student, course, attempt) gets the same noise everywhere."""
+    def difficulty(self, course: str, p: dict, diff: dict | None = None) -> float:
+        """b_c of ``course``: ``diff`` (from ``params``) when it has the course, else
+        difficulty_sd * z_c; a free elective beyond the catalogue gets its own stable z_c."""
+        if course not in self.course_index:
+            index, z = self._extra_course_difficulty(course)
+            self.course_index[course] = index
+            self.z_difficulty[course] = z
+        if diff is not None and course in diff:
+            return diff[course]
+        if course in self.cur.projects:
+            return G.project_difficulty(p)
+        return p["difficulty_sd"] * self.z_difficulty[course]
+
+    def score(self, student, course: str, semester: str, attempt: int, p=None, diff=None,
+              load: int = 0) -> float:
+        """Keyed draw: the same (student, course, attempt) gets the same noise everywhere.
+        ``load``: credits registered in the term (workload term, 0 effect at base)."""
         if p is None:
             p, _, diff = self.params(student)
-        if course not in self.course_index:
-            index, difficulty = self._extra_course_difficulty(course)
-            self.course_index[course] = index
-            self.z_difficulty[course] = difficulty
+        b = self.difficulty(course, p, diff)
         z = G.noise(self.seed, student.id, self.course_index[course], attempt)
-        return G.draw_score(p, student.theta, self.z_difficulty[course], self.year(semester), attempt, z)
+        return G.draw_score(p, student.theta, b, self.year(semester), attempt, z, load)
 
 
 def cpa(state: State, credits: dict[str, int], scale) -> float | None:
@@ -95,7 +107,6 @@ def run_student(ctx: Context, student, policy):
     state, standing = State(current=cur.start), R.Standing(cur.standing)
     sem_rows, tx_rows = [], []
     status, reason, cost = "active", "", 0.0
-    on_internship = False      # the previous term registered the internship and this is its summer
     english_due = student.english_met   # main semesters finished when met (None: never)
 
     for sem_index, semester in enumerate(cur.semesters[1:], start=1):
@@ -115,20 +126,6 @@ def run_student(ctx: Context, student, policy):
             if cur.graduated(spec, state.passed):
                 status = "graduated"
                 break
-        if on_internship:
-            # The internship is carried out in the summer after its term: nothing else there.
-            on_internship = False
-            sem_rows.append({"semester": semester, "event": "internship"})
-            state.current = semester
-            continue
-        if not summer and standing.suspended_next:
-            reason = standing.serve_suspension()
-            sem_rows.append({"semester": semester, "event": "suspended"})
-            state.current = semester
-            if reason:
-                status = "withdrawn"
-                break
-            continue
         k = standing.main_semesters + 1
         bundle, source = policy(state, k, semester, sem_index)
 
@@ -152,7 +149,7 @@ def run_student(ctx: Context, student, policy):
                 c = f"{FREE_PREFIX}{state.free_taken}"
                 credits[c] = cur.free_credits
             att = state.attempts.get(c, 0) + 1
-            s = ctx.score(student, c, semester, att, p, diff)
+            s = ctx.score(student, c, semester, att, p, diff, reg)
             ok = s >= ctx.pass_score(c)
             state.attempts[c] = att
             state.best[c] = max(s, state.best.get(c, 0.0))
@@ -171,15 +168,13 @@ def run_student(ctx: Context, student, policy):
                             "attempt": att, "score": s, "passed": ok, "year": year,
                             "transfer": False})
         state.current = semester
-        nxt = cur.next_term(semester)
-        on_internship = bool(set(bundle) & cur.internships) and nxt is not None and cur.is_summer(nxt)
         below_reference = not summer and reg < cur.standing.min_main_load
         row = {"semester": semester, "event": "studied", "k": k, "credits": reg,
                "fee": round(fee, 3), "failed_credits": failed_cr, "source": source,
-               "load_warning": "below_minimum" if below_reference else "",
-               "suspended_next": False}
+               "load_warning": "below_minimum" if below_reference else ""}
 
         if cur.graduated(spec, state.passed):
+            row["load_warning"] = ""    # a term that completes the degree is exempt (plan D15)
             sem_rows.append(row)
             status = "graduated"
             if not summer:
@@ -200,7 +195,7 @@ def run_student(ctx: Context, student, policy):
         row.update(semester_gpa=None if sem_gpa is None else round(sem_gpa, 3),
                    cpa=None if c_gpa is None else round(c_gpa, 3), warning="|".join(reasons))
         sem_rows.append(row)
-        reason = standing.close_main_semester(semester, reasons, below_reference)
+        reason = standing.close_main_semester(semester, reasons)
         if reason:
             status = "withdrawn"
             break

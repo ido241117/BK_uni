@@ -1,6 +1,6 @@
 # Evaluation: techniques and metrics
 
-What step 4 (`evaluate.py`), step 5 (`sensitivity.py`) and step 6 (`checks.py`) compute, how,
+What step 4 (`evaluate.py`), step 5 (`breakeven.py`) and step 6 (`synthetic/checks.py`) compute, how,
 and how to read each number. Figures and tables of a run: `evaluation/results/<pool>/solver-<label>/report.md`
 (`visualize.py`). Design background: [DESIGN.md](../../synthetic/DESIGN.md) Part A, B4.
 
@@ -26,7 +26,9 @@ and its own output folder, so old and new results can be compared on the same st
 | **Baseline** | "Follow the curriculum" rule (`[baseline]`), every course assumed passed | `plans.allpass_plan` |
 | **Agent record** | The courses the agent actually registered in step 2, at their **first** attempt | `evaluate.record_plan` |
 
-The solver, official and baseline plans assume every course is passed. The agent record is
+What the solver is told about the student's load is the solver condition (`[solver] load_mapping`,
+DESIGN.md B2): A gives no load preference, B and C the agent's own caps (C on a pool without
+summers). The solver, official and baseline plans assume every course is passed. The agent record is
 what the simulated student did, including the effect of fails (later courses pushed back,
 some students withdrawn before finishing).
 
@@ -53,6 +55,8 @@ Comparisons are made **per student**: solver minus other plan for the same stude
 averaged. The 95% interval is a percentile bootstrap over students (2 000 resamples, seed 0,
 `[evaluation] bootstrap`). An interval that excludes 0 means the difference is unlikely to be
 sampling noise **for this synthetic population**; it says nothing about real students.
+Under a load mapping other than `"none"` the solver has the agent's own load caps, so the load
+deviation is not compared with the agent record (`summary.json` `solver.load_mapping`).
 
 ### 1.6 Replay after a fail (separate option, `--replay`)
 
@@ -63,19 +67,24 @@ max(planned credits, preferred maximum) ≤ 25 in a main semester (summer: the p
 courses and, for opted-in students, retakes, ≤ 12). Courses that do not fit or whose
 prerequisites are not met are pushed later. No solver is called. Reported apart from 1.3.
 
-### 1.7 Sensitivity from a pooled design (step 5)
+### 1.7 Break-even scans (step 5; restructuring plan Part G)
 
-Instead of re-running the pipeline per parameter setting, one pool is made with every ranged
-parameter drawn **per student** (Latin hypercube over [low, high]). Each student is one
-sample of (parameters → outputs).
+Only two unverifiable assumptions can change the solver-versus-official comparison: the year
+effect β_y and the workload effect β_L (points per credit above 18 in a term). Neither has data
+behind it, so no range is chosen; the scan reports the value at which the conclusion flips.
 
-| Method | What it measures | Read it as |
-|---|---|---|
-| `src` (default) | Standardized regression coefficient: OLS of the standardized output on all standardized parameters | Change of the output (in SDs) per SD of the parameter, others fixed. Valid when the effect is roughly linear and additive; R² says how much of the output's variance the linear fit explains |
-| `delta` | SALib moment-independent δ (Plischke estimator), with its bootstrap confidence | How much knowing the parameter shifts the whole output distribution (0 = none). Captures non-linear effects; no sign |
+1. Plans are fixed: each student's stored solver plan and official plan.
+2. Each plan is re-scored with step 4's expected failed credits (first attempts, analytic: no
+   noise draw), while β_L moves upward from 0 with β_y = 0, and β_y moves both ways from 0 with
+   β_L = 0. No solver runs.
+3. The break-even is the first value where the mean solver-minus-official difference changes
+   sign (grid of 4001 points, linear interpolation), with a percentile bootstrap interval over
+   students (`[evaluation] bootstrap` resamples).
+4. A scan stops where the penalty spans the whole 10-point scale in the most extreme term of
+   any plan; no sign change before it is reported as "beyond bound". If no plan has a term above
+   18 credits, β_L cannot matter and is not scanned.
 
-Per-student outcomes are dominated by ability θ, which is not a parameter, so R² is low at
-small n. Read coefficients only from large pools and with their R².
+With this formula a negative β_y means later years are harder.
 
 ## 2. Metrics, 4.1 (per student and plan; `eval_full.csv`, one row each)
 
@@ -114,8 +123,8 @@ record on these columns with care; solver, official and baseline cover the full 
 
 | Column | Definition |
 |---|---|
-| `replay_status`, `replay_reason` | graduated / withdrawn (and the rule: warned > 2 consecutive, suspended > 2 consecutive, max duration, no registration) |
-| `replay_main_semesters` | Main semesters used, suspended and internship semesters included |
+| `replay_status`, `replay_reason` | graduated / withdrawn (and the rule: warned > 2 consecutive, max duration, no registration) |
+| `replay_main_semesters` | Main semesters used |
 | `replay_cost` | Tuition paid in the replay |
 
 ### 2.4 Solver and record columns
@@ -140,28 +149,26 @@ record on these columns with care; solver, official and baseline cover the full 
 | `records` | Agent records: graduated and withdrawn shares, mean main semesters of graduates |
 | `paired.solver_minus_<plan>.<column>` | Mean of the per-student difference, 95% bootstrap interval, n (technique 1.5) |
 
-## 3. Step 5 outputs (`sensitivity.csv`)
+## 3. Step 5 outputs (`breakeven.json`)
 
-| Output | Definition |
+| Key | Definition |
 |---|---|
-| `record_graduated` | 1 if the agent record graduated |
-| `record_main_semesters`, `record_cost` | Agent record main semesters (all students) and tuition |
-| `solver_grad_k` | Solver plan graduation semester |
-| `solver_minus_official_grad_k`, `solver_minus_record_grad_k` | Per-student differences of `grad_k` |
-| `solver_minus_official_exp_failed` | Per-student difference of `exp_failed_credits` |
-
-Columns: `src` and `r2` (method src) or `delta`, `delta_conf`, `S1` (method delta), and `n`.
+| `scans[].assumption`, `direction` | `workload` (β_L, +) or `year` (β_y, + and −) |
+| `difference_at_0` | Mean solver minus official expected failed credits at 0 (= step 4's paired mean) |
+| `break_even` | First value where that mean changes sign; null = none before `bound` |
+| `ci95` | Percentile bootstrap interval of the break-even over students; null end = beyond the bound |
+| `boot_no_crossing` | Share of bootstrap resamples with no sign change before the bound |
+| `curve` | The mean difference along the scan (201 points), for the figure |
+| `max_excess`, `max_years`, `threshold` | Most credits above the threshold in any plan term; most years since enrollment; the threshold |
 
 ## 4. Step 6 checks (`checks.py`)
 
 | Check | Passes when |
 |---|---|
-| Record legality | Every registration of every record passes `planner.validate` from the record's own state; no course in the term after an internship; graduation status agrees with the validator |
-| CRN consistency | First-attempt scores recomputed in step 4 equal the transcript |
+| Record legality | Every registration of every record passes `evaluation.validate` from the record's own state (offering input included); graduation status agrees with the validator |
+| CRN consistency | First-attempt scores recomputed with the record's term load equal the transcript |
 | Record reproducibility | Re-running step 2 for the first students gives identical outcomes and transcripts |
 | Solver reproducibility (`--resolve m`) | m cases re-solved without the cache give the same plan (expected only for a reproducible setting, e.g. ASP "conflicts") |
-| Prior predictive (`checks predictive`) | First-attempt score summaries fall in `[targets]` |
-| Parameter recovery (`recovery.py`) | The score model's parameters are recovered from step-2 transcripts |
 
 ## 5. Reading the results: caveats
 

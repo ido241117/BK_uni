@@ -1,4 +1,4 @@
-"""Tests for the synthetic cohort generator (steps 0-2, checks, recovery)."""
+"""Tests for the synthetic cohort generator (steps 0-2, checks)."""
 
 from __future__ import annotations
 
@@ -12,19 +12,17 @@ import pytest
 
 from synthetic import grades as G
 from synthetic import regulations as R
-from synthetic.agent import (_chains, deviate, drop_probability, free_main, free_summer, main_bundle, ranked,
-                             risks, summer_bundle, taste)
+from synthetic.agent import (_chains, deviate, drop_probability, free_main, free_summer, level, main_bundle,
+                             ranked, risks, summer_bundle, taste)
 from synthetic.anchors import improvement_retakes
 from synthetic.anchors import load as load_anchors
 from synthetic.anchors import real_rows
-from synthetic.checks import crn_problems, predictive_summary, record_problems
+from synthetic.checks import crn_problems, record_problems
 from synthetic.curriculum import Curriculum, base_values, load_config
-from synthetic.plans import (allpass_plan, canonical, elective_order,
-                             internship_allowed, last_free_index, load_official, official_spec,
-                             plan_completes, plan_errors, slot_credits, spec_plan)
-from synthetic.population import Student, interest_weights, latin_hypercube, sample_students
-from synthetic.recovery import fit
-from synthetic.run import make_students, param_ranges, run_records
+from synthetic.plans import (allpass_plan, canonical, elective_order, last_free_index, load_official,
+                             official_spec, plan_completes, plan_errors, slot_credits, spec_plan)
+from synthetic.population import Student, interest_weights, sample_students
+from synthetic.run import make_students, run_records
 from synthetic.simulate import Context, State
 from planner.model.allocation import allocate_groups
 from planner.model.normalize import normalize
@@ -100,31 +98,28 @@ def test_thresholds_and_labels_come_from_the_rules_file():
     assert R.warning_reasons(RULES, **base) == []
     assert R.warning_reasons(loose, **base) == ["failed>25%", "outstanding>10"]
     s = R.Standing(dataclasses.replace(RULES, max_consecutive_warnings=0))
-    assert s.close_main_semester("231", ["x"], False) == "warned>0_consecutive"
+    assert s.close_main_semester("231", ["x"]) == "warned>0_consecutive"
 
 
 # --- Dieu 37.2 / 37.3 / QD1260 -----------------------------------------------
 
 def test_withdrawal_after_third_consecutive_warning():
     s = R.Standing(RULES)
-    assert s.close_main_semester("231", ["x"], False) is None
-    assert s.close_main_semester("232", ["x"], False) is None
-    assert s.close_main_semester("241", ["x"], False) == "warned>2_consecutive"
+    assert s.close_main_semester("231", ["x"]) is None
+    assert s.close_main_semester("232", ["x"]) is None
+    assert s.close_main_semester("241", ["x"]) == "warned>2_consecutive"
 
 
 def test_clean_semester_resets_warning_streak():
     s = R.Standing(RULES)
     for sem, w in [("231", ["x"]), ("232", ["x"]), ("241", []), ("242", ["x"]), ("251", ["x"])]:
-        assert s.close_main_semester(sem, w, False) is None
+        assert s.close_main_semester(sem, w) is None
 
 
-def test_underload_does_not_force_suspension():
+def test_withdrawal_at_the_duration_limit():
     s = R.Standing(RULES)
-    assert s.close_main_semester("231", [], True) is None
-    assert not s.suspended_next
-    # Actual academic-warning criteria still follow their original counters.
-    assert s.close_main_semester("232", ["x"], True) is None
-    assert s.consecutive_warnings == 1 and not s.suspended_next
+    reasons = [s.close_main_semester(f"s{i}", []) for i in range(RULES.max_main_terms)]
+    assert reasons[:-1] == [None] * (RULES.max_main_terms - 1) and reasons[-1] == "max_duration"
 
 
 # --- grades -------------------------------------------------------------------
@@ -150,15 +145,61 @@ def test_fail_probability_matches_simulation(cfg):
     assert abs(emp - G.fail_probability(p, -0.5, 0.3, 1, 1)) < 0.005
 
 
-def test_predictive_summary_matches_analytic(cfg):
-    s = predictive_summary(cfg, 3000, 1)
+def test_score_draws_follow_the_formula(cfg):
+    """Replaces parameter recovery (plan I.3): many draws of one (student, course) have the formula's
+    mean and sd (far from the clipping bounds), and the keyed noise is standard normal."""
     p = base_values(cfg["grades"])
-    sd = np.sqrt(p["discrimination"] ** 2 * (1 + p["difficulty_sd"] ** 2) + p["noise_sd"] ** 2)
-    cur = Curriculum(cfg)
-    codes = [c for c in cur.all_codes() if cur.credits(cur.specializations[0]).get(c, 0) > 0]
-    share = np.mean([c in cur.projects for c in codes])      # project courses expect project_mu
-    assert abs(s["score_mean"] - ((1 - share) * p["mu"] + share * p["project_mu"])) < 0.15
-    assert abs(s["score_sd"] - sd) < 0.15   # clipping shrinks it slightly
+    z = np.array([G.noise(1, 7, 3, a) for a in range(1, 20_001)])
+    assert abs(z.mean()) < 0.03 and abs(z.std() - 1) < 0.03
+    for year, attempt, load in ((1, 1, 15), (3, 2, 18)):
+        exp = G.expected_score(p, 0.2, -0.1, year, attempt, load)
+        assert exp == pytest.approx(p["mu"] + p["discrimination"] * 0.3 + p["retake_effect"] * (attempt > 1))
+        s = np.array([G.draw_score(p, 0.2, -0.1, year, attempt, v, load) for v in z])
+        assert abs(s.mean() - exp) < 0.05 and abs(s.std() - p["noise_sd"]) < 0.05
+
+
+def test_workload_term_lowers_scores_above_the_threshold_only(cfg):
+    p = {**base_values(cfg["grades"]), "workload_effect": 0.2}
+    assert p["workload_threshold"] == 18
+    base = G.expected_score(p, 0.0, 0.0, 1, 1, 0)
+    assert G.expected_score(p, 0.0, 0.0, 1, 1, 18) == base                      # 18 credits: not heavy
+    assert G.expected_score(p, 0.0, 0.0, 1, 1, 22) == pytest.approx(base - 0.8)  # 4 credits over
+    assert G.fail_probability(p, 0.0, 0.0, 1, 1, load=22) > G.fail_probability(p, 0.0, 0.0, 1, 1, load=18)
+    assert G.workload_penalty(base_values(cfg["grades"]), 25) == 0.0            # base value 0
+
+
+def test_record_scores_use_the_configured_course_effect(cfg, cur):
+    """Context.score draws with b_c = difficulty_sd * z_c and project_mu for project courses
+    (regression of 2026-12-08: the unscaled z_c was used and project courses got no project_mu)."""
+    ctx = Context(cfg, cur, 3)
+    st = Student(5, 0.3, "TTNT", (15, 18), False, 0)
+    p, _, diff = ctx.params(st)
+    for c in ("CO1005", "CO3335"):
+        z = G.noise(3, 5, ctx.course_index[c], 1)
+        assert ctx.score(st, c, "241", 1) == G.draw_score(p, st.theta, diff[c], ctx.year("241"), 1, z)
+    assert diff["CO1005"] == pytest.approx(p["difficulty_sd"] * ctx.z_difficulty["CO1005"])
+    assert diff["CO3335"] == pytest.approx(G.project_difficulty(p))
+    heavy = {**p, "workload_effect": 0.5}
+    z = G.noise(3, 5, ctx.course_index["CO1005"], 1)
+    assert ctx.score(st, "CO1005", "241", 1, heavy, diff, 20) == \
+        G.draw_score(heavy, st.theta, diff["CO1005"], ctx.year("241"), 1, z, 20)
+
+
+def test_agent_risk_includes_the_workload_term(cfg, cur, students):
+    """Plan I.5: the agent's drop risk uses the bundle's load (it knows its true risk, I.4)."""
+    off = load_official(cfg)
+    st = students[0]
+    ctx = Context(cfg, cur, 3)
+    state = State(current="231")
+    heavy = [c for s in off["semesters"][1:3] for c in s["required"] if c not in cur.conditions]
+    light = heavy[:3]
+    assert sum(slot_credits(cur, st.specialization, heavy).values()) > 18
+    assert sum(slot_credits(cur, st.specialization, light).values()) <= 18
+    before_h, before_l = risks(ctx, st, state, "232", heavy), risks(ctx, st, state, "232", light)
+    ctx.grades = {**ctx.grades, "workload_effect": 0.3}
+    after_h, after_l = risks(ctx, st, state, "232", heavy), risks(ctx, st, state, "232", light)
+    assert all(after_h[c] > before_h[c] for c in heavy)
+    assert after_l == before_l
 
 
 def test_internship_fails_under_10_percent_of_students(cfg, cur):
@@ -246,22 +287,26 @@ def test_interests_follow_the_specialization(cfg, cur, students):
         assert all(w.get(t, 0) > 0 for t in s.interests)
 
 
-def test_latin_hypercube_has_one_draw_per_stratum():
-    x = latin_hypercube(50, [(0.0, 1.0), (2.0, 4.0)], seed=1)
-    assert sorted(np.floor(x[:, 0] * 50).astype(int)) == list(range(50))
-    assert sorted(np.floor((x[:, 1] - 2) / 2 * 50).astype(int)) == list(range(50))
+def test_some_students_declare_no_major(cfg, cur):
+    s = sample_students(3000, base_values(cfg["population"]), 1, cur)
+    share = np.mean([x.specialization is None for x in s])
+    assert abs(share - cfg["population"]["p_no_major"]) < 0.02
+    assert set(x.specialization for x in s) == set(cfg["population"]["specializations"]) | {None}
+    nomajor = next(x for x in s if x.specialization is None)
+    w = interest_weights(cur, None)
+    assert nomajor.interests and all(w.get(t, 0) > 0 for t in nomajor.interests)
 
 
-def test_per_student_params_leave_the_draws_unchanged(cfg, cur):
-    pop = base_values(cfg["population"])
-    a = sample_students(30, pop, 5, cur)
-    b = sample_students(30, pop, 5, cur, param_ranges(cfg))
-    assert [s.theta for s in a] == [s.theta for s in b]
-    assert [s.summer_load for s in a] == [s.summer_load for s in b]
-    assert [s.interests for s in a] == [s.interests for s in b]
-    for s in b:
-        for k, (lo, hi) in param_ranges(cfg).items():
-            assert lo <= s.params[k] <= hi
+def test_a_no_major_record_is_legal_and_graduates_with_the_fall_back(cfg, cur, students):
+    from synthetic.agent import record
+    st = dataclasses.replace(students[0], specialization=None, theta=1.5, english_met=0, interests=())
+    o, sems, rows = record(Context(cfg, cur, 3), st, load_official(cfg))
+    tx = pd.DataFrame(rows)
+    assert record_problems(cur, [st], pd.DataFrame([{"student": st.id, **o}]), tx.assign(student=st.id)) == []
+    assert o["status"] == "graduated"
+    passed = set(tx.loc[tx["passed"], "course"])
+    group_c = {c for sp in cur.specializations for c in cur.major_group_members(sp)}
+    assert len(passed & group_c) >= 5 and cur.graduated(None, passed)
 
 
 # --- step 2: agent and records ---------------------------------------------------
@@ -295,19 +340,6 @@ def test_failed_course_comes_first_and_light_semesters_are_filled(cfg, cur, stud
     ctx, state = _ctx_state(cfg, cur, {c: 8.0 for c in sem1}, "231")
     b, src = main_bundle(ctx, thin, state, st, "232", 2)
     assert src == "fill" and sum(slot_credits(cur, st.specialization, b).values()) >= 11
-
-
-def test_internship_is_not_crowded_out_by_the_backlog(cfg, cur, students):
-    """Seed-1 student 44 of the 2026-12-03 pilot: overdue courses filled the cap in 252 and the
-    internship slipped to semester 8, delaying the project and the thesis."""
-    off = load_official(cfg)
-    st = dataclasses.replace(students[0], preferred_load=(14, 17), english_met=0)
-    ps = _official_ps(cfg, cur, st)
-    done = {c for s in off["semesters"][:5] for c in s["required"]} - cur.conditions
-    overdue = sorted(c for s in off["semesters"][3:5] for c in s["required"] if c.startswith("SP"))[:2]
-    ctx, state = _ctx_state(cfg, cur, {c: 8.0 for c in done - set(overdue)}, "251")
-    b, _ = main_bundle(ctx, ps, state, st, "252", 6)
-    assert "CO3335" in b
 
 
 def test_drop_probability_grows_with_the_fail_risk(cfg, cur, students):
@@ -361,13 +393,6 @@ def test_records_summers_within_the_summer_load(cur, students, records):
     assert set(sems["source"].dropna()) <= {"semester1", "ranked", "drop_hardest", "all_left", "summer"}
 
 
-def test_internship_only_before_a_summer_within_the_plan(cur):
-    assert internship_allowed(cur, "252", ["CO3335", "CO4029"], 6)        # next is summer 253
-    assert not internship_allowed(cur, "261", ["CO3335", "CO4029"], 7)    # next is 262
-    assert internship_allowed(cur, "271", ["CO3335", "CO4029"], 9)        # past semester 8
-    assert internship_allowed(cur, "261", ["CO3335"], 7)                  # last course left
-
-
 def test_records_are_deterministic(cfg, students, records):
     again = run_records(cfg, students, 3)
     assert records[0].equals(again[0])
@@ -404,8 +429,23 @@ def test_school_underload_is_a_separate_warning_not_academic_warning(cfg, cur, s
              and r["credits"] < RULES.min_main_load]
     assert under
     assert all(r["load_warning"] == "below_minimum" for r in under)
-    assert all(not r["suspended_next"] for r in under)
     assert all(not r.get("warning", "") for r in under)
+
+
+def test_a_term_that_completes_the_degree_has_no_underload_label(cfg, cur, students, records):
+    """Plan D15: the planner exempts the final term from low_credits; so does the record."""
+    o, sems, _ = records
+    last = sems.merge(o[o["status"] == "graduated"][["student", "last_semester"]],
+                      left_on=["student", "semester"], right_on=["student", "last_semester"])
+    assert len(last) == (o["status"] == "graduated").sum()
+    assert (last["load_warning"].fillna("") == "").all()
+    # a strong student whose final main semester holds only the last few courses (2026-12-09: 6 credits)
+    from synthetic.agent import record
+    st = dataclasses.replace(students[0], preferred_load=(15, 18), theta=3.0, english_met=0, summer_opt_in=False)
+    out, rows, _ = record(Context(cfg, cur, 3), st, load_official(cfg))
+    assert out["status"] == "graduated" and not cur.is_summer(rows[-1]["semester"])
+    assert rows[-1]["credits"] < 11 and rows[-1]["load_warning"] == ""
+    assert all(r["load_warning"] == "below_minimum" for r in rows[:-1] if r["credits"] < 11)
 
 
 def test_first_semester_is_the_official_plan(cfg, cur, students, records):
@@ -418,19 +458,37 @@ def test_first_semester_is_the_official_plan(cfg, cur, students, records):
         assert set(taken.loc[taken["student"] == st.id, "course"]) == expected, st.id
 
 
-def test_only_the_summer_after_the_internship_is_kept_empty(cur, records):
-    _, sems, tx = records
-    terms = tx[tx["course"].isin(cur.internships)]
-    assert len(terms)
-    for r in terms.itertuples():
-        nxt = cur.next_term(r.semester)
-        events = set(sems.loc[(sems["student"] == r.student) & (sems["semester"] == nxt), "event"])
-        if cur.is_summer(nxt):
-            assert events <= {"internship"}, (r.student, nxt)
-            assert nxt not in set(tx.loc[tx["student"] == r.student, "semester"])
-        else:
-            assert "internship" not in events, (r.student, nxt)
-    assert not sems[(sems["event"] == "internship") & ~sems["semester"].map(cur.is_summer)].any(axis=None)
+def test_records_have_no_gap_in_main_semesters(cur, records):
+    """Plan A5: no suspension, no leave. Each record has a studied row in every main semester from
+    the first until it ends (graduated or withdrawn), and only studied rows."""
+    o, sems, _ = records
+    assert set(sems["event"]) == {"studied"}
+    mains = [s for s in cur.semesters[1:] if not cur.is_summer(s)]
+    for r in o.itertuples():
+        g = sems[(sems["student"] == r.student) & ~sems["semester"].map(cur.is_summer)]
+        studied = sorted(g["semester"])
+        assert studied == mains[:len(studied)], r.student
+        assert list(g.sort_values("semester")["k"]) == list(range(1, len(studied) + 1))
+        assert len(studied) == r.main_semesters, r.student
+
+
+def test_internship_follows_the_offering_like_any_course(cur, records):
+    """Plan D16: the internship is registered only in a term where it is offered, and the summer
+    after it is not reserved."""
+    _, _, tx = records
+    (intern,) = cur.internships
+    terms = tx.loc[tx["course"] == intern, "semester"]
+    assert len(terms) and all(cur.offered(intern, t) for t in terms)
+    assert not cur.offered(intern, "253")
+
+
+def test_free_electives_stop_when_the_program_has_enough(cur, records):
+    """Regression: the validator keeps free slots open mid-degree, so the agent used to register a
+    free elective in most terms (median 12.5 passed per student, pilot 2026-12-09)."""
+    _, _, tx = records
+    need = len(cur.free_slots(cur.specializations[0], ()))
+    free = tx[tx["course"].str.startswith("ELECTIVE_")]
+    assert (free[free["passed"]].groupby("student").size() <= need).all()
 
 
 def test_english_requirement_draws(cfg, cur):
@@ -472,8 +530,7 @@ def test_english_transfer_credit(cfg, cur, students, met):
 def test_withdrawals_have_a_rule_reason(cur, students, records):
     o, _, tx = records
     w = o[o["status"] == "withdrawn"]
-    assert set(w["reason"]) <= {"warned>2_consecutive", "suspended>2_consecutive",
-                                "max_duration", "no_registration"}
+    assert set(w["reason"]) <= {"warned>2_consecutive", "max_duration", "no_registration"}
     for s in students:
         if o.loc[o["student"] == s.id, "status"].iloc[0] != "graduated":
             continue
@@ -515,23 +572,6 @@ def test_allpass_plan_from_a_cut_state_completes(cfg, cur, students, records):
     assert plan_errors(cur, s, plan, passed, failed, "241") == []
 
 
-# --- step 5 and recovery --------------------------------------------------------------
-
-def test_recovery_on_noise_free_structure():
-    rng = np.random.default_rng(0)
-    rows = []
-    u, v = rng.normal(0, 1.2, 400), rng.normal(0, 0.6, 40)
-    for s in range(400):
-        for c in range(40):
-            rows.append((s, f"C{c}", 3, 1, 1, 6.0 + u[s] - v[c] + rng.normal(0, 1.0)))
-    tx = pd.DataFrame(rows, columns=["student", "course", "credits", "attempt", "year", "score"])
-    est = fit(tx)
-    assert abs(est["noise_sd"] - 1.0) < 0.03
-    assert abs(est["discrimination"] - u.std()) < 0.05
-    assert abs(est["difficulty_sd"] - v.std() / est["discrimination"]) < 0.05
-
-
-
 # --- step 3: cases -----------------------------------------------------------------------
 
 def test_cases_are_reproducible_distinct_and_follow_the_records(cfg, cur, students, records):
@@ -549,14 +589,6 @@ def test_cases_are_reproducible_distinct_and_follow_the_records(cfg, cur, studen
             assert r.current == cur.start and r.record_type == "enrollment"
         else:
             assert set(split(r.passed)) == set(g.loc[g["passed"], "course"])
-
-
-def test_skip_after_states_the_internship_summer_and_a_suspension(cur):
-    from synthetic.cases import skip_after
-    rows = pd.DataFrame({"semester": ["252", "253", "261", "262"],
-                         "event": ["studied", "internship", "suspended", "studied"]})
-    assert skip_after(cur, rows, "252") == ["253", "261"]
-    assert skip_after(cur, rows, "261") == []
 
 
 # --- plan-free agent and anchors (2026-12-03) -------------------------------------
@@ -654,15 +686,23 @@ def test_free_semester_two_holds_no_sp_course(cfg, cur, students):
     assert [c for c in ranked(ctx, st, state, "241", 3, order, taste(ctx, st)) if c.startswith("SP")]
 
 
-def test_free_internship_first_when_its_window_is_open(cfg, cur, students):
+def test_free_internship_is_ranked_as_an_ordinary_required_course(cfg, cur, students):
+    """Plan I.8, D16: no placement window and no priority; offered in terms 1 and 2."""
     off = load_official(cfg)
     st = dataclasses.replace(students[0], preferred_load=(14, 17), english_met=0)
     done = {c for s in off["semesters"][:5] for c in s["required"]} - cur.conditions
     ctx, state = _ctx_state(cfg, cur, {c: 8.0 for c in done}, "251")
+    ctx.agent.update(rank_noise=0.0)
     order = elective_order(cur, st, 3)
-    r = ranked(ctx, st, state, "252", 6, order, taste(ctx, st))
-    assert r[0] == "CO3335"
-    assert "CO3335" not in ranked(ctx, st, state, "261", 7, order, taste(ctx, st))   # 262 follows, not a summer
+    ch = _chains(cur, st.specialization)
+    for sem, k in (("252", 6), ("261", 7)):
+        state.current = "251" if k == 6 else "253"
+        r = ranked(ctx, st, state, sem, k, order, taste(ctx, st))
+        assert "CO3335" in r, sem
+        req = next(g for g in cur.groups(st.specialization) if g["kind"] == "required" and not g.get("_free_slots"))
+        block = [c for c in r if c in req["members"]]
+        value = [ch.get(c, 0) - level(c) for c in block]
+        assert value == sorted(value, reverse=True), sem      # one order for all required courses
 
 
 def test_free_summer_only_for_summer_users_within_their_load(cfg, cur, students):
@@ -678,6 +718,56 @@ def test_free_summer_only_for_summer_users_within_their_load(cfg, cur, students)
                                            cur.summers_from(cur.start))
     st = dataclasses.replace(students[0], summer_opt_in=False)
     assert free_summer(ctx, st, state, "233", 3, elective_order(cur, st, 3), taste(ctx, st)) == []
+
+
+# --- extreme conditions (plan Part E) and offering --------------------------------------------
+
+def _run(cfg, cur, st):
+    from synthetic.agent import record
+    return record(Context(cfg, cur, 3), st, load_official(cfg))
+
+
+def test_extreme_very_low_ability_never_graduates(cfg, cur, students):
+    for st in students[:3]:
+        o, _, _ = _run(cfg, cur, dataclasses.replace(st, theta=-4.0))
+        assert o["status"] == "withdrawn", st.id
+
+
+def test_extreme_very_high_ability_graduates_in_7_or_8_main_semesters(cfg, cur, students):
+    for st in students[:3]:
+        o, _, _ = _run(cfg, cur, dataclasses.replace(st, theta=4.0, preferred_load=(15, 18)))
+        assert o["status"] == "graduated" and 7 <= o["main_semesters"] <= 8, (st.id, o)
+
+
+def test_extreme_a_lower_load_cap_takes_longer(cfg, cur, students):
+    st = dataclasses.replace(students[0], theta=2.0, summer_opt_in=False)
+    fast, _, _ = _run(cfg, cur, dataclasses.replace(st, preferred_load=(19, 22)))
+    slow, _, _ = _run(cfg, cur, dataclasses.replace(st, preferred_load=(8, 11)))
+    # A cap of 11 can stop a student at the 12-semester limit (prerequisite chains and milestones
+    # leave some terms far below the cap): "longer" includes not finishing.
+    assert fast["status"] == "graduated"
+    assert slow["main_semesters"] > fast["main_semesters"]
+    assert slow["status"] == "graduated" or slow["reason"] == "max_duration"
+
+
+def test_extreme_no_summer_user_ever_studies_in_summer(cur, students, records):
+    _, sems, tx = records
+    off = {s.id for s in students if not s.summer_opt_in}
+    assert off
+    assert not sems[sems["student"].isin(off) & sems["semester"].map(cur.is_summer)].shape[0]
+    assert not tx[tx["student"].isin(off) & tx["semester"].map(cur.is_summer) & ~tx["transfer"].astype(bool)].shape[0]
+
+
+def test_an_elective_slot_with_no_offered_member_is_an_error(cfg, cur, students, monkeypatch):
+    """Plan D14: no local offering choice; the one offering input must fill every slot."""
+    st = students[0]
+    order = elective_order(cur, st, 3)
+    official_spec(cur, load_official(cfg), order)                       # fine with the real offering
+    group_c = {c for g in cur.groups(st.specialization) if cur.elective_group_key(g) == cur.major_group
+               for c in g["members"]}
+    monkeypatch.setattr(type(cur), "offered", lambda self, c, sem: c not in group_c)
+    with pytest.raises(ValueError, match="no member left that is offered"):
+        official_spec(cur, load_official(cfg), order)
 
 
 def _ctx_state(cfg, cur, passed_scores, current):

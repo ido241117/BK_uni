@@ -67,7 +67,7 @@ def summarize(pool: str) -> list[str]:
          "## Outcomes", "",
          f"- Graduated {len(grad)}, withdrawn {len(wd)} ("
          + ", ".join(f"{r}: {c}" for r, c in wd.reason.value_counts().items()) + ").",
-         f"- Suspended main semesters: {int((main.event == 'suspended').sum())}.",
+         f"- No declared major (fall-back specialization): {int(st.specialization.isna().sum())} students.",
          f"- Main semesters of graduates: {dist.index.min()} to {dist.index.max()} ("
          + ", ".join(f"{k}: {v}" for k, v in dist.items()) + ").",
          f"- Graduated within 8 main semesters: {_pct((grad.main_semesters <= 8).sum() / n, 0)} of all students; "

@@ -150,7 +150,7 @@ def render(fixture: dict[str, Any], scenario: dict[str, Any], transferred=(), su
         project=grad.get("specialized_project", "-"), project_pct=pct(th.get("specialized_project")),
         thesis=grad.get("thesis", "-"), thesis_pct=pct(th.get("thesis")),
         free_credits=3, catalog="\n".join(lines), groups="\n".join(groups),
-        program=cur.get("name") or cur.get("code"), major=st.get("target_specialization") or "-",
+        program=cur.get("name") or cur.get("code"), major=st.get("target_specialization") or "none declared (fall-back: any group C courses count)",
         current=st["current_semester"], first_term=terms[0] if terms else "-",
         passed=" ".join(passed) or "none", failed=" ".join(failed) or "none",
         transfer=" ".join(sorted(transferred)) or "none",

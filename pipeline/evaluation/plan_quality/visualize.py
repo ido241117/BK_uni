@@ -12,7 +12,8 @@ Figures:
     graduation_semester.png  4.1 share of students by graduation semester per plan
     records.png              step 2 outcomes: by ability, withdrawal reasons, options
     replay.png               4.1 replay after a fail: graduated share, extra semesters
-    sensitivity.png          step 5 (when sensitivity.csv exists)
+    breakeven.png            step 5: solver minus official expected failed credits along each scan
+                             (when breakeven.json exists)
 
 Colors: one fixed categorical slot per plan (validated palette, light surface);
 plan names are always on the axis or in the legend, so color never carries identity alone.
@@ -26,6 +27,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from evaluation.plan_quality.evaluate import LOAD_METRICS
 
 # Validated categorical slots 1-4 (adjacent CVD dE >= 9.1, normal-vision >= 22.9 on #fcfcfb).
 PLAN_COLOR = {"solver": "#2a78d6", "official": "#eb6834", "baseline": "#1baf7a", "record": "#eda100"}
@@ -114,7 +117,9 @@ def fig_plans_overview(plt, ev: pd.DataFrame, out: Path) -> tuple[Path, pd.DataF
     return _save(fig, out / "plans_overview.png"), pd.DataFrame(rows)
 
 
-def fig_paired(plt, ev: pd.DataFrame, out: Path) -> tuple[Path | None, pd.DataFrame]:
+def fig_paired(plt, ev: pd.DataFrame, out: Path, load_vs_record: bool = True) -> tuple[Path | None, pd.DataFrame]:
+    """``load_vs_record=False``: the load deviation is not compared with the agent record (the solver
+    had the agent's own load caps; ``evaluate.summarize_full``)."""
     av = ev[ev["available"].astype(bool)]
     if "solver" not in set(av["plan"]):
         return None, pd.DataFrame()
@@ -125,13 +130,14 @@ def fig_paired(plt, ev: pd.DataFrame, out: Path) -> tuple[Path | None, pd.DataFr
     fig, axes = plt.subplots(2, 3, figsize=(12, 5))
     rows = []
     for ax, col in zip(axes.flat, cols):
+        compared = [o for o in others if load_vs_record or o != "record" or col not in LOAD_METRICS]
         stats = [mean_ci(pd.to_numeric(w[col]["solver"], errors="coerce")
-                         - pd.to_numeric(w[col][o], errors="coerce")) for o in others]
+                         - pd.to_numeric(w[col][o], errors="coerce")) for o in compared]
         ax.axvline(0, color=AXIS, lw=1)
-        _dot_ci(ax, [f"vs {PLAN_LABEL[o]}" for o in others], stats, [PLAN_COLOR[o] for o in others])
+        _dot_ci(ax, [f"vs {PLAN_LABEL[o]}" for o in compared], stats, [PLAN_COLOR[o] for o in compared])
         ax.set_title(titles[col])
         rows += [{"metric": col, "solver_minus": o, "mean": s[0], "ci_low": s[1], "ci_high": s[2],
-                  "n": s[3]} for o, s in zip(others, stats)]
+                  "n": s[3]} for o, s in zip(compared, stats)]
     for ax in axes[:, 1:].flat:
         ax.set_yticklabels([])
     fig.suptitle("Solver minus other plan, same student (negative = solver lower), 95% CI",
@@ -232,28 +238,28 @@ def fig_replay(plt, ev: pd.DataFrame, out: Path) -> tuple[Path | None, pd.DataFr
     return _save(fig, out / "replay.png"), table
 
 
-def fig_sensitivity(plt, sens: pd.DataFrame, out: Path) -> Path | None:
-    if sens is None or not len(sens):
+def fig_breakeven(plt, result: dict | None, out: Path) -> Path | None:
+    scans = (result or {}).get("scans") or []
+    if not scans:
         return None
-    value = "src" if "src" in sens else "delta"
-    outputs = list(dict.fromkeys(sens["output"]))
-    ncol = min(3, len(outputs))
-    nrow = int(np.ceil(len(outputs) / ncol))
-    fig, axes = plt.subplots(nrow, ncol, figsize=(4.3 * ncol, 2.9 * nrow), squeeze=False)
-    for ax, o in zip(axes.flat, outputs):
-        g = sens[sens["output"] == o].assign(a=lambda d: d[value].abs()).nlargest(8, "a")[::-1]
-        ax.barh(range(len(g)), g[value], 0.6, color=SINGLE, edgecolor=SURFACE, linewidth=2)
-        ax.set_yticks(range(len(g)), g["param"])
-        ax.axvline(0, color=AXIS, lw=1)
-        extra = f", R² {g['r2'].iloc[0]:.2f}" if "r2" in g else ""
-        ax.set_title(f"{o.replace('_', ' ')}{extra}", fontsize=9)
-        ax.grid(axis="y", visible=False)
-    for ax in axes.flat[len(outputs):]:
-        ax.set_visible(False)
-    fig.suptitle(f"Sensitivity ({'standardized regression coefficient' if value == 'src' else 'delta index'}), "
-                 f"top 8 parameters per output", x=0.01, ha="left", fontsize=11, fontweight="bold")
+    panels = [("workload", "workload effect beta_L (points per credit above the threshold)"),
+              ("year", "year effect beta_y (points per year since enrollment)")]
+    panels = [(k, t) for k, t in panels if any(s["assumption"] == k for s in scans)]
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 3.4), squeeze=False)
+    for ax, (key, title) in zip(axes.flat, panels):
+        for s in (s for s in scans if s["assumption"] == key):
+            ax.plot(s["curve"]["x"], s["curve"]["mean"], color=SINGLE, lw=2)
+            if s["break_even"] is not None:
+                ax.axvline(s["break_even"], color=AXIS, lw=1, ls="--")
+                ax.annotate(f"{s['break_even']:.3f}", (s["break_even"], 0), xytext=(4, 6),
+                            textcoords="offset points", fontsize=8)
+        ax.axhline(0, color=AXIS, lw=1)
+        ax.set_xlabel(title, fontsize=9)
+        ax.set_ylabel("solver minus official,\nexpected failed credits", fontsize=9)
+    fig.suptitle("Break-even scans: where the solver-versus-official difference changes sign",
+                 x=0.01, ha="left", fontsize=11, fontweight="bold")
     fig.tight_layout()
-    return _save(fig, out / "sensitivity.png")
+    return _save(fig, out / "breakeven.png")
 
 
 # --- report ----------------------------------------------------------------------
@@ -281,7 +287,8 @@ def build(path: Path, sdir: Path) -> list[Path]:
     outcomes = pd.read_csv(path / "outcomes.csv")
     semesters = pd.read_csv(path / "semesters.csv", dtype={"semester": str})
     ev = pd.read_csv(sdir / "eval_full.csv")
-    sens = pd.read_csv(sdir / "sensitivity.csv") if (sdir / "sensitivity.csv").exists() else None
+    be = json.loads((sdir / "breakeven.json").read_text(encoding="utf-8")) \
+        if (sdir / "breakeven.json").exists() else None
 
     files, md = [], [f"# Results: pool `{path.name}`, solver `{sdir.name}`", "",
                      "Generated by `evaluation/plan_quality/visualize.py` from stored data. Metric definitions: "
@@ -296,7 +303,10 @@ def build(path: Path, sdir: Path) -> list[Path]:
     legal = ev.groupby("plan")["legal"].agg(["sum", "count"]).reindex([p for p in PLAN_ORDER if p in set(ev["plan"])])
     md += ["Plans the validator accepts (`legal`): "
            + ", ".join(f"{PLAN_LABEL.get(p, p)} {int(r['sum'])}/{int(r['count'])}" for p, r in legal.iterrows()) + ".", ""]
-    f, t = fig_paired(plt, ev, out)
+    summary = json.loads((sdir / "summary.json").read_text(encoding="utf-8")) \
+        if (sdir / "summary.json").exists() else {}
+    mapping = summary.get("solver", {}).get("load_mapping", "none")
+    f, t = fig_paired(plt, ev, out, load_vs_record=mapping == "none")
     if f:
         files.append(f)
         t["cell"] = [_ci_cell(r.mean, r.ci_low, r.ci_high) for r in t.itertuples()]
@@ -316,19 +326,11 @@ def build(path: Path, sdir: Path) -> list[Path]:
     if f:
         files.append(f)
         md += ["## Replay after a fail", "", f"![replay](figures/{f.name})", "", _md(t), ""]
-    f = fig_sensitivity(plt, sens, out)
+    f = fig_breakeven(plt, be, out)
     if f:
+        from evaluation.plan_quality.breakeven import markdown
         files.append(f)
-        md += ["## Step 5: sensitivity", "", f"![sensitivity](figures/{f.name})", "", _md(sens, 3), ""]
-        if "p_year_effect" in students.columns:
-            from evaluation.plan_quality.sensitivity import outputs
-            d = outputs(path, sdir).join(students.set_index("id")["p_year_effect"]).dropna(
-                subset=["solver_minus_official_exp_failed"])
-            bins = pd.cut(d["p_year_effect"], [-0.30, -0.15, 0.0, 0.15, 0.30], include_lowest=True)
-            t = d.groupby(bins, observed=True)["solver_minus_official_exp_failed"].agg(["mean", "count"])
-            t.loc["all"] = [d["solver_minus_official_exp_failed"].mean(), len(d)]
-            md += ["Solver minus official plan, expected failed credits, by the student's year effect:", "",
-                   _md(t.reset_index().rename(columns={"p_year_effect": "year effect", "count": "students"})), ""]
+        md += ["## Step 5: break-even scans", "", f"![breakeven](figures/{f.name})", "", markdown(be), ""]
     for name in ("solver_full.json",):
         if (sdir / name).exists():
             res = pd.DataFrame(json.loads((sdir / name).read_text(encoding="utf-8"))).T

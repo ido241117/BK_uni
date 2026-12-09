@@ -5,10 +5,12 @@ for HCMUT the sources are cited in that file). The rule shapes below are the mod
 
 * warning at the end of a main term when any threshold is crossed (failed share,
   outstanding failed credits, term GPA, cumulative GPA by year level);
-* withdrawal after more than N consecutive warnings or suspensions, or when the
-  maximum number of main terms is reached;
+* withdrawal after more than N consecutive warnings, or when the maximum number of main
+  terms is reached;
 * a main term below the school's reference load gets a separate load warning in
   the simulation output; students may report reasons, so it never forces suspension.
+  No suspension is modelled at all: QD 285 Art. 37.2 suspends only for underload (treated
+  as soft, as in the planner) or discipline (out of scope).
 
 Simplifications (each is an assumption of the synthetic model, not a rule):
 
@@ -18,7 +20,8 @@ Simplifications (each is an assumption of the synthetic model, not a rule):
 * GPA counts failed attempts as 0 until the course is passed again; the best
   attempt of a course counts (highest grade counts: user, 2026-12-03). Improvement
   retakes of passed courses are not generated.
-* Discipline, voluntary leave and deferrals are not modelled.
+* Discipline, approved leave and deferrals are not modelled (leave is a student request,
+  added to planner inputs by a separate builder, not to records).
 """
 
 from __future__ import annotations
@@ -42,7 +45,6 @@ class Rules:
     cpa_by_year: dict[int, float]
     cpa_later: float
     max_consecutive_warnings: int
-    max_consecutive_suspensions: int
 
     @classmethod
     def from_json(cls, doc: dict[str, Any]) -> "Rules":
@@ -55,7 +57,7 @@ class Rules:
             failed_share_above=w["failed_share_above"], outstanding_above=w["outstanding_failed_credits_above"],
             term_gpa_first=w["term_gpa_below"]["first"], term_gpa_later=w["term_gpa_below"]["later"],
             cpa_by_year={int(k): v for k, v in by_year.items()}, cpa_later=later,
-            max_consecutive_warnings=wd["warnings"], max_consecutive_suspensions=wd["suspensions"])
+            max_consecutive_warnings=wd["warnings"])
 
     def year_level(self, accumulated_credits: int) -> int:
         """Year N for M*(N-1) <= credits < M*N, capped at ``max_year`` (credits only)."""
@@ -101,21 +103,16 @@ def warning_reasons(
 
 @dataclass
 class Standing:
-    """Counters for suspension and withdrawal across main semesters."""
+    """Counters for withdrawal across main semesters."""
 
     rules: Rules
-    main_semesters: int = 0            # main semesters elapsed (suspended ones included)
+    main_semesters: int = 0            # main semesters elapsed
     consecutive_warnings: int = 0
-    consecutive_suspensions: int = 0
-    suspended_next: bool = False
     warnings: list[tuple[str, list[str]]] = field(default_factory=list)
 
-    def close_main_semester(
-        self, semester: str, reasons: list[str], under_min_load: bool
-    ) -> str | None:
+    def close_main_semester(self, semester: str, reasons: list[str]) -> str | None:
         """Apply the standing rules after a studied main semester. Returns a withdrawal reason or None."""
         self.main_semesters += 1
-        self.consecutive_suspensions = 0
         if reasons:
             self.consecutive_warnings += 1
             self.warnings.append((semester, reasons))
@@ -123,19 +120,4 @@ class Standing:
             self.consecutive_warnings = 0
         if self.consecutive_warnings > self.rules.max_consecutive_warnings:
             return f"warned>{self.rules.max_consecutive_warnings}_consecutive"
-        # R1: school underload is only a warning (recorded by simulate.run_student).
-        # ``under_min_load`` is accepted for API compatibility but never suspends the student.
-        self.suspended_next = False
-        return self._duration_check()
-
-    def serve_suspension(self) -> str | None:
-        """A main semester spent suspended. Counts toward the duration."""
-        self.main_semesters += 1
-        self.consecutive_suspensions += 1
-        self.suspended_next = False
-        if self.consecutive_suspensions > self.rules.max_consecutive_suspensions:
-            return f"suspended>{self.rules.max_consecutive_suspensions}_consecutive"
-        return self._duration_check()
-
-    def _duration_check(self) -> str | None:
         return "max_duration" if self.main_semesters >= self.rules.max_main_terms else None

@@ -19,7 +19,9 @@ noise (for example `explain_speed`: 1.1 s and 1.6 s for one explanation in two r
 remain historical evidence, not values from a fresh rerun under the current configuration. A rerun
 must use the reviewed code and parameter `year_credit_thresholds = [28,56,84]`.
 
-**No source since 2026-12-09: the partial-record test set's frozen data was deleted.** `evaluation/partial_record_testset` is now `evaluation/solver_vs_llm` (paths below were renamed); its `frozen/`, `history/`, `pilot/` and `results/` no longer exist, so every row citing `frozen/testset.json`, `review.md` or `solver_vs_llm.report` has no source until `solver_vs_llm.build` reruns; main.tex marks those sections.
+**Test set rebuilt 2026-12-09.** `evaluation/solver_vs_llm/frozen/testset.json` was rebuilt from pool `main` (built 2026-12-09 09:15); the test-set rows below cite it again.
+
+**Synthetic data moved to Appendix A, 2026-12-10.** The synthetic generator is described in Appendix A (ODD, Sargent); its numbers, and the cohort, break-even, realism and test-set numbers of Sections 7 and 8, are condition A (summers on, no preferred load for the solver) and come from the commands below of 2026-12-09, plus `python docs/latex/figures.py` (figures and `docs/latex/figures/numbers.md`). The one-at-a-time and global analyses, `checks predictive` and `recovery` no longer exist.
 
 **No source since 2026-12-09: the benchmark and the demo student were deleted.** `evaluation/benchmark/` (`realistic.py`, `build.py`, `describe.py`, `synthetic.json`) and `instances/hcmut/{students,requests}/khmt2023-demo.json` no longer exist. Every row below whose command is `evaluation.benchmark.*`, `ablation`, `planner_edits`, `explain_speed`, `explain_edits`, `versus_cpsat` or `all_goals`, or whose file is `benchmark/synthetic.json`, has no source until a new instance set (`evaluation/instance_set.py`) is built and those commands rerun; main.tex marks those sections with "No current source". The example student 97 (`synthetic.show 97`) is unaffected.
 
@@ -57,12 +59,11 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m synthetic.summary --pool main` | `synthetic/data/main/summary.md` | seconds |
 | `python -m synthetic.anchors --pool main` | `synthetic/data/main/anchors.md` | seconds |
 | `python -m synthetic.checks pool --pool main` | stdout | ~10 min |
-| `python -m synthetic.checks predictive --n 2000` | stdout | ~1 min |
-| `python -m synthetic.recovery --n 500 --seed 1` | stdout | ~2 min |
 | `python -m synthetic.show 97` (`--latex` for the table) | stdout | seconds |
-| `python -m synthetic.run --pool sens-free --n 1000 --seed 2 --workers 4 --per-student-params`, then `python -m synthetic.sensitivity global --name free --pool sens-free`, `seeds --name free --n 300 --seeds 1-10`, `oat --name free --n 300 --seeds 1-3`, `report --name free` | `synthetic/data/analysis/free/` (`report.md`, `global.csv`, `seeds.csv`, `oat.csv`, `runs.csv`) | ~50 min |
-| `python -m evaluation.plan_quality.run --pool main --workers 4` | `evaluation/results/main/solver-asp_opt/report.md` | ~5 min |
-| `python -m evaluation.plan_quality.run --pool sens-free --workers 4` | `evaluation/results/sens-free/solver-asp_opt/report.md` | ~10 min |
+| `python -m synthetic.sensitivity seeds --name main --n 300 --seeds 1-10 --workers 4`, then `report --name main` | `synthetic/data/analysis/main/` (`report.md`, `seeds.csv`) | ~5 min |
+| `python -m evaluation.plan_quality.run --pool main --workers 4` | `evaluation/results/main/solver-asp_opt/` (`report.md`, `summary.json`, `breakeven.json`, `solver_full.json`) | ~1 h (every solve stops at 60 s) |
+| `python -m evaluation.solver_vs_llm.build --pool main` | `evaluation/solver_vs_llm/frozen/testset.json`, `review.md` | ~75 min |
+| `python docs/latex/figures.py` | `docs/latex/figures/*.pdf`, `docs/latex/figures/numbers.md` | ~1 min |
 | `python -m evaluation.benchmark.describe` | stdout | seconds |
 | `python -m evaluation.constraint_cases.run_cases` | `evaluation/constraint_cases/results/report.md` | ~5 min |
 | `python -m evaluation.constraint_cases.mutation` | `evaluation/constraint_cases/results/mutation.md` | ~20 min |
@@ -199,55 +200,49 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | Speed with every goal: 57 of 105, median 0.08 s, CP-SAT 83, 35 runs, 28, 1; part 2: 11 of 21 vs 13 | report | `all_goals.md`, "Derived figures (part 1)" and "(part 2)" |
 | three attempts at further bounds for S8 | text | the three attempts are listed in the sentence |
 
-## Section 6 (Synthetic Data)
+## Appendix A (The Synthetic Student Generator)
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| five real per-term records; "five records cannot estimate a rate" | input | `docs/REAL-STUDENT-RECORD.md`; `anchors.md` header "against 5 real records" |
-| improvement retakes in three real records | report | `anchors.md`, "Improvement retakes": "3 of 5" |
-| Table "Steps": step numbers | text | |
-| Table "Traits": N(0,1); five specializations; max ~ N(18, 1.5) clipped to [14, 22], band of 3; p_summer 0.5; summer load 2..6; 1-3 interests; sigma_rank 1; English 0.5 / 0.5, after semester 1..8 | input | `synthetic/config.toml`, `[population]` and `[agent]` |
-| score model: mu 6.3, alpha 1.2, sigma_b 0.5, sigma 1.2, beta_y 0, beta_r 0.5, rounding 0.1 | input | `config.toml`, `[grades]` |
+| five real per-term records; three records with 10-point scores | input | `docs/REAL-STUDENT-RECORD.md`; `anchors.md` header and "First-attempt scores" |
+| patterns P1-P5; about 13 to 22 credits | text, report | plan Part A; `anchors.md` "Credits registered per main semester" (main semesters 1-7) |
+| horizon 12 main semesters; 11 credits; more than 2 warnings | input | `facts.md`: "Regulation", "Warning" |
+| Table "Traits": N(0,1); five specializations; p_no_major 1/6; max ~ N(18, 1.5) clipped to [14, 22], band 3; p_summer 0.5; summer load 2..6; 1-3 interests; sigma_rank 1; English 0.5 / 0.5, after semester 1..8 | input | `synthetic/config.toml` `[population]`, `[agent]` |
+| score model: mu 6.3, alpha 1.2, sigma_b 0.5, sigma 1.2, beta_y 0, beta_r 0.5, beta_L 0, threshold 18, rounding 0.1; mu_proj 8.0 | input | `config.toml` `[grades]` |
 | pass marks 4.0 and 5.5 | code | `synthetic/grades.py`: `PASS_SCORE`, `GRADUATION_PASS_SCORE` |
-| mu_proj 8.0 | input | `config.toml`, `project_mu` |
-| internship fails about 7 % of all students | report | `summary.md`: "Model: a first attempt at the internship fails for 7.0%" |
-| 2.3 % of the 899 first attempts at project courses fail | report | `summary.md`: "Project courses" |
-| semester 1: CO1005, CO1023, MT1003, PH1003 (14 credits), with LA1003 16 | input | `facts.md`: "Required courses of semester 1" (PE1003 has 0 credits) |
+| semester 1: CO1005, CO1023, MT1003, PH1003 (14 credits), with LA1003 16 | input | `facts.md`: "Required courses of semester 1" |
 | SP1031 -> SP1033 -> SP1035 -> SP1039 -> SP1037 | input | `facts.md`: "Recommended relations" |
-| p_drop 0.05, p_shock 0.25, reference risk 0.15, 11 credits | input | `config.toml` `[agent]`; 11 = `min_main_load` (`facts.md`) |
-| drops 32.6 %, 4.7 %, 0.2 % by ability tercile | report | `summary.md`: "All studied main semesters with a dropped course" |
-| attrition: 50 %, 24 credits, 0.8 / 1.0, 1.2 / 1.4 / 1.6 / 1.8, 33 credits per year, 11 credits, more than 2, 12 main semesters | input | `facts.md`: "Regulation", "Warning" |
-| internship in semester 6 at the earliest; semester 8 | input | `facts.md`: "Graduation courses ... CO3335 internship 6" (typical term in `curriculum.json`); semester 8 is the official plan's length (`synthetic/AGENT-MODEL.md`, agent rule) |
-| English 1 to 4, 2 credits each | input | `facts.md`: group $a_4$ (4 courses, 8 credits) |
-| Table "Example student" and the paragraph on student 97 (theta -0.64, ASE, 15-18, 5 credits, interest, transfers, 4 failed attempts, 8 main semesters, 2 summers, 128 credits, CPA 2.08, 116.1 M VND) | report | `python -m synthetic.show 97` (table: `--latex`) |
-| R3-s097-cut2: 14 courses passed up to term 232 | report | `evaluation/benchmark/synthetic.json`, case `R3-s097-cut2`; checked by `synthetic/tests/test_show.py` |
-| 71 tests in `synthetic/tests` | report | `python -m pytest synthetic/tests --collect-only -q` |
-| pool checks on 200 students, seed 1 | report | `python -m synthetic.checks pool --pool main`: no record or CRN problems, reproducible |
-| prior predictive check: 2 000 students, 10th percentile 5.72 against 5.8 | report | `python -m synthetic.checks predictive --n 2000` (`course_mean_p10`); target `config.toml` `[targets] course_mean` |
-| recovery: 500 students, 21 747 attempts, 1.20, 1.17, 0.53, 0.036, 0.57 against 0.60, 6.38, 3.0 % | report | `python -m synthetic.recovery --n 500 --seed 1` (`estimate`, `realized`) |
-| pool paragraph: 159 / 41 (40, 1), 10 suspensions, 7-12 semesters (55, 67, 18, 11, 5, 3), 61 %, 28 %, 91 %, 32 %, 39 / 100 / 100 %, 7.2 %, 30.5 %, 14.1 %, 101 users, 2.16 summers, 1-6 credits, 6 of 185, 104 credits, 119 / 96 | report | `summary.md` |
-| anchors: 30 courses, 78 %, gaps SP1007 1.8 and CO2013 1.4, CO2001 / CO2017 earlier, CO2007 / CO2011 later; loads 15-18 against 13-22; 14 credits in four records, 16 in the fifth (with LA1007); 104 of 200 with 16 credits; real records end after 8 main semesters (four) and 7 (one); 91 % and 28 % | report | `anchors.md` (first attempts, "Credits registered per main semester", "Duration"); semester-1 courses of record 5 in `docs/REAL-STUDENT-RECORD.md`, term 231; 104 = 200 - 96, 91 % (theta >= 0) and 28 % from `summary.md` |
-| Sensitivity: 14 parameters and their ranges (Table "Parameters") | input | `config.toml` (`base`, `low`, `high`) |
-| 10 seeds x 300; 84 runs + 3; 1 000 students, seed 2; 500 bootstrap resamples | input, code | the commands above; `--boot` default 500 in `synthetic/sensitivity.py` |
-| seed variability 0.82-0.88, 0.57-0.67; Table "Seeds" | report | `free/report.md`, "Seed variability" |
-| binomial sd 0.021 at 0.84 with 300 students | text | $\sqrt{0.84\cdot0.16/300}=0.0212$ |
-| Table "OAT", bold cells, the sign remark | report | `free/report.md`, "One parameter at a time" (`high_minus_low`, `hl_over_2sd` > 1, `hl_min`/`hl_max`) |
-| Table "Global", R^2, n = 790; SRC 0.59, -0.72, 0.19, -0.31, -0.30, 0.09, 0.23, -0.63, 0.28; the left-out parameters below 0.06; the rank regression and its exception | report | `free/global.csv` (full precision; `report.md` shows 3 decimals) |
-| solver part: semester 6; SRC 0.65, R^2 0.45, others below 0.09; Table "Solver part" | report | `sens-free/solver-asp_opt/report.md`, "Step 5" and its year-effect table |
-| findings: 0.06, +0.33, -1.2, -10.9, 0.06, -2.3, +0.7 | report | the same tables |
+| load cap at most 25 | code | `synthetic/agent.py` `MAX_MAIN_CREDITS` |
+| p_drop 0.05, p_shock 0.25, reference risk 0.15, 11 credits | input | `config.toml` `[agent]`; 11 = `min_main_load` |
+| attrition: 50 %, 24 credits, 0.8 / 1.0, 1.2 / 1.4 / 1.6 / 1.8, 33 credits per year level, 11 credits, more than 2, 12 main semesters | input | `facts.md`: "Regulation", "Warning" |
+| internship offered in main semesters 1 and 2 | input | `curriculum.json` `offered_terms` of CO3335 |
+| English 1 to 4, 2 credits each | input | `facts.md`: group $a_4$ |
+| Table "Register" A1-A19 | text | `docs/Synthetic student generator restructuring plan.md` Part C |
+| Table "Parameters" | input | `config.toml` |
+| 75 unit tests | report | `python -m pytest synthetic/tests --collect-only -q` (2026-12-10) |
+| extreme-condition tests (low ability, high ability 7 or 8, load cap 11, no summer user) | code | `synthetic/tests/test_synthetic.py`, `test_extreme_*` |
+| pool checks: every registration valid, CRN, reproducible | report | `python -m synthetic.checks pool --pool main` (run of 2026-12-09, `synthetic/README.md` section 5) |
+| comparison: 30 courses, 73 %, SP1007 (median 3, real 3 to 7); summers of the real records 5 + 2, 6, 9 + 4; 50 % summer users; real records end after 7 or 8; 61 %, 30 % | report | `anchors.md` ("Main semester of the first attempt", summer line, "Duration") |
+| Table "Coverage": 70 cases; factor counts; specializations CNDL 15, CNPM 10, MMANM 6, TTNT 10, XLA 15, no major 14; 10 infeasible | report | `figures/numbers.md`, "Test set (frozen)" |
+| pool paragraph: 160 / 40 (39, 1); 41 no major; 7-12 (59, 63, 23, 10, 4, 1); 61 %, 30 %, 90 %, 33 %; 40 / 100 / 100 %; 7.3 % of 8 038; 2.2 % of 893; 29.5 %; 13.4 %; 30.5 / 4.4 / 0.2 %; 101 users, 2.82 summers | report | `synthetic/data/main/summary.md` |
+| Table "Seeds" (10 seeds x 300) | report | `synthetic/data/analysis/main/report.md` |
+| binomial sd 0.021 at 0.85 with 300 students; pool 0.80 about 2 sd below | text | $\sqrt{0.85\cdot0.15/300}=0.0206$; $(0.852-0.80)/0.024=2.2$ |
+| example student 97 (theta -0.64, CNPM, 15-18, 5 credits, interest, transfers, the table, 8 main semesters and 4 summers, 128 credits, CPA 2.02, no warning, 123.5 M VND) | report | `python -m synthetic.show 97` (table: `--latex`), run 2026-12-10 |
 
 ## Section 7 (Evaluation)
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| Table "Methods": 114 cases, 160 rows; 10 mode cases; 7; 47; 21 x 5; 80 cases; 200 students | report | `constraint_cases/results/report.md` header; `evaluation/mode_cases/cases/` (10 files); `ablation.md`; `versus_cpsat.md`; `all_goals.md`; `solver_vs_llm/results/report.md` (60 + 10 + 10) |
+| Table "Methods": 114 cases, 160 rows; 10 mode cases; 7; 47; 21 x 5; 70 + 10 cases; 200 students | report | `constraint_cases/results/report.md` header; `evaluation/mode_cases/cases/` (10 files); `ablation.md`; `versus_cpsat.md`; `all_goals.md`; `solver_vs_llm/results/report.md` (60 + 10 + 10) |
 | at most five courses, eight terms per case | input | `evaluation/constraint_cases/cases/*/*.toml` |
 | benchmark: 7 + 40 instances, 5 per k, 57 candidates, 200 students seed 2026, 8 per k, 64 kept, 45 cases (5, 14, 13, 6, 7; 17, 6, 22) | report | `python -m evaluation.benchmark.describe` (frozen summary) |
 | core comparison: 47, 30 s, three seeds | report | `versus_cpsat.md` header |
 | all goals: 21 instances, five variants, 10 s, 20 s | report | `all_goals.md` header |
 | explain speed: k = 1, 2, 3, 5; 5 s and 60 s; 60 s checks | code | `explain_speed.py` (`KS`, `VERIFY_LIMIT`), `driver.py` defaults |
-| test set: six factors, 14 and 25 credits, 120 combinations, 12 greedy, tiers 0-7 / 8-15 / 16-29, 20 + 10, 10 infeasible, 30 s | report | `solver_vs_llm/results/report.md`; `build.py` (`LOAD_CREDITS`) |
-| cohort: 2 000 resamples, 95 % | input | `evaluation/plan_quality/config.toml` |
+| synthetic students: five records; pool `main` 200, seed 1; scores 6.56 against 8.33 | report | `anchors.md` "First-attempt scores"; `pool.json` |
+| test set: six factors, 14 and 25 credits, 120 combinations, tiers 0-9 / 10-20 / 21-30, 20 + 10, 10 infeasible, 30 s, goals S11, S1, S2 | report | `testset.json` `settings`; `figures/numbers.md`; `factors.py` (`LOAD_CREDITS`) |
+| cohort: goals S11, S1, S2, 60 s; conditions A, B, C; 25 and 12 credits; 14 to 22, 2 to 6 | input | `evaluation/goals.py`; `plan_quality/config.toml` `[solver.asp_opt]`, `load_mapping`; `docs/core/CONSTRAINTS.md` S11; `synthetic/config.toml` |
+| cohort and break-even: 2 000 resamples, 95 % | input | `evaluation/plan_quality/config.toml` `bootstrap` |
 
 ## Section 8 (Evaluation Results)
 
@@ -264,6 +259,11 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | Table "All goals" and the bullets (48, 37, 11, 10, 1, 22, 15, 7, 9 of 21, 7 of 21, 12 runs within 0.12 s, 4 at 10 s, 2 runs, S10) | report | `all_goals.md`, variant table and "Derived figures (part 1)" |
 | pin check of the 2 runs | report | `all_goals_pins.md` |
 | part 2: 11 of 21, 10 to 14 goals, 10, 2, 8, 2 | report | `all_goals.md`, "Derived figures (part 2)"; the goal counts are the lengths of the orders in its part-2 table |
-| test set: built 2026-12-03; 1 261 states; 120, 99, 21, 19, 2; 60 (20 per tier), 10, 10; every pair covered; 7.0 s; 0.06-0.12 s; 4.7 s; about 3 500 characters; 51 % and 36 % of 70; 22 records | report | `python -m evaluation.solver_vs_llm.report` |
-| cohort: 200 plans proven and accepted; Table "Cohort"; paired differences; 124 credits, 6 semesters, 0.43 summers | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status") |
+| test set: built 2026-12-09; 1 267 states; 120, 118, 2; 60 (20 per tier), 10, 10 (4, 3, 3), all UNSAT; 70 cases: CP-SAT proves 68 (median 0.51 s), ASP 32; 31 both, agree; 2 differ (s180-k3, s057-k1); no invalid plan; median 5 641 characters; 22 records | report | `figures/numbers.md`, "Test set (frozen)"; `frozen/review.md` |
+| cohort (condition A): 200 plans legal, complete, all stopped at 60 s; Table "Cohort"; paired differences (-2.98, -7.22, -0.35, -0.26, +5.24, -0.32, 2.60, 3.40) | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status") |
+| first-attempt GPA +0.018 [0.009, 0.028] | report | `figures/numbers.md`, "Paired differences" |
+| graduation semesters 4 (46), 5 (105), 6 (49); records 7-12; loads median 24, 78 %, 6 plans with 26 credits; 101 opted-in plans with 2 summers of 9 to 12, 99 with none | report | `figures/numbers.md`, "Graduation semester", "Solver plan loads" |
+| break-even: 0.347; 0.0056 [0.0042, 0.0070]; 0.036 [0.027, 0.046]; bound 3.33, every resample | report | `figures/numbers.md`, "Break-even scans" (from `breakeven.json`) |
+| 25-credit term costs about 0.04 points | text | $7\times0.0056=0.039$ |
+| realism: 37 of 39 loads within the band (22 in semester 6, 19 in 7); 115 scores, mean 8.33, no failure; 8 038, 6.56, 7.3 % | report | `figures/numbers.md` "Realism"; `anchors.md` |
 | speed summary: 46 of 47 | report | `planner_edits.md` |

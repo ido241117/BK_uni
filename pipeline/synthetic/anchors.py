@@ -10,7 +10,10 @@ Compared:
 * credits registered in each main semester 1-8 and in summers;
 * the main semester of each required course's first attempt (a course first taken in a summer
   counts as the next main semester), for the courses every record places;
-* main semesters to graduation, summers used.
+* main semesters to graduation, summers used;
+* first-attempt scores (plan D8): mean, spread, failed share, the share of hard courses (synthetic
+  average strictly below 6.5, i.e. C or lower; 6.5 is C+) and the hardest courses by name, beside the
+  10-point scores of the real records. A description, not a test: there are no targets.
 
 A real record lists terms up to 262; terms after the last listed one are unknown, so a record that
 has not finished is compared only on the semesters it has.
@@ -30,7 +33,9 @@ from synthetic.curriculum import PIPELINE, Curriculum, load_config
 _STUDENT = re.compile(r"^#+ Student ", re.M)
 _TERM = re.compile(r"^### Term (\d{3})\s*$(.*?)(?=^\s*#|\Z)", re.M | re.S)
 _ROW = re.compile(r"^\| *([A-Z]{2}\d{4}) *\| *(\d+) *\|([^|]*)\|([^|]*)\|", re.M)
+_SCORE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*-")
 DATA = Path(__file__).parent / "data"
+HARD_BELOW = 6.5      # C+ starts at 6.5 (grading.json): a course averaging below it is hard (plan D8)
 
 
 def parse(text: str) -> list[list[tuple[str, list[tuple[str, int, str, str]]]]]:
@@ -77,6 +82,55 @@ def synthetic_rows(cur: Curriculum, s: pd.DataFrame, t: pd.DataFrame) -> tuple[p
     first = t.merge(terms[["student", "semester", "k", "summer"]], on=["student", "semester"])
     first["k"] = first["k"] + first["summer"].astype(int)
     return terms, first[["student", "course", "k"]]
+
+
+def real_scores(records) -> pd.DataFrame:
+    """(record, course, score, first) for every row with a 10-point score; ``first``: the record's
+    first attempt at the course. Rows without a score (Pass, exempted) are left out."""
+    rows = []
+    for r, rec in enumerate(records, start=1):
+        seen = set()
+        for _, terms in rec:
+            for course, _, grade, _ in terms:
+                m = _SCORE.match(grade)
+                if m:
+                    rows.append({"record": r, "course": course, "score": float(m.group(1)),
+                                 "first": course not in seen})
+                seen.add(course)
+    return pd.DataFrame(rows)
+
+
+def score_lines(cur: Curriculum, t: pd.DataFrame, records) -> list[str]:
+    """The score section of the report (plan D8)."""
+    from synthetic.curriculum import FREE_PREFIX
+    from synthetic.grades import GRADUATION_PASS_SCORE, PASS_SCORE
+
+    def mark(c):
+        return GRADUATION_PASS_SCORE if c in cur.graduation_courses else PASS_SCORE
+
+    def stats(d: pd.DataFrame) -> str:
+        failed = (d["score"] < d["course"].map(mark)).mean()
+        clipped = d["score"].isin([0.0, 10.0]).mean()
+        return (f"{len(d)} first attempts, mean {d['score'].mean():.2f}, sd {d['score'].std():.2f}, "
+                f"failed {failed:.1%}, at 0 or 10 {clipped:.1%}")
+
+    syn = t[(t["attempt"] == 1) & t["score"].notna()]
+    real = real_scores(records)
+    real = real[real["first"]]
+    per = syn[~syn["course"].str.startswith(FREE_PREFIX)].groupby("course")["score"].agg(["mean", "count"])
+    hard = per[per["mean"] < HARD_BELOW]
+    lines = ["## First-attempt scores (description, not a test)", "",
+             f"Synthetic: {stats(syn)}.", "",
+             f"Real ({real['record'].nunique()} records, rows with a 10-point score): {stats(real)}.", "",
+             f"Hard courses (synthetic first-attempt average strictly below {HARD_BELOW}): {len(hard)} of "
+             f"{len(per)} courses ({len(hard) / len(per):.0%}); free-elective placeholders left out. "
+             "The hardest courses:", "",
+             "| Course | Synthetic mean | Synthetic first attempts | Real first-attempt scores (each record) |",
+             "|---|---|---|---|"]
+    for c, r in per.sort_values("mean").head(max(10, len(hard))).iterrows():
+        rs = real[real["course"] == c].sort_values("record")["score"].tolist()
+        lines.append(f"| {c} | {r['mean']:.2f} | {int(r['count'])} | {', '.join(f'{x:.1f}' for x in rs) or '-'} |")
+    return lines + [""]
 
 
 def report(cfg, pool: str) -> str:
@@ -137,6 +191,7 @@ def report(cfg, pool: str) -> str:
     lines += ["## Improvement retakes", "",
               f"Real records with a retake of a passed course: {sum(bool(x) for x in retakes)} of {n_rec}; "
               f"per record {[len(x) for x in retakes]} ({retakes}). The generator makes none.", ""]
+    lines += score_lines(cur, t, records)
     return "\n".join(lines)
 
 

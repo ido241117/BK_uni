@@ -7,13 +7,12 @@ state a student would bring to the planner then:
 
 * ``passed``: courses passed by the cut, transfer credits included (English, README section 3);
 * ``failed``: courses failed and not passed since (they must be retaken);
-* ``current``: the last finished term (``semester_before_start`` at enrollment);
-* ``skip``: terms after the cut the student states as skipped (``skip_after``): the summer
-  right after the cut when the record spends it on the internship, and the next main
-  semester when the record is suspended in it.
+* ``current``: the last finished term (``semester_before_start`` at enrollment).
 
 The student's traits give the rest of the planner input (``state_input``): specialization,
-summer opt-in (every summer after the cut), interests.
+summer opt-in (every summer after the cut), interests. A case states no request (skipped terms,
+deadline, retakes): records are not inputs, and requests are added by a separate, labelled
+builder (plan Part A).
 
 ``select_cases`` draws cases reproducibly: per k, students still enrolled after k main
 semesters, round-robin over the record types (clean, one fail, several fails, warned) so
@@ -59,26 +58,12 @@ def cut_state(cur: Curriculum, tx: pd.DataFrame, sem_rows: pd.DataFrame, current
             "failed_attempts": fails}
 
 
-def skip_after(cur: Curriculum, sem_rows: pd.DataFrame, current: str) -> list[str]:
-    """Terms after the cut the student states as skipped: the summer right after it when the
-    record spends it on the internship, and the next main semester when it is a suspension."""
-    events = dict(zip(sem_rows["semester"], sem_rows["event"]))
-    skip = []
-    nxt = cur.next_term(current)
-    if nxt is not None and cur.is_summer(nxt) and events.get(nxt) == "internship":
-        skip.append(nxt)
-    later = [s for s in cur.semesters if s > current and not cur.is_summer(s)]
-    if later and events.get(later[0]) == "suspended":
-        skip.append(later[0])
-    return skip
-
-
 def split(cell) -> list[str]:
     """'a|b' cell (CSV) -> list; empty or NaN -> []."""
     return [x for x in cell.split("|") if x] if isinstance(cell, str) else []
 
 
-def state_input(cur: Curriculum, student, passed=None, failed=(), current=None, skip=(),
+def state_input(cur: Curriculum, student, passed=None, failed=(), current=None,
                 max_credits=None) -> tuple[dict, dict]:
     """Planner input (fixture, scenario) of a student in a state. ``passed=None``: the
     enrollment state (transfer credits at entrance included)."""
@@ -87,7 +72,7 @@ def state_input(cur: Curriculum, student, passed=None, failed=(), current=None, 
         passed = entrance_passed(cur, student)
     opt_in = cur.summers_from(current) if student.summer_opt_in else None
     fx = cur.state_fixture(student.specialization, passed, failed, current)
-    return fx, cur.scenario(opt_in, student.interests, max_credits, skip)
+    return fx, cur.scenario(opt_in, student.interests, max_credits)
 
 
 def enrollment_case(cur: Curriculum, student) -> dict:
@@ -132,9 +117,8 @@ def select_cases(cur: Curriculum, students, semesters: pd.DataFrame, transcripts
                 if q and picked < want:
                     sid, current, st = q.pop(0)
                     used.add(sid)
-                    skip = [] if k == 0 else skip_after(cur, by_student[sid], current)
                     rows.append({"case": f"s{sid:03d}-cut{k}", "student": sid, "k": k, "current": current,
-                                 "skip": "|".join(skip), **st})
+                                 **st})
                     picked += 1
     return pd.DataFrame(rows)
 

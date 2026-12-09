@@ -1,4 +1,4 @@
-# Evaluation of synthetic cohorts (steps 3-5, viz): solver, metrics, sensitivity.
+# Evaluation of synthetic cohorts (steps 3-5, viz): solver, metrics, break-even scans.
 # The pool's own settings (steps 1-2) live in synthetic/config.toml and pool.json.
 
 [solver]
@@ -9,8 +9,9 @@
 # evaluation/plan_quality/asp_opt.py; current goals S11, S1, S2, so within-range loads precede earliest graduation).
 name = "evaluation.plan_quality.asp_opt:factory"
 label = "asp_opt"
-# Preferred load -> solver (open): "none" (the solver's own loads) or "max_credits"
-# (preferred maximum becomes scenario.max_credits).
+# Preferred load -> solver (DESIGN.md B2, decided 2026-12-10): "none" (condition A: the solver's own
+# loads), "preferred" (conditions B and C: the agent's caps as semester_limits; `run --load-mapping
+# preferred` writes to solver-<label>-preferred/), or "max_credits" (preferred maximum caps every term).
 load_mapping = "none"
 
 [solver.asp]
@@ -33,10 +34,4 @@ time_limit = 30.0                 # seconds, 1 worker (wall clock: not reproduci
 
 [evaluation]
 on_time_main_semesters = 8
-bootstrap = 2000
-
-[sensitivity]
-# Step 5 (open): computed from a pool with per_student_params = true.
-# "src": standardized regression coefficients (numpy only);
-# "delta": SALib moment-independent delta (works on a given sample).
-method = "src"
+bootstrap = 2000                  # resamples for the step 4 intervals and the step 5 break-even intervals

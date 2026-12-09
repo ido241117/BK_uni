@@ -59,7 +59,7 @@ MUTATIONS = ("deadline_before_minimum", "load_cap_too_low", "course_not_offered"
 # --- step 3: state pool -----------------------------------------------------------
 
 def state_pool(cur, students, sems: pd.DataFrame, tx: pd.DataFrame) -> pd.DataFrame:
-    from synthetic.cases import cut_state, main_rows, skip_after
+    from synthetic.cases import cut_state, main_rows
     rows = []
     tx_by = {sid: g for sid, g in tx.groupby("student")}
     for s in students:
@@ -76,7 +76,6 @@ def state_pool(cur, students, sems: pd.DataFrame, tx: pd.DataFrame) -> pd.DataFr
             failed = [c for c in st["failed"].split("|") if c]
             moved = t[(t["semester"] <= current) & t["transfer"].astype(bool)]
             rows.append({"student": s.id, "k": k, "current": current,
-                         "skip": "|".join(skip_after(cur, g, current)),
                          "passed": st["passed"], "failed": st["failed"],
                          "transferred": "|".join(sorted(moved["course"])),
                          "progress": progress_level(k), "fails": fails_level(len(failed)),
@@ -91,7 +90,7 @@ def scenario_of(cur, student, row: dict, combo: dict, graduate_by: str | None = 
     from synthetic.cases import split, state_input
     load = LOAD_CREDITS.get(combo["load"], student.preferred_load[1])
     fx, sc = state_input(cur, student, split(row["passed"]), split(row["failed"]), row["current"],
-                         split(row["skip"]), max_credits if max_credits is not None else load)
+                         max_credits if max_credits is not None else load)
     if combo["interests"] == "none":
         sc.pop("interests", None)
     if graduate_by:
@@ -283,7 +282,7 @@ def build(pool: str) -> dict:
     seen, unique = set(), []
     for c in cases:
         key = json.dumps([c["state"]["passed"], c["state"]["failed"], c["state"]["current"],
-                          c["state"]["skip"], c["scenario"]], sort_keys=True)
+                          c["scenario"]], sort_keys=True)
         if key in seen:
             discarded.append({"combo": c["factors"], "student": c["state"]["student"], "reason": "duplicate"})
             continue

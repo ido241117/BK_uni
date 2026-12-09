@@ -26,7 +26,6 @@ from synthetic.curriculum import _COMPLETENESS, FREE_PREFIX, PIPELINE, Curriculu
 _STREAM_ELECTIVE = 4
 MAX_MAIN_CREDITS = 25      # QD1260 Dieu 1.2b (p.3), regular students
 MAX_SUMMER_CREDITS = 12    # fixture rules.summer_credits_max
-OFFICIAL_SEMESTERS = 8
 
 
 @dataclass(frozen=True)
@@ -70,13 +69,15 @@ def _spec_from_slots(cur: Curriculum, required: dict[str, int], slots: dict[str,
     for key, idx in slots.items():
         if key == cur.free_group:
             continue
-        # Each slot takes the most preferred elective offered in its term (H8, the planner's rule);
-        # when none is, the most preferred one (the validator then reports it).
+        # Each slot takes the most preferred elective offered in its term (H8, the planner's rule,
+        # from the one offering input). No offered member left is an error, not a local choice
+        # (plan D14; unreachable with the current data).
         left = list(order[key])
         for k in sorted(idx):
-            course = next((c for c in left if cur.offered(c, cur.main_code(k))), left[0] if left else None)
+            course = next((c for c in left if cur.offered(c, cur.main_code(k))), None)
             if course is None:
-                break
+                raise ValueError(f"elective slot {key} in main semester {k}: no member left that is "
+                                 f"offered in {cur.main_code(k)}")
             left.remove(course)
             sem[course] = k
     return PlanSpec(sem, tuple(sorted(slots.get(cur.free_group, []))))
@@ -97,15 +98,12 @@ def baseline_spec(cur: Curriculum, spec: str, order: dict[str, list[str]]) -> Pl
                             {k: list(v) for k, v in cur.elective_semesters.items()}, order)
 
 
-def due(cur: Curriculum, ps: PlanSpec, state, student, k: int, semester: str,
-        force_internship: bool = False) -> tuple[list[str], list[str]]:
+def due(cur: Curriculum, ps: PlanSpec, state, student, k: int) -> tuple[list[str], list[str]]:
     """(this semester's courses, backlog) of plan spec ``ps`` at main semester ``k``.
 
     Backlog = retakes, then courses planned before ``k`` and not passed, in plan order.
-    Free-elective slots are named with the codes open in ``state``. The internship is
-    left out unless ``internship_allowed`` or ``force_internship`` (callers retry with
-    it when nothing else can be registered; otherwise the internship would never be
-    taken by a student whose only other course needs it).
+    Free-elective slots are named with the codes open in ``state``. The internship is an
+    ordinary course (the offering input decides its terms).
     """
     this, back = [], []
     for c, s in ps.semester.items():
@@ -123,21 +121,7 @@ def due(cur: Curriculum, ps: PlanSpec, state, student, k: int, semester: str,
     back_free = slots[n_this:owed]
     when = {**ps.semester, **{c: 0 for c in back_free}}
     back = sorted(back, key=lambda c: (c not in state.failed_open, when[c], c)) + back_free
-    if not force_internship and not internship_allowed(cur, semester, this + back, k):
-        this = [c for c in this if c not in cur.internships]
-        back = [c for c in back if c not in cur.internships]
     return sorted(this), back
-
-
-def internship_allowed(cur: Curriculum, semester: str, remaining, k: int) -> bool:
-    """Assumption: within the official plan's 8 semesters, students register the
-    internship only in a term followed by a summer, in which it is carried out (that
-    summer then holds no course, DESIGN.md B1). Past semester 8, or when it is the last
-    course they need, in any term (the thesis needs it, so waiting would only delay
-    graduation further); the next term is then not blocked."""
-    nxt = cur.next_term(semester)
-    return (nxt is None or cur.is_summer(nxt) or k > OFFICIAL_SEMESTERS
-            or set(remaining) <= cur.internships)
 
 
 def fit(cur: Curriculum, state, student, semester: str, ranked: list[str], cap: int,
@@ -181,14 +165,10 @@ def baseline_bundle(cur: Curriculum, ps: PlanSpec, state, student, semester: str
     Load cap = max(preferred max, this semester's on-schedule credits), at most 25."""
     if cur.is_summer(semester):
         return []
-    for force in (False, True):
-        this, back = due(cur, ps, state, student, k, semester, force)
-        on_time = sum(slot_credits(cur, student.specialization, this).values())
-        cap = min(MAX_MAIN_CREDITS, max(student.preferred_load[1], on_time))
-        bundle = fit(cur, state, student, semester, back + this, cap)
-        if bundle:
-            break
-    return bundle
+    this, back = due(cur, ps, state, student, k)
+    on_time = sum(slot_credits(cur, student.specialization, this).values())
+    cap = min(MAX_MAIN_CREDITS, max(student.preferred_load[1], on_time))
+    return fit(cur, state, student, semester, back + this, cap)
 
 
 # --- plans as {term: [courses]} --------------------------------------------------

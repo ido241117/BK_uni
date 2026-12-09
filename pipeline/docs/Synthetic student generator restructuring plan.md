@@ -4,7 +4,7 @@ Dec 9, 2026 · @Q · revised the same day against the code (`pipeline/synthetic/
 
 ## How this plan is organised
 
-Section 4 is rebuilt around two published frameworks: the ODD protocol (Grimm et al. 2020) to describe the generator, and Sargent's verification and validation framework to check it. The generator is a tool for evaluating the course planner, not a contribution, so every part below is judged by one test: does it help the generator serve that purpose?
+The synthetic data description (Section 4, moving to an appendix per Part H) is rebuilt around two published frameworks: the ODD protocol (Grimm et al. 2020) to describe the generator, and Sargent's verification and validation framework to check it. The generator is a tool for evaluating the course planner, not a contribution, so every part below is judged by one test: does it help the generator serve that purpose?
 
 | Part | What it answers | Framework it follows |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Section 4 is rebuilt around two published frameworks: the ODD protocol (Grimm et
 | E. Verification and validation | Is the code right; is the model fit for its purpose | Sargent |
 | F. Coverage | Do the records include every situation the planner must handle | Sargent's operational validity, for this purpose |
 | G. Sensitivity analysis | Which unverifiable assumptions could change the cohort comparison | Revised, much smaller design |
-| H. New outline | The new Section 4 | — |
+| H. New outline | Main-text summary and results; the generator as an appendix | — |
 | I. Checklist | Order of work, decisions, status | — |
 
 Nothing in this plan needs data beyond the 5 real records (`docs/REAL-STUDENT-RECORD.md`). Methods that need real transcripts (calibration, ABC, matching published rates) are left out on purpose.
@@ -301,16 +301,33 @@ The break-even is the useful result because it needs no true value: a reader can
 
 A second cohort run with the official-plan agent (`[agent] mode = "official"`): the thesis uses one agent model. The mode stays in the code and is made consistent with the new agent model (Phase 2).
 
-## Part H. New Section 4 outline
+## Part H. New outline: main text and appendix (decided 2026-12-10)
 
-1. **4.1 Purpose and patterns** — purpose statement, the two uses, patterns P1–P5 (Part A)
-2. **4.2 Model description** — short ODD summary: entities and state, order of events in a term, submodels (Part B)
-3. **4.3 Assumptions** — the assumption register and the parameter table (Part C)
-4. **4.4 Verification and validation** — Sargent's categories, comparison with the real records, face validity (Part E)
-5. **4.5 Coverage of planning situations** — the coverage table (Part F)
-6. **4.6 Sensitivity of the cohort comparison** — the break-even scans of β\_L and β\_y (Part G)
-7. **4.7 Limitations** — one paragraph, including Sargent's statement of limits
-8. **Appendix** — full ODD description and the example student
+The generator exists only to produce the evaluation's records, so its description moves to an appendix. The main text keeps what a reader needs to judge the results: where the records come from, the assumptions that can change a conclusion, and the break-even scans (they test the cohort result, not the generator).
+
+**Main text, Evaluation**
+
+1. **The synthetic cohort** (about one page): purpose, how the records are built (one paragraph), the assumptions that drive the conclusions (β\_L = 0; synthetic scores harsher than the real records; the solver's graduation semester assumes no failures; summers and preferred load differ between solver conditions A, B, C), pointer to the appendix
+2. The test-set and cohort setups stay where they are and cite the appendix for detail
+
+**Main text, Results**
+
+3. **Cohort results** for conditions A, B, C (see "Solver conditions" in Part I), with figures: graduation semester by plan, paired differences with intervals
+4. **Break-even scans** of β\_L and β\_y (Part G), with curves
+5. **Realism against the real records**: credits per main semester and the first-attempt score distribution, one figure and one sentence each
+
+**Appendix: the synthetic data generator**
+
+6. **Purpose and patterns**: purpose statement, the two uses, patterns P1–P5 (Part A)
+7. **Model description**: ODD (Grimm et al. 2020): entities and state, order of events in a term, submodels (Part B)
+8. **Assumptions**: the assumption register and the parameter table (Part C)
+9. **Verification and validation**: Sargent's categories, comparison with the real records, face validity (Part E)
+10. **Coverage of planning situations**: the coverage table (Part F)
+11. **Seed variability**: the 10 × 300 table
+12. **Limitations**: one paragraph, including Sargent's statement of limits
+13. **The example student**
+
+Check outside this plan: whether the faculty template or the supervisor allows method detail in an appendix.
 
 ## Part I. Checklist
 
@@ -338,46 +355,90 @@ Every run below needs an explicit yes before it starts; a pilot comes before eve
 - [x] **I.8 Internship priority** (decided 2026-12-09): ranked as an ordinary required course; its chain value (2) already puts it early, and the "once a year" reason is gone (offered in terms 1 and 2)
 - [x] **D16 Internship** (decided 2026-12-09): a normal course under the offering input; practice summer and placement window obsolete
 
-### Phase 2. Code (after Phase 1; py_compile and targeted unit tests only)
+### Phase 2. Code (done 2026-12-09)
 
-- [ ] Remove suspension code: `Standing.suspended_next`, `serve_suspension`, the suspension counter and reason, the `under_min_load` argument, the `suspended` branch of `simulate.py`, the suspension metrics of `summary.py`, `sensitivity.py`, `show.py` and their tests
-- [ ] Remove the internship leftovers (D16) in the generator and in the replay of `evaluation/plan_quality/evaluate.py`; delete `cases.skip_after`
-- [ ] Invariant test: every record has a studied row in each main semester until it ends (no gaps)
-- [ ] Workload term β\_L (D1), base 0, in `grades.py`, the agent's drop risk (per I.5) and `evaluation/plan_quality/evaluate.py`; config entry with range
-- [ ] `p_no_major` and the fall-back specialization (D12)
-- [ ] Extreme-condition tests (Part E)
-- [ ] Offering fallback (D14), per I.6
-- [ ] D15, per I.7
-- [ ] D8: replace the predictive check's pass/fail targets by the descriptive report (hard course = synthetic average < 6.5) beside the real records' scores (`anchors.py`); delete `[targets]`; update README and tests
-- [ ] Delete recovery and the one-at-a-time and global analyses (per I.2, I.3); add the score-distribution test
-- [ ] Last, after the free agent is final: make `[agent] mode = "official"` consistent with it (no internship window or summer exclusion, internship priority as an ordinary course, workload-aware drop risk, offering input, no suspension); same tests as the free agent where they apply
-- [ ] Update README, DESIGN, AGENT-MODEL for each change, and `docs/ATTRITION.md` (§2 mentions `suspended_next`; §5 the synthetic internship summer)
+- [x] Remove suspension code: `Standing.suspended_next`, `serve_suspension`, the suspension counter and reason, the `under_min_load` argument, the `suspended` branch of `simulate.py`, the suspension metrics of `summary.py`, `sensitivity.py`, `show.py` and their tests
+- [x] Remove the internship leftovers (D16) in the generator and in the replay of `evaluation/plan_quality/evaluate.py`; delete `cases.skip_after` (and the `skip` column of `evaluation/solver_vs_llm/build.py`)
+- [x] Invariant test: every record has a studied row in each main semester until it ends (no gaps)
+- [x] Workload term β\_L (D1), base 0, in `grades.py`, the agent's drop risk (per I.5) and `evaluation/plan_quality/evaluate.py`. Config entry `workload_effect = 0.0` **without a range** (deviation: Part G scans it instead of using a range)
+- [x] `p_no_major` and the fall-back specialization (D12): `p_no_major` = 1/6 (assumption: the fall-back as a sixth choice, as likely as each major)
+- [x] Extreme-condition tests (Part E). A load cap of 11 can end in withdrawal at 12 semesters (prerequisite chains leave terms far below the cap); the test accepts "longer or not finished"
+- [x] Offering fallback (D14), per I.6
+- [x] D15, per I.7
+- [x] D8: descriptive score section in `anchors.py`; `[targets]` and `checks predictive` deleted
+- [x] Delete recovery and the one-at-a-time and global analyses (per I.2, I.3), with `per_student_params`, the Latin hypercube and `plan_quality/sensitivity.py`; score-distribution test added; break-even scan = `evaluation/plan_quality/breakeven.py` (step 5)
+- [x] `[agent] mode = "official"` made consistent (no internship window or summer exclusion, internship ordinary, workload-aware drop risk through the shared `risks`, offering input, no suspension)
+- [x] Update README, DESIGN, AGENT-MODEL, `docs/ATTRITION.md`, `evaluation/plan_quality/EVALUATION.md`
+- [x] **Found and fixed (not in the plan):** (1) since commit bb9868b (2026-12-08) `Context.score` graded with the unscaled course effect (sd 1.0 instead of `difficulty_sd` 0.5) and without `project_mu` for project courses; (2) the free agent kept registering free-elective placeholders all degree long (median 12.5 passed per student in a 20-student pilot; 3 needed), because it read the free-slot codes of the planner input (options, listed whatever is passed) as still owed. The solvers count passed free electives correctly. Both have regression tests
+- [x] Kept, not in the plan's wording: the `all_left` retry now only relaxes the advised order (an advised-first course not offered this term would otherwise withdraw the student)
 
-### Phase 3. Runs (each needs a yes)
+### Phase 3. Runs (done 2026-12-09; results in `synthetic/README.md` section 5)
 
-- [ ] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py`
-- [ ] `synthetic.official_plan`
-- [ ] Pilot pool (n 20) and `checks pool`: no record problem, in particular no offering problem (D13)
-- [ ] Pool `main` (n 200, seed 1), `summary`, `anchors`; seeds analysis (no `sens-free` pool: the global analysis is deleted, I.2)
-- [ ] Cohort evaluation with the current objective order (D9)
-- [ ] Break-even scans of β\_L and β\_y (Part G)
-- [ ] Rebuild the `solver_vs_llm` test set (D10) and the new solver instance set (`docs/Solver benchmark plan.md`)
+- [x] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py` (87 pass)
+- [x] `synthetic.official_plan`
+- [x] Pilot pool (n 20) and `checks pool`: no record problem, in particular no offering problem (D13)
+- [x] Pool `main` (n 200, seed 1), `summary`, `anchors`; seeds analysis. Old data moved to `*.pre-restructure`; `sens-free` (pool and results) left in place, stale
+- [x] Cohort evaluation with the current objective order (D9): every asp_opt solve stops at the 60 s limit (FEASIBLE, legal); reported as not proven optimal
+- [x] Break-even scans of β\_L and β\_y (Part G)
+- [x] Rebuild the `solver_vs_llm` test set (D10)
+- [ ] The new solver instance set (`docs/Solver benchmark plan.md`): no builder exists (`evaluation/instance_set.py` is a stub)
 
 ### Input builder (separate from the generator)
 
 - [ ] Add request factors: skipped main semester (within rule HS), requested retake, assumed failure, frozen term; every injected request labelled
 
-### Phase 4. Text (`docs/latex/main.tex`, `docs/latex/NUMBERS.md`)
+### Solver conditions (decided 2026-12-10)
 
-- [ ] Section 4 per Part H: purpose and patterns, ODD summary, assumption register, V&V, coverage, sensitivity, limitations
-- [ ] Remove suspension from the synthetic sections (pipeline overview, attrition paragraph, cases, pool paragraph, sensitivity table and text), and state why: QD 285 Art. 37.2 suspends only for underload or discipline; underload is soft, as in the planner, and discipline is out of scope; approved leave is a request, handled by the input builder
-- [ ] Remove the internship practice summer and placement window from the synthetic sections (D16)
-- [ ] State the record/input split (Part A) where the test set and benchmark are introduced
-- [ ] Fix stale paths and users in the pipeline overview: `evaluation/partial_record_testset` → `evaluation/solver_vs_llm`, the deleted frozen benchmark
-- [ ] D2, D3, D7, D11 corrections
-- [ ] Every new number traced to its command in `NUMBERS.md`
+| | Summers | Preferred load given to the solver | Agent pool | Solver output |
+| --- | --- | --- | --- | --- |
+| **A** | on for opted-in students | none (`load_mapping = "none"`) | `main` | current results, `solver-asp_opt` |
+| **B** | on for opted-in students | regular terms: the student's preferred maximum (25 in main semester 1, as the agent); each summer: the student's summer load | `main` (same records as A) | new label |
+| **C** | off for everyone (`p_summer = 0`) | regular terms: the student's preferred maximum (25 in main semester 1) | new pool `main-nosummer` | new label |
 
-### Phase 5. People
+- A is reported as "summers on, no preferred load": the solver fills terms up to the school maximum, so it graduates much earlier.
+- C is the fair comparison with the official plan, which has no summers.
+- No circularity: in B and C the solver has the agent's own load cap, so load metrics against the record (`load_dev`, `in_band`) are not compared; against the official plan they stay.
+- The `solver_vs_llm` test set stays frozen (pool `main`, summers on); it does not depend on A, B, C.
+- No solver change: regular caps through `max_credits` or `semester_limits`, summer caps through `semester_limits` on summer terms, in `evaluation/plan_quality/solve.py` `solver_input`.
+
+### Phase 4a. Text now, condition A (`docs/latex/main.tex`, `docs/latex/NUMBERS.md`) (done 2026-12-10, not compiled)
+
+- [x] Data and figure script in the repo: `docs/latex/figures.py` writes `docs/latex/figures/*.pdf` and `figures/numbers.md` from the stored outputs (no runs); every number mapped in `NUMBERS.md`
+- [x] Synthetic data moved to Appendix A per Part H (purpose and patterns, ODD, assumption register, Sargent V&V, coverage, pool and seeds, limitations, example student); the cohort summary is the Evaluation subsection "Synthetic Students"
+- [x] Grimm et al. 2020 (doi 10.18564/jasss.4259) and Sargent 2013 (doi 10.1057/jos.2012.20) checked against their journal records and added to `references.bib`
+- [x] Evaluation and results: condition A numbers and figures (graduation semester by plan, paired differences, break-even curves, realism: loads and scores; seeds in the appendix), with the caveats (no preferred load so terms are packed; graduation semester assumes no failures; summer loads differ; β\_L = 0); solver conditions and break-even method in "Cohort Evaluation"
+- [x] Suspension, the internship practice summer and placement window, the OAT and global analyses, recovery and the predictive check removed with the old Section 6; the reason for no suspension stated (A4, A5, attrition paragraph)
+- [x] Record/input split stated (Appendix A.1); the test set section points to it through the coverage table
+- [x] Test-set section updated to the rebuilt set (`evaluation/solver_vs_llm`, keep rule, tiers 0-9 / 10-20 / 21-30)
+- [x] D2 (two notions of year), D3 (scored once, stated as an assumption), D7 (records shaped two agent rules), D11 (removed with the global analysis)
+- [x] Example student 97 regenerated with the current code (`synthetic.show 97`)
+- [ ] Compile `main.tex` and check the figures and tables in the PDF (needs a yes)
+- [ ] Left as is: the benchmark, speed and solver-comparison sections (no current source until the new instance set exists)
+
+### Phase 5. Code for conditions B and C (Phase 2 again) (done 2026-12-10)
+
+- [x] `solver_input` (`evaluation/plan_quality/solve.py`): `load_mapping = "preferred"` gives `semester_limits`: the preferred maximum in every main semester but the first, the summer load in every opted-in summer (other summers stay closed)
+- [x] Main semester 1 equals the agent's (user, 2026-12-10, after the pilot): `agent.semester1` is shared; the solver gets that semester frozen with exactly its courses pinned. Test: the pinned courses equal the record's semester 1 for 15 students; pool records still reproduce (`checks pool --pool pilot-nosummer`)
+- [x] Pool option `synthetic.run --no-summer` (`p_summer = 0`, stored in `pool.json`); every other draw keeps its stream, so `main-nosummer` has the students of `main` without summer use; pool `main` stays reproducible
+- [x] `evaluation.plan_quality.run --load-mapping`; a mapping other than the configured one writes to `solver-<label>-<mapping>/` unless `--label` is given, so condition A's outputs stay
+- [x] Load deviation left out of solver minus record when the mapping is not `"none"` (`summarize_full`, the paired figure); `summary.json` records the mapping
+- [x] Tests (`evaluation/tests/test_plan_quality.py`, 5 new, run 2026-12-10: pass): the caps per term, an unknown mapping refused, the output label, record load metrics left out, the no-summer pool (same traits, no summer study)
+- [x] Docs: DESIGN B2 (decided), `config.toml` comment, `EVALUATION.md` 1.2 and 1.5, README section 9 commands
+- [x] Pilot 2026-12-10 (before the semester-1 change): B 10 students, C 7 students: all valid, complete, within caps; 1 of 10 in B a poor plan at 60 s (student 10: 227 credits), normal at 240 s
+- [ ] Not yet tested: a solve with the fixed semester 1 (re-pilot)
+
+### Phase 6. Runs for conditions B and C (Phase 3 again)
+
+- [ ] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py`
+- [ ] Solver pilot (about 10 students) for B and for C: legality, infeasible cases (preferred maximums go down to 14, summers to 2 credits), time-limit hits
+- [ ] Pool `main-nosummer`: pilot (n 20) and `checks pool`, then n 200, seed 1, `summary`, `anchors`, seeds analysis
+- [ ] Cohort evaluation and break-even scans for B and C
+
+### Phase 4b. Text after the runs
+
+- [ ] Results of A, B and C side by side; figures regenerated by the same script
+
+### Phase 7. People
 
 - [ ] Face validity: real and synthetic records to 1–2 reviewers (Part E)
 

@@ -1,4 +1,4 @@
-"""Evaluation of synthetic cohorts: plan metrics, solver step (cache, plug-ins), sensitivity."""
+"""Evaluation of synthetic cohorts: plan metrics, solver step (cache, plug-ins), break-even scans."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from evaluation.plan_quality.evaluate import first_attempt_grades, plan_metrics, record_plan  # noqa: E402
 from evaluation.plan_quality.run import CONFIG  # noqa: E402
-from evaluation.plan_quality.sensitivity import src  # noqa: E402
 from synthetic import grades as G  # noqa: E402
 from synthetic.curriculum import Curriculum, load_config  # noqa: E402
 from synthetic.plans import (allpass_plan, baseline_spec, elective_order, load_official,  # noqa: E402
@@ -74,8 +73,8 @@ def test_first_attempt_grades_supports_an_extra_free_elective(cfg, cur, students
     result = first_attempt_grades(ctx, student, {"231": ["ELECTIVE_13"]})
     p, _, _ = ctx.params(student)
     expected = cur.free_credits * G.fail_probability(
-        p, student.theta, ctx.z_difficulty["ELECTIVE_13"], ctx.year("231"), 1,
-        ctx.pass_score("ELECTIVE_13"),
+        p, student.theta, ctx.difficulty("ELECTIVE_13", p), ctx.year("231"), 1,
+        ctx.pass_score("ELECTIVE_13"), cur.free_credits,
     )
     assert result["exp_failed_credits"] == pytest.approx(expected, abs=0.001)
 
@@ -171,12 +170,59 @@ def test_cache_key_depends_on_the_scenario(cfg, cur, students):
 
 
 
-def test_src_recovers_a_linear_effect():
-    rng = np.random.default_rng(0)
-    X = rng.uniform(size=(2000, 3))
-    y = 2 * X[:, 0] + 0.0 * X[:, 1] + rng.normal(0, 0.01, 2000)
-    coef, r2 = src(X, y)
-    assert coef[0] == pytest.approx(1.0, abs=0.01) and abs(coef[1]) < 0.02 and r2 > 0.99
+# --- step 5: break-even scans ------------------------------------------------------------
+
+def test_first_crossing_known_answers():
+    from evaluation.plan_quality.breakeven import first_crossing
+    g = np.linspace(0, 1, 11)
+    assert first_crossing(g, -0.5 + g) == pytest.approx(0.5)           # linear: exact
+    assert first_crossing(g, 0.5 - g) == pytest.approx(0.5)
+    assert first_crossing(g, -1 + 0 * g) is None                       # no sign change
+    assert first_crossing(-g, -0.3 + g) == pytest.approx(-0.3)         # scanning downward
+    assert first_crossing(g, 0 * g) == 0.0
+
+
+def _official_as_solver(cfg, cur, students):
+    """The official plan step 4 compares with (the student's electives, entrance transfers left out)."""
+    from synthetic.plans import entrance_passed
+    full = {}
+    for s in students:
+        entry = set(entrance_passed(cur, s))
+        plan = spec_plan(cur, official_spec(cur, load_official(cfg), elective_order(cur, s, 3)))
+        full[str(s.id)] = {"plan": {t: [c for c in cs if c not in entry] for t, cs in plan.items()}}
+    return full
+
+
+def test_breakeven_rows_match_step_4_expected_failed_credits(cfg, cur, students):
+    """At beta = 0 the scan's per-student solver-minus-official difference equals step 4's
+    exp_failed_credits difference; with a heavier solver plan it grows with beta_L."""
+    from evaluation.plan_quality.breakeven import course_rows, differences
+    ctx = Context(cfg, cur, 3)
+    off = load_official(cfg)
+    s = students[0]
+    order = elective_order(cur, s, 3)
+    from synthetic.plans import entrance_passed
+    entry = set(entrance_passed(cur, s))
+    off_plan = {t: [c for c in cs if c not in entry]
+                for t, cs in spec_plan(cur, official_spec(cur, off, order)).items()}
+    heavy = {k: list(v) for k, v in off_plan.items()}
+    heavy["251"] = heavy["251"] + heavy.pop("252")                     # a 30-odd credit term
+    rows = course_rows(ctx, [s], off, {str(s.id): {"plan": heavy}})
+    _, d = differences(rows, "workload", np.array([0.0, 0.1, 0.2]), ctx.grades["noise_sd"])
+    want = (first_attempt_grades(ctx, s, heavy)["exp_failed_credits"]
+            - first_attempt_grades(ctx, s, off_plan)["exp_failed_credits"])
+    assert d[0, 0] == pytest.approx(want, abs=0.002)                  # step 4 rounds to 3 decimals
+    assert d[0, 0] < d[0, 1] < d[0, 2]
+
+
+def test_breakeven_scan_finds_no_change_when_plans_are_equal(cfg, cur, students):
+    from evaluation.plan_quality.breakeven import analyze, markdown
+    ctx = Context(cfg, cur, 3)
+    res = analyze(ctx, students[:3], load_official(cfg), _official_as_solver(cfg, cur, students[:3]), 50)
+    assert res["max_excess"] == 0 and not [s for s in res["scans"] if s["assumption"] == "workload"]
+    for s in res["scans"]:
+        assert np.allclose(s["curve"]["mean"], 0, atol=1e-9)        # equal plans: no difference anywhere
+    assert "beta_y" in markdown(res)
 
 
 def test_optimized_asp_solves_a_student_with_a_specialization(cfg, cur, students):
@@ -218,3 +264,100 @@ def test_record_legality_counts_later_transfers(cfg, cur, students):
     m = plan_metrics(ctx, s, without, dated={first: sorted(english)})
     assert m["legal"], m["errors"]
     assert m["credits"] == 128 - 8                     # transfers are not planned credits
+
+
+# --- solver conditions B and C: the preferred load, no summers ---------------------------
+
+def test_preferred_load_mapping_gives_the_agents_caps(cfg, cur, students):
+    from evaluation.plan_quality.solve import solver_input
+    from planner.model.facts import credit_limits
+    c = copy.deepcopy(cfg)
+    c["solver"]["load_mapping"] = "none"
+    fx, sc = solver_input(cur, c, students[0])
+    assert "semester_limits" not in sc and sc.get("max_credits") is None
+    c["solver"]["load_mapping"] = "preferred"
+    users = [s for s in students if s.summer_opt_in]
+    assert users and len(users) < len(students)        # both kinds are checked
+    for s in students:
+        fx, sc = solver_input(cur, c, s)
+        limits = credit_limits(fx, sc)                   # the planner accepts the scenario
+        for sem in cur.semesters[1:]:
+            lo, hi = limits[sem]
+            if cur.is_summer(sem):
+                assert hi == (s.summer_load if s.summer_opt_in else None)
+            elif sem == cur.main_code(1):
+                assert hi is None                        # set by the university, under the school's 25
+            else:
+                assert hi == s.preferred_load[1]
+            assert lo == 0
+        assert bool(sc.get("summer_opt_in")) == s.summer_opt_in
+
+
+def test_preferred_load_mapping_fixes_the_agents_semester_1(cfg, cur, students, records):
+    from evaluation.plan_quality.solve import solver_input
+    c = copy.deepcopy(cfg)
+    c["solver"]["load_mapping"] = "preferred"
+    first = cur.main_code(1)
+    _, _, tx = records
+    studied = tx[(tx["semester"].astype(str) == first) & ~tx["transfer"].astype(str).eq("True")]
+    for s in students:
+        _, sc = solver_input(cur, c, s)
+        assert sc["frozen_semesters"] == [first]
+        pinned = {i["course_code"] for i in sc["locked"] if i["semester_code"] == first}
+        assert len(pinned) == len(sc["locked"])                              # nothing pinned elsewhere
+        assert pinned == set(studied[studied["student"] == s.id]["course"])   # the record's semester 1
+
+
+def test_unknown_load_mapping_is_refused(cfg, cur, students):
+    from evaluation.plan_quality.solve import solver_input
+    c = copy.deepcopy(cfg)
+    c["solver"]["load_mapping"] = "preferred_max"
+    with pytest.raises(ValueError):
+        solver_input(cur, c, students[0])
+
+
+def test_a_load_mapping_gets_its_own_output_label(tmp_path):
+    import json
+    from evaluation.plan_quality.run import load_eval_config
+    from planner.solvers.registry import solver_label
+    (tmp_path / "pool.json").write_text(json.dumps({"n": 5, "seed": 1, "config": load_config()}), encoding="utf-8")
+    base, _, _ = load_eval_config(tmp_path)
+    assert base["solver"]["load_mapping"] == "none"
+    cfg_b, _, _ = load_eval_config(tmp_path, load_mapping="preferred")
+    assert cfg_b["solver"]["load_mapping"] == "preferred"
+    assert solver_label(cfg_b) == f"{solver_label(base)}-preferred"   # condition A's outputs stay
+    cfg_named, _, _ = load_eval_config(tmp_path, label="b", load_mapping="preferred")
+    assert solver_label(cfg_named) == "b"
+    with pytest.raises(SystemExit):
+        load_eval_config(tmp_path, load_mapping="bogus")
+
+
+def test_record_load_metrics_are_left_out_under_the_agents_caps(cfg, cur, students, records, tmp_path, monkeypatch):
+    import evaluation.plan_quality.solve as S
+    from evaluation.plan_quality.evaluate import evaluate_full, summarize_full
+    monkeypatch.setattr(S, "CACHE_ROOT", tmp_path)
+    c = copy.deepcopy(cfg)
+    c["solver"].update(name=f"{__name__}:make_stub", label="")
+    res = S.solve_all({str(s.id): S.solver_input(cur, c, s) for s in students[:4]}, c, log=None)
+    o, _, tx = records
+    ev = evaluate_full(Context(cfg, cur, 3), students[:4], load_official(cfg), res, tx, o)
+    with_load = summarize_full(ev, 50, 8)["paired"]
+    without = summarize_full(ev, 50, 8, load_vs_record=False)["paired"]
+    assert "load_dev" in with_load["solver_minus_record"]
+    assert "load_dev" not in without["solver_minus_record"]
+    assert "load_dev" in without["solver_minus_official"]
+    assert without["solver_minus_record"]["grad_k"] == with_load["solver_minus_record"]["grad_k"]
+
+
+def test_no_summer_pool_changes_only_summer_use(cfg, cur, students):
+    from synthetic.run import no_summer
+    c = no_summer(cfg)
+    assert cfg["population"]["p_summer"] != 0.0         # the input config is not changed
+    off = make_students(c, len(students), 3, cur)
+    assert not any(s.summer_opt_in for s in off)
+    for a, b in zip(students, off):
+        assert (a.theta, a.specialization, a.preferred_load, a.interests, a.english_met) == \
+               (b.theta, b.specialization, b.preferred_load, b.interests, b.english_met)
+    _, _, tx = run_records(c, off, 3)
+    studied = tx[~tx["transfer"].astype(str).eq("True")]
+    assert not any(cur.is_summer(str(t)) for t in studied["semester"])

@@ -18,7 +18,8 @@ Where the rules live today: `regulation.json` (numbers and sources), `synthetic/
 warnings a plan's first-attempt grades would trigger). The planner and the solvers (old ASP,
 optimized ASP, CP-SAT) treat school underload/overload as soft and issue `low_credits` /
 `high_credits` warnings. The generator likewise emits a load warning instead of suspending solely
-for underload; GPA/failure-based academic standing is unchanged.
+for underload, and models no suspension at all (section 2); GPA/failure-based academic standing is
+unchanged.
 
 ## 1. Academic warning (cảnh báo học vụ), QD285 Điều 37.1, p.24
 
@@ -51,18 +52,19 @@ After the suspension the student must apply to be readmitted.
 
 **Regulation vs planner treatment.** The regulation gives no *academic-warning* trigger for
 registering under 11 credits: it treats underload as a forced-suspension condition. The planner
-still issues a load warning because the student can report reasons in that review, and the current
-synthetic model emits `load_warning = "below_minimum"` without setting `suspended_next`. There is
-no regulatory final-semester exception. Consequences for modelling:
+still issues a load warning because the student can report reasons in that review, and the
+synthetic model emits `load_warning = "below_minimum"`. There is no regulatory final-semester
+exception.
 
-- The suspension costs a main semester, which counts toward the maximum duration (section 4).
-- Suspensions have their own counter: more than 2 consecutive suspended main semesters is a
-  withdrawal (section 3). A light semester does not add to the warning streak.
+**Synthetic model: no suspension** (restructuring plan A5, 2026-12-09). The text suspends only for
+underload, treated as soft, and for discipline, out of scope; so no record contains a suspended
+semester, and the suspension counter of section 3 is not modelled. Approved leave (QD285 Điều 32.1)
+is a student request, added to planner inputs by the input builder, not to records.
 
 **Team decision, not in the text:** a degree-completing final semester may be under 11 credits
-without `low_credits` (team, 28/11/2026). This is separate from the general soft-load policy: it
-suppresses only the final-term warning. Other underloaded terms receive a load warning rather
-than automatic suspension.
+without `low_credits` (team, 28/11/2026). The generator follows it: such a term gets no
+`below_minimum` label (plan D15). Other underloaded terms receive a load warning rather than
+automatic suspension.
 
 ## 3. Forced withdrawal (buộc thôi học), QD1260 Điều 1.7 (new text of 14.3), p.5
 
@@ -72,8 +74,8 @@ A student is withdrawn if any of:
 |---|---|---|
 | Disciplined to the level of withdrawal | – | no |
 | **Warned in more than 2 consecutive main semesters** (the 3rd warning in a row) | `withdraw_after_consecutive.warnings` = 2 | yes |
-| **Suspended for more than 2 consecutive main semesters** | `withdraw_after_consecutive.suspensions` = 2 | yes |
-| Temporary leave beyond the allowed time (at most 4 terms, QD285 Điều 32.1) | – | no (no voluntary leave) |
+| **Suspended for more than 2 consecutive main semesters** | `withdraw_after_consecutive.suspensions` = 2 | no (no suspension, section 2) |
+| Temporary leave beyond the allowed time (at most 4 terms, QD285 Điều 32.1) | – | no (leave is a request, not a record) |
 | **Past the maximum duration**, extensions included | `max_main_terms` = 12 | yes |
 | **No course registered in a main semester** | `_sources.no_registration` | yes |
 
@@ -86,7 +88,7 @@ semester ("bỏ học"); QD1260 drops it and adds "no registration in a main sem
 
 ## 4. Maximum duration, QD1260 Điều 1.1, p.2
 
-12 main semesters for a regular 4-year program (`max_main_terms`). Suspended semesters count.
+12 main semesters for a regular 4-year program (`max_main_terms`). Suspended and leave semesters count (neither occurs in synthetic records).
 A student exempted from courses by earlier study gets a shorter duration:
 semesters removed = ⌊standard semesters × exempted credits / program credits⌋
 (p.3; for 8 credits of a 128-credit, 8-semester program: ⌊0.5⌋ = 0).
@@ -95,8 +97,6 @@ semesters removed = ⌊standard semesters × exempted credits / program credits�
 
 | Question | Choice in `synthetic/` |
 |---|---|
-| Does a suspended semester break the warning streak? (no grades, so no warning) | No: the streak is kept across a suspension |
-| Does a studied semester reset the suspension streak? | Yes |
 | "Outstanding failed credits" | Credits of courses whose latest attempt failed and that were never passed; a failed free elective is not owed (another one is taken) |
 | GPA with retakes | The best attempt counts; a failed attempt counts 0 until passed (the retake rules of Điều 22 are not modelled) |
 | Exempted (transferred) credits | Count as accumulated credits (year level), not in the GPA |
@@ -106,10 +106,9 @@ semesters removed = ⌊standard semesters × exempted credits / program credits�
 - **Internship placement and credit load** (QD1260 Điều 1.2c, new text of 5.5, pp.3–4): the
   internship opens on the summer schedule. For this planner, however, CO3335 is also a **normal
   course** for registration, credit load and fee accounting in the main semester in which the
-  student registers it (reviewer-confirmed 2026-12-08). The following summer of practical work is
-  recorded as `internship` in synthetic records, not opened for another registration. Every
-  engine applies the same offered-term and summer opt-in rules to a course genuinely registered
-  in summer; no special bypass can put it into a closed summer.
+  student registers it (reviewer-confirmed 2026-12-08). Since 2026-12-09 synthetic records reserve
+  no summer after it either (restructuring plan D16): every engine and the generator apply the
+  same offered-term (CO3335: terms 1 and 2) and summer opt-in rules as for any course.
 - **Thesis threshold 82.5%** (same article): QD1260 lowers the thesis requirement to 82.5% of
   program credits (song ngành 86%). `regulation.json` now uses 82.5, so the 128-credit KHMT
   threshold is 106 credits. All solvers, validator, prompts and tests were updated accordingly.

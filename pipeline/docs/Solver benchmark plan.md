@@ -2,6 +2,8 @@
 
 Plan for a benchmark that compares the ASP planner, CP-SAT and an LLM on the academic planning problem of the report "Modeling Academic Planning". Budget: about one week on one machine.
 
+**State on 2026-12-10.** Nothing of this plan has been built or run. The former benchmark (`evaluation/benchmark/`, 47 instances: R1–R3 and the B tier) was deleted on 2026-12-09 because it was frozen under rules that have changed since; R1 and the toy instance had been deleted before. `evaluation/instance_set.py` is a stub: the scripts that ran on the old benchmark (`asp_speed_study`, `solver_comparison/versus_cpsat.py`, `all_goals.py`) stop with `NoInstanceSet` until the instance set of this plan exists. The test set of partial records (`evaluation/solver_vs_llm`, frozen in `frozen/testset.json`, built 2026-12-09) exists and is reused in §7.
+
 ## 1. Purpose
 
 The benchmark answers four questions:
@@ -11,9 +13,9 @@ The benchmark answers four questions:
 3. **Modes.** Are check, repair and explain correct on inputs with a known answer?
 4. **LLM.** How close does an LLM get to a valid, optimal plan without a solver?
 
-### What changes from the current benchmark
+### What changes from the former benchmark (deleted 2026-12-09)
 
-| Current weakness | Fix in this plan |
+| Weakness of the former benchmark | Fix in this plan |
 |---|---|
 | Instances kept only if both solvers proved the same optimum | Instances are frozen before any run; an instance nobody proves is reported as open |
 | Every instance feasible and proven in under 3 s | Infeasible family (C) and controlled variants (D) |
@@ -26,12 +28,12 @@ The benchmark answers four questions:
 
 | System | Tasks | Notes |
 |---|---|---|
-| **ASP planner** (`planner.lp`) | generate, check, repair, explain | the main system |
-| **CP-SAT** reference model | generate, check (through locks) | changed to solve one goal at a time (§9, prerequisite P1) |
+| **ASP planner** (`planner/solvers/asp_opt/planner.lp`; registry name `asp`) | generate, check, repair, explain | the main system |
+| **CP-SAT** reference model (`planner/solvers/cpsat.py`) | generate, check (through locks) | still one weighted sum of the goals; to be changed to solve one goal at a time (§9, prerequisite P1) |
 | **LLM** | generate, check | prompt built from the same input as the solvers (§7) |
 | Heuristic search | not run | future work; the interface is fixed now (§11) |
 
-The legacy ASP encoding is not part of the comparison. It stays the reference scorer for goals RT, FEE, LO and TA, as it is in the report.
+The legacy ASP engine (`planner/solvers/asp`) is not part of the comparison; it is used only to compare ASP versions. The independent scorer takes its definitions of goals RT, FEE, LO and TA from it, as in the report (all-goals comparison).
 
 ## 3. Instance families
 
@@ -39,7 +41,7 @@ All instances come from real data except family D. Family D changes the real KHM
 
 | Family | Contents | Count | Ground truth |
 |---|---|---|---|
-| **A. Realistic** | the current 47 instances: R1–R3 and the B tier | 47 | best known value |
+| **A. Realistic** | cut states from pool `main`, to be built (the former 47 instances were deleted; 47 kept as the target count) | 47 | best known value |
 | **B. Requests** | realistic students with requests added: 0, 1–2 or 3+ of pin, ban, deadline, cap, budget, requested retake, assumed failure, frozen term, closed summer | 30 | best known value |
 | **C. Infeasible** | realistic students made infeasible by one or two known causes (see below) | 20 | explanations and repairs known by construction; brute force on small cases |
 | **D. Controlled variants** | KHMT with exactly one documented change per variant (§4) | 24 (6 variants × 4 students) | best known value |
@@ -63,7 +65,7 @@ How the check drafts in F are made: take an optimal plan and apply one or more l
 
 The known violations are the labels of the edits.
 
-How the student states are chosen: as in the report's §4.4, use cut states from pool `main`, drawn round-robin over record types (clean, one fail, several fails, warned) and over cut points. Choose them by record type and cut point only, never by solver results.
+How the student states are chosen: as for the test set of partial records (report, Section "The Test Set of Partial Student Records", `sec:syn-testset`), use cut states from pool `main` selected by the natural factors read from the record: progress (early, middle, late) and open failed courses (0, 1, 2 or more). Choose them by these factors only, never by solver results, and leave out the states already used by the test set.
 
 ## 4. Rules for the controlled variants (family D)
 
@@ -119,7 +121,7 @@ Single-goal runs show which goal makes the full-order proofs slow.
 
 ## 7. LLM evaluation
 
-**Input.** Use the fixed prompt template from the partial-record test set, filled from the same structured input as the solvers, so the prompt cannot disagree with the solver input.
+**Input.** Use the fixed prompt template of the partial-record test set (`evaluation/solver_vs_llm/prompt.py`), filled from the same structured input as the solvers, so the prompt cannot disagree with the solver input.
 
 **Output.** A plan in a fixed JSON format with a semester-to-courses map. The validator and the independent scorer judge it; the LLM's own claims are not trusted.
 
@@ -134,9 +136,9 @@ Single-goal runs show which goal makes the full-order proofs slow.
 
 | Task | Instances |
 |---|---|
-| Generate | the 60 test cases of the partial-record set, plus families B and E |
+| Generate | the 60 test cases of the partial-record set (`frozen/testset.json`; its 10 dev cases are for prompt tuning only), plus families B and E |
 | Check | the 10 drafts of family F |
-| Infeasibility | the 10 infeasible cases of the test set: does it recognize that no plan exists? |
+| Infeasibility | the 10 infeasible cases of the test set (mutations: deadline before the minimum 4, load cap too low 3, course not offered 3): does it recognize that no plan exists? |
 
 **Settings.** 1–2 models, with fixed temperature and fixed model versions. Take 3 samples per instance to measure consistency.
 
@@ -150,7 +152,7 @@ Single-goal runs show which goal makes the full-order proofs slow.
 
 ## 8. Protocol
 
-1. **Freeze first.** Generate all instances, store them with hashes in `benchmark/v2/frozen.json`, and only then run any system. Never drop an instance because of a result.
+1. **Freeze first.** Generate all instances, store them with hashes in one frozen file that `evaluation/instance_set.py` reads (the path is set when the builder is written; `evaluation/benchmark/` no longer exists), and only then run any system. Never drop an instance because of a result.
 2. **Seeds.** 3 seeds for ASP (`--rand-freq=0.01`, as now) and 3 for CP-SAT (`random_seed`).
 3. **Threads.** 1 thread per run. Run 4 runs at the same time throughout, and record this, since it adds timing noise.
 4. **Time limits.**
@@ -167,7 +169,7 @@ Single-goal runs show which goal makes the full-order proofs slow.
 | P1 | CP-SAT solves one goal at a time: optimize, fix the result as an upper bound, warm-start the next goal with a hint | removes overflow and wrong proofs |
 | P2 | Record first-plan, optimal-plan and proof times in both solvers | needed for the three times in §6 |
 | P3 | Adapter, validator data and scorer data for the second program | family E |
-| P4 | Generators for families B, C, D and F, each with labels of what was injected | ground truth |
+| P4 | Generators for families B, C, D and F, each with labels of what was injected; start from what exists: the test set's infeasible mutations (`solver_vs_llm/build.py`, three of the five causes of C) and the constraint-case mutations (`constraint_cases/mutation.py`) | ground truth |
 | P5 | LLM output parser for the JSON plan format | §7 |
 
 ## 10. Compute and schedule
@@ -228,4 +230,4 @@ Reported with the LLM metrics, without proofs:
 3. Table: deepest goal level proven at 60 s and 300 s, per configuration.
 4. Mode table: correct, found and verified-minimal counts, against the ground truth.
 5. LLM table: parse rate, valid rate, violations per rule family, gap per goal level, consistency, cost.
-6. Updated threats-to-validity paragraph for §6.2 of the report.
+6. Updated paragraph "Threats to validity of the core comparison" of the report (Section "Solver Comparison", `sec:res-compare`).
