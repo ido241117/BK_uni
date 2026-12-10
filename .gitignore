@@ -39,3 +39,13 @@ Thumbs.db
 
 # Tai lieu van dap ca nhan (luyen tra loi khi cham)
 /van_dap/
+
+# File sinh ra khi compile LaTeX
+Latex/**/*.aux
+Latex/*.toc
+Latex/*.out
+Latex/*.fls
+Latex/*.fdb_latexmk
+Latex/*.synctex.gz
+Latex/*.bbl
+Latex/*.blg
