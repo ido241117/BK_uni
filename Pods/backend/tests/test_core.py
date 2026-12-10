@@ -13,6 +13,17 @@ PIPELINE = Path(__file__).resolve().parents[3] / "pipeline"
 PIPELINE_PY = PIPELINE / ".venv" / "Scripts" / "python.exe"
 KHMT = "DH_CQ_MT_KHM_2023"
 
+# Các test này kiểm lõi CP-SAT (so với planner.cli); từ 10/12 mặc định của Pods là bộ tham lam (test_greedy.py).
+_CPSAT = unittest.mock.patch.dict(os.environ, {"PODS_SOLVER": "cpsat"})
+
+
+def setUpModule():
+    _CPSAT.start()
+
+
+def tearDownModule():
+    _CPSAT.stop()
+
 
 def fake_khmt_student():
     """Đã đạt mọi môn khuyến nghị năm 1-2, đang học các môn năm 3 kỳ 1."""

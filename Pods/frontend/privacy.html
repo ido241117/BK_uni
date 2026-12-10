@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+  <title>Pods · Chính sách quyền riêng tư</title>
+  <link rel="stylesheet" href="/assets/privacy.css">
+</head>
+<body>
+  <main class="policy">
+    <p><a href="/">← Về Pods</a></p>
+    <h1>Chính sách quyền riêng tư</h1>
+    <p class="muted">Cập nhật 10/12/2026</p>
+
+    <p>Pods là công cụ của sinh viên, giúp xem tiến độ học tập và gợi ý lộ trình các học kỳ còn lại. Pods không phải dịch vụ chính thức của trường; gợi ý chỉ để tham khảo, không thay đăng ký môn học chính thức.</p>
+
+    <h2>Pods lấy dữ liệu gì</h2>
+    <ul>
+      <li><b>Đăng nhập Google:</b> địa chỉ email và mã định danh tài khoản Google của bạn. Pods không xin quyền đọc Gmail, Drive hay dữ liệu Google nào khác.</li>
+      <li><b>Kết nối myBK:</b> khi bạn nhập tài khoản và mật khẩu SSO, Pods dùng chúng một lần để đăng nhập myBK và đọc hồ sơ, bảng điểm, tiến độ chương trình đào tạo và thời khóa biểu. <b>Mật khẩu không được lưu và không được ghi log.</b></li>
+      <li><b>Nội dung bạn dán:</b> nếu bạn dán trang tiến độ myBK thay vì đăng nhập, Pods đọc nội dung đó.</li>
+    </ul>
+
+    <h2>Pods lưu gì</h2>
+    <p>Khi bạn đăng nhập Google, Pods lưu vào cơ sở dữ liệu của mình (PostgreSQL trên Supabase):</p>
+    <ul>
+      <li>email và mã tài khoản Google;</li>
+      <li>màn hình Tổng quan lúc đồng bộ gần nhất (họ tên, MSSV, lớp, GPA, bảng điểm, thời khóa biểu) và trạng thái từng môn, để lần sau vào thấy ngay;</li>
+      <li>các phương án lộ trình bạn lưu và cài đặt trang Lộ trình.</li>
+    </ul>
+    <p>Nếu không đăng nhập Google, dữ liệu chỉ nằm trong bộ nhớ máy chủ trong phiên làm việc và tự xóa sau 30 phút không dùng, hoặc khi bạn ngắt kết nối.</p>
+
+    <h2>Pods dùng dữ liệu để làm gì</h2>
+    <p>Chỉ để hiển thị tiến độ của chính bạn và tính lộ trình gợi ý. Pods không bán, không chia sẻ dữ liệu cá nhân cho bên thứ ba, không dùng cho quảng cáo. Máy chủ chạy trên Google Cloud; cơ sở dữ liệu đặt ở Supabase.</p>
+
+    <h2>Xóa dữ liệu</h2>
+    <p>Bấm <b>"Xóa dữ liệu"</b> trong Pods để xóa tài khoản cùng toàn bộ tiến độ, phương án và cài đặt đã lưu. Việc xóa có hiệu lực ngay và không khôi phục được.</p>
+
+    <h2>Bảo mật</h2>
+    <p>Kết nối dùng HTTPS. Cookie đăng nhập có chữ ký, chỉ gửi qua HTTPS. Mỗi tài khoản chỉ đọc được dữ liệu của chính mình.</p>
+
+    <h2>Liên hệ</h2>
+    <p>Mọi câu hỏi về dữ liệu, gửi về email hỗ trợ hiển thị trên màn hình đăng nhập Google của Pods.</p>
+  </main>
+</body>
+</html>

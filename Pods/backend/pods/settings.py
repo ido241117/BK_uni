@@ -9,6 +9,8 @@ Biến môi trường (để trống = chạy local như trước 05/12):
 - PODS_SSO_ENABLED: "0" để tắt đồng bộ SSO myBK (không nhận mật khẩu). Mặc định bật.
 - PODS_STORE_URL: Postgres lưu tài khoản/tiến độ/phương án (Supabase riêng của Pods, store.py). Trống thì tắt đăng nhập.
 - PODS_GOOGLE_CLIENT_ID, PODS_SESSION_SECRET: đăng nhập Google và khóa ký cookie (auth.py).
+- PODS_SOLVER: bộ gợi ý lộ trình. "greedy" (mặc định, bộ tham lam chép từ BK_uni nhánh prod, pods/greedy.py)
+  hoặc "cpsat" (lõi pipeline/planner, còn lỗi, chưa đưa người dùng thật; chỉ để so sánh khi phát triển).
 """
 from __future__ import annotations
 
@@ -47,6 +49,25 @@ def allowed_origins() -> frozenset[str]:
 def allowed_hosts() -> frozenset[str]:
     origin = public_origin()
     return frozenset({urlsplit(origin).netloc}) if origin else LOCAL_HOSTS
+
+
+SOLVERS = ("greedy", "cpsat")
+
+
+def solver_name() -> str:
+    value = os.environ.get("PODS_SOLVER", "greedy").strip().lower() or "greedy"
+    if value not in SOLVERS:
+        raise ValueError(f"PODS_SOLVER phải là một trong {SOLVERS}")
+    return value
+
+
+def redirect_hosts() -> frozenset[str]:
+    """Host chuyển hướng 301 về địa chỉ công khai: `www.<domain>` (10/12, pods.io.vn có cả www)."""
+    origin = public_origin()
+    if not origin:
+        return frozenset()
+    host = urlsplit(origin).netloc
+    return frozenset() if host.startswith("www.") else frozenset({f"www.{host}"})
 
 
 def sso_enabled() -> bool:

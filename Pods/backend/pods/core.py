@@ -1,4 +1,7 @@
-"""Gọi lõi gợi ý học phần BK_uni (`pipeline/planner`, CP-SAT) từ Pods (G1, 05/12).
+"""Gọi bộ gợi ý lộ trình từ Pods (G1, 05/12; bộ tham lam 10/12).
+
+Mặc định là bộ tham lam `pods/greedy.py` (chép từ BK_uni nhánh prod). `PODS_SOLVER=cpsat` dùng lõi CP-SAT
+`pipeline/planner` như trước (còn lỗi, chưa đưa người dùng thật).
 
 Luồng: tiến độ sinh viên → `core_input.load_source` + `build_planner_input` (y như backend BK_uni)
 → `planner.cli.run` (đúng hàm backend BK_uni gọi qua `python -m planner.cli`) → kết quả JSON như web BK_uni nhận.
@@ -14,6 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from . import core_input as ci
+from . import greedy
+from .settings import solver_name
 
 PIPELINE = Path(__file__).resolve().parents[3] / "pipeline"
 if PIPELINE.is_dir() and str(PIPELINE) not in sys.path:
@@ -347,8 +352,16 @@ def search_courses(query: str, limit: int = 20) -> list[dict[str, Any]]:
     return out
 
 
-def solve(payload: dict[str, Any], time_limit: float = TIME_LIMIT) -> dict[str, Any]:
-    """Giải một đầu vào đã ghép. Bận thì báo CoreBusy, không xếp hàng vô hạn."""
+def solve(payload: dict[str, Any], time_limit: float = TIME_LIMIT, solver: str | None = None) -> dict[str, Any]:
+    """Giải một đầu vào đã ghép bằng bộ tham lam (mặc định) hoặc CP-SAT (`PODS_SOLVER=cpsat`)."""
+    if (solver or solver_name()) == "greedy":
+        # Hàm thuần, vài chục ms: không cần giới hạn lượt chạy như CP-SAT. Pods không có hồ sơ chuyên ngành mục tiêu.
+        return greedy.solve_greedy(payload)
+    return _solve_cpsat(payload, time_limit)
+
+
+def _solve_cpsat(payload: dict[str, Any], time_limit: float) -> dict[str, Any]:
+    """Lõi CP-SAT. Bận thì báo CoreBusy, không xếp hàng vô hạn."""
     from planner.cli import run
     from planner.model.facts import FixtureError
     if not _SLOTS.acquire(timeout=30):

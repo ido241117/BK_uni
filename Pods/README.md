@@ -25,6 +25,10 @@ python -m venv .\Pods\.venv
 
 Các lệnh trên cài môi trường Python; việc tạo lại cluster PostgreSQL và nhập dữ liệu CTĐT trên máy khác chưa được tự động hóa đầy đủ. Trên máy hiện tại cluster và 132 CTĐT đã được chuẩn bị trong `Pods/.runtime` và `pods_local`.
 
+## Bộ gợi ý lộ trình
+
+Mặc định dùng bộ tham lam `backend/pods/greedy.py`, chép từ BK_uni nhánh `prod` (`Backend/src/planner/greedy/`, 10/12/2026); 547 đầu vào thử (132 CTĐT, các what-if) ra đúng như bản TS. Lõi CP-SAT (`pipeline/planner`) còn lỗi, chỉ bật khi phát triển bằng `PODS_SOLVER=cpsat`.
+
 ## Kết nối myBK
 
 Nhập tài khoản SSO và mật khẩu; Pods lấy học kỳ hiện hành từ trường `isCurrent` của API học kỳ myBK rồi dùng kỳ đó để đọc thời khóa biểu. Có thể mở “Muốn xem kỳ khác?” để chọn thủ công. Nếu myBK không trả đúng một kỳ hiện hành, Pods không đoán và sẽ hướng dẫn chọn kỳ. Mật khẩu được gửi từ trình duyệt tới backend local để kết nối SSO của trường; code hiện không lưu mật khẩu hay token. Dữ liệu xem được giữ trong bộ nhớ, phiên hết hạn sau 30 phút hoặc có thể ngắt bằng nút trên trang. Khởi động lại backend sẽ mất phiên. Nếu nguồn lỗi, Pods ghi nhận nguồn chưa lấy được thay vì coi là không có môn.

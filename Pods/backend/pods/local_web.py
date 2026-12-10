@@ -18,7 +18,7 @@ from typing import Annotated, Any, Callable, Literal
 import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response, Query
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictBool, StrictInt
 
@@ -47,6 +47,9 @@ TTL_SECONDS = 30 * 60
 ORIGINS = settings.allowed_origins()
 HOSTS = settings.allowed_hosts()
 PUBLIC = settings.is_public()
+REDIRECT_HOSTS = settings.redirect_hosts()
+# Cloud Run giữ riêng các đường dẫn kết thúc bằng "z" (/healthz trả 404 của Google): dùng thêm /api/health.
+HEALTH_PATHS = frozenset({"/healthz", "/api/health"})
 
 
 class Credentials(BaseModel):
@@ -605,8 +608,11 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
     async def local_guard(request: Request, call_next: Any) -> Response:
         host = request.headers.get("host", "")
         client_host = request.client.host if request.client else ""
-        if request.url.path == "/healthz":
+        if request.url.path in HEALTH_PATHS:
             return await call_next(request)
+        if host in REDIRECT_HOSTS and request.method in {"GET", "HEAD"}:
+            target = settings.public_origin() + request.url.path + (f"?{request.url.query}" if request.url.query else "")
+            return RedirectResponse(target, status_code=301)
         # Deploy: máy chủ đứng sau proxy HTTPS nên IP client không phải 127.0.0.1; chỉ kiểm host.
         local_client = PUBLIC or client_host in {"127.0.0.1", "::1"}
         if not (allow_test_client and host == "testserver") and (host not in HOSTS or not local_client):
@@ -623,6 +629,7 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
         return response
 
     @app.get("/healthz")
+    @app.get("/api/health")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
 
@@ -639,6 +646,11 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
     @app.get("/roadmap")
     def roadmap() -> FileResponse:
         return FileResponse(FRONTEND / "roadmap.html")
+
+    @app.get("/privacy")
+    def privacy() -> FileResponse:
+        """Chính sách quyền riêng tư: Google bắt buộc có URL này để đưa đăng nhập Google sang In production (10/12)."""
+        return FileResponse(FRONTEND / "privacy.html")
 
     @app.get("/api/session")
     def get_session(request: Request, response: Response) -> dict[str, Any]:
