@@ -1,0 +1,26 @@
+# LaTeX build output: everything (aux, log, toc, bbl, pdf) goes here via build.ps1
+/build/
+
+# Fallback: ignore artifacts if someone compiles directly in this folder.
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.nav
+*.snm
+*.vrb
+*.xdv
+
+# Note: main.pdf, main.aux, main.out, main.toc and some contents/*.aux are
+# already tracked in git. Untrack them once if you want these rules to apply:
+#   git rm --cached main.pdf main.aux main.out main.toc contents/*.aux
