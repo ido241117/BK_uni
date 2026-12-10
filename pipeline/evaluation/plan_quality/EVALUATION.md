@@ -21,7 +21,7 @@ and its own output folder, so old and new results can be compared on the same st
 
 | Plan | What it is | Built by |
 |---|---|---|
-| **Solver** | The solver's full plan from enrollment (step 3a) | the solver |
+| **Solver** | The solver's full plan from enrollment (step 3a; plans with S11 > 0 or S2 > 0 re-solved at 240 s in step 3r, the better kept) | the solver |
 | **Official** | The PDF plan (`official_plan.json`), electives from the student's own preference order | `plans.spec_plan` |
 | **Baseline** | "Follow the curriculum" rule (`[baseline]`), every course assumed passed | `plans.allpass_plan` |
 | **Agent record** | The courses the agent actually registered in step 2, at their **first** attempt | `evaluate.record_plan` |

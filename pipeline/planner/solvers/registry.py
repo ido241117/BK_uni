@@ -17,8 +17,9 @@ Output is reduced to one common record (``common_result``) with a common status:
 | INFEASIBLE | proven: no plan exists |
 | NO_PLAN | no plan and no proof (a limit stopped the search first) |
 
-Built in: ``asp`` (the ASP planner, ``planner.solvers.asp_opt.adapter``, generate mode) and
-``cpsat`` (``planner.solvers.cpsat``). The legacy ASP engine (``planner/solvers/asp``) is not
+Built in: ``asp`` (the ASP planner, ``planner.solvers.asp_opt.adapter``, generate mode),
+``cpsat`` (``planner.solvers.cpsat``) and ``llm`` (``planner.solvers.llm``, a local model; generate
+only, never OPTIMAL or INFEASIBLE, see its README). The legacy ASP engine (``planner/solvers/asp``) is not
 registered: it is used only to compare the ASP versions (``evaluation/``). Another
 solver plugs in with ``[solver] name = "package.module:factory"``, where ``factory()``
 returns an object with the four calls above and a ``name`` attribute. Changing a solver's
@@ -115,7 +116,36 @@ class CpSatSolver:
         return "proven" if r["status"] in ("OPTIMAL", "UNSAT") else "time_limit"
 
 
-BUILTIN = {"asp": AspSolver, "cpsat": CpSatSolver}
+class LlmSolver:
+    """``planner.solvers.llm`` (local Qwen3-8B). [solver.llm] transport = "llama_server" (``url``) or
+    "replay" (``results``: the Colab results JSONL); ``seed``. A valid answer is FEASIBLE at best."""
+
+    name = "llm"
+
+    def settings(self, s: dict) -> dict:
+        kind = s.get("transport")
+        if kind == "llama_server":
+            return {"transport": kind, "url": str(s["url"]), "seed": int(s["seed"])}
+        if kind == "replay":
+            return {"transport": kind, "results": str(s["results"]), "seed": int(s["seed"])}
+        raise ValueError(f"[solver.llm] transport must be 'llama_server' or 'replay', got {kind!r}")
+
+    def fingerprint(self) -> str:
+        from planner.solvers.llm import adapter, parse, prompt, transport
+        return hash_files((adapter.__file__, parse.__file__, prompt.__file__, transport.__file__,
+                           *shared_model_files()))
+
+    def solve(self, fx: dict, sc: dict, st: dict) -> dict:
+        from planner.solvers.llm import adapter, transport
+        t = (transport.LlamaServerTransport(st["url"]) if st["transport"] == "llama_server"
+             else transport.ReplayTransport(st["results"]))
+        return adapter.solve(fx, sc, t, st["seed"])
+
+    def stopped_by(self, r: dict, st: dict) -> str:
+        return (r.get("solver_details") or {}).get("stopped_by") or "unknown"
+
+
+BUILTIN = {"asp": AspSolver, "cpsat": CpSatSolver, "llm": LlmSolver}
 
 
 def get_solver(name: str):
@@ -144,12 +174,17 @@ def solver_settings(cfg) -> dict:
 
 def common_result(r: dict, seconds: float, stopped_by: str, solver: str) -> dict:
     """Reduce a planner result to the record the pipeline stores and evaluates."""
-    return {"solver": solver, "status": STATUS.get(r["status"], r["status"]),
+    out = {"solver": solver, "status": STATUS.get(r["status"], r["status"]),
             "raw_status": r["status"], "stopped_by": stopped_by, "seconds": round(seconds, 2),
             "plan": {s["semester_code"]: sorted(s["courses"]) for s in (r.get("semesters") or [])},
             "graduation_semester": r.get("graduation_semester"),
             "objective": (r.get("engine_report") or {}).get("objective", r.get("objective", [])),
             "violations": r.get("violations", []), "warnings": r.get("warnings", [])}
+    if r.get("timing") is not None:   # first-plan, best-plan and proof seconds (cpsat, asp_opt)
+        out["timing"] = {k: None if v is None else round(v, 3) for k, v in r["timing"].items()}
+    if r.get("solver_details") is not None:  # optional (the llm solver): outcome, candidate, completion
+        out["solver_details"] = r["solver_details"]
+    return out
 
 
 def upgrade(res: dict, solver: str) -> dict:

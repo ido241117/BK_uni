@@ -10,6 +10,7 @@ Bien quyet dinh: x[c, i] = 1 neu mon c duoc xep vao ky thu i (i = 1..n).
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from ortools.sat.python import cp_model
@@ -64,24 +65,35 @@ def solve_cpsat(
     time_limit: float = 30.0,
     linearization_level: int | None = None,
     strict: bool = False,
+    seed: int | None = None,
 ) -> dict[str, Any]:
     """``linearization_level=0`` tat noi long tuyen tinh (chi dung de chan doan).
 
     ``strict``: a request field or goal this solver does not implement raises ``FixtureError``
-    instead of adding a warning (``facts.check_capabilities``).
+    instead of adding a warning (``facts.check_capabilities``). ``seed``: CP-SAT ``random_seed``
+    (None: OR-Tools' default).
+
+    The goals are solved one at a time in the goal order (lexicographic): minimize the first goal,
+    fix its optimum as an upper bound, hint the next stage with the whole solution, and so on.
+    ``time_limit`` is shared by all stages. A stage stopped by the time limit ends the search and
+    the plan is ``SAT_NOT_PROVEN_OPTIMAL``; ``OPTIMAL`` means every stage was proven.
+    ``result["timing"]`` (seconds since this call started): ``first_plan_s`` (first solution),
+    ``best_plan_s`` (first solution with the returned goal vector), ``proof_s`` (when optimality or
+    infeasibility was proven, else None).
     """
+    t0 = time.perf_counter()
     fixture = normalize(fixture, scenario)
     scenario = with_pinned_retakes(fixture, scenario)
     validate_input(fixture, scenario)
     unsupported = check_capabilities(fixture, scenario, "cp-sat", CAPABILITIES["fields"], CAPABILITIES["goals"],
                                      previous_plan, strict)
-    result = _solve(fixture, scenario, previous_plan, time_limit, linearization_level)
+    result = _solve(fixture, scenario, previous_plan, time_limit, linearization_level, seed, t0)
     result["warnings"] = unsupported + result["warnings"]
     result["assumptions"].append(goals_note(fixture, scenario, "cp-sat", CAPABILITIES["goals"], previous_plan))
     return result
 
 
-def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) -> dict[str, Any]:
+def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, seed, t0) -> dict[str, Any]:
     semesters = plan_semesters(fixture)
     n = len(semesters)
     index = {code: i for i, code in enumerate(semesters, start=1)}
@@ -386,9 +398,9 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
         model.add(s_over >= s_load - s_hi)
         model.add(s_under >= s_lo * studied - s_load)
         summer_dev += [s_over, s_under]
-    # --- Muc tieu: cac muc uu tien gop thanh mot tong co trong so ----------
-    # Moi muc co can tren ub; trong so cua muc k = tich (ub_j + 1) cua cac muc thap hon,
-    # nen muc cao luon thang muc thap (thu tu tu dien).
+    # --- Muc tieu: moi muc uu tien mot bieu thuc, giai lan luot (thu tu tu dien) ----------
+    # Before 2026-12-10 one weighted sum (weight = product of the lower goals' bounds), which
+    # overflowed on long goal orders; now one stage per goal, see solve_cpsat.
     last = model.new_int_var(0, n, "last")
     for i in sems:
         model.add(last >= i * used[i])
@@ -413,39 +425,80 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level) ->
                 off_history.append(var)
     prev = [(c, index[s]) for c, s in (previous_plan or {}).items() if s in index]
     terms = {
-        "ST": (sum(target_dev), sum(max(w, max_cap) + 2 for w in targets.values())),
-        "OH": (sum(off_history), len(off_history)),
-        "S1": (last, n),
-        "S6": (sum(kn_terms), len(kn_terms)),
-        "S4": (sum(1 - done(c) for c in wanted), len(wanted)),
-        "S2": (total_credits, sum(credits[c] for c in open_courses)),
-        "S5": (max_load, max_cap),
-        "R1": (sum((1 - x[c, i]) if (c, i) in x else 1 for c, i in prev), len(prev)),
-        "S7": (sum(summer_dev), n * (max_cap + s_lo)),
-        "S10": (summer_load, sum(credits[c] for c in open_courses)),
-        "S8": (sum(deviation), n * (max_cap + (band[0] if band else 0))),
-        "S11": (sum(deficits), n * (base_min + max_cap)),
+        "ST": sum(target_dev),
+        "OH": sum(off_history),
+        "S1": last,
+        "S6": sum(kn_terms),
+        "S4": sum(1 - done(c) for c in wanted),
+        "S2": total_credits,
+        "S5": max_load,
+        "R1": sum((1 - x[c, i]) if (c, i) in x else 1 for c, i in prev),
+        "S7": sum(summer_dev),
+        "S10": summer_load,
+        "S8": sum(deviation),
+        "S11": sum(deficits),
     }
-    objective, weight = 0, 1
-    for name in reversed(goal_order(fixture, scenario, previous_plan)):
-        if name not in terms:  # a goal only another solver implements (facts.SOLVER_GOALS)
-            continue
-        expr, ub = terms[name]
-        objective += weight * expr
-        weight *= ub + 1
-    model.minimize(objective)
+    # Lexicographic: one stage per goal, highest first (a goal whose term is a constant needs none).
+    order = [g for g in goal_order(fixture, scenario, previous_plan)
+             if g in terms]  # a goal only another solver implements is skipped (facts.SOLVER_GOALS)
+    exprs = [terms[g] for g in order]
+    stages = [e for e in exprs if not isinstance(e, int)] or [None]
+    found: list[tuple[float, tuple[int, ...]]] = []   # (seconds since t0, goal vector) per solution
+
+    class Clock(cp_model.CpSolverSolutionCallback):
+        def on_solution_callback(self) -> None:
+            found.append((time.perf_counter() - t0,
+                          tuple(e if isinstance(e, int) else self.value(e) for e in exprs)))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit
     solver.parameters.num_workers = 1  # mot luong de so sanh cong bang va lap lai duoc
+    if seed is not None:
+        solver.parameters.random_seed = seed
     if linearization_level is not None:
         solver.parameters.linearization_level = linearization_level
-    code = solver.solve(model)
-
-    if code == cp_model.INFEASIBLE:
-        return make_result(fixture, scenario, "cp-sat", "UNSAT", None, previous_plan)
-    if code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return make_result(fixture, scenario, "cp-sat", "TIMEOUT", None, previous_plan)
-    takes = [(c, i) for (c, i), var in x.items() if solver.value(var)]
-    status = "OPTIMAL" if code == cp_model.OPTIMAL else "SAT_NOT_PROVEN_OPTIMAL"
-    return make_result(fixture, scenario, "cp-sat", status, takes, previous_plan, attempts=sorted(fails.items()))
+    deadline = time.perf_counter() + time_limit
+    proven = True
+    # size before the stage bounds; stage goals are the non-constant goals in order
+    details = {"variables": len(model.proto.variables), "constraints": len(model.proto.constraints),
+               "stage_goals": [g for g, e in zip(order, exprs) if not isinstance(e, int)], "stages_proven": 0}
+    for k, expr in enumerate(stages):
+        if expr is not None:
+            model.minimize(expr)
+        remaining = deadline - time.perf_counter()
+        if k and remaining <= 0:
+            proven = False
+            break
+        solver.parameters.max_time_in_seconds = max(remaining, 0.0)
+        code = solver.solve(model, Clock())
+        if code == cp_model.INFEASIBLE:
+            if k:   # the earlier stages' optimum satisfies every bound added since
+                raise RuntimeError(f"cp-sat: stage {k} infeasible after a feasible stage")
+            res = make_result(fixture, scenario, "cp-sat", "UNSAT", None, previous_plan)
+            res["timing"] = {"first_plan_s": None, "best_plan_s": None, "proof_s": time.perf_counter() - t0}
+            return res
+        if code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            if k:
+                proven = False
+                break
+            res = make_result(fixture, scenario, "cp-sat", "TIMEOUT", None, previous_plan)
+            res["timing"] = {"first_plan_s": None, "best_plan_s": None, "proof_s": None}
+            return res
+        solution = list(solver.response_proto.solution)
+        takes = [(c, i) for (c, i), var in x.items() if solver.value(var)]
+        vector = tuple(e if isinstance(e, int) else solver.value(e) for e in exprs)
+        if code != cp_model.OPTIMAL:
+            proven = False
+            break
+        details["stages_proven"] = k + 1
+        if expr is not None:
+            model.add(expr <= solver.value(expr))
+        model.clear_hints()
+        model.proto.solution_hint.vars.extend(range(len(solution)))
+        model.proto.solution_hint.values.extend(solution)
+    status = "OPTIMAL" if proven else "SAT_NOT_PROVEN_OPTIMAL"
+    res = make_result(fixture, scenario, "cp-sat", status, takes, previous_plan, attempts=sorted(fails.items()))
+    res["timing"] = {"first_plan_s": found[0][0] if found else None,
+                     "best_plan_s": min((t for t, v in found if v == vector), default=None),
+                     "proof_s": time.perf_counter() - t0 if proven else None}
+    res["solver_details"] = details
+    return res

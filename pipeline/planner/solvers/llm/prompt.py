@@ -1,8 +1,18 @@
-"""One fixed prompt template per test case (Part B step B11), filled from the case's planner input.
+"""The LLM solver's prompt: one fixed template, filled from the planner input (fixture + scenario).
 
 No LLM writes scenario text: every line comes from the fixture and the scenario the solvers get,
 so the prompt and the solver input cannot disagree. Rules are stated as in ``docs/CONSTRAINTS.md``
 (H1-H15, HS); the goal order is S11 (school-load deviation), then S1 (earliest graduation), then S2 (planned credits).
+
+Two versions (``docs/llm-solver-construction-plan.md`` section 4):
+
+- ``render`` = ``v1-frozen``: the prompt stored in ``evaluation/solver_vs_llm/frozen/testset.json``,
+  kept byte-for-byte for provenance. It takes the summer list and the transfer list as extra
+  arguments, names only the first plannable term and asks for JSON only.
+- ``render_v2`` = ``v2``: the same template with three changes (``V2_CHANGES``): every plannable term is
+  listed, the answer may follow reasoning and must end with one JSON object, and every value comes
+  from the planner input (summer courses and free-slot credits from the fixture; transfers are not
+  part of the planner input, so they appear only as passed courses).
 """
 
 from __future__ import annotations
@@ -10,7 +20,7 @@ from __future__ import annotations
 from typing import Any
 
 from planner.model.allocation import effective_members
-from planner.model.facts import plan_semesters
+from planner.model.facts import offered_types, plan_semesters
 from planner.model.normalize import normalize
 
 TEMPLATE = """You are planning the remaining study of one student in a university program.
@@ -58,6 +68,30 @@ JSON only: {{"semesters": [{{"semester_code": "...", "courses": ["..."]}}]}} or 
 """
 
 
+# v2 = v1 with these replacements, applied in order (each must match once).
+V2_CHANGES = (
+    ("- Current term (finished): {current}. Plan terms from {first_term} on.\n",
+     "- Current term (finished): {current}.\n"
+     "- Terms you may plan, in order (no other term exists): {horizon}\n"),
+    ("- Transferred (counted as passed, no grade): {transfer}\n", ""),
+    ("## Answer format\nJSON only: ",
+     "## Answer format\nYou may reason first. End your answer with exactly one JSON object and nothing after it. "
+     "Use only course codes listed above and term codes from \"Terms you may plan\"; list each course at most once; "
+     "do not report goal values. The JSON object is either "),
+)
+
+
+def _apply(template: str, changes) -> str:
+    for old, new in changes:
+        if template.count(old) != 1:
+            raise ValueError(f"prompt change does not match once: {old[:40]!r}")
+        template = template.replace(old, new)
+    return template
+
+
+TEMPLATE_V2 = _apply(TEMPLATE, V2_CHANGES)
+
+
 def _rels(fx: dict[str, Any]) -> dict[str, dict[str, list[str]]]:
     out: dict[str, dict[str, list[str]]] = {}
     for r in fx["course_relations"]:
@@ -99,9 +133,27 @@ def _offering_rules(fx: dict[str, Any], scenario: dict[str, Any]) -> tuple[str, 
 
 
 def render(fixture: dict[str, Any], scenario: dict[str, Any], transferred=(), summer_ok=frozenset()) -> str:
-    """Prompt text of one case. ``transferred``: passed courses that came by transfer credit;
+    """``v1-frozen`` prompt of one case. ``transferred``: passed courses that came by transfer credit;
     ``summer_ok``: course codes offered in summer."""
+    return TEMPLATE.format(**_fields(normalize(fixture), scenario, transferred, summer_ok))
+
+
+def summer_courses(fx: dict[str, Any]) -> frozenset[str]:
+    """Courses whose offering allows a summer term (H8 term types, minus ``summer_excluded``)."""
+    excluded = set(fx.get("summer_excluded") or [])
+    return frozenset(c["code"] for c in fx["courses"] if "3" in offered_types(fx, c["code"]) and c["code"] not in excluded)
+
+
+def render_v2(fixture: dict[str, Any], scenario: dict[str, Any]) -> str:
+    """``v2`` prompt of one case, from the planner input only."""
     fx = normalize(fixture)
+    free = sorted({c["credits"] for c in fx["courses"] if c["code"].startswith("FREE_")})
+    fields = _fields(fx, scenario, (), summer_courses(fx), free_credits="/".join(map(str, free)) or "-")
+    fields["horizon"] = " ".join(plan_semesters(fx)) or "none"
+    return TEMPLATE_V2.format(**fields)
+
+
+def _fields(fx: dict[str, Any], scenario: dict[str, Any], transferred, summer_ok, free_credits=3) -> dict[str, Any]:
     rules, cur = fx["rules"], fx["curriculum"]
     th = rules.get("graduation_thresholds", {})
     grad = fx.get("graduation_courses") or {}
@@ -139,7 +191,7 @@ def render(fixture: dict[str, Any], scenario: dict[str, Any], transferred=(), su
                          if max_cr is not None else "")
     offering_rule, offering_records = _offering_rules(fx, scenario)
     pct = lambda x: round(100 * x, 1) if x is not None else "?"  # noqa: E731
-    return TEMPLATE.format(
+    return dict(
         main_min=rules.get("credits_min", cur["min_semester_credits"]),
         main_max=rules.get("credits_max", cur["max_semester_credits"]),
         student_load_rule=student_load_rule,
@@ -149,7 +201,7 @@ def render(fixture: dict[str, Any], scenario: dict[str, Any], transferred=(), su
         total=fx.get("_total_credits"), intern=grad.get("internship", "-"), intern_pct=pct(th.get("internship")),
         project=grad.get("specialized_project", "-"), project_pct=pct(th.get("specialized_project")),
         thesis=grad.get("thesis", "-"), thesis_pct=pct(th.get("thesis")),
-        free_credits=3, catalog="\n".join(lines), groups="\n".join(groups),
+        free_credits=free_credits, catalog="\n".join(lines), groups="\n".join(groups),
         program=cur.get("name") or cur.get("code"), major=st.get("target_specialization") or "none declared (fall-back: any group C courses count)",
         current=st["current_semester"], first_term=terms[0] if terms else "-",
         passed=" ".join(passed) or "none", failed=" ".join(failed) or "none",

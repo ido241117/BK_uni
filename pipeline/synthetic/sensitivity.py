@@ -8,6 +8,7 @@ official comparison are scanned for their break-even instead (``evaluation/plan_
     cd pipeline
     python -m synthetic.sensitivity seeds  --name main --n 300 --seeds 1-10 --workers 8
     python -m synthetic.sensitivity report --name main
+    python -m synthetic.sensitivity seeds  --name main-nosummer --no-summer   # condition C's pool
 
 Output: ``synthetic/data/analysis/<name>/`` (runs.csv, seeds.csv, report.md). ``seeds`` appends to
 runs.csv and skips the runs already in it, so an interrupted run resumes.
@@ -24,7 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 from synthetic.curriculum import Curriculum, load_config
-from synthetic.run import DATA, make_students, run_records
+from synthetic.run import DATA, make_students, no_summer, run_records
 
 ON_TIME = 8          # main semesters of the official plan
 
@@ -163,12 +164,13 @@ def main(argv=None) -> None:
     ap.add_argument("--n", type=int, default=300, help="students per run")
     ap.add_argument("--seeds", default="1-10", help="e.g. 1-10 or 1,2,5")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--no-summer", action="store_true", help="p_summer = 0, as synthetic.run --no-summer")
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     out = DATA / "analysis" / args.name
     out.mkdir(parents=True, exist_ok=True)
     if args.what == "seeds":
-        cfg = load_config()
+        cfg = no_summer(load_config()) if args.no_summer else load_config()
         run_jobs(out, [(cfg, args.n, s) for s in parse_seeds(args.seeds)], args.workers)
     print(f"report: {report(out)}")
 

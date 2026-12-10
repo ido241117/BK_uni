@@ -119,6 +119,14 @@ not a case identifier.
 
 ### 1.4 Prompt defects are parity defects
 
+**Correction 2026-12-10 (checked against the frozen file).** The `not_offered` defect below no longer holds:
+the renderer writes every `scenario.not_offered` pair as a "student not offered" line, and all three
+course-not-offered cases of the current frozen set (`s081-k3`, `s038-k6`, `s027-k5`) list every blocking pair.
+The case ids below are those of an older build. The other defects stand: `v1` names only the first plannable
+term, asks for JSON only, and takes the summer list from generator-side data (it marks no `FREE_`/`ELECTIVE_`
+placeholder as summer-capable, although the solvers allow them in summer). `v2` (`planner/solvers/llm/prompt.py`)
+fixes these three.
+
 The current renderer in `evaluation/solver_vs_llm/prompt.py` does not render
 `scenario.not_offered`. These frozen prompts therefore omit the mutation that makes their
 structured scenarios infeasible:

@@ -7,7 +7,8 @@
     .venv/Scripts/python -m evaluation.plan_quality.run --pool base --resolve 5          # solver reproducible?
     .venv/Scripts/python -m evaluation.plan_quality.run --pool main --load-mapping preferred  # condition B
 
-Steps: 3a solve full plans, 4 evaluate, 5 break-even scans of the workload and year effects
+Steps: 3a solve full plans, 3r re-solve the flagged plans (S11 > 0 or S2 > 0) at
+``[solver] resolve_time_limit`` seconds and keep the better plan, 4 evaluate, 5 break-even scans of the workload and year effects
 (``breakeven.py``, plan Part G), viz figures and report. Default: all.
 Solver plans from partial records (cut after k semesters) are the test set's job:
 ``evaluation/solver_vs_llm``.
@@ -32,7 +33,7 @@ from synthetic.run import DATA, load_pool, make_students, read_records
 
 CONFIG = Path(__file__).with_name("config.toml")
 RESULTS = Path(__file__).resolve().parents[1] / "results"
-STEPS = ("3a", "4", "5", "viz")
+STEPS = ("3a", "3r", "4", "5", "viz")
 
 
 def load_eval_config(pool: Path, solver: str | None = None, label: str | None = None,
@@ -88,7 +89,7 @@ def resolve_check(cfg, cur, students, full: dict, m: int) -> str:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pool", required=True, help="pool folder name under synthetic/data/")
-    ap.add_argument("--steps", default=None, help="comma list of 3a,4,5,viz")
+    ap.add_argument("--steps", default=None, help="comma list of 3a,3r,4,5,viz")
     ap.add_argument("--solver", default=None,
                     help="solver name (asp, cpsat, module:factory); default [solver] name")
     ap.add_argument("--label", default=None, help="output label; default the solver name")
@@ -122,6 +123,12 @@ def main(argv=None) -> None:
         cases = {str(s.id): solver_input(cur, cfg, s) for s in students}
         _json(sdir / "solver_full.json", solve_all(cases, cfg, args.workers, log))
         log("step 3a: done")
+    if "3r" in steps:
+        from evaluation.plan_quality.solve import resolve_pass, solver_input
+        full = json.loads((sdir / "solver_full.json").read_text(encoding="utf-8"))
+        cases = {str(s.id): solver_input(cur, cfg, s) for s in students}
+        full = resolve_pass(full, cases, cfg, float(cfg["solver"]["resolve_time_limit"]), args.workers, log)
+        _json(sdir / "solver_full.json", full)
     if "4" in steps:
         from evaluation.plan_quality.evaluate import evaluate_full, summarize_full
         from synthetic.plans import load_official

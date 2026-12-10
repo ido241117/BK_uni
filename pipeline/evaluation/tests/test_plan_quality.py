@@ -361,3 +361,55 @@ def test_no_summer_pool_changes_only_summer_use(cfg, cur, students):
     _, _, tx = run_records(c, off, 3)
     studied = tx[~tx["transfer"].astype(str).eq("True")]
     assert not any(cur.is_summer(str(t)) for t in studied["semester"])
+
+
+class TimedStub:
+    """Re-solve test solver: the answer depends on the case id (scenario ``id``) and the time limit.
+
+    case "better": 60 s -> S11 1, 240 s -> S11 0;  "tie": the same at both limits;
+    "worse": 240 s -> S1 one higher;  "lost": 240 s -> no plan;  "fine": S11 = S2 = 0 (not flagged)."""
+
+    name = "timed-stub"
+
+    def settings(self, s):
+        return {"time_limit": float(s.get("time_limit", 60.0))}
+
+    def fingerprint(self):
+        return "timed-v1"
+
+    def solve(self, fx, sc, st):
+        case, long = sc["id"], st["time_limit"] > 60
+        vec = {"better": (0, 8, 0) if long else (1, 8, 0), "tie": (1, 8, 0), "worse": (1, 9, 0) if long else (1, 8, 0),
+               "lost": None if long else (0, 8, 3), "fine": (0, 7, 0)}[case]
+        if vec is None:
+            return {"status": "NO_PLAN", "semesters": [], "violations": [], "warnings": []}
+        obj = [{"level": g, "value": v} for g, v in zip(("S11", "S1", "S2"), vec)]
+        return {"status": "SAT_NOT_PROVEN_OPTIMAL", "semesters": [{"semester_code": "231", "courses": [case]}],
+                "engine_report": {"objective": obj}, "violations": [], "warnings": []}
+
+    def stopped_by(self, r, st):
+        return "time_limit"
+
+
+def make_timed_stub():
+    return TimedStub()
+
+
+def test_resolve_pass_keeps_the_better_plan_and_records_both(tmp_path, monkeypatch):
+    import evaluation.plan_quality.solve as S
+    monkeypatch.setattr(S, "CACHE_ROOT", tmp_path)
+    c = {"solver": {"name": f"{__name__}:make_timed_stub", "timed-stub": {"time_limit": 60.0}}}
+    ids = ("better", "tie", "worse", "lost", "fine")
+    cases = {i: ({"x": i}, {"id": i}) for i in ids}
+    first = S.solve_all(cases, c, log=None)
+    assert [i for i in ids if S.flagged(first[i])] == ["better", "tie", "worse", "lost"]
+    out = S.resolve_pass(first, cases, c, 240.0, log=lambda m: None)
+    assert S.goal_vector(out["better"]) == (0, 8, 0) and out["better"]["resolve"]["kept"] == "resolve"
+    assert out["better"]["first_pass"]["objective"][0]["value"] == 1
+    for i in ("tie", "worse", "lost"):
+        assert out[i]["resolve"]["kept"] == "first" and out[i]["plan"] == first[i]["plan"]
+        assert S.goal_vector(out[i]) == S.goal_vector(first[i])
+    assert out["lost"]["resolve"]["status"] == "NO_PLAN" and out["worse"]["resolve"]["time_limit"] == 240.0
+    assert "resolve" not in out["fine"] and out["fine"] == first["fine"]
+    assert c["solver"]["timed-stub"]["time_limit"] == 60.0          # the config is not changed
+    assert S.resolve_pass(out, cases, c, 240.0, log=lambda m: None) == out   # rerun: nothing to do

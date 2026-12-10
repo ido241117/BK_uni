@@ -62,7 +62,7 @@ Every plan and registration goes through `evaluation.validate`. Plus: reruns giv
 | B1 | Official plan from the PDF as a reference plan; the baseline kept | Approved |
 | B1 | Internship: ordinary course under the offering input, usually semester 6 | Approved |
 | B2 | Solver-agnostic (`planner/solvers/registry.py`); default the optimized ASP encoding (`evaluation/plan_quality/asp_opt.py`) | Approved |
-| B2 | ASP stopping rule | Open (defaults in `evaluation/plan_quality/config.toml`) |
+| B2 | Cohort time limit: 60 s, re-solve plans with S11 > 0 or S2 > 0 at 240 s, keep the better; the same for A, B, C | Decided 2026-12-10 (not implemented yet) |
 | B2 | Mapping the preferred load to the solver: three solver conditions A, B, C | Decided 2026-12-10 |
 | B3 | Cut records | Moved to `evaluation/solver_vs_llm` |
 | B4 | First attempts only as the main evaluation; replay after a fail as a separate option | Approved |
@@ -91,7 +91,7 @@ Every plan and registration goes through `evaluation.validate`. Plus: reruns giv
   - **C** (`--load-mapping preferred`; pool `main-nosummer`, made with `synthetic.run --no-summer`): as B with no summer user, the fair comparison with the official plan, which has no summers.
   - In B and C the load metrics are not compared with the agent record (they would agree by construction).
   - A mapping other than the configured one writes to `solver-<label>-<mapping>/`, so condition A's outputs stay.
-- **Stopping rule (open):** defaults in `[solver.asp]` and `[solver.asp_opt]` of the same file.
+- **Stopping rule (decided 2026-12-10, not implemented yet):** 60 s per student (1 thread, 4 at a time, as A was run); then every plan with S11 > 0 or S2 > 0 is re-solved at 240 s and the better of the two plans by the goal order (S11, S1, S2) is kept, so a re-solve never makes a plan worse; the same for conditions A, B and C. Defaults in `[solver.asp]` and `[solver.asp_opt]` of the same file.
 
 ### B3. Cut records
 

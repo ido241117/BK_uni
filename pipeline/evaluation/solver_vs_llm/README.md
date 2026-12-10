@@ -26,7 +26,25 @@ their mutation; every discard with its reason) and `frozen/review.md` (the 22 re
 |---|---|
 | `factors.py` | Factors and levels; seeded combinations with pairwise coverage |
 | `build.py` | Steps 3-11: state pool, cases, solve and filter, binding, features, tiers, infeasible mutations, freeze |
-| `prompt.py` | The fixed prompt template, filled from the planner input |
+| `restore.py` | Rebuilds every frozen case's planner input from its stored state and the source pool (hash checked) |
+| `llm_trials.py` | The LLM trials, fixed before any answer: seeds, 30-case repeat subset, 5 pilot cases |
+| `colab/export.py`, `colab/run_bundle.py` | The Colab bundle (prompts, protocol, notebook, resumable runner) |
+| `score_llm.py` | Scores the returned answers: validator, recomputed (S11, S1, S2), labels, Wilson intervals |
+| `preflight.py` | Exact-solver preflight: re-solves the 80 restored cases with CP-SAT and the optimized ASP (`solve_both`, 30 s) and compares them with the frozen results; writes `preflight/preflight.json` (2026-12-10: 80 of 80 agree); `--cpsat-only` re-solves with CP-SAT alone into `preflight_cpsat.json` |
+
+The prompt template moved to the LLM solver (`planner/solvers/llm/prompt.py`, `render` = `v1-frozen`); the
+stored prompts are reproduced byte-for-byte from the restored cases (`evaluation/tests/test_llm_cases.py`).
+
+## LLM trials (Colab, free T4)
+
+```
+python -m evaluation.solver_vs_llm.colab.export          # -> colab/bundle/llm_bundle.zip (git-ignored)
+# upload to MyDrive/llm/, run llm_colab.ipynb: smoke test, pilot (5 dev cases), then the held-out run
+python -m evaluation.solver_vs_llm.score_llm results/llm/pilot.jsonl     # after copying the results here
+```
+
+Trials: 10 dev (prompt work and pilot), 70 held-out primary (60 test + 10 infeasible), 60 repeats (30 test
+cases x 2) = 130 held-out. The held-out run starts only after the pilot is reviewed and the protocol frozen.
 
 ## Factors
 

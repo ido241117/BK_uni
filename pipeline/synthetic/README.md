@@ -259,12 +259,14 @@ python -m synthetic.sensitivity seeds  --name main --n 300 --seeds 1-10 --worker
 python -m synthetic.sensitivity report --name main
 
 # 3. downstream
-python -m evaluation.plan_quality.run --pool main --workers 4     # steps 3a, 4, 5 (break-even), viz: condition A
+python -m evaluation.plan_quality.run --pool main --workers 4     # steps 3a, 3r, 4, 5 (break-even), viz: condition A
+python -m evaluation.plan_quality.run --pool main --steps 3r,4,5,viz --workers 4   # A: re-solve its flagged plans at 240 s only
 
 # 3b. solver conditions B and C (DESIGN.md B2; each after its pilot)
 python -m evaluation.plan_quality.run --pool main --load-mapping preferred --workers 4            # B -> solver-asp_opt-preferred/
 python -m synthetic.run --pool main-nosummer --n 200 --seed 1 --no-summer --workers 4             # C: the pool
 python -m synthetic.checks pool --pool main-nosummer
+python -m synthetic.sensitivity seeds --name main-nosummer --no-summer --n 300 --seeds 1-10 --workers 4   # C: seeds
 python -m evaluation.plan_quality.run --pool main-nosummer --load-mapping preferred --workers 4   # C
 python -m evaluation.solver_vs_llm.build --pool main              # writes frozen/testset.json, review.md
 python -m evaluation.solver_vs_llm.report

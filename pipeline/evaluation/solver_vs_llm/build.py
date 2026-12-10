@@ -43,7 +43,7 @@ import pandas as pd
 
 from evaluation.goals import STUDY_GOALS
 from evaluation.solver_vs_llm.factors import LOAD_CREDITS, combinations, fails_level, progress_level
-from evaluation.solver_vs_llm.prompt import render
+from planner.solvers.llm.prompt import render
 
 PIPELINE = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).parent / "frozen"

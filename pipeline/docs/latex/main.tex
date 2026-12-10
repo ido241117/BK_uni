@@ -28,6 +28,7 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
 \usepackage{booktabs}
+\usepackage{placeins}  % \FloatBarrier: keep floats in their section
 \usepackage{array}
 \usepackage{enumitem}
 
@@ -143,7 +144,7 @@ In this context, academic planning encompasses both course recommendation and de
 
 \begin{tabular}{ll}
     \textbf{Report version:} & 4.0 \\
-    \textbf{Latest update:} & 6 December 2026 \\
+    \textbf{Latest update:} & 10 December 2026 \\
 \end{tabular}
 
 \subsection*{Current Version Overview}
@@ -1171,7 +1172,7 @@ The load goals S5, S8 and ST share the threshold atoms \texttt{ge(S,V)} (``the l
 The planner finds a best plan quickly on every realistic instance we tried; what takes time is \emph{proving} that no better plan exists. The methods below were found and measured in three steps: an ablation of the legacy, patched and new encodings (Section~\ref{sec:asp-opt-ablation}); the optimized encoding and its ingredients (Section~\ref{sec:asp-opt-encoding}); and the fixes made when the optimized encoding became the planner with modes and every goal (Section~\ref{sec:asp-planner-speed}). All study code and results are in \texttt{evaluation/asp\_speed\_study}; the planner fixes are documented in \texttt{docs/ASP-SPEED-FIXES.md}.
 
 \subsubsection{Ablation: Old, Patched and New}\label{sec:asp-opt-ablation}\label{sec:asp-opt-design}
-\paragraph{Design.} \emph{Old} is the legacy encoding; \emph{patched} is old with one or more of the changes of Table~\ref{tab:patches} applied as text replacements, each alone, cumulatively and left out of the full set; \emph{new} is \texttt{engine.lp}. Every version reads the facts of the legacy adapter (the new one through a bridge of rules that only read facts) on a shared core of rules: credits, groups, total credits, the record, retakes, prerequisites, corequisites, offering, the maximum load, the soft minimum load, credit milestones, closed summers, pins and the declared specialization. The historical ablation used S1 alone and S1, S2, S11; current comparisons use the order S11, S1, S2. Seven instances (the realistic tier, Section~\ref{sec:syn-cases}), one clasp thread, 30\,s including grounding, three seeds (\texttt{--rand-freq=0.01}). The reference is CP-SAT's optimum. A version is correct on an instance when the validator accepts its plan and its goal values equal CP-SAT's.
+\paragraph{Design.} \emph{Old} is the legacy encoding; \emph{patched} is old with one or more of the changes of Table~\ref{tab:patches} applied as text replacements, each alone, cumulatively and left out of the full set; \emph{new} is \texttt{engine.lp}. Every version reads the facts of the legacy adapter (the new one through a bridge of rules that only read facts) on a shared core of rules: credits, groups, total credits, the record, retakes, prerequisites, corequisites, offering, the maximum load, the soft minimum load, credit milestones, closed summers, pins and the declared specialization. The historical ablation used S1 alone and S1, S2, S11; current comparisons use the order S11, S1, S2. Seven instances (the realistic tier, Section~\ref{sec:syn-cases}), one clasp thread, 30\,s including grounding, three seeds (\texttt{-{}-rand-freq=0.01}). The reference is CP-SAT's optimum. A version is correct on an instance when the validator accepts its plan and its goal values equal CP-SAT's.
 
 \begin{table}[ht]
 \centering\small
@@ -1363,8 +1364,9 @@ Speed study & Which encoding changes make ASP fast? & 7 realistic instances & pr
 Solver comparison, S1--S11 core & Same optimum as CP-SAT? How fast? & 47 frozen instances & agreement, proven runs, end-to-end time\\
 Solver comparison, all goals & Same optimum with every goal? & 21 instances $\times$ 5 goal variants & agreement under an independent scorer; rule gaps\\
 Explain speed & How fast are explanations? & one infeasible input & time and solves to $k$ explanations, re-verified\\
-Partial-record test set (solver vs LLM) & A common question set for every solver and the LLM & 70 cases + 10 infeasible, from pool \texttt{main} & kept/discarded cases, coverage\\
-Cohort evaluation & Solver plan vs official plan, for students & pool \texttt{main} (200 students) & paired differences with bootstrap intervals; break-even scans\\
+Partial-record test set (solver vs LLM) & A common question set for every solver and the LLM & 70 cases + 10 infeasible, from pool \texttt{main} & kept/discarded cases, coverage; exact-solver preflight\\
+LLM trials & How close does an LLM get to a valid, optimal plan? & the test set: 130 held-out trials & valid and reference-optimal rates, infeasibility claims, Wilson intervals\\
+Cohort evaluation & Solver plan vs official plan, for students & pools \texttt{main} (conditions A, B) and \texttt{main-nosummer} (C), 200 students each & paired differences with bootstrap intervals; break-even scans\\
 \bottomrule
 \end{tabular}
 \caption{Evaluation methods.}
@@ -1403,9 +1405,9 @@ How the ASP encodings were made fast is part of the encoding and is described wi
 
 \subsection{Solver Comparison}\label{sec:eval-compare}
 \nosource
-\textbf{Why two comparisons.} CP-SAT is the reference: its model is written independently of every ASP encoding, and its linear relaxation proves the optimum of most instances. Two comparisons answer two questions.
+\textbf{Why two comparisons.} CP-SAT is the reference: its model is written independently of every ASP encoding, and its linear relaxation proves the optimum of most instances. Since 2026-12-10 it optimizes the goals one at a time in the goal order: it minimizes a goal, fixes the optimum as an upper bound, and starts the next goal from the plan found (a solution hint), all within one time limit; a plan is proven optimal only if every goal was. The runs below used its former model, one weighted sum of all goals, and are rerun with the new instance set. Two comparisons answer two questions.
 
-\paragraph{Core comparison (\texttt{versus\_cpsat.py}).} The optimized ASP encoding of the speed study against CP-SAT on all 47 benchmark instances, goals S1, S2, S11, one thread per solver (\texttt{--parallel-mode=1}, CP-SAT \texttt{num\_workers=1}), 30\,s per run, three clasp seeds (\texttt{--rand-freq=0.01}) and one CP-SAT run per instance. Metrics: whether a run proves optimality; whether its plan has CP-SAT's goal values (\emph{agrees}); the \emph{end-to-end} time from the planner input to the plan, input handling included, the same scope for both solvers; and the geometric mean over runs of the time ratio to CP-SAT. The geometric mean is used because the ratios span two orders of magnitude.
+\paragraph{Core comparison (\texttt{versus\_cpsat.py}).} The optimized ASP encoding of the speed study against CP-SAT on all 47 benchmark instances, goals S1, S2, S11, one thread per solver (\texttt{-{}-parallel-mode=1}, CP-SAT \texttt{num\_workers=1}), 30\,s per run, three clasp seeds (\texttt{-{}-rand-freq=0.01}) and one CP-SAT run per instance. Metrics: whether a run proves optimality; whether its plan has CP-SAT's goal values (\emph{agrees}); the \emph{end-to-end} time from the planner input to the plan, input handling included, the same scope for both solvers; and the geometric mean over runs of the time ratio to CP-SAT. The geometric mean is used because the ratios span two orders of magnitude.
 
 \paragraph{All-goals comparison (\texttt{all\_goals.py}).} The ASP planner with its full goal order against CP-SAT and the legacy ASP engine. The core comparison cannot see a wrong goal: it runs three goals. Here every solver runs the goal order of the request (\texttt{goal\_order}, which adds R1 only for revision), and every plan is scored by an \emph{independent scorer} written from the goal definitions (CP-SAT's for the shared goals, the legacy engine's for RT, FEE, LO, TA), so no solver's own cost is trusted. Part 1 compares the planner with CP-SAT on 21 instances (the realistic tier and every third B case) in five variants that switch goals on: as given (S6, S8, S4 and, with summer opt-ins, S7, S10), with balanced load, two wanted electives and two summers (S5, S4, S7, S10), with credit targets (ST), with recommendations first and soft offering history (S6 above S1, OH), and with a previous plan (revision R1, formerly S3 in these archived runs); 10\,s per run. The archived S3 runs used the former low-priority tie-breaker, not R1's current position immediately after S11; they are not presented as new R1 measurements. When CP-SAT's plan scores better, the planner's check mode is run on it: if a hard rule of the planner rejects it, the row is a \emph{rule gap} (the two models differ), otherwise a \emph{goal mismatch}. Part 2 compares the planner with the legacy engine on the same 21 instances with the full order including RT, FEE, LO and TA; 20\,s per run.
 
@@ -1460,19 +1462,31 @@ Interests & none, stated (the student's tags) & set & \texttt{interests}\\
 \item \emph{Prompt and freeze.} A fixed template is filled from the planner input, so the prompt cannot disagree with the solver input. Everything is frozen in \texttt{frozen/testset.json} with the seeds, the solver versions and every discard with its reason.
 \end{enumerate}
 
+\subsection{LLM Trials on the Test Set}\label{sec:eval-llm}
+\textbf{Why.} The test set asks every system the same questions; the LLM trials ask how close a language model gets to a valid, optimal plan without a solver. The comparison is deliberately minimal: one local model, one condition, the frozen test set only (\texttt{docs/minimal-comparison-plan.md}; construction and acceptance gates in \texttt{docs/llm-solver-construction-plan.md}).
+
+\textbf{How.} The LLM is a solver of the planner (\texttt{planner/solvers/llm}, registry name \texttt{llm}) with the same input as CP-SAT and ASP:
+\begin{itemize}
+\item \emph{Model.} Qwen3-8B, 4-bit (Q4\_K\_M GGUF), served by \texttt{llama.cpp} on a free Colab T4 GPU; thinking on; temperature 0.6, top-$p$ 0.95, top-$k$ 20, at most 16\,384 output tokens; zero-shot, no feedback rounds, no constrained decoding. The model file's SHA256, the \texttt{llama.cpp} version and the GPU are recorded with every run.
+\item \emph{Prompt.} Filled from the planner input by a fixed template, so it cannot disagree with what the solvers get. The prompt stored in the frozen test set (\texttt{v1}) is reproduced byte for byte and kept for provenance. The prompt used (\texttt{v2}) also lists every term that may be planned, takes every rule value from the input, and asks for reasoning followed by one JSON answer: a plan as a map from terms to courses, or a claim that no plan exists. It is developed on the 10 development cases only and frozen, with the seeds and the scorer, before any held-out answer is generated.
+\item \emph{Judging.} A strict parser accepts exactly one terminal JSON answer and repairs nothing. The validator of Section~\ref{sec:eval-validator} judges every plan, and the goal values (S11, S1, S2) are recomputed from the plan; the model's own claims are never trusted. An LLM answer is never reported as optimal or as a proof of infeasibility: \emph{reference-optimal} (the recomputed goal values equal the frozen reference) and a \emph{correct infeasibility claim} are labels of the evaluation.
+\item \emph{Trials.} One answer for each of the 60 test cases and the 10 infeasible cases, and two more answers for 30 test cases fixed in advance (10 per tier): 130 held-out trials, each with a seed fixed before the run. Development and pilot answers are not counted.
+\item \emph{Metrics.} Completion, parse and valid-plan rates; the reference-optimal rate; for valid plans that are not reference-optimal, the first goal that differs; correct and false infeasibility claims; violated rules by family; agreement over the repeated answers; tokens and time per answer. Rates get 95\% Wilson intervals and are also given by tier and by summer use.
+\end{itemize}
+
 \subsection{Cohort Evaluation}\label{sec:eval-cohort}
 \textbf{Why.} The comparisons above say whether a plan is optimal for the stated goals, not whether it is good for a student. The cohort evaluation (\texttt{evaluation/plan\_quality}, metric definitions in \texttt{EVALUATION.md}) asks what a solver plan would mean for the synthetic students of Section~\ref{sec:eval-synthetic}, against the plans they could otherwise follow.
 
 \textbf{How.} Students and records are generated once, each student is solved once from enrollment (cached by input and solver fingerprint), and every metric is computed from the stored files, not from the solver's report. Four plans are compared per student:
 \begin{itemize}
-\item \emph{Solver}: the solver's full plan from enrollment (the ASP planner, goals S11, S1, S2, one thread, 60\,s);
+\item \emph{Solver}: the solver's full plan from enrollment (the ASP planner, goals S11, S1, S2, one thread, 60\,s; a plan that still has S11 $>0$ or S2 $>0$ is solved again with 240\,s, and the better of the two plans in the goal order is kept, both results recorded);
 \item \emph{Official}: the faculty's plan, with electives in the student's own preference order;
 \item \emph{Baseline}: follow the curriculum, every course assumed passed;
 \item \emph{Agent record}: the courses the agent actually registered, at their first attempt.
 \end{itemize}
 Each course of a plan is scored once, at its planned term, as a first attempt, with the score model of Appendix~\ref{app:syn-submodels}. The noise of a (student, course, attempt) is drawn from a generator keyed on those three (\emph{common random numbers}), so the same course gets the same draw in every plan and differences come from the plans, not from luck. Comparisons are paired per student (solver minus the other plan), with 95\% percentile bootstrap intervals over students (2\,000 resamples). An interval that excludes 0 says the difference is not sampling noise \emph{for this synthetic population}; it says nothing about real students. Metrics per student and plan (\texttt{eval\_full.csv}): the graduation semester; the credits and the tuition; the summers used; the load deviation from the student's preferred band; the interest match of the electives; the expected failed credits (the sum over courses of credits times the probability of failing under the score model) and the simulated failed credits; the GPA of the first attempts; and the semesters the attrition rules would warn. Expected failed credits are the main risk measure because they do not depend on one noise draw.
 
-\textbf{Solver conditions.} What the solver is told about the student decides how heavy its plans may be. In condition A, reported in Section~\ref{sec:res-cohort}, the solver gets the student's specialization, summer opt-in, interests and enrollment state, but not the preferred load (\texttt{load\_mapping = "none"}). It may then fill every main semester up to the school's soft maximum of 25 credits and every opted-in summer up to 12, while the agent stays within the student's preferred maximum (14 to 22 credits) and summer load (2 to 6). Two more conditions are planned. In condition B the solver also gets the preferred maximum and the summer load as hard caps (25 in main semester 1, as for the agent). In condition C summers are closed for every student and for the solver, which is the fair comparison with the official plan, since the official plan has no summers. In B and C the solver has the agent's own load caps, so load metrics are not compared with the agent record there: they would agree by construction.
+\textbf{Solver conditions.} What the solver is told about the student decides how heavy its plans may be. In condition A the solver gets the student's specialization, summer opt-in, interests and enrollment state, but not the preferred load (\texttt{load\_mapping = "none"}). It may then fill every main semester up to the school's soft maximum of 25 credits and every opted-in summer up to 12, while the agent stays within the student's preferred maximum (14 to 22 credits) and summer load (2 to 6). Two more conditions narrow this down. In condition B the solver also gets the preferred maximum as a hard cap in every main semester after the first and the summer load in every opted-in summer, and main semester 1 is fixed to the courses the agent registered there, since the university fixes the first semester (Appendix~\ref{app:synthetic}); in condition A it is free. In condition C summers are also closed for every student and for the solver, which is the fair comparison with the official plan, since the official plan has no summers. In B and C the solver has the agent's own load caps, so load metrics are not compared with the agent record there: they would agree by construction. Condition C uses pool \texttt{main-nosummer}, the students of pool \texttt{main} generated without summer study (Appendix~\ref{app:syn-pool}), so its agent records and official plans have no summers either. All three conditions use the same time rule: 60\,s per student, and a second solve at 240\,s for every plan with a term above 25 credits (S11 $>0$) or with planned credits above the planner's lower bound (S2 $>0$ in the planner's own objective, Section~\ref{sec:asp-opt}), keeping the better plan by (S11, S1, S2). Condition A is reported in Section~\ref{sec:res-cohort}, B and C in Section~\ref{sec:res-conditions}.
 
 \textbf{Break-even scans.} Two score-model assumptions can change the comparison with the official plan, and neither has data behind it: the workload effect $\beta_L$ and the year effect $\beta_y$ (Appendix~\ref{app:syn-assumptions}). Instead of choosing a value, the plans are kept fixed and rescored with common random numbers while one effect is raised from 0 in small steps, the other held at 0, until the mean solver-minus-official difference in expected failed credits changes sign (\texttt{evaluation/plan\_quality/breakeven.py}). The scan stops at the sign change or at a bound where scores would be pinned at 0. The break-even value gets a bootstrap interval over students (2\,000 resamples). A reader can judge whether the break-even value is realistic without knowing the true value.
 
@@ -1491,7 +1505,7 @@ The results below were produced by the commands of \texttt{evaluation/README.md}
 
 \paragraph{Modes} (\texttt{evaluation/tests/test\_modes\_*.py}). The brute-force reference agrees with the validator on every plan of every constraint case small enough for it, and its repairs and explanations are hitting-set duals. On the ten mode cases, the planner's check, repair and explain answers equal the hand answers and the reference's. The tests found three errors, all fixed: the implied credit bound and symmetry breaking were active in explain mode (an explanation could then be a single load rule), and check returned no violations for a draft it could not represent.
 
-\paragraph{Test suites.} On 2026-12-05 the tests of all packages except \texttt{tag\_classifier} pass (730 tests, \texttt{python -m pytest instances planner evaluation synthetic profiling}); 608 of them are in \texttt{planner/tests} and \texttt{evaluation/tests}, including the mode tests and CP-SAT on every constraint case.
+\paragraph{Test suites.} On 2026-12-10, \texttt{python -m pytest planner/tests evaluation/tests} gives 953 passed and 11 skipped (one cross-check of \texttt{test\_modes\_reference.py} skips the cases with too many plans for brute force); the tests include the mode tests, CP-SAT on every constraint case, the LLM solver's parser and adapter, and CP-SAT's one-goal-at-a-time search against frozen proven optima. \texttt{synthetic/tests} with \nolinkurl{evaluation/tests/test_plan_quality.py} gives 94 passed.
 
 \subsection{Solver Comparison}\label{sec:res-compare}\label{sec:asp-opt-cpsat}
 \nosource
@@ -1543,7 +1557,7 @@ all                   & 105 & 65 & 2 & 22 & 0 & 16 & 57\\
 \begin{itemize}
 \item \emph{No goal is defined differently.} Where both solvers prove optimality (48 runs), they agree in 37; of the other 11, 10 are rule gaps and 1 is a run where the planner beats CP-SAT's proven optimum (below). No run is a goal mismatch: whenever CP-SAT's plan scores better, a hard rule of the planner rejects it.
 \item \emph{The historical allocation gap is now fixed.} Before the alignment, 15 of the 22 gaps came from surplus or graduation allocation: CP-SAT let an origin elective's excess fill free-elective slots and known outside courses reach a target, which the ASP encodings could not represent. The other seven involved credit targets. Reviewer testimony confirms CP-SAT's intended allocation model. Every engine now allocates whole courses to at most one group, including free electives with a zero requirement; known outside courses and origin surplus can replace slots, while fractional or double allocation is rejected. The validator independently checks the same property, and the constraint suite's C-surplus, capped-group and outside-course cases, and those where a 4-credit outside course competes with 3-credit free placeholders (\texttt{free-elective/10--14}), pass on every engine.
-\item \emph{CP-SAT fails on long goal orders.} In 12 runs CP-SAT returns no plan within 0.12\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out); in 4 more it finds no plan within the 10\,s limit. In 2 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For both (\texttt{R3-s097-cut2} as given, \texttt{B-s120-cut3-warned} with credit targets) the planner's plan was pinned into CP-SAT (\texttt{solver\_comparison/results/all\_goals\_pins.md}): CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow.
+\item \emph{CP-SAT fails on long goal orders.} In 12 runs CP-SAT returns no plan within 0.12\,s: its single weighted objective, with one weight per goal equal to the product of the bounds of all lower goals, overflows (OR-Tools reports an invalid model, which \texttt{solve\_cpsat} reports as a time-out); in 4 more it finds no plan within the 10\,s limit. In 2 runs CP-SAT reports a proven optimum that the planner beats on the last goal, S10. For both (\texttt{R3-s097-cut2} as given, \texttt{B-s120-cut3-warned} with credit targets) the planner's plan was pinned into CP-SAT (\texttt{solver\_comparison/results/all\_goals\_pins.md}): CP-SAT accepts it, and it scores better, so CP-SAT's proof is wrong there. Our reading, not isolated: the very large weights lose precision in CP-SAT's floating-point objective handling before they overflow. This is why CP-SAT now solves one goal at a time (Section~\ref{sec:eval-compare}); these runs are not yet repeated with it.
 \end{itemize}
 
 Part 2 compares the planner with the legacy engine under the full order with RT, FEE, LO and TA. Both prove optimality on 11 of the 21 instances, and on all 11 every goal value is equal (10 to 14 goals, depending on the instance's order). On the other 10 the planner does not prove optimality in 20\,s (the legacy engine does on 2); its best plan is better than the legacy engine's in 8 and equal in 2. No plan of either is rejected by the validator.
@@ -1551,32 +1565,58 @@ Part 2 compares the planner with the legacy engine under the full order with RT,
 \subsection{The Test Set of Partial Records}\label{sec:res-testset}
 (\texttt{solver\_vs\_llm/frozen/testset.json}, built on 2026-12-09; counts from \texttt{python docs/latex/figures.py}.) The pool \texttt{main} gives 1\,267 cut states. Of the 120 drawn combinations, 118 are kept and 2 discarded, both because no unused student had a matching state; no case is discarded for an invalid plan. The final set has 60 test cases (20 per tier), 10 development cases and 10 infeasible cases (4 deadlines before the minimum, 3 load limits too low, 3 courses not offered), and both solvers prove all 10 infeasible.
 
-On the 70 test and development cases, CP-SAT proves the optimum of 68 within 30\,s (median 0.51\,s) and the optimized ASP encoding of 32; the ASP encoding usually stops at the 30\,s limit with a plan. Where both prove optimality (31 cases), the optima agree. The goal values differ in 2 cases, and in both CP-SAT stopped at the limit: in one the ASP encoding proves a plan that graduates a term earlier, in the other neither solver proves its plan. No returned plan is rejected by the validator. A prompt has a median of 5\,641 characters. No LLM has been run on the test set yet, and the plausibility review of 22 records (\texttt{frozen/review.md}) is a manual step not yet done.
+On the 70 test and development cases, CP-SAT proves the optimum of 68 within 30\,s (median 0.51\,s) and the optimized ASP encoding of 32; the ASP encoding usually stops at the 30\,s limit with a plan. Where both prove optimality (31 cases), the optima agree. The goal values differ in 2 cases, and in both CP-SAT stopped at the limit: in one the ASP encoding proves a plan that graduates a term earlier, in the other neither solver proves its plan. No returned plan is rejected by the validator. A prompt has a median of 5\,641 characters. The plausibility review of 22 records (\texttt{frozen/review.md}) is a manual step not yet done.
 
-\subsection{Cohort Evaluation}\label{sec:res-cohort}
-(\texttt{results/main/solver-asp\_opt/report.md}, run of 2026-12-09; figures and the load counts from \texttt{python docs/latex/figures.py}.) \emph{Condition A}: summers open to the students who opted in, no preferred load passed to the solver (Section~\ref{sec:eval-cohort}). The ASP planner planned each of the 200 students of pool \texttt{main} from enrollment. All 200 plans are accepted by the validator and complete the degree. None is proven optimal: every solve stopped at the 60\,s limit with a feasible plan, and since the limit is wall-clock time, a rerun can return other plans. Table~\ref{tab:cohort} compares the four plans.
+\paragraph{Exact-solver preflight} (\nolinkurl{solver_vs_llm/preflight/preflight.json}, 2026-12-10, \texttt{python -m} \nolinkurl{evaluation.solver_vs_llm.preflight}). Before any LLM answer is scored against the references, every case is rebuilt from its stored state and solved again by both solvers under the frozen settings. All 80 cases give the frozen status and goal values of both solvers, unproven plans included, and both solvers prove the 10 infeasible cases again; the frozen file is not changed. This preflight ran CP-SAT's former model. CP-SAT solving one goal at a time (\texttt{preflight\_cpsat.json}, \texttt{-{}-cpsat-only}) proves the optimum of all 70 cases with a plan within 30\,s, against 68 before, and contradicts no frozen proof. In the two cases its former model left open it proves the ASP encoding's plan optimal, the one in \texttt{s057-k1} for the first time. Its median time is higher (0.67\,s against 0.47\,s; at least 1.5 times and 0.5\,s slower on 21 of the 80 cases, faster by as much on 3), but its slowest case takes 20.9\,s, against 30.6\,s.
+
+\subsection{LLM on the Test Set}\label{sec:res-llm}
+(\texttt{solver\_vs\_llm/results/heldout.score.md}, \texttt{python -m evaluation.solver\_vs\_llm.score\_llm}.) \emph{Pending}: the held-out trials of Section~\ref{sec:eval-llm} have not been run. Table~\ref{tab:llm} is filled from the scorer's output once they are.
 
 \begin{table}[ht]
 \centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Group} & \textbf{Trials} & \textbf{Completed} & \textbf{Parsed} & \textbf{Valid plan} & \textbf{Reference-optimal}\\
+\midrule
+Test cases, first answer & 60 & -- & -- & -- & --\\
+\quad tier low & 20 & -- & -- & -- & --\\
+\quad tier medium & 20 & -- & -- & -- & --\\
+\quad tier high & 20 & -- & -- & -- & --\\
+Repeated answers (30 cases $\times$ 2) & 60 & -- & -- & -- & --\\
+\midrule
+ & & & & \textbf{Correct claim} & \textbf{False plan}\\
+\midrule
+Infeasible cases & 10 & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\caption{Qwen3-8B on the frozen test set: counts with 95\% Wilson intervals (pending). \emph{Valid plan}: accepted by the validator. \emph{Reference-optimal}: recomputed (S11, S1, S2) equal to the frozen reference. \emph{Correct claim}: an infeasibility claim on an infeasible case; \emph{False plan}: a plan returned for an infeasible case.}
+\label{tab:llm}
+\end{table}
+
+\subsection{Cohort Evaluation}\label{sec:res-cohort}
+(\texttt{results/main/solver-asp\_opt/report.md}, run of 2026-12-09, flagged plans re-solved on 2026-12-10; figures and the load counts from \texttt{python docs/latex/figures.py}.) \emph{Condition A}: summers open to the students who opted in, no preferred load passed to the solver (Section~\ref{sec:eval-cohort}). The ASP planner planned each of the 200 students of pool \texttt{main} from enrollment. All 200 plans are accepted by the validator and complete the degree. None is proven optimal: every first solve stopped at the 60\,s limit with a feasible plan, and since the limit is wall-clock time, a rerun can return other plans. The re-solve rule flagged 6 plans, each with one 26-credit term (S11 $=1$); solved again with 240\,s, all 6 reached the goal values (0, 8, 0) instead of (1, 8, 0), still unproven, and were kept. The other 194 plans are those of the first solve. Table~\ref{tab:cohort} compares the four plans; conditions B and C follow in Section~\ref{sec:res-conditions}.
+
+\begin{table}[ht]
+\centering\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 \textbf{Metric} & \textbf{Solver} & \textbf{Official} & \textbf{Baseline} & \textbf{Agent record}\\
 \midrule
 Graduation (main semesters) & 5.01 [4.92, 5.11] & 8.00 & 8.00 & 7.62 [7.42, 7.82]\\
-Tuition (M VND) & 102.8 [101.8, 103.8] & 110.0 & 109.8 [109.7, 110.0] & 104.9 [102.2, 107.5]\\
+Tuition (M VND) & 102.7 [101.8, 103.7] & 110.0 & 109.8 [109.7, 110.0] & 104.9 [102.2, 107.5]\\
 Credits & 124.2 & 124.2 & 124.2 & 116.3\\
 Summers used & 1.01 [0.87, 1.15] & 0 & 0 & 1.21 [1.01, 1.40]\\
-Load deviation from preferred band & 6.84 [6.64, 7.06] & 1.60 [1.48, 1.72] & 2.02 [1.91, 2.12] & 2.73 [2.53, 2.94]\\
+Load deviation from preferred band & 6.83 [6.63, 7.05] & 1.60 [1.48, 1.72] & 2.02 [1.91, 2.12] & 2.73 [2.53, 2.94]\\
 Interest match of electives & 0.40 [0.37, 0.43] & 0.72 [0.69, 0.74] & 0.72 [0.69, 0.74] & 0.70 [0.67, 0.74]\\
-Expected failed credits & 12.7 [10.4, 15.3] & 13.1 [10.7, 15.6] & 13.1 [10.7, 15.6] & 9.3 [8.0, 10.7]\\
-Warned semesters & 1.07 [0.82, 1.32] & 1.90 [1.50, 2.31] & 1.85 [1.45, 2.25] & 1.60 [1.24, 1.97]\\
+Expected failed credits & 12.7 [10.3, 15.2] & 13.1 [10.7, 15.6] & 13.1 [10.7, 15.6] & 9.3 [8.0, 10.7]\\
+Warned semesters & 1.06 [0.82, 1.30] & 1.90 [1.50, 2.31] & 1.85 [1.45, 2.25] & 1.60 [1.24, 1.97]\\
 \bottomrule
 \end{tabular}
 \caption{Cohort evaluation, condition A, pool \texttt{main} (200 students): means with 95\% bootstrap intervals over students; scores of first attempts with common random numbers. The agent record counts only the courses actually registered (withdrawn students included), so its credits and failures are not comparable to the full plans.}
 \label{tab:cohort}
 \end{table}
 
-\paragraph{The solver plans graduate early because condition A lets them.} The solver plans finish in main semester 4 (46 students), 5 (105) or 6 (49); the official plan finishes in 8 for everyone, and the agent's graduates in 7 to 12 (Figure~\ref{fig:cohort-gradk}). The reason is in the goals and the input. S11 costs nothing while a term stays within the school's range, so S1 (earliest graduation) fills each term up to the soft maximum of 25 credits: the median main semester of a solver plan holds 24 credits, 78\% hold 22 or more, and 6 plans have one 26-credit term, paid for in S11 and warned. Every one of the 101 students who opted into summers gets 2 summers of 9 to 12 credits in the plan; the 99 others get none. The agent, by contrast, stays within the student's preferred maximum (14 to 22) and a summer load of 2 to 6. The early graduation is therefore what a solver does with no load preference, not evidence of a better order of courses. The graduation semester also assumes that every course is passed (Section~\ref{sec:eval-synthetic}).
+\paragraph{The solver plans graduate early because condition A lets them.} The solver plans finish in main semester 4 (46 students), 5 (105) or 6 (49); the official plan finishes in 8 for everyone, and the agent's graduates in 7 to 12 (Figure~\ref{fig:cohort-gradk}). The reason is in the goals and the input. S11 costs nothing while a term stays within the school's range, so S1 (earliest graduation) fills each term up to the soft maximum of 25 credits: the median main semester of a solver plan holds 24 credits, 78\% hold 22 or more, and after the re-solve no term holds more than 25. Every one of the 101 students who opted into summers gets 2 summers of 9 to 12 credits in the plan; the 99 others get none. The agent, by contrast, stays within the student's preferred maximum (14 to 22) and a summer load of 2 to 6. The early graduation is therefore what a solver does with no load preference, not evidence of a better order of courses. The graduation semester also assumes that every course is passed (Section~\ref{sec:eval-synthetic}).
 
 \begin{figure}[ht]
 \centering
@@ -1585,7 +1625,7 @@ Warned semesters & 1.07 [0.82, 1.32] & 1.90 [1.50, 2.31] & 1.85 [1.45, 2.25] & 1
 \label{fig:cohort-gradk}
 \end{figure}
 
-\paragraph{Paired differences} (Figure~\ref{fig:cohort-paired}). Solver minus official plan: graduation $-2.98$ main semesters [$-3.08$, $-2.89$]; tuition $-7.22$ M VND [$-8.16$, $-6.23$]; expected failed credits $-0.35$ [$-0.44$, $-0.25$], against about 13 for either plan; first-attempt GPA $+0.018$ [$0.009$, $0.028$]; simulated failed credits $-0.26$ [$-0.58$, $0.06$]. The load deviation ($+5.24$ [$4.97$, $5.51$]) and the interest match ($-0.32$ [$-0.34$, $-0.30$]) are worse because the cohort runs only S11, S1, S2: neither the preferred load (S8) nor the interests (TA) are goals, and condition A does not pass the preferred load. Against the agent record the solver graduates 2.60 semesters earlier [2.40, 2.80] but has 3.40 more expected failed credits [1.91, 5.22]: the record holds fewer courses, since withdrawn students stop, so this difference mixes the plan with attrition.
+\paragraph{Paired differences} (Figure~\ref{fig:cohort-paired}). Solver minus official plan: graduation $-2.98$ main semesters [$-3.08$, $-2.89$]; tuition $-7.26$ M VND [$-8.21$, $-6.30$]; expected failed credits $-0.36$ [$-0.46$, $-0.27$], against about 13 for either plan; first-attempt GPA $+0.018$ [$0.009$, $0.027$]; simulated failed credits $-0.26$ [$-0.58$, $0.06$]. The load deviation ($+5.23$ [$4.95$, $5.50$]) and the interest match ($-0.32$ [$-0.34$, $-0.29$]) are worse because the cohort runs only S11, S1, S2: neither the preferred load (S8) nor the interests (TA) are goals, and condition A does not pass the preferred load. Against the agent record the solver graduates 2.60 semesters earlier [2.40, 2.80] but has 3.39 more expected failed credits [1.90, 5.22]: the record holds fewer courses, since withdrawn students stop, so this difference mixes the plan with attrition.
 
 \begin{figure}[ht]
 \centering
@@ -1595,10 +1635,10 @@ Warned semesters & 1.07 [0.82, 1.32] & 1.90 [1.50, 2.31] & 1.85 [1.45, 2.25] & 1
 \end{figure}
 
 \subsection{Break-Even Scans}\label{sec:res-breakeven}
-(\texttt{results/main/solver-asp\_opt/breakeven.json}, condition A.) At $\beta_L=\beta_y=0$ the solver plans have 0.347 fewer expected failed credits than the official plans. Figure~\ref{fig:cohort-breakeven} shows how the difference moves:
+(\texttt{results/main/solver-asp\_opt/breakeven.json}, condition A.) At $\beta_L=\beta_y=0$ the solver plans have 0.360 fewer expected failed credits than the official plans. Figure~\ref{fig:cohort-breakeven} shows how the difference moves:
 \begin{itemize}
-\item \emph{Workload effect.} The difference changes sign at $\beta_L=0.0056$ points per credit above 18 (95\% interval 0.0042 to 0.0070). A 25-credit term, 7 credits above the threshold, would then lower each of its scores by about 0.04 points: a tiny effect already reverses the result.
-\item \emph{Year effect, later years easier.} The difference changes sign at $\beta_y=0.036$ points per year since enrollment (0.027 to 0.046): courses the solver takes early lose that bonus.
+\item \emph{Workload effect.} The difference changes sign at $\beta_L=0.0058$ points per credit above 18 (95\% interval 0.0044 to 0.0072). A 25-credit term, 7 credits above the threshold, would then lower each of its scores by about 0.04 points: a tiny effect already reverses the result.
+\item \emph{Year effect, later years easier.} The difference changes sign at $\beta_y=0.038$ points per year since enrollment (0.028 to 0.047): courses the solver takes early lose that bonus.
 \item \emph{Year effect, later years harder.} No sign change up to the bound of 3.33 points per year, in every bootstrap resample: the solver keeps its small advantage.
 \end{itemize}
 The solver's lower expected failure in condition A is therefore conditional on heavy terms and later years having almost no effect on grades, and any statement of it must say so.
@@ -1608,6 +1648,48 @@ The solver's lower expected failure in condition A is therefore conditional on h
 \includegraphics[width=\textwidth]{figures/cohort_breakeven.pdf}
 \caption{Condition A: mean solver-minus-official expected failed credits as one effect grows, the other at 0. Below the dashed line the solver plan is better. Vertical line: break-even; shading: its 95\% bootstrap interval.}
 \label{fig:cohort-breakeven}
+\end{figure}
+
+\subsection{Conditions B and C}\label{sec:res-conditions}
+\begin{sloppypar}
+(Runs of 2026-12-10, outputs in the folder \texttt{solver-asp\_opt-preferred} of \texttt{results/main} for B and of \texttt{results/main-nosummer} for C; figures and numbers from \texttt{python} \nolinkurl{docs/latex/figures.py}.) Condition B passes the student's preferred maximum and summer load and fixes main semester 1 to the agent's; condition C does the same on pool \texttt{main-nosummer}, where nobody studies in summer (Section~\ref{sec:eval-cohort}). In both, all 200 plans are accepted by the validator, complete the degree and are proven optimal. Unlike condition A, most first solves end with a proof: 194 in B and 193 in C. The others stopped at 60\,s, each with surplus credits in the planner's own measure (S2 of 6 or 9); the re-solve at 240\,s proved for all of them a plan with the same graduation term and S2 $=0$, and kept it (6 plans in B, 7 in C). Table~\ref{tab:conditions} sets the three conditions side by side.
+\end{sloppypar}
+
+\begin{table}[ht]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Metric} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{Official}\\
+\midrule
+Graduation (main semesters) & 5.01 [4.92, 5.11] & 7.22 [7.13, 7.31] & 7.53 [7.45, 7.61] & 8.00\\
+Tuition (M VND) & 102.7 [101.8, 103.7] & 105.8 [105.0, 106.8] & 104.0 [103.2, 104.9] & 110.0\\
+Summers used & 1.01 [0.87, 1.15] & 1.31 [1.12, 1.51] & 0 & 0\\
+Load deviation from preferred band & 6.83 [6.63, 7.05] & 1.63 [1.56, 1.69] & 1.57 [1.50, 1.63] & 1.60 [1.48, 1.72]\\
+Expected failed credits & 12.7 [10.3, 15.2] & 12.7 [10.4, 15.2] & 12.7 [10.3, 15.2] & 13.1 [10.7, 15.6]\\
+Warned semesters & 1.06 [0.82, 1.30] & 1.72 [1.35, 2.10] & 1.77 [1.40, 2.17] & 1.90 [1.50, 2.31]\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Solver minus official plan, paired by student}}\\
+Graduation (main semesters) & $-2.98$ [$-3.08$, $-2.89$] & $-0.78$ [$-0.87$, $-0.69$] & $-0.47$ [$-0.56$, $-0.40$] & \\
+Tuition (M VND) & $-7.26$ [$-8.21$, $-6.30$] & $-4.16$ [$-5.02$, $-3.21$] & $-6.02$ [$-6.85$, $-5.12$] & \\
+Expected failed credits & $-0.36$ [$-0.46$, $-0.27$] & $-0.36$ [$-0.47$, $-0.25$] & $-0.39$ [$-0.50$, $-0.28$] & \\
+Break-even $\beta_L$ & 0.0058 & 0.083 [0.053, 0.125] & 0.093 [0.063, 0.135] & \\
+Break-even $\beta_y$ (later years easier) & 0.038 & 0.131 [0.091, 0.179] & 0.264 [0.180, 0.387] & \\
+\bottomrule
+\end{tabular}
+\caption{Solver plans under conditions A, B and C (200 students each): means with 95\% bootstrap intervals over students. The official plan is the same in all three pools (8 main semesters, no summers). Break-even values: Section~\ref{sec:res-breakeven}; under ``later years harder'' no condition changes sign up to the scan's bound, in every bootstrap resample. Load deviation is shown for the plans only: in B and C the solver has the agent's caps, so it is not compared with the agent record.}
+\label{tab:conditions}
+\end{table}
+
+\paragraph{Most of condition A's gain was the load.} With the student's own load cap the solver plans graduate 0.78 main semesters before the official plan instead of 2.98, and without summers 0.47 (Figure~\ref{fig:conditions}): in C, 105 students finish in main semester 7, 85 in 8 and 10 in 9, so 10 plans are later than the official plan. The tuition saving stays between 4 and 7\,M~VND, and the expected failed credits stay about 0.4 below the official plan's in every condition, with first-attempt GPA $+0.02$ in each.
+
+\paragraph{The failure advantage is less fragile with the student's load.} In condition A a workload effect of 0.0058 points per credit above 18 reverses the sign; in B it takes 0.083 and in C 0.093, about 15 times more. The likely reason is that the plans keep the student's own maximum of 14 to 22 credits, while in A the median main semester holds 24. The year effect needed rises from 0.038 to 0.131 (B) and 0.264 (C). Whether effects of that size are realistic remains open: the generator sets both to zero, and the real records cannot estimate them (Section~\ref{sec:res-realism}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/cohort_conditions.pdf}\\[2pt]
+\includegraphics[width=\textwidth]{figures/cohort_conditions_paired.pdf}
+\caption{Conditions A, B and C. Top: students by the main semester in which the solver plan graduates (the official plan: 8). Bottom: solver minus official plan, paired by student, with 95\% bootstrap intervals over 200 students.}
+\label{fig:conditions}
 \end{figure}
 
 \subsection{Realism of the Records}\label{sec:res-realism}
@@ -1625,16 +1707,18 @@ The solver's lower expected failure in condition A is therefore conditional on h
 \label{fig:realism}
 \end{figure}
 
+\FloatBarrier
 \subsection{What the Results Say}\label{sec:res-discussion}
 \begin{enumerate}
 \item \emph{Correctness is checked from several independent sides and holds.} The hand cases, the brute-force optima, the mode reference, the independent validator and the independent goal scorer agree with the ASP planner wherever they apply. Every difference to CP-SAT is explained: a hard-rule difference about surplus credits, CP-SAT's own overflow, or a time limit.
 \item \emph{Speed is about proofs, not plans.} On the core goals the optimized encoding proves every benchmark instance, faster than CP-SAT on all but one; the planner, which adds the internship's summer exception, proves 46 of the 47. With the full goal order it finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy engine has the same limitation.
 \item \emph{The historical production allocation difference is now resolved.} CP-SAT, legacy ASP and the ASP planner now implement the same whole-course, one-group allocation. Surplus origin electives and known outside courses can satisfy free electives, even with a zero free-credit requirement; a capped group is never exceeded and gives no surplus. The independent validator accepts exactly those allocations. The full constraint suite passed 160 rows with no failure on 2026-12-09; that alignment check does not rerun or replace the historical measurements above.
-\item \emph{The cohort results describe the generator under condition A.} The solver plans graduate about three main semesters before the official plan because condition A lets the solver fill terms to the school maximum and use every allowed summer, and their slightly lower expected failure holds only while heavy terms and later years have almost no effect on grades. Conditions B and C (the student's own load, then no summers) will show how much of the gain remains; whether real students would see it needs grades by study year and by load.
+\item \emph{The cohort results describe the generator, and most of the early graduation is load.} In condition A the solver plans graduate about three main semesters before the official plan because the solver may fill terms to the school maximum and use every allowed summer. With the student's own load cap (condition B) the gain is 0.78 main semesters, and without summers (condition C) 0.47; tuition stays 4 to 7\,M~VND lower and expected failure about 0.4 credits lower in all three. That failure advantage needs a workload effect below about 0.09 points per credit above 18 in B and C (0.006 in A); whether real students would see it needs grades by study year and by load.
 \end{enumerate}
 
 
 %======================================================================
+\FloatBarrier
 \appendix
 \section{The Synthetic Student Generator}\label{app:synthetic}\label{sec:synthetic}\label{sec:synthetic-pipeline}
 %======================================================================
@@ -1869,7 +1953,7 @@ Operational validity (face validity) & Do people who know the program find the r
 \label{tab:syn-vv}
 \end{table}
 
-\paragraph{Pool checks.} On the pool \texttt{main} every registration passes the validator from the record's own state, the scores used when plans are scored equal the record's, and a rerun reproduces the records exactly (\texttt{python -m synthetic.checks pool --pool main}).
+\paragraph{Pool checks.} On the pool \texttt{main} every registration passes the validator from the record's own state, the scores used when plans are scored equal the record's, and a rerun reproduces the records exactly (\texttt{python -m synthetic.checks pool -{}-pool main}). The same holds for pool \texttt{main-nosummer} (\texttt{-{}-pool main-nosummer}, run of 2026-12-10).
 
 \paragraph{Comparison with the real records.} With five records this is a description, not a statistical test, and the records shaped two agent rules (A11). Credit loads and first-attempt scores are shown in Figure~\ref{fig:realism}. Over the 30 required courses that every real record places, 73\% of the synthetic first attempts fall within the main-semester range of the real records; the largest gap is SP1007 (synthetic median semester 3, real 3 to 7). Three of the five real students used summers (5 + 2, 6, and 9 + 4 credits); half of the synthetic students are summer users, with a summer load of 2 to 6 credits. The real records end after 7 or 8 main semesters; 61\% of the synthetic students graduate within 8 and 30\% within 7.
 
@@ -1902,27 +1986,31 @@ Skipped term, requested retake, assumed failure, frozen term & Not yet in the bu
 
 \paragraph{Pool \texttt{main}} (200 students, seed 1). 160 graduate and 40 are withdrawn (39 after a third consecutive warning, 1 past 12 main semesters); 41 declare no major. Graduates take 7 to 12 main semesters (7: 59, 8: 63, 9: 23, 10: 10, 11: 4, 12: 1), so 61\% of all students graduate within 8 main semesters and 30\% within 7: 90\% of the students with $\theta\ge0$ and 33\% of the others graduate within 8. By ability tercile, 40\%, 100\% and 100\% graduate. 7.3\% of 8\,038 graded first attempts fail (2.2\% of 893 at project courses), and 29.5\% of the students are warned at least once. From main semester 2 on, 13.4\% of the main semesters drop a course; by ability tercile, 30.5\%, 4.4\% and 0.2\% of all studied main semesters. The 101 summer users study 2.82 summers each.
 
-\paragraph{Seed variability.} The same generator was run with seeds 1 to 10, 300 students each; a new seed redraws the students, the course difficulties and the noise (Table~\ref{tab:sens-seeds}). The spread is the yardstick for one pool: a difference smaller than about two standard deviations is not distinguishable from another random draw. A binomial share of 300 students at 0.85 has a standard deviation of about 0.021, close to the measured 0.024 for graduation. Pool \texttt{main} graduates 0.80, below this range: it is another draw (seed 1 at 200 students), about 2 standard deviations below the mean.
+\paragraph{Pool \texttt{main-nosummer}} (200 students, seed 1, \texttt{synthetic.run -{}-no-summer}; condition C). The same students as pool \texttt{main}, with the summer share set to 0: every other draw keeps its random stream, so traits are equal and only summer study is gone. 156 graduate and 44 are withdrawn (42 after a third consecutive warning, 2 past 12 main semesters). Graduates take 7 to 11 main semesters (7: 21, 8: 87, 9: 32, 10: 11, 11: 5), so 54\% of all students graduate within 8 main semesters and 10\% within 7 (pool \texttt{main}: 61\% and 30\%). 7.2\% of 8\,049 graded first attempts fail, and 30.0\% of the students are warned at least once.
+
+\paragraph{Seed variability.} The same generator was run with seeds 1 to 10, 300 students each, with and without summers; a new seed redraws the students, the course difficulties and the noise (Table~\ref{tab:sens-seeds}). The spread is the yardstick for one pool: a difference smaller than about two standard deviations is not distinguishable from another random draw. A binomial share of 300 students at 0.85 has a standard deviation of about 0.021, close to the measured 0.024 for graduation. Pool \texttt{main} graduates 0.80, below this range: it is another draw (seed 1 at 200 students), about 2 standard deviations below the mean. Without summers, graduation within 8 main semesters drops from 0.61 to 0.50 (2.9 standard deviations of the runs with summers) and graduates need 0.35 more main semesters (3.4); tuition of graduates is 2.2\,M VND lower (2.0); the other outputs move by less than one standard deviation.
 
 \begin{table}[ht]
 \centering\small
-\begin{tabular}{@{}lrrrr@{}}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-\textbf{Output} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{Max}\\
+& \multicolumn{4}{c}{\textbf{With summers}} & \multicolumn{2}{c}{\textbf{No summers}}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+\textbf{Output} & \textbf{Mean} & \textbf{SD} & \textbf{Min} & \textbf{Max} & \textbf{Mean} & \textbf{SD}\\
 \midrule
-Graduated (share) & 0.852 & 0.024 & 0.817 & 0.897\\
-Graduated within 8 main semesters (share) & 0.610 & 0.038 & 0.557 & 0.663\\
-Withdrawn after warnings (share) & 0.141 & 0.025 & 0.100 & 0.180\\
-Main semesters of graduates & 8.12 & 0.10 & 7.93 & 8.27\\
-Warned at least once (share) & 0.257 & 0.030 & 0.200 & 0.313\\
-Failed first attempts (share) & 0.069 & 0.006 & 0.057 & 0.078\\
-Summers with courses per student & 1.48 & 0.06 & 1.37 & 1.59\\
-Tuition of graduates (M VND) & 115.1 & 1.1 & 113.1 & 117.0\\
-Final CPA of graduates & 2.57 & 0.04 & 2.48 & 2.64\\
-Main semesters with a drop (share) & 0.137 & 0.021 & 0.110 & 0.166\\
+Graduated (share) & 0.852 & 0.024 & 0.817 & 0.897 & 0.842 & 0.024\\
+Graduated within 8 main semesters (share) & 0.610 & 0.038 & 0.557 & 0.663 & 0.500 & 0.045\\
+Withdrawn after warnings (share) & 0.141 & 0.025 & 0.100 & 0.180 & 0.147 & 0.025\\
+Main semesters of graduates & 8.12 & 0.10 & 7.93 & 8.27 & 8.46 & 0.11\\
+Warned at least once (share) & 0.257 & 0.030 & 0.200 & 0.313 & 0.259 & 0.030\\
+Failed first attempts (share) & 0.069 & 0.006 & 0.057 & 0.078 & 0.068 & 0.006\\
+Summers with courses per student & 1.48 & 0.06 & 1.37 & 1.59 & 0 & 0\\
+Tuition of graduates (M VND) & 115.1 & 1.1 & 113.1 & 117.0 & 112.9 & 1.2\\
+Final CPA of graduates & 2.57 & 0.04 & 2.48 & 2.64 & 2.58 & 0.05\\
+Main semesters with a drop (share) & 0.137 & 0.021 & 0.110 & 0.166 & 0.138 & 0.020\\
 \bottomrule
 \end{tabular}
-\caption{Seed variability: base values, 10 seeds of 300 students.}
+\caption{Seed variability: base values, 10 seeds of 300 students, with summers (as pool \texttt{main}) and without (as pool \texttt{main-nosummer}, \texttt{-{}-no-summer}).}
 \label{tab:sens-seeds}
 \end{table}
 
@@ -1934,7 +2022,7 @@ No parameter is fitted to data; the comparison with the real records is a descri
 
 \subsection{An Example Student}\label{sec:syn-example}
 
-Table~\ref{tab:syn-example} is the whole record of student 97 of a pool of 200 students (seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed with the course names and traits; \texttt{--latex} prints the body of the table. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
+Table~\ref{tab:syn-example} is the whole record of student 97 of a pool of 200 students (seed 2026). \texttt{python -m synthetic.show 97} regenerates it from the seed with the course names and traits; \texttt{-{}-latex} prints the body of the table. Student 97 has ability $\theta=-0.64$, specialization ASE (\texttt{CNPM} in the data), a preferred load of 15--18 credits, is a summer user with 5 credits per summer, has the interest ``software testing techniques'', and met the English requirement at entrance, so English~1 to~4 are transfer credits before the first term.
 
 The record shows the rules at work. CO2017, CO3001, SP1037 and CO3017 fail once and are passed at the next attempt; CO3001 fails in a summer, and CO3017 is passed in one. Main semester 2 holds no SP course, and SP1031, SP1033, SP1035, SP1039, SP1037 follow the recommended order, two of them in summers. The internship (CO3335) is registered in main semester 5 like any course. ELECTIVE\_1 to ELECTIVE\_3 are free-elective placeholders. The student graduates after 8 main semesters and 4 summers with 128 credits, a CPA of 2.02, no warning, and 123.5 million VND of tuition.
 
@@ -1966,6 +2054,7 @@ before entry & 0 & LA1003 T; LA1005 T; LA1007 T; LA1009 T &  &  & transfer &  & 
 
 
 \bibliographystyle{plainnat}
+\FloatBarrier
 \bibliography{references}
 
 \end{document}

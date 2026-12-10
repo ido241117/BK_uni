@@ -325,18 +325,23 @@ def ground(facts: str, ctx: dict[str, Any], mode: str = "generate", extra: str =
 
 
 def run_generate(facts: str, ctx: dict[str, Any], time_limit: float = 30.0, threads: int = 1,
-                 solve_limit: int | None = None) -> dict[str, Any]:
-    """Generate mode: best plan, status, timings and grounding size."""
+                 solve_limit: int | None = None, seed: int | None = None) -> dict[str, Any]:
+    """Generate mode: best plan, status, timings and grounding size. ``seed``: clasp's random seed
+    with ``--rand-freq=0.01`` (the solver benchmark's ASP seeds); None keeps clasp's defaults."""
     args = ["--opt-mode=opt", "--stats", f"--parallel-mode={threads}"]
     if solve_limit is not None:
         args.append(f"--solve-limit={solve_limit}")
+    if seed is not None:
+        args += [f"--seed={seed}", "--rand-freq=0.01"]
     t0 = time.perf_counter()
     ctl = ground(facts, ctx, "generate", args=tuple(args))
     ground_s = time.perf_counter() - t0
     best, cost, priorities, proven = None, [], [], False
+    model_s: list[float] = []   # seconds since t0 of each model (each one better than the last)
 
     def on_model(model: clingo.Model) -> None:
         nonlocal best, cost, priorities, proven
+        model_s.append(time.perf_counter() - t0)
         best = list(model.symbols(shown=True))
         cost, priorities = list(model.cost), list(model.priority)
         proven = model.optimality_proven
@@ -365,6 +370,9 @@ def run_generate(facts: str, ctx: dict[str, Any], time_limit: float = 30.0, thre
             "stopped_by": "proven" if proven or outcome.unsatisfiable
             else "time_limit" if timed_out else "solve_limit",
             "ground_s": ground_s, "solve_s": solve_s, "total_s": ground_s + solve_s,
+            "timing": {"first_plan_s": model_s[0] if model_s else None,
+                       "best_plan_s": model_s[-1] if model_s else None,
+                       "proof_s": ground_s + solve_s if proven or outcome.unsatisfiable else None},
             "atoms": int(lp["atoms"]), "rules": int(lp["rules"])}
 
 
@@ -377,10 +385,11 @@ def plan_rows(run: dict[str, Any], ctx: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def solve(fixture: dict[str, Any], scenario: dict[str, Any], previous_plan: dict[str, str] | None = None,
-          time_limit: float = 30.0, threads: int = 1, solve_limit: int | None = None) -> dict[str, Any]:
+          time_limit: float = 30.0, threads: int = 1, solve_limit: int | None = None,
+          seed: int | None = None) -> dict[str, Any]:
     """Generate mode -> the planner's common result (``planner.model.result.make_result``)."""
     facts, ctx = prepare(fixture, scenario, previous_plan)
-    run = run_generate(facts, ctx, time_limit, threads, solve_limit)
+    run = run_generate(facts, ctx, time_limit, threads, solve_limit, seed)
     fx, sc = ctx["fixture"], ctx["scenario"]
     pos = {code: k for k, code in enumerate(ctx["plan"], start=1)}
     cal = ctx["calendar"]
@@ -395,6 +404,7 @@ def solve(fixture: dict[str, Any], scenario: dict[str, Any], previous_plan: dict
     report.update({"stopped_by": run["stopped_by"], "attempts": run["attempts"],
                    "ground_and_solve_ms": round(run["total_s"] * 1000)})
     result["engine_report"] = report
+    result["timing"] = run["timing"]
     unsupported = check_capabilities(fx, sc, "asp", CAPABILITIES["fields"], CAPABILITIES["goals"], previous_plan)
     result["warnings"] = unsupported + report_warnings + result["warnings"]
     result["assumptions"].append(goals_note(fx, sc, "asp", CAPABILITIES["goals"], previous_plan))

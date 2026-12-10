@@ -43,3 +43,20 @@ def study_goals(goals: tuple[str, ...] = STUDY_GOALS) -> Iterator[None]:
         model_facts.preference_order = saved_facts
         for m, f in zip((model_report, old_adapter, cpsat_module), saved_order):
             m.goal_order = f
+
+
+@contextlib.contextmanager
+def shared_goals() -> Iterator[None]:
+    """The planner's own goal order without the goals only the ASP planner implements (RT, FEE, LO, TA):
+    the "full" configuration of the solver benchmark. ``goal_order`` reads ``preference_order`` from the
+    facts module, so patching it reaches every solver and scorer."""
+    saved = model_facts.preference_order
+
+    def order(fixture, scenario):
+        return [g for g in saved(fixture, scenario) if g not in model_facts.SOLVER_GOALS]
+
+    model_facts.preference_order = order
+    try:
+        yield
+    finally:
+        model_facts.preference_order = saved

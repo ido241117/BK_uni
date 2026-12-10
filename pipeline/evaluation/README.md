@@ -10,9 +10,9 @@ Run every command from `pipeline/`.
 | `run_scenarios.py` | What does the planner return on each scenario of a request file? | `--fixture <requests.json>` (none in `instances/hcmut` at present) | printed results |
 | `constraint_cases/` | Does each solver get the hand answer on small cases, one rule per case? | `cases/<rule>/*.toml` | `results/report.md` |
 | `mode_cases/` | Are the ASP engine's check, repair and explain answers right? | `cases/*.toml`, brute-force reference | pytest |
-| `instance_set.py` | (shared) Realistic instances for the speed study and the solver comparison: none at present. The former `benchmark/` (HCMUT demo student, 45 frozen synthetic students) was deleted on 2026-12-09; scripts that read it stop with `NoInstanceSet` | | |
+| `instance_set.py` | (shared) The solver benchmark's instance set (docs/Solver benchmark plan.md): generators for families A (realistic), B (requests), C (infeasible), D (variants D1, D2, D4, D5, D6) and F (check drafts), with labels of what was injected; `build` freezes `frozen/instance_set.json`, `load()` rebuilds and hash-checks the fixtures. Not yet built (2026-12-10): until then scripts that read it stop with `NoInstanceSet` | pool `main`, `solver_vs_llm/frozen/testset.json` (states left out) | `frozen/instance_set.json` |
 | `asp_speed_study/` | Which encoding changes make ASP fast? (old vs patched vs new ASP); how fast is explain mode? | `instance_set.py` (none at present: benchmark deleted 2026-12-09), `constraint_cases/` | `results/ablation.md`, `results/version_grid.md`, `results/explain_speed.md` |
-| `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? The ASP planner with every goal vs CP-SAT and legacy ASP: same optimum? | `instance_set.py` (none at present: benchmark deleted 2026-12-09) | `results/versus_cpsat.md`, `results/all_goals.md` |
+| `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? The ASP planner with every goal vs CP-SAT and legacy ASP: same optimum? The solver benchmark (`benchmark.py`: pilot, generate, single goal, 300 s reruns, modes) | `instance_set.py` (not yet built) | `results/versus_cpsat.md`, `results/all_goals.md`, `results/benchmark.md` |
 | `solver_vs_llm/` | Test set for solver vs LLM: partial student records that every solver and the LLM answer (rebuilt 2026-12-09 from pool `main`) | `synthetic/` records | `frozen/testset.json`, `review.md` |
 | `plan_quality/` | Over a simulated cohort, how do solver plans from enrollment compare with the agent's record and the official plan? Break-even of the workload and year effects | `synthetic/data/<pool>/` | `results/<pool>/`, `cache/` |
 | `tests/` | pytest for all of the above | | |
@@ -50,6 +50,8 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `plan_qua
 | `python -m evaluation.asp_speed_study.ablation run` then `report` | ~1 h |
 | `python -m evaluation.solver_comparison.versus_cpsat run` then `report` | ~45 min |
 | `python -m evaluation.solver_comparison.all_goals run` then `report`, then `pin` | ~40 min |
+| `python -m evaluation.instance_set build` (once; refuses to overwrite the frozen file) | ~30 min (estimate) |
+| `python -m evaluation.solver_comparison.benchmark pilot`, then `run generate`, `run single`, `run rerun`, `run modes`, `report` | pilot ~5 min; generate up to ~5 h (plan §10) |
 | `python -m evaluation.asp_speed_study.planner_edits run` then `report`; `planner_edits s8` | ~12 min; ~5 min |
 | `python -m evaluation.asp_speed_study.explain_edits run` then `report` | ~15 min |
 | `python -m evaluation.constraint_cases.mutation` | ~20 min |

@@ -392,13 +392,16 @@ Every run below needs an explicit yes before it starts; a pilot comes before eve
 | | Summers | Preferred load given to the solver | Agent pool | Solver output |
 | --- | --- | --- | --- | --- |
 | **A** | on for opted-in students | none (`load_mapping = "none"`) | `main` | current results, `solver-asp_opt` |
-| **B** | on for opted-in students | regular terms: the student's preferred maximum (25 in main semester 1, as the agent); each summer: the student's summer load | `main` (same records as A) | new label |
-| **C** | off for everyone (`p_summer = 0`) | regular terms: the student's preferred maximum (25 in main semester 1) | new pool `main-nosummer` | new label |
+| **B** | on for opted-in students | main semester 1: the agent's own (frozen, its courses pinned); later main terms: the student's preferred maximum; each summer: the student's summer load | `main` (same records as A) | `solver-asp_opt-preferred` |
+| **C** | off for everyone (`p_summer = 0`) | main semester 1: the agent's own; later main terms: the student's preferred maximum | new pool `main-nosummer` | `solver-asp_opt-preferred` (in its pool) |
 
 - A is reported as "summers on, no preferred load": the solver fills terms up to the school maximum, so it graduates much earlier.
 - C is the fair comparison with the official plan, which has no summers.
 - No circularity: in B and C the solver has the agent's own load cap, so load metrics against the record (`load_dev`, `in_band`) are not compared; against the official plan they stay.
 - The `solver_vs_llm` test set stays frozen (pool `main`, summers on); it does not depend on A, B, C.
+- **Time limit, the same rule for A, B and C (decided 2026-12-10, option 1):** 60 s per student (1 thread, 4 at a time, as A was run); then every plan with S11 > 0 or S2 > 0 is re-solved at 240 s and the better of the two plans by the goal order (S11, S1, S2) is kept, so a re-solve never makes a plan worse. A gets the re-solve pass too (6 of its 200 stored plans are flagged, all S11 = 1, MMANM, no summers); its results change only if a re-solve finds a better plan.
+  - Why: the first pass equals A's settings, and one rule for all three keeps the conditions comparable; 240 s for everyone would need A rerun at 240 s (about 10 h in total) to stay comparable. Plain 60 s would keep plans like pilot student 10's (227 credits at 60 s, normal at 240 s), so B would graduate later because of search failures, not the condition.
+  - Limits, stated in the report: no plan is proven optimal (all of A stopped at 60 s); the flag does not catch a plan that graduates one semester later than possible (S1 too high).
 - No solver change: regular caps through `max_credits` or `semester_limits`, summer caps through `semester_limits` on summer terms, in `evaluation/plan_quality/solve.py` `solver_input`.
 
 ### Phase 4a. Text now, condition A (`docs/latex/main.tex`, `docs/latex/NUMBERS.md`) (done 2026-12-10, not compiled)
@@ -422,21 +425,37 @@ Every run below needs an explicit yes before it starts; a pilot comes before eve
 - [x] Pool option `synthetic.run --no-summer` (`p_summer = 0`, stored in `pool.json`); every other draw keeps its stream, so `main-nosummer` has the students of `main` without summer use; pool `main` stays reproducible
 - [x] `evaluation.plan_quality.run --load-mapping`; a mapping other than the configured one writes to `solver-<label>-<mapping>/` unless `--label` is given, so condition A's outputs stay
 - [x] Load deviation left out of solver minus record when the mapping is not `"none"` (`summarize_full`, the paired figure); `summary.json` records the mapping
-- [x] Tests (`evaluation/tests/test_plan_quality.py`, 5 new, run 2026-12-10: pass): the caps per term, an unknown mapping refused, the output label, record load metrics left out, the no-summer pool (same traits, no summer study)
+- [x] Tests (`evaluation/tests/test_plan_quality.py`, 6 new, run 2026-12-10: pass): the caps per term, semester 1 equal to the record's, an unknown mapping refused, the output label, record load metrics left out, the no-summer pool (same traits, no summer study)
 - [x] Docs: DESIGN B2 (decided), `config.toml` comment, `EVALUATION.md` 1.2 and 1.5, README section 9 commands
 - [x] Pilot 2026-12-10 (before the semester-1 change): B 10 students, C 7 students: all valid, complete, within caps; 1 of 10 in B a poor plan at 60 s (student 10: 227 credits), normal at 240 s
-- [ ] Not yet tested: a solve with the fixed semester 1 (re-pilot)
+- [x] Tested with the fixed semester 1: Phase 6 re-pilot (2026-12-10), below
 
 ### Phase 6. Runs for conditions B and C (Phase 3 again)
 
-- [ ] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py`
-- [ ] Solver pilot (about 10 students) for B and for C: legality, infeasible cases (preferred maximums go down to 14, summers to 2 credits), time-limit hits
-- [ ] Pool `main-nosummer`: pilot (n 20) and `checks pool`, then n 200, seed 1, `summary`, `anchors`, seeds analysis
-- [ ] Cohort evaluation and break-even scans for B and C
+Each run needs a yes; each pilot is inspected and reported before the next step.
+
+- [x] `pytest synthetic/tests` and `evaluation/tests/test_plan_quality.py` (2026-12-10: 92 passed, before the semester-1 change)
+- [x] Solver pilot B, pool `main`, 10 students (4 lowest preferred maximums, 3 smallest summer loads, 3 others): all valid, complete, within caps; graduation 6-9 main semesters (A: 4-6, record: 7-11); every solve stopped at 60 s; student 10 (no major) a poor plan at 60 s, normal at 240 s
+- [x] Pilot pool `pilot-nosummer` (n 20, seed 1, `--no-summer`): `checks pool` clean; `p_summer = 0` stored; no summer study; traits equal to the first 20 of `main`
+- [x] Solver pilot C, `pilot-nosummer`, 7 students: all valid, complete, within caps, no summer terms; graduation 6-9
+- [x] Re-pilot B and C with main semester 1 fixed to the agent's (same students, 2026-12-10): all 17 valid, complete, within caps, semester 1 equal to the record's. Every solve now proven optimal (B 0.2-39 s, C 0.2-0.8 s; first pilot: all stopped at 60 s), so nothing is flagged for re-solve; student 10's poor plan is gone (graduation 12 -> 7). Graduation B 6-9 (first pilot 6-12), C 7-9 (first pilot 6-9); semester-1 load now 14-16 credits (first pilot, free: 17-36)
+- [x] Rerun the two test files after the semester-1 change (2026-12-10: `synthetic/tests` and `test_plan_quality.py` 94 passed; full `planner/tests evaluation/tests` 948 passed, 11 skipped by design)
+- [x] Time limit decided (2026-12-10): option 1 for A, B and C, see "Solver conditions" above
+- [x] Implement the re-solve pass (flag S11 > 0 or S2 > 0, 240 s, keep the better plan by the goal order; both results recorded) with a test (2026-12-10: step `3r` of `evaluation.plan_quality.run`, `solve.resolve_pass`, `[solver] resolve_time_limit = 240`; it reads the stored `solver_full.json`, so A's 200 first-pass plans are not re-solved; test `test_resolve_pass_keeps_the_better_plan_and_records_both`)
+- [x] Apply step 3r to A's 6 flagged plans (2026-12-10, `--pool main --steps 3r,4,5,viz`, 9 min): all 6 went from (S11, S1, S2) = (1, 8, 0) to (0, 8, 0), still unproven at 240 s, all kept; the other 194 unchanged; summary means shift slightly, no paired difference changes sign
+- [ ] Optional, in the re-pilot: the same students at 60 s and 240 s, to measure how often 240 s improves S1 (the part the flag cannot see)
+- [x] Delete pool `pilot-nosummer` (2026-12-10)
+- [x] Pool `main-nosummer`: n 200, seed 1, `--no-summer` (2026-12-10, 21 s): 156 graduated, 44 withdrawn (pool `main`: 160, 40); `checks pool` clean (records valid, CRN, reproducible); `summary` (fixed: a pool without summer study no longer stops it), `anchors`; seeds analysis `sensitivity seeds --name main-nosummer --no-summer` (new option, 10 seeds x 300): graduated 0.842 (main 0.852), within 8 main semesters 0.500 (main 0.610), main semesters to graduation 8.46 (main 8.12), tuition of graduates 112.9 M VND (main 115.1), summers used 0
+- [x] Condition B: cohort evaluation (`--pool main --load-mapping preferred`) and break-even scans (2026-12-10, ~20 min): 200 valid, complete; first pass 194 proven, 6 stopped at 60 s with S2 6 or 9, re-solved at 240 s to S2 = 0, proven, kept; all 200 proven; graduation 7.22 (official 8), break-even beta_L 0.083, beta_y 0.131
+- [x] Condition C: the same on `main-nosummer` (2026-12-10): 200 valid, complete; first pass 193 proven, 7 re-solved (S2 9 -> 0), all 200 proven; graduation 7.53, break-even beta_L 0.093, beta_y 0.264
 
 ### Phase 4b. Text after the runs
 
-- [ ] Results of A, B and C side by side; figures regenerated by the same script
+- [x] `docs/latex/figures.py`: read the B and C outputs; A, B and C side by side (`cohort_conditions.pdf`: graduation semester; `cohort_conditions_paired.pdf`: paired differences; break-even values in `numbers.md` and the table)
+- [x] `main.tex` results: Section "Conditions B and C" (`sec:res-conditions`), Table "Conditions", Figure "Conditions"; discussion item 4 updated
+- [x] Cohort section and Appendix A: conditions paragraph (time rule, pool `main-nosummer`); Appendix A pool paragraph, checks, seeds columns "No summers"
+- [x] `NUMBERS.md`: every new number mapped to its command
+- [ ] Compile `main.tex` and check figures and tables in the PDF (needs a yes)
 
 ### Phase 7. People
 

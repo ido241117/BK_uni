@@ -13,6 +13,10 @@ label = "asp_opt"
 # loads), "preferred" (conditions B and C: the agent's caps as semester_limits; `run --load-mapping
 # preferred` writes to solver-<label>-preferred/), or "max_credits" (preferred maximum caps every term).
 load_mapping = "none"
+# Step 3r (decided 2026-12-10, the same rule for conditions A, B, C): every plan with S11 > 0 or S2 > 0
+# after the first solve ([solver.asp_opt] time_limit, 60 s) is solved again at this limit; the better
+# plan by (S11, S1, S2) is kept and both results are recorded in solver_full.json.
+resolve_time_limit = 240.0
 
 [solver.asp]
 # DESIGN.md B2: the stopping rule is open.

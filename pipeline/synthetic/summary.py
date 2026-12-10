@@ -89,8 +89,9 @@ def summarize(pool: str) -> list[str]:
          f"{_pct((drops.source == 'drop_hardest').mean())}.",
          f"- All studied main semesters with a dropped course: {_pct((drop_all.source == 'drop_hardest').mean())}; "
          "by ability tercile (low, middle, high): " + ", ".join(_pct(v) for v in drop_share) + ".",
-         f"- Summer users: {len(users)}; summers studied per user {per_user.mean():.2f}; credits of a studied summer "
-         f"{int(summer_rows.credits.min())} to {int(summer_rows.credits.max())}.",
+         (f"- Summer users: {len(users)}; summers studied per user {per_user.mean():.2f}; credits of a studied summer "
+          f"{int(summer_rows.credits.min())} to {int(summer_rows.credits.max())}." if len(summer_rows)
+          else "- Summer users: 0 (no summer study in this pool)."),
          f"- Credits passed (transfer included) after 6 main semesters: median {np.median(cr6):.0f} "
          f"({len(cr6)} students who studied main semester 6).",
          f"- English transfer credit: {transfer.student.nunique()} students, {int((out.english_met == 0).sum())} "

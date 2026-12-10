@@ -8,7 +8,8 @@ synthetic/data/analysis/main/seeds.csv, evaluation/results/main/solver-asp_opt/,
 evaluation/solver_vs_llm/frozen/testset.json, and the real records (synthetic.anchors.load).
 
 Outputs in docs/latex/figures/: cohort_grad_k.pdf, cohort_paired.pdf, cohort_breakeven.pdf,
-realism_loads.pdf, realism_scores.pdf, and numbers.md (every number the text quotes from these
+cohort_conditions.pdf and cohort_conditions_paired.pdf (conditions A, B and C side by side; B: evaluation/results/main/solver-asp_opt-preferred/,
+C: evaluation/results/main-nosummer/solver-asp_opt-preferred/), realism_loads.pdf, realism_scores.pdf, and numbers.md (every number the text quotes from these
 inputs that no generated report prints). Condition A: summers on for opted-in students, no
 preferred load passed to the solver (``load_mapping = "none"``).
 """
@@ -27,7 +28,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from evaluation.plan_quality.visualize import PLAN_COLOR  # noqa: E402
+from evaluation.plan_quality.visualize import PLAN_COLOR, mean_ci  # noqa: E402
 from synthetic.anchors import load as load_records, real_rows, real_scores, synthetic_rows  # noqa: E402
 from synthetic.curriculum import Curriculum  # noqa: E402
 from synthetic.run import DATA, load_pool  # noqa: E402
@@ -38,6 +39,11 @@ POOL = DATA / "main"
 RES = PIPELINE / "evaluation/results/main/solver-asp_opt"
 TESTSET = PIPELINE / "evaluation/solver_vs_llm/frozen/testset.json"
 INK, MUTED, GRID = "#0b0b0b", "#898781", "#e1e0d9"
+# solver conditions (main.tex, "Solver conditions"): pool, output label, colour (one hue, three lightnesses)
+CONDITIONS = {"A": ("main", "solver-asp_opt", "#1b4f8f"), "B": ("main", "solver-asp_opt-preferred", "#2a78d6"),
+              "C": ("main-nosummer", "solver-asp_opt-preferred", "#8db8ec")}
+COND_METRICS = (("grad_k", "Graduation semester"), ("cost", "Tuition (M VND)"),
+                ("exp_failed_credits", "Expected failed credits"), ("gpa_first", "First-attempt GPA"))
 W = 6.3   # inches, text width of main.tex (2 cm margins on A4 is wider; figures are scaled down)
 
 
@@ -54,6 +60,94 @@ def style() -> None:
 def save(fig, name: str) -> None:
     fig.savefig(OUT / name)
     plt.close(fig)
+
+
+def resolve_line(full: dict) -> str:
+    """Plans flagged after the first pass, re-solved at the longer limit, and which result was kept."""
+    def vec(r):
+        return tuple(o["value"] for o in r["objective"])
+    re = {k: r for k, r in full.items() if "resolve" in r}
+    kept = collections.Counter(r["resolve"]["kept"] for r in re.values())
+    pairs = collections.Counter((vec(r["first_pass"]), vec(r["resolve"])) for r in re.values())
+    limits = sorted({r["resolve"]["time_limit"] for r in re.values()})
+    return (f"{len(re)} flagged of {len(full)}, limit {limits}, kept {dict(kept)}, "
+            f"(first-pass vector, re-solve vector): {dict(pairs)}; "
+            f"re-solve statuses {dict(collections.Counter(r['resolve']['status'] for r in re.values()))}")
+
+
+def conditions_section() -> list[str]:
+    """Conditions A, B and C side by side: the figure cohort_conditions.pdf and its numbers."""
+    have = {}
+    lines = ["## Conditions A, B and C", ""]
+    for name, (pool, label, _) in CONDITIONS.items():
+        res = PIPELINE / "evaluation/results" / pool / label
+        if not (res / "summary.json").exists():
+            lines.append(f"- condition {name}: no outputs in {res.relative_to(PIPELINE)}")
+            continue
+        have[name] = {"ev": pd.read_csv(res / "eval_full.csv", keep_default_na=False),
+                      "summ": json.loads((res / "summary.json").read_text(encoding="utf-8")),
+                      "be": json.loads((res / "breakeven.json").read_text(encoding="utf-8")),
+                      "full": json.loads((res / "solver_full.json").read_text(encoding="utf-8"))}
+    for name, d in have.items():
+        ev, full = d["ev"], d["full"]
+        lines.append(f"### Condition {name} (load mapping {d['summ']['solver']['load_mapping']})")
+        for plan in ("solver", "official", "record"):
+            sub = ev[ev.plan == plan]
+            cells = []
+            for col in ("grad_k", "cost", "summers", "exp_failed_credits", "warned_semesters", "gpa_first", "load_dev"):
+                m, lo, hi, n = mean_ci(sub[col])
+                cells.append(f"{col} {m:.2f} [{lo:.2f}, {hi:.2f}]")
+            lines.append(f"- {plan} (n {len(sub)}): legal {int(sub.legal.astype(str).eq('True').sum())}; " + "; ".join(cells))
+        for key in ("solver_minus_official", "solver_minus_record"):
+            p = d["summ"]["full"]["paired"][key]
+            lines.append(f"- {key}: " + "; ".join(f"{m} {v['mean']:+.2f} [{v['ci95'][0]:+.2f}, {v['ci95'][1]:+.2f}]"
+                                                  for m, v in p.items()))
+        first = collections.Counter((r.get("first_pass") or r)["stopped_by"] for r in full.values())
+        lines.append(f"- first pass stopped by: {dict(first)}; final statuses: "
+                     f"{dict(collections.Counter((r['raw_status'], r['stopped_by']) for r in full.values()))}")
+        lines.append(f"- re-solve (step 3r): {resolve_line(full)}")
+        sol = ev[ev.plan == "solver"].grad_k.astype(int)
+        lines.append(f"- solver graduation semester: {dict(sorted(collections.Counter(sol).items()))}")
+        for sc in d["be"]["scans"]:
+            ci = sc["ci95"] or [None, None]
+            lines.append(f"- break-even {sc['assumption']}{'+' if sc['direction'] > 0 else '-'}: difference at 0 "
+                         f"{sc['difference_at_0']:+.3f}; break-even {sc['break_even']}; 95% CI {ci}; "
+                         f"bootstrap share without crossing {sc['boot_no_crossing']:.2f}")
+        lines.append("")
+    if not have:
+        return lines
+    fig, a1 = plt.subplots(figsize=(W, 2.2))
+    ks = sorted({int(k) for d in have.values() for k in d["ev"][d["ev"].plan == "solver"].grad_k})
+    width = 0.8 / len(have)
+    for i, (name, d) in enumerate(have.items()):
+        c = collections.Counter(d["ev"][d["ev"].plan == "solver"].grad_k.astype(int))
+        a1.bar(np.array(ks) + (i - (len(have) - 1) / 2) * width, [c.get(k, 0) for k in ks], width,
+               label=f"Condition {name}", color=CONDITIONS[name][2])
+    a1.axvline(8, color=PLAN_COLOR["official"], lw=0.9, ls="--", label="Official plan (8)")
+    a1.set_xticks(ks)
+    a1.set_xlabel("Main semester in which the solver plan graduates")
+    a1.set_ylabel("Students")
+    a1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4)
+    save(fig, "cohort_conditions.pdf")
+    fig, axes = plt.subplots(1, len(COND_METRICS), figsize=(W, 1.7), sharey=True)
+    names = list(have)
+    for ax, (metric, title) in zip(axes, COND_METRICS):
+        for i, name in enumerate(names):
+            v = have[name]["summ"]["full"]["paired"]["solver_minus_official"][metric]
+            m, (lo, hi) = v["mean"], v["ci95"]
+            ax.errorbar(m, i, xerr=[[m - lo], [hi - m]], fmt="o", ms=3.5, capsize=2, color=CONDITIONS[name][2])
+        ax.axvline(0, color=MUTED, lw=0.8)
+        ax.set_title(title, loc="left", fontsize=8)
+        ax.grid(axis="y", visible=False)
+        ax.margins(x=0.25)
+    axes[0].set_yticks(range(len(names)))
+    axes[0].set_yticklabels([f"Condition {n}" for n in names])
+    axes[0].set_ylim(-0.6, len(names) - 0.4)
+    axes[0].invert_yaxis()
+    fig.supxlabel("Solver − official plan, paired by student (mean, 95% CI)", fontsize=8)
+    fig.tight_layout()
+    save(fig, "cohort_conditions_paired.pdf")
+    return lines
 
 
 def main() -> None:
@@ -216,7 +310,8 @@ def main() -> None:
               f"- summers per plan: {dict(sorted(n_summers.items()))}; (summer opt-in, plan uses a summer): {dict(optin)}",
               f"- statuses: {dict(collections.Counter((r['raw_status'], r['stopped_by']) for r in full.values()))}",
               f"- plans with a term above 25 credits (S11 > 0): "
-              f"{sum(1 for r in full.values() for o in r['objective'] if o['level'] == 'S11' and o['value'] > 0)}", ""]
+              f"{sum(1 for r in full.values() for o in r['objective'] if o['level'] == 'S11' and o['value'] > 0)}",
+              f"- re-solve (step 3r): {resolve_line(full)}", ""]
 
     # --- Test set (frozen) -----------------------------------------------------------------
     C = ts["cases"]
@@ -247,6 +342,7 @@ def main() -> None:
               f"- specializations in the {len(C)} cases: "
               f"{dict(sorted(collections.Counter(spec[int(c['id'][1:4])] for c in C).items()))}", ""]
 
+    lines += conditions_section()
     (OUT / "numbers.md").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
 

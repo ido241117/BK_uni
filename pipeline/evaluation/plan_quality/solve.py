@@ -133,3 +133,54 @@ def solve_all(cases: dict, cfg, workers: int = 1, log=print) -> dict:
 def _progress(log, i, n, hits, t0):
     if log and (i == n or i % 10 == 0):
         log(f"solved {i}/{n} ({hits} from cache, {time.perf_counter() - t0:.0f} s)")
+
+
+# --- step 3r: re-solve the plans that missed the goals at the first time limit -------------------
+
+RESOLVE_GOALS = ("S11", "S1", "S2")
+
+
+def goal_vector(res: dict) -> tuple | None:
+    """(S11, S1, S2) of a stored result from the engine's objective, None without a plan."""
+    if not res.get("plan"):
+        return None
+    levels = {o["level"]: o["value"] for o in res.get("objective") or []}
+    return tuple(levels.get(g, 0) for g in RESOLVE_GOALS)
+
+
+def flagged(res: dict) -> bool:
+    """A plan worth a second, longer solve: S11 > 0 or S2 > 0 (surplus credits) at the first limit.
+    A plan one semester later than possible (S1 too high) is not caught (plan Part I, time limit)."""
+    v = goal_vector(res)
+    return v is not None and (v[0] > 0 or v[2] > 0)
+
+
+def resolve_pass(full: dict, cases: dict, cfg, time_limit: float, workers: int = 1, log=print) -> dict:
+    """Re-solve every flagged plan of ``full`` at ``time_limit`` seconds and keep the better plan by
+    (S11, S1, S2); a tie or a worse or missing re-solve keeps the first plan. Both results are
+    recorded: ``first_pass`` (the first plan's status, objective, seconds) and ``resolve`` (the
+    re-solve's, and which plan was kept). A record that already has ``resolve`` is left as it is,
+    so the step can be rerun."""
+    todo = {cid: cases[cid] for cid, res in full.items() if "resolve" not in res and flagged(res)}
+    log(f"step 3r: {len(todo)} of {len(full)} plans flagged (S11 > 0 or S2 > 0), re-solve at {time_limit:g} s")
+    if not todo:
+        return full
+    long_cfg = {**cfg, "solver": {**cfg["solver"]}}
+    name = solver_name(cfg)
+    adapter = get_solver(name)
+    section = dict(cfg["solver"].get(adapter.name, {}))
+    section["time_limit"] = time_limit
+    long_cfg["solver"][adapter.name] = section
+    again = solve_all(todo, long_cfg, workers, log)
+    out = dict(full)
+    improved = 0
+    for cid, new in again.items():
+        old = full[cid]
+        keep_new = goal_vector(new) is not None and goal_vector(new) < goal_vector(old)
+        improved += keep_new
+        brief = lambda r: {k: r.get(k) for k in ("status", "objective", "seconds", "stopped_by", "key")}  # noqa: E731
+        base = new if keep_new else old
+        out[cid] = {**base, "first_pass": brief(old),
+                    "resolve": {**brief(new), "time_limit": time_limit, "kept": "resolve" if keep_new else "first"}}
+    log(f"step 3r: {improved} of {len(again)} re-solved plans improved and kept")
+    return out

@@ -21,6 +21,8 @@ must use the reviewed code and parameter `year_credit_thresholds = [28,56,84]`.
 
 **Test set rebuilt 2026-12-09.** `evaluation/solver_vs_llm/frozen/testset.json` was rebuilt from pool `main` (built 2026-12-09 09:15); the test-set rows below cite it again.
 
+**Results update 2026-12-10.** Condition A's 6 flagged plans re-solved at 240 s (step 3r), so the cohort table, paired differences and break-even values changed slightly; the exact-solver preflight of the test set; the LLM protocol and an empty LLM table (pending the Colab run); test counts of 2026-12-10; CP-SAT described as solving one goal at a time.
+
 **Synthetic data moved to Appendix A, 2026-12-10.** The synthetic generator is described in Appendix A (ODD, Sargent); its numbers, and the cohort, break-even, realism and test-set numbers of Sections 7 and 8, are condition A (summers on, no preferred load for the solver) and come from the commands below of 2026-12-09, plus `python docs/latex/figures.py` (figures and `docs/latex/figures/numbers.md`). The one-at-a-time and global analyses, `checks predictive` and `recovery` no longer exist.
 
 **No source since 2026-12-09: the benchmark and the demo student were deleted.** `evaluation/benchmark/` (`realistic.py`, `build.py`, `describe.py`, `synthetic.json`) and `instances/hcmut/{students,requests}/khmt2023-demo.json` no longer exist. Every row below whose command is `evaluation.benchmark.*`, `ablation`, `planner_edits`, `explain_speed`, `explain_edits`, `versus_cpsat` or `all_goals`, or whose file is `benchmark/synthetic.json`, has no source until a new instance set (`evaluation/instance_set.py`) is built and those commands rerun; main.tex marks those sections with "No current source". The example student 97 (`synthetic.show 97`) is unaffected.
@@ -61,7 +63,15 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m synthetic.checks pool --pool main` | stdout | ~10 min |
 | `python -m synthetic.show 97` (`--latex` for the table) | stdout | seconds |
 | `python -m synthetic.sensitivity seeds --name main --n 300 --seeds 1-10 --workers 4`, then `report --name main` | `synthetic/data/analysis/main/` (`report.md`, `seeds.csv`) | ~5 min |
+| `python -m synthetic.run --pool main-nosummer --n 200 --seed 1 --workers 4 --no-summer`; `summary`, `anchors`, `checks pool` with `--pool main-nosummer` | `synthetic/data/main-nosummer/` (pool `main-nosummer`, condition C) | 21 s; checks ~10 min |
+| `python -m synthetic.sensitivity seeds --name main-nosummer --no-summer --n 300 --seeds 1-10 --workers 4`, then `report --name main-nosummer` | `synthetic/data/analysis/main-nosummer/report.md` | ~6 min |
 | `python -m evaluation.plan_quality.run --pool main --workers 4` | `evaluation/results/main/solver-asp_opt/` (`report.md`, `summary.json`, `breakeven.json`, `solver_full.json`) | ~1 h (every solve stops at 60 s) |
+| `python -m evaluation.plan_quality.run --pool main --steps 3r,4,5,viz --workers 4` | the same files: flagged plans re-solved at 240 s (`first_pass`, `resolve` in `solver_full.json`), evaluation and break-even redone | ~9 min (2026-12-10: 6 plans) |
+| `python -m evaluation.plan_quality.run --pool main --load-mapping preferred --workers 4` | `evaluation/results/main/solver-asp_opt-preferred/` (condition B) | ~20 min (2026-12-10) |
+| `python -m evaluation.plan_quality.run --pool main-nosummer --load-mapping preferred --workers 4` | `evaluation/results/main-nosummer/solver-asp_opt-preferred/` (condition C) | ~20 min (2026-12-10) |
+| `python -m evaluation.solver_vs_llm.preflight` | `evaluation/solver_vs_llm/preflight/preflight.json` | ~24 min |
+| `python -m evaluation.solver_vs_llm.score_llm results/heldout.jsonl` | `results/heldout.score.json`, `.score.md` (after the Colab run) | seconds |
+| `python -m pytest planner/tests evaluation/tests` | stdout | ~4 min |
 | `python -m evaluation.solver_vs_llm.build --pool main` | `evaluation/solver_vs_llm/frozen/testset.json`, `review.md` | ~75 min |
 | `python docs/latex/figures.py` | `docs/latex/figures/*.pdf`, `docs/latex/figures/numbers.md` | ~1 min |
 | `python -m evaluation.benchmark.describe` | stdout | seconds |
@@ -86,7 +96,7 @@ The timing commands (`ablation`, `versus_cpsat`, `all_goals`, `planner_edits`, `
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| Report version 3.0, latest update 4 December 2026 | text | document metadata |
+| Report version 4.0, latest update 10 December 2026 | text | document metadata |
 | schema 3 | input | `facts.md`: "Schema version 3" |
 | 96 courses, 32 relations, 6 groups, 5 majors (CS-2023-KHMT) | input | `facts.md`, first line |
 | seven students with hand-computed GPAs | input | `facts.md`: "Oracle students ... 7" |
@@ -225,7 +235,11 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | comparison: 30 courses, 73 %, SP1007 (median 3, real 3 to 7); summers of the real records 5 + 2, 6, 9 + 4; 50 % summer users; real records end after 7 or 8; 61 %, 30 % | report | `anchors.md` ("Main semester of the first attempt", summer line, "Duration") |
 | Table "Coverage": 70 cases; factor counts; specializations CNDL 15, CNPM 10, MMANM 6, TTNT 10, XLA 15, no major 14; 10 infeasible | report | `figures/numbers.md`, "Test set (frozen)" |
 | pool paragraph: 160 / 40 (39, 1); 41 no major; 7-12 (59, 63, 23, 10, 4, 1); 61 %, 30 %, 90 %, 33 %; 40 / 100 / 100 %; 7.3 % of 8 038; 2.2 % of 893; 29.5 %; 13.4 %; 30.5 / 4.4 / 0.2 %; 101 users, 2.82 summers | report | `synthetic/data/main/summary.md` |
-| Table "Seeds" (10 seeds x 300) | report | `synthetic/data/analysis/main/report.md` |
+| Table "Seeds" (10 seeds x 300): columns "With summers" | report | `synthetic/data/analysis/main/report.md` |
+| Table "Seeds": columns "No summers" (mean, sd) | report | `synthetic/data/analysis/main-nosummer/report.md` (run 2026-12-10) |
+| no summers: 0.61 -> 0.50 (2.9 sd), +0.35 main semesters (3.4 sd), tuition 2.2 M VND lower (2.0 sd), others below 1 sd | text | from the two reports: $(0.610-0.500)/0.038$, $(8.461-8.116)/0.102$, $(115.081-112.887)/1.120$; the others at most $0.42$ |
+| pool `main-nosummer`: 156 / 44 (42, 2); 7-11 (21, 87, 32, 11, 5); 54 %, 10 % (main 61 %, 30 %); 7.2 % of 8 049; 30.0 % | report | `synthetic/data/main-nosummer/summary.md` |
+| pool checks of `main-nosummer` clean | report | `python -m synthetic.checks pool --pool main-nosummer` (run 2026-12-10, stdout: no record or CRN problem, reproducible) |
 | binomial sd 0.021 at 0.85 with 300 students; pool 0.80 about 2 sd below | text | $\sqrt{0.85\cdot0.15/300}=0.0206$; $(0.852-0.80)/0.024=2.2$ |
 | example student 97 (theta -0.64, CNPM, 15-18, 5 credits, interest, transfers, the table, 8 main semesters and 4 summers, 128 credits, CPA 2.02, no warning, 123.5 M VND) | report | `python -m synthetic.show 97` (table: `--latex`), run 2026-12-10 |
 
@@ -241,8 +255,12 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | explain speed: k = 1, 2, 3, 5; 5 s and 60 s; 60 s checks | code | `explain_speed.py` (`KS`, `VERIFY_LIMIT`), `driver.py` defaults |
 | synthetic students: five records; pool `main` 200, seed 1; scores 6.56 against 8.33 | report | `anchors.md` "First-attempt scores"; `pool.json` |
 | test set: six factors, 14 and 25 credits, 120 combinations, tiers 0-9 / 10-20 / 21-30, 20 + 10, 10 infeasible, 30 s, goals S11, S1, S2 | report | `testset.json` `settings`; `figures/numbers.md`; `factors.py` (`LOAD_CREDITS`) |
-| cohort: goals S11, S1, S2, 60 s; conditions A, B, C; 25 and 12 credits; 14 to 22, 2 to 6 | input | `evaluation/goals.py`; `plan_quality/config.toml` `[solver.asp_opt]`, `load_mapping`; `docs/core/CONSTRAINTS.md` S11; `synthetic/config.toml` |
+| cohort: goals S11, S1, S2, 60 s, re-solve S11 > 0 or S2 > 0 at 240 s; conditions A, B, C; 25 and 12 credits; 14 to 22, 2 to 6 | input | `evaluation/goals.py`; `plan_quality/config.toml` `[solver.asp_opt]`, `load_mapping`; `docs/core/CONSTRAINTS.md` S11; `synthetic/config.toml` |
 | cohort and break-even: 2 000 resamples, 95 % | input | `evaluation/plan_quality/config.toml` `bootstrap` |
+| re-solve 240 s | input | `evaluation/plan_quality/config.toml` `[solver] resolve_time_limit` |
+| Table "Methods": LLM trials, 130 held-out trials | code | `evaluation/solver_vs_llm/llm_trials.py` (`trials`) |
+| LLM trials: Qwen3-8B Q4_K_M, temperature 0.6, top-p 0.95, top-k 20, 16 384 tokens; 10 development cases; 60 + 10 + 30 x 2 = 130; 10 per tier; 95 % Wilson | code | `planner/solvers/llm/transport.py` (`SAMPLING`); `evaluation/solver_vs_llm/colab/export.py` (`MODEL`); `llm_trials.py`; `score_llm.py` (`wilson`) |
+| CP-SAT one goal at a time since 2026-12-10 | code | `planner/solvers/cpsat.py` (`solve_cpsat` docstring, stage loop) |
 
 ## Section 8 (Evaluation Results)
 
@@ -253,17 +271,26 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | mutation check (run on the 149 rows of the suite then): 20 mutants, 16, 14, 30, 29, 1-30, one case, five elective cases, four differences, eight request rules, one or two rows | report | `constraint_cases/results/mutation.md` |
 | validator gaps (frozen terms, assumed failures, condition courses, summer offering) | text | listed in the sentence |
 | ten mode cases; three errors found by the mode tests | text | the ten cases and the three errors are listed in Sections 7.3 and 8.1 |
-| 730 tests (2026-12-05), 608 in `planner/tests` and `evaluation/tests` | report | `pytest ... --collect-only -q` for both sets |
+| tests 2026-12-10: 953 passed, 11 skipped (`planner/tests evaluation/tests`); 94 passed (`synthetic/tests`, `test_plan_quality.py`) | report | `python -m pytest planner/tests evaluation/tests -q`; `python -m pytest synthetic/tests evaluation/tests/test_plan_quality.py -q` (stdout) |
 | Table "Versus" and the paragraph after it (46 of 47, 0.03 against 0.02 s, 0.5-27.5, median 5.8, 0.9-2.9 s, 0.10-0.14 s, 2.9 s, 9.2k atoms, 36, 12, 38, 2.8 s, 11 instances) | report | `versus_cpsat.md`, "Summary" and "Derived figures" |
 | threats: 64 candidates, none dropped; four runs; seed spread 0.05 s, median 0.01 s | report | `describe` (frozen summary); `versus_cpsat.md` header and "Derived figures" |
 | Table "All goals" and the bullets (48, 37, 11, 10, 1, 22, 15, 7, 9 of 21, 7 of 21, 12 runs within 0.12 s, 4 at 10 s, 2 runs, S10) | report | `all_goals.md`, variant table and "Derived figures (part 1)" |
 | pin check of the 2 runs | report | `all_goals_pins.md` |
 | part 2: 11 of 21, 10 to 14 goals, 10, 2, 8, 2 | report | `all_goals.md`, "Derived figures (part 2)"; the goal counts are the lengths of the orders in its part-2 table |
 | test set: built 2026-12-09; 1 267 states; 120, 118, 2; 60 (20 per tier), 10, 10 (4, 3, 3), all UNSAT; 70 cases: CP-SAT proves 68 (median 0.51 s), ASP 32; 31 both, agree; 2 differ (s180-k3, s057-k1); no invalid plan; median 5 641 characters; 22 records | report | `figures/numbers.md`, "Test set (frozen)"; `frozen/review.md` |
-| cohort (condition A): 200 plans legal, complete, all stopped at 60 s; Table "Cohort"; paired differences (-2.98, -7.22, -0.35, -0.26, +5.24, -0.32, 2.60, 3.40) | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status") |
-| first-attempt GPA +0.018 [0.009, 0.028] | report | `figures/numbers.md`, "Paired differences" |
-| graduation semesters 4 (46), 5 (105), 6 (49); records 7-12; loads median 24, 78 %, 6 plans with 26 credits; 101 opted-in plans with 2 summers of 9 to 12, 99 with none | report | `figures/numbers.md`, "Graduation semester", "Solver plan loads" |
-| break-even: 0.347; 0.0056 [0.0042, 0.0070]; 0.036 [0.027, 0.046]; bound 3.33, every resample | report | `figures/numbers.md`, "Break-even scans" (from `breakeven.json`) |
-| 25-credit term costs about 0.04 points | text | $7\times0.0056=0.039$ |
+| preflight: 80 cases, frozen statuses and values of both solvers, 10 infeasible proven again | report | `preflight/preflight.json` `summary` ("failed": 0, "with_notes": 0) and stdout |
+| one-goal-at-a-time CP-SAT: 70 proven (before 68), no contradiction; s180-k3, s057-k1; median 0.67 against 0.47 s; 21 slower, 3 faster by more than 1.5 times and 0.5 s; max 20.9 against 30.6 s | report | `python -m evaluation.solver_vs_llm.preflight --cpsat-only` -> `preflight/preflight_cpsat.json` (stdout notes; seconds: `fresh`/`frozen` `cpsat` `seconds`, median and max over the 80 cases) |
+| cohort (condition A): 200 plans legal, complete, every first solve stopped at 60 s; 6 flagged, (1, 8, 0) -> (0, 8, 0) at 240 s, kept, 194 unchanged; Table "Cohort"; paired differences (-2.98, -7.26, -0.36, -0.26, +5.23, -0.32, 2.60, 3.39) | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status"); `figures/numbers.md`, "re-solve (step 3r)" |
+| first-attempt GPA +0.018 [0.009, 0.027] | report | `figures/numbers.md`, "Paired differences" |
+| graduation semesters 4 (46), 5 (105), 6 (49); records 7-12; loads median 24, 78 %, no term above 25 after the re-solve; 101 opted-in plans with 2 summers of 9 to 12, 99 with none | report | `figures/numbers.md`, "Graduation semester", "Solver plan loads" |
+| break-even: 0.360; 0.0058 [0.0044, 0.0072]; 0.038 [0.028, 0.047]; bound 3.33, every resample | report | `figures/numbers.md`, "Break-even scans" (from `breakeven.json`) |
+| 25-credit term costs about 0.04 points | text | $7\times0.0058=0.041$ |
 | realism: 37 of 39 loads within the band (22 in semester 6, 19 in 7); 115 scores, mean 8.33, no failure; 8 038, 6.56, 7.3 % | report | `figures/numbers.md` "Realism"; `anchors.md` |
 | speed summary: 46 of 47 | report | `planner_edits.md` |
+| conditions paragraph: same time rule for A, B, C; C on pool `main-nosummer`; S2 in the planner's own objective | text, code | `evaluation/plan_quality/solve.py` (`resolve_pass`, `RESOLVE_GOALS`), `config.toml` `resolve_time_limit = 240` |
+| Section "Conditions B and C": 200 valid, complete, proven in B and C; first pass proven 194 (B), 193 (C); 6 and 7 re-solved, S2 6 or 9 -> 0, same S1, proven | report | `figures/numbers.md`, "Conditions A, B and C" (first pass stopped by, final statuses, re-solve) |
+| Table "Conditions" (means, CIs, paired differences, break-even) | report | `figures/numbers.md`, "Conditions A, B and C"; B and C break-even also in each `report.md`, "Step 5" |
+| C graduation 7: 105, 8: 85, 9: 10 | report | `figures/numbers.md`, "solver graduation semester" of condition C |
+| about 15 times (0.083/0.0058 = 14.3, 0.093/0.0058 = 16.0); A median main semester 24 credits | text, report | ratio; `figures/numbers.md`, "Solver plan loads (condition A)" |
+| Figure "Conditions" | report | `figures/cohort_conditions.pdf`, `figures/cohort_conditions_paired.pdf` (`python docs/latex/figures.py`) |
+| discussion item 4: 0.78, 0.47, 4 to 7 M VND, about 0.4, below about 0.09 (B, C), 0.006 (A) | report | Table "Conditions" |

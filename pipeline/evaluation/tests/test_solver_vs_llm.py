@@ -6,7 +6,7 @@ import pytest
 
 from evaluation.constraint_cases.case_input import to_input
 from evaluation.solver_vs_llm.build import graduation_term
-from evaluation.solver_vs_llm.prompt import render
+from planner.solvers.llm.prompt import render
 from evaluation.solver_vs_llm.factors import (LEVELS, combinations, covers_all_pairs, fails_level,
                                         progress_level)
 
@@ -129,7 +129,7 @@ def test_case_settings_reach_the_planner_input(small_pool):
 
 def test_prompt_states_the_case_and_no_rule_the_solvers_lack(small_pool):
     from evaluation.solver_vs_llm.build import scenario_of, state_pool
-    from evaluation.solver_vs_llm.prompt import render
+    from planner.solvers.llm.prompt import render
     cfg, cur, students, sems, tx = small_pool
     row = state_pool(cur, students, sems, tx).iloc[-1].to_dict()
     st = students[row["student"]]
@@ -144,7 +144,7 @@ def test_prompt_states_the_case_and_no_rule_the_solvers_lack(small_pool):
 
 
 def test_prompt_uses_accumulated_credit_gate_when_thresholds_are_active():
-    from evaluation.solver_vs_llm.prompt import render
+    from planner.solvers.llm.prompt import render
     from planner.model.input import curriculum_fixture
 
     text = render(curriculum_fixture(), {"in_progress_results": {}})
@@ -154,7 +154,7 @@ def test_prompt_uses_accumulated_credit_gate_when_thresholds_are_active():
 
 
 def test_prompt_falls_back_to_cohort_year_without_credit_thresholds():
-    from evaluation.solver_vs_llm.prompt import render
+    from planner.solvers.llm.prompt import render
     from planner.model.input import curriculum_fixture
 
     fx = curriculum_fixture()
@@ -166,7 +166,7 @@ def test_prompt_falls_back_to_cohort_year_without_credit_thresholds():
 
 
 def test_prompt_renders_named_offering_precedence_and_summer_overrides():
-    from evaluation.solver_vs_llm.prompt import render
+    from planner.solvers.llm.prompt import render
     from planner.model.input import curriculum_fixture
 
     fx = curriculum_fixture()

@@ -1,0 +1,133 @@
+"""LLM trials on the frozen test set: case restoration, prompt fidelity, trial protocol, scorer labels.
+No model is called. The frozen-case tests need the source pool (synthetic/data/main, git-ignored)."""
+
+from __future__ import annotations
+
+import pytest
+
+from evaluation.constraint_cases.case_input import to_input
+from evaluation.solver_vs_llm.restore import Case
+from evaluation.solver_vs_llm.score_llm import category, score_trial, wilson
+from planner.solvers.llm.prompt import render, render_v2
+from planner.solvers.llm.transport import Completion, prompt_sha256
+
+PLAN = '{"semesters": [{"semester_code": "261", "courses": ["A"]}, {"semester_code": "262", "courses": ["B"]}]}'
+
+
+@pytest.fixture(scope="module")
+def cases():
+    from synthetic.run import DATA
+    if not (DATA / "main" / "pool.json").exists():
+        pytest.skip("source pool synthetic/data/main not present")
+    from evaluation.solver_vs_llm.restore import load_cases
+    return load_cases()
+
+
+def test_every_stored_prompt_is_reproduced_byte_for_byte(cases):
+    assert len(cases) == 80
+    assert [c.id for c in cases if render(c.fixture, c.scenario, c.transferred, c.summer_ok) != c.prompt_v1] == []
+
+
+def test_v2_lists_the_full_horizon_and_every_not_offered_pair(cases):
+    from planner.model.facts import plan_semesters
+    from planner.model.normalize import normalize
+    for c in cases:
+        p = render_v2(c.fixture, c.scenario)
+        assert "Terms you may plan, in order (no other term exists): " + " ".join(plan_semesters(normalize(c.fixture))) in p
+        for rec in c.scenario.get("not_offered") or []:
+            assert f"- {rec['course_code']} in {rec['semester_code']}: student not offered" in p
+    assert sum(1 for c in cases if c.scenario.get("not_offered")) == 3
+
+
+def test_trials_are_fixed_by_case_id_only(cases):
+    from evaluation.solver_vs_llm.llm_trials import pilot_cases, repeat_subset, trials
+    ts = trials(cases)
+    groups = {g: [t for t in ts if t.group == g] for g in ("dev", "primary", "repeat")}
+    assert {g: len(v) for g, v in groups.items()} == {"dev": 10, "primary": 70, "repeat": 60}
+    assert len({t.seed for t in ts}) == len(ts) and len({t.trial_id for t in ts}) == len(ts)
+    by_id = {c.id: c for c in cases}
+    sub = repeat_subset(cases)
+    assert sorted(by_id[i].tier for i in sub) == ["high"] * 10 + ["low"] * 10 + ["medium"] * 10
+    assert all(by_id[i].split == "test" for i in sub)
+    assert all(by_id[i].split == "dev" for i in pilot_cases(cases)) and len(pilot_cases(cases)) == 5
+    assert set(trials(list(reversed(cases)))) == set(ts)        # case order changes no seed or subset
+
+
+def test_bundle_prompts_are_the_solvers_prompts(cases):
+    from evaluation.solver_vs_llm.colab.export import prompt_rows
+    dev, held = prompt_rows(cases)
+    by_id = {c.id: c for c in cases}
+    assert (len(dev), len(held)) == (10, 130)
+    for r in dev + held:
+        c = by_id[r["case_id"]]
+        assert r["prompt"] == render_v2(c.fixture, c.scenario) and r["prompt_sha256"] == prompt_sha256(r["prompt"])
+
+
+# --- scorer labels on a tiny instance ----------------------------------------------------------
+
+def tiny_case(split="test", value=None, proven=True):
+    fx, sc = to_input({"terms": ["251", "252", "261", "262"], "current": "252", "courses": {"A": 3, "B": 3},
+                       "required": ["A", "B"], "prereq": [["B", "A"]], "min_load": 0, "max_load": 30})
+    ref = {"cpsat": {"value": value}, "reference": "cpsat", "proven": proven}
+    return Case("tiny", split, "low", fx, sc, (), frozenset(), "", ref)
+
+
+def record(text, finish="stop"):
+    c = tiny_case()
+    return {"trial_id": "tiny#r0", "case_id": "tiny", "replicate": 0, "seed": 1,
+            "prompt_sha256": prompt_sha256(render_v2(c.fixture, c.scenario)),
+            "completion": Completion(text, finish).to_json()}
+
+
+def own_value():
+    """(S11, S1, S2) of PLAN, from the scorer itself with a reference it cannot match."""
+    return score_trial(tiny_case(value=[99, 99, 99]), record(PLAN))["value"]
+
+
+def test_valid_plan_equal_to_the_reference_is_reference_optimal():
+    v = own_value()
+    assert len(v) == 3 and v[2] == 6                   # S2 = planned credits = 3 + 3
+    row = score_trial(tiny_case(value=v), record(PLAN))
+    assert row["valid"] and row["reference_optimal"] and row["diff"] == [0, 0, 0] and row["alarms"] == []
+
+
+def test_worse_plan_reports_the_first_goal_that_differs():
+    v = own_value()
+    row = score_trial(tiny_case(value=[v[0], v[1], v[2] - 3], proven=False), record(PLAN))
+    assert row["valid"] and not row["reference_optimal"] and row["first_diff"] == "S2" and row["diff"] == [0, 0, 3]
+
+
+def test_better_than_a_proven_reference_is_an_alarm():
+    v = own_value()
+    row = score_trial(tiny_case(value=[v[0], v[1], v[2] + 3], proven=True), record(PLAN))
+    assert row["alarms"] == ["better than a proven reference"]
+
+
+def test_infeasible_case_labels():
+    claim = score_trial(tiny_case("infeasible"), record('{"infeasible": true}'))
+    assert claim["correct_claim"] and not claim["valid"]
+    plan = score_trial(tiny_case("infeasible"), record(PLAN))
+    assert not plan["correct_claim"] and "valid plan on a case both solvers proved infeasible" in plan["alarms"]
+
+
+def test_invalid_plan_violations_are_recomputed_and_categorized():
+    row = score_trial(tiny_case(value=[0, 0, 0]), record('{"semesters": [{"semester_code": "261", "courses": ["A", "B"]}]}'))
+    assert row["outcome"] == "invalid_plan" and row["categories"] == ["prerequisite"] and not row["false_claim"]
+
+
+def test_prompt_hash_mismatch_is_an_alarm():
+    rec = record(PLAN)
+    rec["prompt_sha256"] = "0" * 64
+    assert "prompt hash differs from the re-rendered prompt" in score_trial(tiny_case(value=[0, 0, 0]), rec)["alarms"]
+
+
+def test_wilson_interval_known_values():
+    lo, hi = wilson(0, 10)
+    assert lo == 0.0 and abs(hi - 0.2775) < 1e-3
+    lo, hi = wilson(5, 10)
+    assert abs(lo - 0.2366) < 1e-3 and abs(hi - 0.7634) < 1e-3
+
+
+def test_unknown_messages_are_uncategorized():
+    assert category("B: chua dat tien quyet A") == "prerequisite"
+    assert category("something new") == "uncategorized"
