@@ -53,30 +53,15 @@ One of such portal is myBK --- the academic portal of HCMUT. In terms of course 
 \subsection{Problem Statement}
 \label{subsec:problem}
 
-Table~\ref{tab:problems} states the problems addressed in this project. Each problem leads to exactly one objective in Section~\ref{subsec:objectives}.
+This project addresses four problems. Each of them leads to exactly one objective in Section~\ref{subsec:objectives}.
 
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.06\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}p{0.10\textwidth}|}
-\caption{Problems addressed}\label{tab:problems}\\
-\hline
-\textbf{ID} & \textbf{Problem} & \textbf{Consequence} & \textbf{Leads to} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Problem} & \textbf{Consequence} & \textbf{Leads to} \\
-\hline
-\endhead
-P1 & Curriculum rules are scattered and varied: knowledge blocks, elective groups, specializations, course relations, graduation conditions. They change with every intake and every program. & Students can hardly check by themselves whether they satisfy the rules. A recommendation tool built on wrong data gives wrong advice that nobody notices. & G1 \\
-\hline
-P2 & The academic progress of a student lives in myBK. Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. & Any recommendation is only right if the system knows where the student actually stands. & G2 \\
-\hline
-% TODO: agree on the wording of P3 with the team (it describes the solver's problem).
-P3 & Finding a roadmap from the next semester to graduation that satisfies every rule and every preference is a combinatorial problem. & Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. & G3 \\
-\hline
-P4 & Tools answer ``allowed'' or ``not allowed'' without saying why. When a preference cannot be met, the student does not know which rule blocks it or what to change. & Students cannot trust or act on the result and have to ask someone else. & G4 \\
-\hline
-\end{longtable}
-\endgroup
+\begin{enumerate}
+    \item \textbf{Curriculum rules are scattered and varied.} Knowledge blocks, elective groups, specializations, course relations and graduation conditions are spread over several documents, and they change with every intake and every program. Students can hardly check by themselves whether they satisfy the rules, and a recommendation tool built on wrong data gives wrong advice that nobody notices. This leads to objective G1.
+    \item \textbf{The academic progress of a student lives in myBK.} Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. Yet any recommendation is only right if the system knows where the student actually stands. This leads to objective G2.
+    % TODO: agree on the wording of item 3 with the team (it describes the solver's problem).
+    \item \textbf{Planning to graduation is a combinatorial problem.} Finding a roadmap from the next semester to graduation that satisfies every rule and every preference requires exploring a very large number of combinations. Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. This leads to objective G3.
+    \item \textbf{Existing tools do not explain their answers.} They answer ``allowed'' or ``not allowed'' without saying why; when a preference cannot be met, the student does not know which rule blocks it or what to change. Students therefore cannot trust or act on the result and have to ask someone else. This leads to objective G4.
+\end{enumerate}
 
 In short, what is missing is a decision-support system that is \textbf{compliant with the regulations, based on the student's actual progress, and explainable in terms of which and how many rules are violated}, helping students choose courses and plan their way to graduation.
 
@@ -86,29 +71,14 @@ In short, what is missing is a decision-support system that is \textbf{compliant
 The overall objective is to design and implement an regulation-compliant, rule-based course registration recommendation system that helps HCMUT students plan a roadmap from the next semester to graduation, compliant with the regulations and following their own preferences.
 
 \paragraph{System objectives}
-Table~\ref{tab:sys-objectives} lists the specific objectives of the system. They are the goals G1--G4 to which the requirements and design decisions of Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} are traced.
+The specific objectives of the system are the goals G1--G4 below, one for each problem of Section~\ref{subsec:problem}. The requirements and design decisions of Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} are traced to them.
 
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.06\textwidth}|>{\raggedright\arraybackslash}p{0.50\textwidth}|>{\raggedright\arraybackslash}p{0.08\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|}
-\caption{Software objectives}\label{tab:sys-objectives}\\
-\hline
-\textbf{ID} & \textbf{Objective} & \textbf{From} & \textbf{Verified by} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Objective} & \textbf{From} & \textbf{Verified by} \\
-\hline
-\endhead
-G1 & Maintain a correct and complete rule base for every curriculum: courses, knowledge blocks, elective groups, course relations, credit limits, offering history and graduation conditions. & P1 & Database constraints (NFR-1.3); validated curriculum import (UC10) \\
-\hline
-G2 & Know the actual academic progress of each student, preferably from the official source (the myBK Excel file) rather than by manual entry. & P2 & UC03; import tests \\
-\hline
-G3 & Recommend a feasible roadmap from the next semester to graduation that follows the student's preferences, and let the student keep and compare roadmaps as plans. & P3 & UC07, UC08 \\
-\hline
-G4 & Make every result explainable: why a course is placed in a semester, which preferences are met, why no roadmap exists and how to fix it, which courses are still locked and what they are missing. Every reason refers to a specific rule. & P4 & UC09, UC07a \\
-\hline
-\end{longtable}
-\endgroup
+\begin{itemize}
+    \item \textbf{G1 -- A correct and complete rule base.} Maintain, for every curriculum, the courses, knowledge blocks, elective groups, course relations, credit limits, offering history and graduation conditions. Verified by the database constraints (NFR-1.3) and the validated curriculum import (UC10).
+    \item \textbf{G2 -- The actual progress of each student.} Know where each student stands, preferably from the official source (the myBK Excel file) rather than by manual entry. Verified by UC03 and the import tests.
+    \item \textbf{G3 -- A feasible roadmap to graduation.} Recommend a roadmap from the next semester to graduation that follows the student's preferences, and let the student keep and compare roadmaps as plans. Verified by UC07 and UC08.
+    \item \textbf{G4 -- Explainable results.} Explain why a course is placed in a semester, which preferences are met, why no roadmap exists and how to fix it, which courses are still locked and what they are missing; every reason refers to a specific rule. Verified by UC09 and UC07a.
+\end{itemize}
 
 % TODO: research objectives, written by the team. Suggested points:
 %   - formalize the HCMUT training regulations as a constraint satisfaction problem (CSP);
@@ -116,64 +86,36 @@ G4 & Make every result explainable: why a course is placed in a semester, which 
 %   - compare the two approaches on real and synthetic data.
 
 \paragraph{Evaluation objectives}
-Table~\ref{tab:eval-objectives} lists the evaluation objectives of the system; it only covers what can actually be measured in this phase. The evaluation of the solving methods themselves (quality of the roadmaps, solving time, comparison of CP-SAT and ASP) is reported together with the solvers.
+This phase evaluates only what can actually be measured without real users: the correctness of the rules at the data level, the correctness of the risky parts of the system, the speed of ordinary operations, and the bounds on solving time and concurrency. Section~\ref{sec:evaluation} details what is measured and how. The evaluation of the solving methods themselves (quality of the roadmaps, solving time, comparison of CP-SAT and ASP) is reported together with the solvers.
 
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.30\textwidth}|>{\raggedright\arraybackslash}p{0.44\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|}
-\caption{Evaluation objectives of the system}\label{tab:eval-objectives}\\
-\hline
-\textbf{What is evaluated} & \textbf{How} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{What is evaluated} & \textbf{How} & \textbf{Requirement} \\
-\hline
-\endhead
-Rule correctness at the data level & Constraint-check script on a real PostgreSQL instance & NFR-1.3 \\
-\hline
-Correctness of the risky parts & Automated tests: authorization, myBK import, building the solver input, calling the solver service & NFR-6.3 \\
-\hline
-Fast ordinary operations & 95th percentile on real data, with the machine configuration stated & NFR-5.1 \\
-\hline
-Bounded solving time and concurrency & Tests with a very small time limit; tests sending more requests than there are workers & NFR-5.2, NFR-5.4 \\
-\hline
-\end{longtable}
-\endgroup
-
-User satisfaction and the perceived clarity of explanations are \textbf{not} evaluated in this phase, because the system has no real users yet; a user study is part of the plan for the next phase.
+User satisfaction and the perceived clarity of explanations are \textbf{not} evaluated in this phase, because the system has no real users yet; a user study is part of the plan for the next phase (Section~\ref{sec:next-phase}).
 
 \subsection{Scope}
 \label{subsec:scope}
 
-Table~\ref{tab:scope} summarizes what is inside and outside the scope of this phase. It collects decisions argued in Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design}; no new decision is made here.
+The scope of this phase is summarized below. It collects decisions argued in Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design}; no new decision is made here.
 
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.13\textwidth}|>{\raggedright\arraybackslash}p{0.40\textwidth}|>{\raggedright\arraybackslash}p{0.37\textwidth}|}
-\caption{Scope of the project}\label{tab:scope}\\
-\hline
-\textbf{Area} & \textbf{In scope} & \textbf{Out of scope} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Area} & \textbf{In scope} & \textbf{Out of scope} \\
-\hline
-\endhead
-Functions & Two flows: Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate roadmaps, keep and compare plans & Class timetabling; official course registration; audit logging; GPA/scholarship prediction; job matching or alumni tracking \\
-\hline
-Users & Guests, Students, Admins & Academic advisors, lecturers; formal advisor sign-off or institutional governance workflows \\
-\hline
-Data & HCMUT curricula and course outlines, imported from files in a standard format; academic progress from the myBK Excel file & Other universities; a direct connection to myBK; the tools that prepare the standard files from university data \\
-\hline
-Technology & Web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student & Mobile application; integration with paid or proprietary commercial advising/ERP platforms \\
-\hline
-Problem formulation & Formalizing the degree-planning problem (courses, semesters, curriculum rules as constraints, and student preferences as objectives; Section~\ref{sec:formulation}) & Other scheduling problems (such as class timetabling or exam scheduling); modifying university training regulations themselves \\
-\hline
-Solver evaluation & Solving time, scalability across curriculum sizes on real and synthetic data, rule compliance/feasibility of roadmaps, and cross-solver agreement & Benchmarking against paid commercial advising or ERP tools\\
-\hline
-Explanations & Rule- and preference-grounded explanations (including violation counts/conflicts and search-relevant diagnostics where applicable) & Unsubstantiated recommendations outside curriculum rules and stated preferences \\
-\hline
-\end{longtable}
-\endgroup
+\paragraph{In scope}
+\begin{itemize}
+    \item \textbf{Functions:} two flows. Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate roadmaps, and keep and compare plans.
+    \item \textbf{Users:} Guests, Students and Admins.
+    \item \textbf{Data:} HCMUT curricula and course outlines, imported from files in a standard format; academic progress from the myBK Excel file.
+    \item \textbf{Technology:} a web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student.
+    \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses, semesters, curriculum rules as constraints and student preferences as objectives (Section~\ref{sec:formulation}).
+    \item \textbf{Solver evaluation:} solving time, scalability across curriculum sizes on real and synthetic data, rule compliance and feasibility of roadmaps, and cross-solver agreement.
+    \item \textbf{Explanations:} rule- and preference-grounded explanations, including violation counts, conflicts and search-relevant diagnostics where applicable.
+\end{itemize}
+
+\paragraph{Out of scope}
+\begin{itemize}
+    \item \textbf{Functions:} class timetabling, official course registration, audit logging, GPA or scholarship prediction, job matching and alumni tracking.
+    \item \textbf{Users:} academic advisors and lecturers; formal advisor sign-off or institutional governance workflows.
+    \item \textbf{Data:} other universities, a direct connection to myBK, and the tools that prepare the standard files from university data.
+    \item \textbf{Technology:} a mobile application; integration with paid or proprietary commercial advising or ERP platforms.
+    \item \textbf{Problem formulation:} other scheduling problems, such as class timetabling or exam scheduling; modifying the university training regulations themselves.
+    \item \textbf{Solver evaluation:} benchmarking against paid commercial advising or ERP tools.
+    \item \textbf{Explanations:} unsubstantiated recommendations outside the curriculum rules and the stated preferences.
+\end{itemize}
 
 \paragraph{What ``explainable'' means}
 \begin{itemize}
@@ -193,8 +135,10 @@ This phase delivers a complete design and a demonstration system small enough to
 \begin{itemize}
     \item \textbf{For students:} they see what they are missing directly from their own myBK progress report, without entering it by hand; they get a feasible roadmap to graduation that follows their preferences, and can try many scenarios without any effect on their data (NFR-4.2); when a preference cannot be met, they understand why and know what to change.
     \item \textbf{For the people who maintain the data:} curricula are imported in batches and checked before anything is written, so an erroneous file writes nothing; inconsistencies, such as a course relation in an outline that differs from the curriculum, are detected at import time.
-    \item \textbf{For the university:} the results are advisory only and replace neither myBK nor academic advising, but they are expected to reduce repeated questions such as ``can I take this course yet?''. This expectation will be measured in the next phase.
+    \item \textbf{For the university:} the results are advisory only and replace neither myBK nor academic advising, but they are expected to reduce repeated questions such as ``can I take this course yet?''. This expectation will be measured in the next phase (Section~\ref{sec:next-phase}).
 \end{itemize}
+
+\paragraph{Scientific significance}
 
 % TODO: scientific significance, written by the team. Suggested points:
 %   - formalizing a real set of training regulations (layered blocks, elective groups, graduation conditions) as a CSP;

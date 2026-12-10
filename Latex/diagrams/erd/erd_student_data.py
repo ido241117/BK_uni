@@ -9,14 +9,15 @@ from chen import *
 BAR_Y = 1900   # COURSE bar at the bottom
 
 # ---------------- groups
-G('Account and profile', 650, 40, 1250, 735)
-G('Academic progress', -80, 470, 560, 740)
-G('Roadmap planning', 380, 950, 1560, 1745)
+G('Account and profile', 650, 40, 1250, 770)
+G('Academic progress', -80, 470, 560, 800)
+G('Roadmap planning', 380, 950, 1560, 1790)
 G('Plans', 1590, 450, 2130, 1400)
 
 # ---------------- entities
 E('USER', 1000, 250)
 E('STUDENT', 1000, 650)
+E('COURSE_RESULT', 250, 650, weak=True)
 E('SCENARIO', 1000, 1150)
 E('ASSUMPTION', 650, 1480, weak=True)
 E('PLAN', 1750, 650, weak=True)
@@ -29,13 +30,14 @@ nodes['COURSE']['w'] = 2200
 # ---------------- relationships
 R('FOLLOWS', 1400, 260)
 R('TARGETS', 1400, 410)
-R('TAKES', 250, 650)
+R('RECORDS', 620, 650, ident=True)
+R('FOR_COURSE', 250, 1000, ident=True)
 R('HAS_PLAN', 1380, 650, ident=True)
 R('SCHEDULES', 1750, 1300)
 R('OWNS_SCENARIO', 1000, 900)
 R('CREATED_FROM', 1400, 960)
 R('HAS_ASSUMPTION', 650, 1300, ident=True)
-R('ABOUT', 650, 1660, ident=True)
+R('ABOUT', 650, 1680)
 R('PINS', 950, 1650)
 R('WANTS', 1250, 1650)
 
@@ -49,8 +51,10 @@ L('STUDENT', 'FOLLOWS', 'N', double=True)
 L('CURRICULUM', 'FOLLOWS', '1')
 L('STUDENT', 'TARGETS', 'N')
 L('SPECIALIZATION', 'TARGETS', '1')
-L('STUDENT', 'TAKES', 'M')
-to_bar('TAKES', 'N')
+L('STUDENT', 'RECORDS', '1')
+L('COURSE_RESULT', 'RECORDS', 'N', double=True)
+L('COURSE_RESULT', 'FOR_COURSE', 'N', double=True)
+to_bar('FOR_COURSE', '1')
 L('STUDENT', 'HAS_PLAN', '1')
 L('PLAN', 'HAS_PLAN', 'N', double=True)
 L('PLAN', 'SCHEDULES', 'M', double=True)
@@ -77,14 +81,14 @@ T("Role = 'student'", 1020, 460, size=14, italic=True, anchor='start')
 ring('USER', [('Id', 'key'), ('Email', 'key'), ('Password_hash', 'n'), ('Role', 'n'), ('Created_at', 'n')],
      200, 340, 140)
 A('STUDENT', 'Current_semester', 790, 560)
-ring('TAKES', [('Status', 'n'), ('Score', 'n'), ('Letter_grade', 'n')], 200, 340, 120)
+ring('COURSE_RESULT', [('Status', 'n'), ('Score', 'n'), ('Letter_grade', 'n')], 140, 220, 130)
 ring('PLAN', [('Name', 'pkey'), ('Is_baseline', 'n'), ('Created_at', 'n')], -55, 55, 125)
 A('SCHEDULES', 'Semester', 1960, 1300)
 ring('SCENARIO', [('Id', 'key'), ('Max_semester_credits', 'n'), ('Target_semester_credits', 'n')], 195, 235, 220)
 ring('SCENARIO', [('Graduation_deadline', 'n'), ('Summer_semester', 'multi'), ('Off_semester', 'multi'),
                   ('Priority', 'multi')], -5, 55, 210)
 ring('ASSUMPTION', [('Kind', 'pkey'), ('Semester', 'pkey')], 150, 210, 120)
-A('PINS', 'Semester', 820, 1570)
+A('PINS', 'Semester', 860, 1760)
 
 # ---------------- constraints that the notation cannot draw
 T('Each STUDENT has at most one PLAN with Is_baseline = true.', -60, 2000, size=14, italic=True, anchor='start')

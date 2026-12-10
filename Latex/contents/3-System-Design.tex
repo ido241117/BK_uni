@@ -266,7 +266,7 @@ Account & USER & \\
 \hline
 Academic profile & STUDENT (subclass of USER) & Identified by its USER \\
 \hline
-Course result & TAKES & M\,:\,N relationship with attributes Status, Score, Letter\_grade \\
+Course result & COURSE\_\allowbreak{}RESULT (weak, two owners) & Identified by its STUDENT and its course \\
 \hline
 Plan & PLAN (weak) & Partial key: \texttt{name} \\
 \hline
@@ -274,7 +274,7 @@ Planned course & SCHEDULES & \\
 \hline
 Scenario & SCENARIO & \\
 \hline
-Assumption & ASSUMPTION (weak, two owners) & Identified by its SCENARIO and its course; partial key: (\texttt{kind}, \texttt{semester}) \\
+Assumption & ASSUMPTION (weak) & \\
 \hline
 Pinned course & PINS & \\
 \hline
@@ -373,7 +373,7 @@ FOLLOWS & STUDENT -- CURRICULUM & N\,:\,1 & The Student follows exactly one curr
 \hline
 TARGETS & STUDENT -- SPECIALIZATION & N\,:\,1 & The chosen specialization (optional) & UC02 \\
 \hline
-TAKES & STUDENT -- COURSE & M\,:\,N & Result of each course for the Student (attributes: status, score, letter grade); a course not yet taken has no instance & UC03, UC04, UC05 \\
+RECORDS, FOR\_\allowbreak{}COURSE (identifying) & STUDENT -- COURSE\_\allowbreak{}RESULT -- COURSE & 1\,:\,N, N\,:\,1 & Status of each course for the Student & UC03, UC04, UC05 \\
 \hline
 HAS\_\allowbreak{}PLAN (identifying) & STUDENT -- PLAN & 1\,:\,N & Plans kept by the Student & UC08 \\
 \hline
@@ -383,7 +383,7 @@ OWNS\_\allowbreak{}SCENARIO & STUDENT -- SCENARIO & 1\,:\,N & Scenarios of the S
 \hline
 CREATED\_\allowbreak{}FROM & PLAN -- SCENARIO & 1\,:\,1 & The scenario that produced a plan & UC08 \\
 \hline
-HAS\_\allowbreak{}ASSUMPTION, ABOUT (both identifying) & SCENARIO -- ASSUMPTION -- COURSE & 1\,:\,N, N\,:\,1 & An assumption about a course in a semester; one scenario may hold several assumptions about the same course & UC07 \\
+HAS\_\allowbreak{}ASSUMPTION (identifying), ABOUT & SCENARIO -- ASSUMPTION -- COURSE & 1\,:\,N, N\,:\,1 & An assumption about a course & UC07 \\
 \hline
 PINS & SCENARIO -- COURSE & M\,:\,N & Course pinned to a semester (attribute: semester) & UC07 \\
 \hline
@@ -413,13 +413,13 @@ The ERDs are mapped to relations with the steps of Elmasri and Navathe. Table~\r
 \endhead
 1 & Strong entity $\rightarrow$ relation; primary key is the entity key & CURRICULUM, COURSE, ELECTIVE\_\allowbreak{}GROUP, USER, SCENARIO & A UUID is the primary key; the natural key (\texttt{code}, \texttt{email}) is kept as \texttt{UNIQUE}. Reason: ids are preserved when data is copied, so it can be cross-checked \\
 \hline
-2 & Weak entity $\rightarrow$ relation; primary key = owner key + partial key & CURRICULUM\_\allowbreak{}COURSE \texttt{(curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & SPECIALIZATION, KNOWLEDGE\_\allowbreak{}BLOCK, COURSE\_\allowbreak{}OUTLINE, PLAN and ASSUMPTION get a \textbf{surrogate UUID}, and (owner, partial key) is kept as \texttt{UNIQUE}. They are referenced by other tables, so a single-column foreign key is shorter, and a name or version can change without changing the foreign keys \\
+2 & Weak entity $\rightarrow$ relation; primary key = owner key + partial key & CURRICULUM\_\allowbreak{}COURSE \texttt{(curriculum\_\allowbreak{}id, course\_\allowbreak{}id)}, COURSE\_\allowbreak{}RESULT \texttt{(user\_\allowbreak{}id, course\_\allowbreak{}id)} & SPECIALIZATION, KNOWLEDGE\_\allowbreak{}BLOCK, COURSE\_\allowbreak{}OUTLINE, PLAN and ASSUMPTION get a \textbf{surrogate UUID}, and (owner, partial key) is kept as \texttt{UNIQUE}. They are referenced by other tables, so a single-column foreign key is shorter, and a name or version can change without changing the foreign keys \\
 \hline
 3 & 1\,:\,1 relationship $\rightarrow$ foreign key on one side & CREATED\_\allowbreak{}FROM: \texttt{scenarios.plan\_\allowbreak{}id} \texttt{UNIQUE} & Placed on the scenario side, because the current scenario has no plan (the column is empty) \\
 \hline
-4 & 1\,:\,N relationship $\rightarrow$ foreign key on the N side & HAS\_\allowbreak{}GROUP, SUBGROUP\_\allowbreak{}OF, NARROWS\_\allowbreak{}FOR, FOLLOWS, TARGETS, OWNS\_\allowbreak{}SCENARIO & \\
+4 & 1\,:\,N relationship $\rightarrow$ foreign key on the N side & HAS\_\allowbreak{}GROUP, SUBGROUP\_\allowbreak{}OF, NARROWS\_\allowbreak{}FOR, FOLLOWS, TARGETS, OWNS\_\allowbreak{}SCENARIO, ABOUT & \\
 \hline
-5 & M\,:\,N relationship $\rightarrow$ association relation with a composite key & CLASSIFIES, INCLUDES, RELATES\_\allowbreak{}TO, MENTIONS, TAKES \texttt{(user\_\allowbreak{}id, course\_\allowbreak{}id)}, SCHEDULES, PINS, WANTS & Associations that refer to CURRICULUM\_\allowbreak{}COURSE use composite foreign keys that include \texttt{curriculum\_\allowbreak{}id}, so the database keeps ``same curriculum'' \\
+5 & M\,:\,N relationship $\rightarrow$ association relation with a composite key & CLASSIFIES, INCLUDES, RELATES\_\allowbreak{}TO, MENTIONS, SCHEDULES, PINS, WANTS & Associations that refer to CURRICULUM\_\allowbreak{}COURSE use composite foreign keys that include \texttt{curriculum\_\allowbreak{}id}, so the database keeps ``same curriculum'' \\
 \hline
 6 & Multivalued attribute $\rightarrow$ separate relation & Offered\_\allowbreak{}semester $\rightarrow$ \texttt{course\_\allowbreak{}offerings}; the multivalued Type of RELATES\_\allowbreak{}TO and MENTIONS becomes part of the primary key & Wanted summer terms, terms off and priorities of a scenario are \textbf{arrays} in \texttt{scenarios} (see Normalization) \\
 \hline
@@ -733,13 +733,6 @@ Data types and enumerations are drawn in green. Constraints that cannot be expre
 \restoregeometry
 \setlength{\headheight}{40pt} % restoregeometry resets the header height set in h_and_d.tex
 
-\subsection{Sitemap}
-\label{subsec:sitemap}
-
-% TODO: sitemap of the Student pages and the Admin pages.
-
-\newpage
-
 \subsection{User Interface Designs}
 \label{subsec:ui-design}
 % TODO: rewrite according to the new design (progress import from Excel instead of PDF; no regulation page; no interest tags).
@@ -987,10 +980,3 @@ The \emph{Chi tiết kết quả} drawer, shown in Figure~\ref{fig:ui-rec-detail
 \end{figure}
 
 Finally, the \emph{Bản đã lưu \& So sánh} tab, shown in Figure~\ref{fig:ui-rec-compare}, has two parts. On the left, the \emph{Bản đã lưu} (Saved plans) card keeps up to ten plans, marks those saved before solving as unchecked, and lets the student open, compare, or delete them; the star icon marks a plan as the baseline, which the solver tries to stay close to in later solutions. On the right, two selectors choose the plans to compare among the roadmap being viewed, the saved plans, and the faculty's teaching plan (\emph{Kế hoạch giảng dạy}), which places every remaining course in its recommended semester. The \emph{Chỉ số} (Indicators) table compares their expected graduation semester, the number of main semesters outside 15--18 credits, the heaviest main semester, the summer credits, the number of required courses taken later than in the teaching plan, and the number of warnings, highlighting the better value in green. Below it, the \emph{Giả định khác nhau} (Different assumptions) table lists the differences between the two scenarios, and the \emph{Môn đổi kỳ} (Moved courses) card lists the courses placed in different semesters.
-
-\subsection{API Design}
-\label{subsec:api-design}
-
-% TODO: REST API between the Frontend and the Backend.
-
-\newpage
