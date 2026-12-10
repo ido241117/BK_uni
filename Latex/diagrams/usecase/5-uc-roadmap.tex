@@ -1,0 +1,30 @@
+% Recommended roadmap use cases (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{uc-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \ucactor{sv}{0,0}{Student}
+
+  \node[ucwide] (rec) at (5.6,0) {Generate Recommended\\Roadmap};
+
+  \node[uc] (pref) at (12.4,3.0)  {State Preferences};
+  \node[uc] (what) at (12.4,1.5)  {Set What-if\\Assumptions};
+  \node[uc] (pin)  at (12.4,0)    {Pin Course\\to Semester};
+  \node[uc] (expl) at (12.4,-1.5) {Explain Results};
+  \node[uc] (fail) at (12.4,-3.0) {Handle Infeasible\\Scenario};
+  \coordinate (top) at (9.0,3.9);
+  \ucsystem{(top)(rec)(pref)(fail)}{Recommended Roadmap}
+
+  \draw[assoc] (sv) -- (rec.west);
+  \draw[inc] (pref.west) -- node[rel, pos=0.35, sloped, above] {\extd} (rec);
+  \draw[inc] (what.west) -- node[rel, pos=0.35, sloped, above] {\extd} (rec);
+  \draw[inc] (pin.west)  -- node[rel, pos=0.35, above] {\extd} (rec);
+  \draw[inc] (rec) -- node[rel, pos=0.65, sloped, below] {\incl} (expl.west);
+  \draw[inc] (fail.west) -- node[rel, pos=0.35, sloped, below] {\extd} (rec);
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,49 @@
+% Shared style for sequence diagrams (TikZ).
+% Copied from the sequence part of Latex/contents/usecase/style.tex, plus a stick figure (actor).
+\usetikzlibrary{arrows.meta,fit,shapes.geometric,positioning,backgrounds,calc}
+
+\tikzset{
+  actor/.pic={
+    \draw (0,0.62) circle (0.17);
+    \draw (0,0.45) -- (0,-0.05);
+    \draw (-0.32,0.28) -- (0.32,0.28);
+    \draw (0,-0.05) -- (-0.26,-0.5);
+    \draw (0,-0.05) -- (0.26,-0.5);
+  },
+  seqobj/.style={draw, fill=gray!8, font=\footnotesize, align=center, minimum height=0.6cm,
+                 inner sep=3pt, text width=2.6cm},
+  lifeline/.style={draw, dashed, gray!70},
+  seqmsg/.style={draw, -{Stealth[length=2mm]}},
+  seqret/.style={draw, dashed, -{Stealth[length=2mm]}},
+  msglbl/.style={font=\scriptsize, above, inner sep=1.5pt, align=center},
+  fragbox/.style={draw, gray!60!black},
+  fraglbl/.style={draw, fill=white, font=\scriptsize\bfseries, inner sep=2pt},
+  guardlbl/.style={font=\scriptsize\itshape, inner sep=2pt},
+}
+% \seqobj{x}{label}: object box; \seqactor{x}{label}: stick figure.
+\newcommand{\seqobj}[2]{\node[seqobj] at (#1,-0.35) {#2};}
+\newcommand{\seqactor}[2]{\pic[scale=0.8] at (#1,0.05) {actor};
+  \node[font=\footnotesize, fill=white, inner sep=1pt] at (#1,-0.5) {#2};}
+\newcommand{\seqlines}[2]{\begin{scope}[on background layer]
+  \foreach \x in {#1} \draw[lifeline] (\x,-0.65) -- (\x,#2);\end{scope}}
+\newcommand{\msg}[4]{\draw[seqmsg] (#1,#3) -- node[msglbl] {#4} (#2,#3);}
+\newcommand{\rmsg}[4]{\draw[seqret] (#1,#3) -- node[msglbl] {#4} (#2,#3);}
+\newcommand{\selfmsg}[3]{\draw[seqmsg] (#1,#2) -- ++(0.45,0) -- ++(0,-0.35) -- ++(-0.45,0);
+  \node[font=\scriptsize, anchor=west, align=left] at ({#1+0.5},{#2-0.17}) {#3};}
+\newcommand{\frag}[6]{\draw[fragbox] (#1,#3) rectangle (#2,#4);
+  \node[fraglbl, anchor=north west] (fl) at (#1,#3) {#5};
+  \node[guardlbl, anchor=north west] at (fl.north east) {[#6]};}
+\newcommand{\fragelse}[4]{\draw[fragbox, dashed] (#1,#3) -- (#2,#3);
+  \node[guardlbl, anchor=north west] at (#1,#3) {[#4]};}
+% Running y position: \seqstart sets the origin; each command moves down by a gap, then draws.
+%   \Msg[gap]{from}{to}{label}  \Ret[gap]{from}{to}{label}  \Self[gap]{x}{label}
+%   \Fbegin{id} ... \Felse{x1}{x2}{condition} ... \Fend{id}{x1}{x2}{kind}{condition}   \Lifelines{list of x}
+\newcommand{\seqstart}{\def\sqy{-0.75}}
+\newcommand{\down}[1]{\pgfmathsetmacro{\sqy}{\sqy-#1}}
+\newcommand{\Msg}[4][0.55]{\down{#1}\msg{#2}{#3}{\sqy}{#4}}
+\newcommand{\Ret}[4][0.55]{\down{#1}\rmsg{#2}{#3}{\sqy}{#4}}
+\newcommand{\Self}[3][0.55]{\down{#1}\selfmsg{#2}{\sqy}{#3}\down{0.5}}
+\newcommand{\Fbegin}[1]{\down{0.3}\expandafter\edef\csname seqfr#1\endcsname{\sqy}\down{0.4}}
+\newcommand{\Felse}[3]{\down{0.35}\fragelse{#1}{#2}{\sqy}{#3}\down{0.4}}
+\newcommand{\Fend}[5]{\down{0.35}\frag{#2}{#3}{\csname seqfr#1\endcsname}{\sqy}{#4}{#5}}
+\newcommand{\Lifelines}[1]{\down{0.35}\seqlines{#1}{\sqy}}

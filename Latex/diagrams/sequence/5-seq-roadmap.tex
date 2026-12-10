@@ -1,0 +1,57 @@
+% Generate recommended roadmap (UC07, UC07a, UC09) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqobj{14.4}{Solver}
+  \seqstart
+
+  \Msg{0}{3.6}{Open roadmap}
+  \Msg{3.6}{7.2}{Get saved scenario}
+  \Msg{7.2}{10.8}{Read scenario}
+  \Ret{10.8}{7.2}{Scenario}
+  \Ret{7.2}{3.6}{Scenario}
+  \Ret{3.6}{0}{Restore scenario (not solved)}
+
+  \Fbegin{loop}
+  \Msg[1.0]{0}{3.6}{State preferences,\\assumptions, pins}
+  \Msg{3.6}{7.2}{Save scenario}
+  \Msg{7.2}{10.8}{Write scenario}
+  \Fend{loop}{-0.7}{15.1}{loop}{each change, no solving}
+
+  \Msg[0.6]{0}{3.6}{Request roadmap}
+  \Msg{3.6}{7.2}{Send scenario}
+  \Msg[1.0]{7.2}{10.8}{Read curriculum, course results,\\offering history, baseline plan}
+  \Ret{10.8}{7.2}{Data}
+  \Self{7.2}{Check course codes; build\\problem per data contract}
+  \Msg[0.6]{7.2}{14.4}{Problem}
+  \Fbegin{alt}
+  \Ret[1.0]{14.4}{7.2}{Roadmap, placement reasons,\\preference status, warnings}
+  \Ret{7.2}{3.6}{Roadmap}
+  \Ret{3.6}{0}{Roadmap with explanations}
+  \Felse{-0.4}{14.9}{no roadmap}
+  \Ret[0.75]{14.4}{7.2}{Conflicting settings, suggested fixes}
+  \Ret{7.2}{3.6}{No roadmap}
+  \Ret{3.6}{0}{Reasons and fixes}
+  \Felse{-0.4}{14.9}{time limit exceeded}
+  \Ret[0.75]{14.4}{7.2}{Timeout (solve run stopped)}
+  \Ret{7.2}{3.6}{Timeout}
+  \Ret{3.6}{0}{Report timeout, no result}
+  \Felse{-0.4}{14.9}{concurrent solve limit reached}
+  \Ret[0.75]{14.4}{7.2}{Busy}
+  \Ret{7.2}{3.6}{Busy}
+  \Ret{3.6}{0}{Report busy, suggest retry}
+  \Fend{alt}{-0.4}{14.9}{alt}{roadmap found}
+
+  \Lifelines{0,3.6,7.2,10.8,14.4}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,30 @@
+\begin{tikzpicture}[y=1.35cm]
+  \swimlanes{Student,Frontend,Backend}{5.2}{-9.0}
+  \node[start] (s) at (2.6,-1.1) {};
+  \node[act=4.0cm] (a1) at (2.6,-2.0) {Open course-tree page};
+  \node[act=4.0cm] (a2) at (7.8,-2.0) {Request curriculum data and own statuses};
+  \node[act=4.0cm] (a3) at (13,-2.0) {Verify session; read the data};
+  \node[act=4.0cm] (a4) at (7.8,-3.4) {Build graph; mark course states; choose relation types; lay out};
+  \node[dec] (d1) at (2.6,-3.4) {};
+  \node[act=4.0cm] (a5) at (2.6,-4.7) {Change relation types, layout, or curriculum};
+  \node[act=4.0cm] (a6) at (2.6,-6.0) {Select a course};
+  \node[act=4.0cm] (a7) at (7.8,-6.0) {Highlight chain; show missing, required, and unlocked courses};
+  \node[dec] (d2) at (2.6,-7.6) {};
+  \node[stop] (e1) at (0.7,-7.6) {};
+  \node[act=4.0cm] (a8) at (7.8,-7.6) {Open Course Detail page};
+  \node[stop] (e2) at (7.8,-8.5) {};
+
+  \draw[flow] (s) -- (a1);
+  \draw[flow] (a1) -- (a2);
+  \draw[flow] (a2) -- (a3);
+  \draw[flow] (a3) |- (a4);
+  \draw[flow] (a4) -- (d1);
+  \draw[flow] (d1) -- node[guard, right] {adjust view} (a5);
+  \draw[flow] (a5.east) -| ([xshift=-0.6cm]a4.south);
+  \draw[flow] (d1.west) -- (0.3,-3.4) -- node[guard, pos=0.5] {inspect} (0.3,-6.0) -- (a6.west);
+  \draw[flow] (a6) -- (a7);
+  \draw[flow] (a7.south) -- ++(0,-0.3) -| (d2.north);
+  \draw[flow] (d2) -- node[guard, above] {done} (e1);
+  \draw[flow] (d2) -- node[guard, above] {follow link} (a8);
+  \draw[flow] (a8) -- (e2);
+\end{tikzpicture}

@@ -6,398 +6,752 @@ Building on the requirements and behavioural models identified in Section~\ref{s
 \subsection{Architecture Designs}
 \label{subsec:architecture-design}
 
-A platform such as BK Uni brings together several kinds of work that behave very differently: ordinary data management (profiles, curricula, course statuses), and rule-based reasoning over a whole curriculum to analyze progress and recommend study plans. A well-defined architecture is needed to organize these concerns into one cohesive system. Without it, the dependencies between the curriculum data and the planning solvers that interpret academic rules would quickly become difficult to reason about, test and evolve, which would directly threaten the correctness and explainability that the system promises.
+This section explains \emph{why} BK Uni has its current architecture. Following Richards and Ford~\cite{richards-ford}, the characteristics that matter most are identified first, the architectural style is chosen against them, and the remaining design decisions are then made within that style.
 
-This section presents the architecture of the platform: what software architecture means, the common architectural styles that were considered, the architectural decision made for BK Uni, and the resulting architecture design.
+\subsubsection{Context and Architecture Characteristics}
+\label{subsubsec:architecture-context}
+\label{subsubsec:architecture-characteristics}
 
-\subsubsection{Software Architectures}
-\label{subsubsec:software-architecture}
+The system combines two kinds of work that behave very differently (Table~\ref{tab:arch-context}).
 
-Software architecture is the high-level structural design of a software system. It determines how the system is decomposed into components, how those components interact, how data flows between them, and how the system can grow over time. At its core, architecture is about the significant decisions that are difficult and costly to change later. For BK Uni, this means deciding, before any feature is implemented, where academic rules are evaluated, how curriculum and student data reach the planning solvers, and how the AI advisor is allowed to access that data.
+\begingroup\small
+\begin{longtable}{|p{0.20\textwidth}|p{0.36\textwidth}|p{0.34\textwidth}|}
+\caption{The two kinds of work in BK Uni}\label{tab:arch-context}\\
+\hline
+ & \textbf{Data management} & \textbf{Roadmap solving} \\
+\hline
+\endfirsthead
+\hline
+ & \textbf{Data management} & \textbf{Roadmap solving} \\
+\hline
+\endhead
+Workload & Short reads and writes, mostly waiting for the database & Combinatorial search over a whole curriculum, CPU-bound for tens of seconds \\
+\hline
+Duration & Under one second (NFR-5.1) & Unpredictable, must be bounded (NFR-5.2) \\
+\hline
+Language and libraries & The language of the application & Python with OR-Tools CP-SAT and \texttt{clingo}, fixed by the solver work \\
+\hline
+Code base & Application code (Backend, Frontend) & Solver code, in two implementations (CP-SAT, ASP) \\
+\hline
+Pace of change & Follows the system requirements & Follows the solver research, changes often \\
+\hline
+State & Reads and writes long-lived data & Stores nothing and has no side effects (NFR-4.2) \\
+\hline
+\end{longtable}
+\endgroup
 
-Several authoritative definitions of software architecture are commonly cited:
+The project has \textbf{two solvers that share one input and one output format}: a CP-SAT model and an Answer Set Programming encoding solved by \texttt{clingo} (Sections~\ref{sec:formulation} and~\ref{sec:encoding}). The Student chooses the solver from a drop-down list when generating a roadmap. The scale of the system is that of a single university: its users are the students of one university, solving requests concentrate in the course registration periods, and the reference data comprises about 132 curricula and 5,700 courses.
+
+Table~\ref{tab:arch-characteristics} lists the architecture characteristics that were considered and their priority.
+
+\begingroup\small
+\begin{longtable}{|p{0.36\textwidth}|p{0.30\textwidth}|p{0.24\textwidth}|}
+\caption{Architecture characteristics considered}\label{tab:arch-characteristics}\\
+\hline
+\textbf{Characteristic} & \textbf{Source} & \textbf{Priority} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Characteristic} & \textbf{Source} & \textbf{Priority} \\
+\hline
+\endhead
+\textbf{Data integrity} (correct rules, atomic writes) & NFR-1.1--1.4, NFR-4.1 & \textbf{Driving} \\
+\hline
+\textbf{Independent evolution of the solver} (replace, add or update a solver without touching the rest, including at deployment time) & NFR-6.1; two solvers; solver and application developed in parallel & \textbf{Driving} \\
+\hline
+\textbf{Protection of personal data} & NFR-3.1--3.4 & \textbf{Driving} \\
+\hline
+\textbf{Isolation of solving resources} (solving does not slow down ordinary operations) & NFR-5.1, NFR-5.2, NFR-5.4 & Yes, used as a criterion for the style \\
+\hline
+Testability & NFR-6.3 & Yes, obtained through the characteristics above \\
+\hline
+Simplicity of deployment and operation & Scale of the system & Yes, used to rule out options \\
+\hline
+Scalability, elasticity, high availability & No NFR requires them & Not a priority \\
+\hline
+\end{longtable}
+\endgroup
+
+The three driving characteristics follow from the project:
 \begin{itemize}
-    \item \textbf{ISO/IEC/IEEE 42010:2011} (formerly IEEE 1471) defines architecture as the ``fundamental concepts or properties of a system in its environment embodied in its elements, relationships, and in the principles of its design and evolution''~\cite{iso42010}.
-    \item \textbf{The Software Engineering Institute (SEI) at Carnegie Mellon University} describes it as the ``set of structures needed to reason about the system, which comprise software elements, relations among them, and properties of both''~\cite{bass-sei}.
-    \item \textbf{The Open Group Architecture Framework (TOGAF)} gives two interpretations: (1) ``a formal description of a system, or a detailed plan of the system at component level to guide its implementation'', and (2) ``the structure of components, their inter-relationships, and the principles and guidelines governing their design and evolution over time''~\cite{togaf}.
-    \item \textbf{Ralph Johnson}, one of the ``Gang of Four'', offers a pragmatic industry view, describing architecture as ``the decisions that you wish you could get right early in a project''~\cite{fowler-architect}.
+    \item \textbf{Data integrity:} a roadmap is only correct when the rules in the database are correct, and both curricula (UC10) and progress (UC03) enter the system through bulk imports.
+    \item \textbf{Independent evolution of the solver:} the solvers keep changing with the research, so a solver must be replaceable in source code, through the data contract (NFR-6.1), and at deployment, without redeploying the Backend.
+    \item \textbf{Protection of personal data:} the system stores grades, and its API can be called directly without the user interface.
+\end{itemize}
+Performance is not a driving characteristic: ordinary operations are fast with any style at this data scale, as long as they do not compete with solving for the CPU. One solving run, however, keeps the CPU busy for tens of seconds, and many Students solve at the same time during registration, so the architecture must bound the number of concurrent runs (NFR-5.4) and keep solving outside the Backend process. Scalability is not a priority for a single university.
+
+\subsubsection{Choice of Architectural Style}
+\label{subsubsec:architecture-style}
+\label{subsubsec:architecture-quantum}
+
+Architectural styles are commonly divided into \emph{monolithic} styles, deployed as a single unit, and \emph{distributed} styles, whose components are deployed separately and communicate over a network~\cite{richards-ford}. Four common styles were evaluated against five criteria derived from the architecture characteristics (Table~\ref{tab:arch-criteria}).
+
+\begingroup\small
+\begin{longtable}{|p{0.08\textwidth}|p{0.58\textwidth}|p{0.24\textwidth}|}
+\caption{Criteria for choosing the architectural style}\label{tab:arch-criteria}\\
+\hline
+\textbf{Code} & \textbf{Criterion} & \textbf{Derived from} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Code} & \textbf{Criterion} & \textbf{Derived from} \\
+\hline
+\endhead
+C1 & Writing several tables in one transaction; easy to keep a single data owner & Data integrity \\
+\hline
+C2 & Isolating the solver in source code \emph{and} deployment & Independent solver \\
+\hline
+C3 & Few places where user authorization must be checked & Protection of personal data \\
+\hline
+C4 & Operational complexity: number of always-running components and of additional infrastructure & Scale of the system \\
+\hline
+C5 & Bounding concurrent solving runs and keeping solving from competing with the Backend for the CPU & NFR-5.1, NFR-5.4 \\
+\hline
+\end{longtable}
+\endgroup
+
+In Table~\ref{tab:arch-styles}, \textbf{+} means the criterion is met well, \textbf{$\sim$} means it can be met only partly or with extra effort, and \textbf{$-$} means it is not met.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.20\textwidth}|c|c|c|c|c|>{\raggedright\arraybackslash}p{0.40\textwidth}|}
+\caption{Evaluation of candidate architectural styles}\label{tab:arch-styles}\\
+\hline
+\textbf{Style} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} & \textbf{Remarks} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Style} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} & \textbf{Remarks} \\
+\hline
+\endhead
+Layered monolith (solver inside the Backend) & + & $-$ & + & + & $-$ & The solvers are written in another language. A solving run would occupy the Backend process, so every other Student would have to wait \\
+\hline
+\textbf{Modular monolith + separate solver service (chosen)} & + & + & + & $\sim$ & + & One database owned by the Backend; the solver service takes JSON and returns JSON, and its fixed number of workers bounds concurrent runs. The cost is one more service to run \\
+\hline
+Event-driven (broker + solver workers) & $\sim$ & + & $\sim$ & $-$ & + & Suited to long jobs and heavy load, but Students expect the result immediately, so a broker, job state and a way to push the result back would be needed \\
+\hline
+Microservices (one service and one database per business area) & $-$ & + & $-$ & $-$ & + & Importing progress (UC03) reads the curriculum and writes course results in one step; separate databases lose the transaction, and every service must check authorization itself \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Conclusion}
+BK Uni adopts a \textbf{modular monolith} (internally layered as controller, service and data access) \textbf{plus one separate solver service that is stateless and never touches the database}.
+\begin{itemize}
+    \item Data management stays in one unit, which keeps transactions and a single data owner (C1) and one place for user authorization (C3). The Backend is the only component connected to the database and the only caller of the solver service.
+    \item The system is split at exactly one point, where the characteristics change: the solver. The solver service gives independent deployment (C2) and resource isolation (C5). It keeps no state, receives no personal data and holds no database credentials; if it stops, only roadmap generation (UC07) is affected.
+    \item The cost is one always-running service and one internal API ($\sim$ on C4), acceptable because the service is stateless and exposes a single operation.
+    \item This is \emph{not} a microservices architecture: nothing is split by business area and the database is not split. Since the solver is still called synchronously, it does not form an architecture quantum of its own~\cite{richards-ford}.
 \end{itemize}
 
-Based on these definitions, software architecture can be characterized by three essential pillars:
-\begin{itemize}
-    \item \textbf{Structure:} the logical and physical components of the system and how they are organized and partitioned to manage complexity.
-    \item \textbf{Behaviour:} the interaction patterns between components, including the protocols and data exchanged between them.
-    \item \textbf{Quality attributes:} beyond functionality, the architecture must address non-functional requirements such as security, performance, reliability, maintainability and scalability (Section~\ref{sec:sys-analysis}).
-\end{itemize}
+\subsubsection{Design Decisions}
+\label{subsubsec:architecture-decisions}
 
-\subsubsection{Common Architectural Styles}
-\label{subsubsec:architecture-styles}
+Table~\ref{tab:arch-decisions} summarizes the design decisions made within this style; the chosen option is shown in bold.
 
-Selecting an architectural style is a critical decision because it determines how the platform handles data, isolates complex logic and scales over time. Architectural styles are generally divided into \emph{monolithic} styles, in which all components are deployed as a single unit, and \emph{distributed} styles, in which components are deployed separately and communicate over a network~\cite{richards-ford}.
+\begingroup\small
+\begin{longtable}{|p{0.05\textwidth}|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.39\textwidth}|}
+\caption{Architecture design decisions}\label{tab:arch-decisions}\\
+\hline
+\textbf{ID} & \textbf{Decision} & \textbf{Options considered} & \textbf{Choice and reason} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Decision} & \textbf{Options considered} & \textbf{Choice and reason} \\
+\hline
+\endhead
+D1 & How the Backend calls the solver & Child process per request; \textbf{HTTP service with pre-started workers}; gRPC service; queue and worker & \textbf{HTTP service with pre-started workers.} The solver runtime is deployed apart from the Backend; workers load the solvers once, and their number bounds concurrent runs and the CPU spent on solving (NFR-5.4). A child process per request pays the start-up cost on every run and is unbounded; gRPC adds tooling with no benefit for one small request \\
+\hline
+D2 & Synchronous or asynchronous solving & \textbf{One request that waits, with a time limit}; a job polled by the Frontend; a job with a pushed result & \textbf{Synchronous.} Students expect the result on screen immediately, and there is no job state to store (NFR-4.2). If the load grows: more workers, then more service instances, and only then a queue \\
+\hline
+D3 & Who reads the data for the solver & \textbf{The Backend builds the input}; the solver reads the database & \textbf{The Backend.} Keeps one data owner; the solver needs no schema or credentials and can be tested with JSON files. The Backend must keep the conversion to the contract up to date \\
+\hline
+D4 & Whether to separate the administration application & \textbf{One application, separated by role}; a separate Admin Frontend & \textbf{One application.} The administration part has no characteristic that differs from the rest; route-based code splitting already keeps the Admin pages away from Students \\
+\hline
+D5 & How the solver is chosen & One fixed solver; \textbf{the Student chooses}; run both and keep the better & \textbf{The Student chooses} from an allow list. Both solvers share one contract, and the project needs to compare them on real data \\
+\hline
+D6 & Where the myBK Excel file is read & \textbf{In the Backend}; a separate Python worker; the solver service & \textbf{In the Backend.} The file is already structured in columns and the import writes in one transaction; the solver service never receives personal data \\
+\hline
+D7 & How reference data enters the system & Manual entry; calling the myBK API; \textbf{importing files in a standard format} & \textbf{Standard files.} Manual entry of thousands of rows would turn typing errors into wrong rules, and the myBK API is undocumented and breaks when myBK changes. Files are validated at the boundary and imported in one transaction; the user interface is kept for editing single rows \\
+\hline
+D8 & Computation in the Frontend or in the Backend & All in the Backend; all in the Frontend; \textbf{split by task} & \textbf{Split.} Authorization, validation, writes and statistics stay in the Backend; the lock state of a course, checking a move on the roadmap and comparing plans run in the Frontend to answer instantly. A result that counts always comes from the solver \\
+\hline
+D9 & Authentication & \textbf{Server-side session in an \texttt{httpOnly} cookie}; JWT in \texttt{localStorage} & \textbf{Server-side session.} Signing out revokes it at once, and scripts on the page cannot read it (NFR-3.3) \\
+\hline
+D10 & Authorization & \textbf{Two fixed roles}; configurable permission tables & \textbf{Two fixed roles}, plus a data-ownership check (NFR-3.2). No use case needs to create roles or grant individual permissions \\
+\hline
+\end{longtable}
+\endgroup
 
-\textbf{Monolithic architecture styles}
-\begin{itemize}
-    \item \textbf{Layered architecture (n-tier):}
-    \begin{itemize}
-        \item \textit{Definition:} organizes the application into horizontal layers (for example presentation, business, persistence and database), each with a specific role and interacting only with the layer directly below it.
-        \item \textit{Best for:} small to medium applications where development speed matters and the domain is not overly complex.
-    \end{itemize}
-    \item \textbf{Pipeline architecture (pipe-and-filter):}
-    \begin{itemize}
-        \item \textit{Definition:} decomposes a task into a sequence of self-contained processing steps (filters) connected by channels (pipes).
-        \item \textit{Best for:} systems dominated by data transformation, such as document processing, ETL jobs or compilers.
-    \end{itemize}
-    \item \textbf{Microkernel architecture (plug-in):}
-    \begin{itemize}
-        \item \textit{Definition:} consists of a minimal core system and a set of plug-in modules that provide specialized features or additional logic.
-        \item \textit{Best for:} products in which custom extensions must be added without modifying the core.
-    \end{itemize}
-\end{itemize}
-
-\textbf{Distributed architecture styles}
-\begin{itemize}
-    \item \textbf{Service-based architecture:}
-    \begin{itemize}
-        \item \textit{Definition:} a hybrid approach in which the application is split into a small number of coarse-grained, independently deployed services that typically share a single database.
-        \item \textit{Best for:} systems that need to isolate a few distinct domains or runtimes without taking on the full operational complexity of a fine-grained distributed system.
-    \end{itemize}
-    \item \textbf{Event-driven architecture:}
-    \begin{itemize}
-        \item \textit{Definition:} an asynchronous style in which components communicate by producing and consuming events through a broker, yielding highly decoupled and reactive systems.
-        \item \textit{Best for:} high-throughput systems with real-time updates or long-running asynchronous workflows.
-    \end{itemize}
-    \item \textbf{Microservices architecture:}
-    \begin{itemize}
-        \item \textit{Definition:} many small, fine-grained services, each owning its own database and communicating through lightweight protocols such as HTTP or gRPC.
-        \item \textit{Best for:} large, complex systems that require independent scaling and deployment of many features and high fault tolerance.
-    \end{itemize}
-\end{itemize}
-
-\subsubsection{Strategic Decision}
-\label{subsubsec:architecture-decision}
-
-Among the styles listed above, BK Uni adopts a \textbf{modular, layered monolith} for its server, extended with \textbf{out-of-process Python workers} for the CPU-bound work. The \emph{Backend Server} is a single deployable application that owns all business data and exposes every function of the system. When a request needs combinatorial search or document parsing, the Backend starts a short-lived Python process, the \emph{planner}, passes it the input as JSON on its standard input, and reads the result from its standard output. This keeps the operational simplicity of a monolith while isolating the parts that differ most from ordinary request handling, and it follows directly from the nature of the problem:
-\begin{itemize}
-    \item \textbf{Different runtimes and workloads.} The Backend Server performs short, I/O-bound operations (database reads and writes), for which Node.js is well suited. Building a study roadmap is a CPU-bound search over a whole curriculum, and the mature solvers for it, Google OR-Tools CP-SAT and \texttt{clingo}, are available in Python. Running each solving step in its own process keeps it from blocking the request-handling event loop, lets each part use the most suitable language, and allows the Backend to stop a solver that runs too long.
-    \item \textbf{Separation of rules from application code.} The planning problem is defined once as a constraint satisfaction problem (Section~\ref{sec:formulation}) and implemented in the planner, not in the Backend. The planner has two interchangeable solver back-ends: a CP-SAT model, used by the Student interface, and an Answer Set Programming encoding (Section~\ref{sec:encoding}) solved by \texttt{clingo}, available through the same API for comparison. Rules can therefore be developed and tested in Python on fixed inputs without touching the rest of the application, which supports NFR-4.1 and NFR-4.2.
-    \item \textbf{Stateless workers with a single data owner.} A planner process never accesses the database. It receives everything it needs for one request and exits after replying, so the Backend Server remains the only component that reads and writes persistent data and enforces authentication and data ownership on every request (NFR-1.1). This avoids the data-consistency and infrastructure overhead of a database per service, which matters for a small development team.
-\end{itemize}
-
-Within the Backend Server, the code follows a modular, layered design: each functional area (authentication, users, student data, curricula, courses, course outlines and planning) is a self-contained module with its own controllers, services and data entities. This keeps responsibilities clear while avoiding the cost of splitting every module into its own service. Two kinds of work are deliberately kept out of the server. The interactive editing of a personal plan runs in the browser: each move on the roadmap board is checked locally against the course relations and kept as an unchecked change, because it must react instantly, and only Solve calls the solver. \emph{Data ingestion} follows the pipeline style: curricula and course outlines are fetched from the university's systems and transformed offline before being imported into the system.
-
-An event-driven design with a message broker was deliberately not adopted at this stage. Planning requests are bounded in size, since a single curriculum contains a few hundred courses: the CP-SAT search is limited to 20 seconds and any planner process is stopped after 60 seconds. A synchronous request--response interaction is therefore simpler, easier to debug and sufficient. Because the Backend talks to the planner through a narrow JSON interface, the workers could later be moved behind a queue or onto separate machines without changing the Backend's business modules, should the load require it.
-
-\subsubsection{Architecture Design}
-\label{subsubsec:architecture-overview}
-
-The design follows a client--server model in which a single-page frontend communicates with the Backend Server, and the Backend Server in turn delegates roadmap planning and report parsing to Python workers. The design pursues two main goals: keeping the academic rules of planning in one place that can be tested independently, and ensuring that persistent data is accessed and protected by exactly one component.
+\subsubsection{Logical and Physical Architecture}
+\label{subsubsec:architecture-logical}
+\label{subsubsec:architecture-physical}
 
 Figure~\ref{fig:system-architecture} shows the overall architecture of BK Uni.
 
 \begin{figure}[H]
     \centering
-    % Fixed font sizes so the diagram does not depend on the 14pt body font
-    \renewcommand{\small}{\fontsize{9}{11}\selectfont}%
-    \renewcommand{\scriptsize}{\fontsize{7}{8.5}\selectfont}%
-    \resizebox{\textwidth}{!}{%
-    \begin{tikzpicture}[
-        font=\small,
-        >=stealth,
-        comp/.style={draw, thick, align=center, fill=white, inner sep=3pt},
-        ext/.style={comp, fill=gray!8},
-        store/.style={draw, thick, cylinder, shape border rotate=90, aspect=0.22,
-                      align=center, minimum width=3.2cm, minimum height=1.9cm, fill=white},
-        flow/.style={->, thick},
-        lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
-      ]
-      % ---------------- Containers ----------------
-      \draw[thick] (2.6,10.1) rectangle (12.6,11.9);
-      \draw[thick] (3.1,10.1) -- (3.1,11.9);
-      \node[rotate=90, font=\bfseries\small] at (2.85,11.0) {Clients};
-      \draw[thick] (2.6,5.4) rectangle (12.6,8.1);
-      \draw[thick] (3.1,5.4) -- (3.1,8.1);
-      \node[rotate=90, font=\bfseries\small] at (2.85,6.75) {Servers};
-
-      % ---------------- Components ----------------
-      \node[comp, minimum width=9.2cm, minimum height=1.3cm] (fe) at (7.85,11.0)
-           {Frontend\\[-1pt]{\scriptsize (React single-page application for Students and Admins;}\\[-2pt]
-            {\scriptsize roadmap-board edits checked in the browser)}};
-
-      \node[comp, minimum width=3.9cm, minimum height=2.2cm] (be) at (5.2,6.75)
-           {Backend Server\\[-1pt]{\scriptsize (NestJS)}\\[1pt]
-            {\scriptsize Auth $\cdot$ User $\cdot$ Student $\cdot$ Curriculum}\\[-2pt]
-            {\scriptsize Course $\cdot$ Outline $\cdot$ Planner}};
-
-      \node[comp, minimum width=3.7cm, minimum height=2.2cm] (re) at (10.6,6.75)
-           {Python Workers\\[-1pt]{\scriptsize (one process per request)}\\[1pt]
-            {\scriptsize planner.cli: CP-SAT or clingo}\\[-2pt]
-            {\scriptsize planner.mybk: progress reports}};
-
-      \node[ext, minimum width=4.2cm, minimum height=1.8cm] (src) at (-0.5,11.0)
-           {myBK\\[-1pt]{\scriptsize (university system: curriculum}\\[-2pt]{\scriptsize API, course outlines)}};
-
-      \node[comp, minimum width=4.2cm, minimum height=2.7cm] (pl) at (-0.5,6.75)
-           {Data Ingestion Scripts\\[-1pt]{\scriptsize (offline, Node.js)}\\[1pt]
-            {\scriptsize fetch $\cdot$ normalize}\\[-2pt]
-            {\scriptsize build import JSON}};
-
-      \node[store] (db) at (4.8,2.3) {PostgreSQL\\Database};
-      \node[store] (asp) at (11.4,2.3) {Planning Rules\\{\scriptsize (CP-SAT model,}\\[-2pt]{\scriptsize ASP \texttt{.lp} files)}};
-
-      % ---------------- Flows ----------------
-      \draw[flow] (4.6,10.35) -- (4.6,7.85) node[lbl, pos=0.45] {RESTful APIs\\(HTTPS, session cookie)};
-      \draw[flow] (7.15,7.15) -- (8.75,7.15) node[lbl, midway, above=1pt, fill=none] {JSON (stdin)};
-      \draw[flow] (8.75,6.35) -- (7.15,6.35) node[lbl, midway, below=1pt, fill=none] {JSON (stdout)};
-      \draw[flow] (4.8,5.65) -- (db.north) node[lbl, midway] {SQL queries\\(TypeORM)};
-      \draw[flow] (asp.north) -- (11.4,5.65) node[lbl, midway] {Loaded by\\the solvers};
-      \draw[flow] (src.south) -- (pl.north) node[lbl, midway] {Fetches JSON\\and outlines};
-      \draw[flow] (pl.south) |- (3.5,4.4) -- (3.5,5.65);
-      \node[lbl] at (1.5,4.4) {Admin import (RESTful APIs)};
-    \end{tikzpicture}%
-    }
-    \caption{System architecture}
+    \includegraphics[width=\textwidth]{image/architecture/arch-overview.pdf}
+    \caption{Overall architecture of BK Uni}
     \label{fig:system-architecture}
 \end{figure}
 
 \begin{itemize}
-    \item \textbf{Clients (Frontend):} A single-page application built with React that serves as the only user interface for both Students and Admins. It communicates exclusively with the Backend Server through RESTful APIs over HTTPS; it never contacts the database or the Python workers directly. Authentication relies on a session token stored in an HTTP-only cookie, so the token is never exposed to client-side scripts (NFR-1.3). Besides rendering, the frontend keeps the Student's what-if scenario and the edits on the roadmap board, checks each move locally against the course relations, and computes the comparison between personal plans; adjustments to course progress are kept as a draft until the Student saves them. The interface adapts to the user's role, showing course progress, the profile with the curriculum details, and roadmap recommendations to Students, and curriculum management screens to Admins.
-
-    \item \textbf{Servers:} The processing layer consists of the Backend Server and the Python workers it starts:
-    \begin{itemize}
-        \item \textbf{Backend Server:} The central orchestrator, implemented with NestJS. It handles every client request, authenticates the user, checks role and data ownership, and validates input before any business logic runs; a rate limiter is configured for sign-in requests and must be enabled in production. It is organized into modules: \emph{Auth} (registration, sign-in and server-side sessions), \emph{User}, \emph{Student} (profiles, course statuses and regulation statuses), \emph{Curriculum} and \emph{Course} (curricula, elective groups, specializations, categories, course relations and offering history), \emph{Outline} (import and lookup of course outlines), \emph{Planner} (myBK progress import and adjustment, planning scenarios and personal plans, and roadmap solving). For a roadmap request, the Planner module loads the Student's record and the curriculum data, builds the solver input, and runs the planner process; for a myBK report, it passes the uploaded bytes to the report reader and stores the parsed progress in a transaction.
-        \item \textbf{Python Workers:} Short-lived processes of the \texttt{planner} package, started by the Backend for each request and fed through standard input and output. \texttt{planner.cli} implements the formulation in Section~\ref{sec:formulation}: it normalizes the input, solves it with the CP-SAT model (or with the \texttt{clingo} ASP encoding when that engine is selected), validates the resulting roadmap against the curriculum rules, compares it with the Student's baseline roadmap, and returns the roadmap together with the reason for each course, the assumptions and the warnings. If no roadmap satisfies the constraints, it reports which of the Student's settings block it and proposes fixes instead of relaxing any rule (FR-4.6). \texttt{planner.mybk} reads a myBK progress report, either a PDF or pasted text, into structured JSON. The workers hold no state and no database credentials, so they can be tested in isolation on fixed inputs; the Backend stops any worker that has not replied within 60 seconds.
-    \end{itemize}
-
-    \item \textbf{Data and Rule Tier:}
-    \begin{itemize}
-        \item \textbf{Database:} A PostgreSQL database, with all tables grouped under a dedicated schema, which serves as the system of record for user accounts and sessions, student profiles and academic records, imported myBK progress, curricula, and course outlines and import batches (Section~\ref{subsec:database-design}). Only the Backend Server connects to it, multi-step changes are executed in transactions so that data is never left partially updated (NFR-3.2), and database triggers record changes to curriculum data in an audit log (NFR-7).
-        \item \textbf{Planning Rules:} The rule base used by the workers: the CP-SAT model in Python and the ASP encodings in \texttt{.lp} files, which express curriculum structure, course relations, credit limits and graduation conditions in a curriculum-independent way. Curriculum-specific information is supplied as input at request time, so supporting a new curriculum requires new data rather than new rules.
-    \end{itemize}
-
-    \item \textbf{Data Ingestion Scripts:} An offline set of Node.js scripts that turns the university's published data into the system's import format. They read curricula and teaching plans from the public curriculum API of myBK and course outlines from its outline pages, normalize them, and build JSON files. Curricula are then created through the Backend's Admin APIs, and course outlines through the outline import API, which records every import batch and reports discrepancies between sources, so the data used for planning remains traceable to its origin. Because the scripts run outside the request path, a slow or failed download never affects users of the running system.
-
+    \item \textbf{Frontend:} a single-page React application, the only user interface for Students and Admins. It calls the Backend through a REST API over HTTPS; every request that needs an account carries the session cookie.
+    \item \textbf{Backend Server:} a NestJS modular monolith, divided into modules by the data they own (Section~\ref{subsubsec:impl-modules}). It is the only component connected to the database, through an ORM, and runs writes spanning several tables in one transaction (NFR-4.1).
+    \item \textbf{Solver Service:} a FastAPI service with a pool of pre-started worker processes, each of which has loaded both the CP-SAT and the \texttt{clingo} solver. The Backend calls it with HTTP and JSON on the internal network, following a versioned contract (NFR-6.1) and sending a shared service token; the data it receives contains no personal data.
+    \item \textbf{PostgreSQL database:} the single source of record for reference data and student data (Section~\ref{subsec:database-design}).
+    \item \textbf{Planning rules:} the CP-SAT model and the ASP encoding loaded by the solvers. They are curriculum-independent; curriculum-specific information arrives as input.
+    \item \textbf{External components (grey):} myBK and the data ingestion scripts, which turn university data into the standard import files (Decision D7).
 \end{itemize}
 
-By establishing this architecture, BK Uni gains a structural foundation in which ordinary data management and roadmap planning are cleanly separated yet coordinated by a single Backend Server. Planning rules live in one tested package, and persistent data has exactly one owner. For these components to work together, however, they depend on a well-organized data foundation that can represent curricula, course rules and each Student's academic record precisely. The following section presents the Database Design, detailing the entities, indexes and relationships that support the system's analysis and planning logic.
+In the current deployment, the Backend, the static files of the Frontend and the solver service run on one application server, and PostgreSQL runs on a database server. Only the Backend can reach the database, and the solver service listens only on the internal network. When the solving load grows, the solver service can be moved to its own machine by changing one address in the Backend configuration (Section~\ref{subsec:impl-configuration}).
 
 \subsection{Database Design}
 \label{subsec:database-design}
 
-This section describes the conceptual data model of the BK Uni system, as illustrated in the entity--relationship diagram at the end of this section. All persistent data is stored in a PostgreSQL database under a dedicated schema named \texttt{bk\_uni}, which contains the tables and enumerated types of the system. The model is organized around a set of entity types that capture the main concepts of the system: user accounts and student profiles, the progress that students import from myBK, curricula together with their specializations, course groups and categories, and course outlines along with the batches through which they are imported. Columns shared by every table, namely \texttt{id}, \texttt{created\_at}, \texttt{updated\_at} and \texttt{updated\_by}, serve purely technical purposes and are therefore omitted from the conceptual model, as are the migration-history table, the audit log that database triggers fill with changes to curriculum data (it has no foreign keys and is not part of the domain), and the provenance metadata of curricula (source system, identifiers, version, synchronization time, English name and introduction texts). Foreign keys are represented as relationships between entities rather than as attributes. The following subsections detail the entities, indexes and relationships of the database.
+The database is designed from the use cases agreed in Section~\ref{sec:sys-analysis}. All tables live in a PostgreSQL schema named \texttt{bk\_uni}. Table and column names are written in English \texttt{snake\_case} to match the code base; the ERDs use the same names in upper case.
 
-\subsubsection{Entity}
-\label{subsubsec:db-entity}
+The design is presented at the three levels of database design: the \textbf{conceptual} level (entities and relationships, in Chen notation), the \textbf{logical} level (relations, keys and normalization) and the \textbf{physical} level (data types, indexes, constraints and size on PostgreSQL).
 
-The entities of the system fall into two categories. Strong entities exist independently and are identified by a surrogate \texttt{Id} of type UUID, complemented, where one is available, by a natural key such as a course code or a curriculum code. Weak entities, in contrast, cannot be identified on their own: each of them depends on an owner entity, carries a partial key that is unique only within that owner, and is removed together with the owner when the latter is deleted. The \texttt{STUDENT} entity is modelled as a subclass of \texttt{USER}, distinguished by the condition \texttt{Role = 'STUDENT'}, since only students possess a personal profile, a record of study progress and a study plan. The complete set of entity types, together with their keys and main attributes, is summarized in the table below.
-
-\begingroup\small
-\begin{longtable}{|p{0.25\textwidth}|p{0.21\textwidth}|p{0.14\textwidth}|p{0.30\textwidth}|}
-\caption{Entity types of the BK Uni database}\label{tab:db-entities}\\
-\hline
-\textbf{Entity} & \textbf{Type} & \textbf{Key} & \textbf{Main attributes} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Entity} & \textbf{Type} & \textbf{Key} & \textbf{Main attributes} \\
-\hline
-\endhead
-USER & Strong (superclass) & Id, Email & Password, Role \\
-\hline
-STUDENT & Subclass of USER & (inherited) & Student number, full name, phone, birth date, admission year, address, credit target \\
-\hline
-AUTH\_\allowbreak{}SESSION & Strong & Id & Expiry time of a sign-in session \\
-\hline
-STUDENT\_\allowbreak{}PROGRESS\_\allowbreak{}IMPORT & Strong & Id & Format (PDF or text), official program code, source update date, parsed report, the Student's adjustments, and the planning scenario with the saved personal plans (JSON) \\
-\hline
-CURRICULUM & Strong & Id, Code & Name, major, faculty, cohort, duration in years, semester credit limits (min, max), description, total credits for graduation, whether a specialization is required \\
-\hline
-CURRICULUM\_\allowbreak{}SPECIALIZATION & Weak (owner: CURRICULUM) & Partial: Code & Name, description \\
-\hline
-CURRICULUM\_\allowbreak{}REGULATION & Strong & Id & Name, detail of a non-course graduation requirement \\
-\hline
-COURSE\_\allowbreak{}GROUP & Weak (owner: CURRICULUM) & Partial: Name & Kind (required / elective), required count, required credits, pool scope, pool course credits, recommended (year, term) \\
-\hline
-COURSE\_\allowbreak{}CATEGORY & Weak (owner: CURRICULUM) & Partial: Name & --- \\
-\hline
-CURRICULUM\_\allowbreak{}COURSE & Weak (owners: CURRICULUM, COURSE) & --- & Recommended year and term of a course within a curriculum \\
-\hline
-COURSE & Strong & Id, Code & Name, credits, description, \{opened semesters\} \\
-\hline
-COURSE\_\allowbreak{}OUTLINE\_\allowbreak{}IMPORT & Strong & Id & Channel, format version, source, generation time, part / parts, counters (received, created, updated, unchanged, skipped), issues \\
-\hline
-COURSE\_\allowbreak{}OUTLINE & Strong & Id, (Course code, Version) & Applies-from semester, name (vi, en), credits, level, course type, faculty, source (id, code, updated at), content and its hash, \{prerequisites\} \\
-\hline
-\end{longtable}
-\endgroup
-
-Among these entities, \texttt{CURRICULUM\_COURSE} deserves particular attention. Although it could at first be regarded as a plain many-to-many relationship between curricula and courses, it is modelled as an entity in its own right for two reasons. First, it carries its own attributes, namely the recommended year and term in which the course should be taken. Second, it participates in further relationships, since course groups, course categories and course relations all refer to a course \emph{within a specific curriculum} rather than to the course in general. Finally, the full content of a course outline is stored as a structured JSON document, whose internal organization is described by the class diagram of the course outline presented in the System Analysis section.
-
-\subsubsection{Index}
-\label{subsubsec:db-index}
-
-Indexes support both the integrity rules of the data model and the most frequent queries issued by the application. In addition to the B-tree primary-key index that is created on the \texttt{id} column of every table, a set of secondary indexes is declared to enforce uniqueness constraints and to accelerate common lookups, such as signing in by email, loading the imported progress of a student, or finding the course outline that applies in a given semester. Several of the unique indexes are defined on \texttt{lower(...)} expressions, so that codes and names remain unique regardless of letter case. Furthermore, the composite unique indexes on \texttt{(id, curriculum\_id)} act as targets for foreign keys declared in child tables, allowing a child row to reference its parent together with the curriculum and thereby guaranteeing that linked items always belong to the same curriculum. The secondary indexes currently declared in the database are listed in the table below.
-
-\begingroup\small
-\begin{longtable}{|p{0.26\textwidth}|p{0.27\textwidth}|p{0.10\textwidth}|p{0.27\textwidth}|}
-\caption{Secondary indexes of the BK Uni database}\label{tab:db-indexes}\\
-\hline
-\textbf{Table} & \textbf{Columns} & \textbf{Unique} & \textbf{Purpose} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Table} & \textbf{Columns} & \textbf{Unique} & \textbf{Purpose} \\
-\hline
-\endhead
-users & email & Yes & One account per email; sign-in lookup \\
-\hline
-auth\_\allowbreak{}sessions & user\_\allowbreak{}id & No & List and revoke a user's sessions \\
-\hline
-auth\_\allowbreak{}sessions & expires\_\allowbreak{}at & No & Find expired sessions \\
-\hline
-student\_\allowbreak{}progress\_\allowbreak{}imports & user\_\allowbreak{}id & Yes & One imported progress per account \\
-\hline
-audit\_\allowbreak{}log & table\_\allowbreak{}name, row\_\allowbreak{}id; occurred\_\allowbreak{}at (BRIN) & No & History of one row; changes in a time range \\
-\hline
-courses & lower(code) & Yes & Case-insensitive unique course code \\
-\hline
-courses & lower(code), lower(name) (GIN, trigram) & No & Search courses by part of their code or name \\
-\hline
-course\_\allowbreak{}opened\_\allowbreak{}semesters & course\_\allowbreak{}id, semester\_\allowbreak{}code & Yes & A course is opened at most once per semester \\
-\hline
-curricula & lower(code) & Yes & Case-insensitive unique curriculum code \\
-\hline
-curriculum\_\allowbreak{}courses & curriculum\_\allowbreak{}id, course\_\allowbreak{}id & Yes & A course appears at most once in a curriculum \\
-\hline
-curriculum\_\allowbreak{}specializations & curriculum\_\allowbreak{}id, lower(code) & Yes & Unique specialization code within a curriculum \\
-\hline
-curriculum\_\allowbreak{}specializations & id, curriculum\_\allowbreak{}id & Yes & Target of same-curriculum foreign keys \\
-\hline
-course\_\allowbreak{}groups & curriculum\_\allowbreak{}id, lower(name) & Yes & Unique group name within a curriculum \\
-\hline
-course\_\allowbreak{}groups & id, curriculum\_\allowbreak{}id & Yes & Target of same-curriculum foreign keys \\
-\hline
-course\_\allowbreak{}group\_\allowbreak{}members & group\_\allowbreak{}id, course\_\allowbreak{}id & Yes & A course appears at most once in a group \\
-\hline
-course\_\allowbreak{}categories & curriculum\_\allowbreak{}id, lower(name) & Yes & Unique category name within a curriculum \\
-\hline
-course\_\allowbreak{}categories & id, curriculum\_\allowbreak{}id & Yes & Target of same-curriculum foreign keys \\
-\hline
-course\_\allowbreak{}category\_\allowbreak{}members & category\_\allowbreak{}id, course\_\allowbreak{}id & Yes & A course appears at most once in a category \\
-\hline
-course\_\allowbreak{}relations & curriculum\_\allowbreak{}id, course\_\allowbreak{}id, related\_\allowbreak{}course\_\allowbreak{}id, type & Yes & No duplicate relation of the same type between two courses \\
-\hline
-student\_\allowbreak{}profiles & user\_\allowbreak{}id & Yes & One profile per user \\
-\hline
-student\_\allowbreak{}profiles & student\_\allowbreak{}number & Yes & Unique student number (when provided) \\
-\hline
-student\_\allowbreak{}courses & user\_\allowbreak{}id, course\_\allowbreak{}id & Yes & One status per student and course \\
-\hline
-student\_\allowbreak{}regulation\_\allowbreak{}statuses & user\_\allowbreak{}id, regulation\_\allowbreak{}id & Yes & One status per student and regulation \\
-\hline
-course\_\allowbreak{}outlines & course\_\allowbreak{}code, version & Yes & One outline per course version \\
-\hline
-course\_\allowbreak{}outlines & course\_\allowbreak{}code, applies\_\allowbreak{}from & No & Find the outline that applies to a course in a given semester \\
-\hline
-course\_\allowbreak{}outline\_\allowbreak{}prerequisites & outline\_\allowbreak{}id & No & Load the prerequisites of an outline \\
-\hline
-\end{longtable}
-\endgroup
-
-\subsubsection{Relationship}
-\label{subsubsec:db-relationship}
-
-This subsection describes the connections between the entities defined above. Each relationship is characterized by its cardinality ratio, such as 1\,:\,N or M\,:\,N, and by the participation of each entity involved. Participation is \emph{total} when every instance of an entity must take part in the relationship, which corresponds to a NOT NULL foreign key in the schema, and \emph{partial} otherwise. Relationships that connect a weak entity to its owner are referred to as identifying relationships. Besides the usual binary relationships, the model contains recursive relationships, such as the one between a course group and its subgroups and the one between related courses of the same curriculum. Personal plans, and thus the planned semester of each course, are not modelled as a relationship: they are stored as part of \texttt{STUDENT\_PROGRESS\_IMPORT}, because the course-recommendation page always reads and writes them as a whole together with the scenario that produced them. The full set of relationships, together with their cardinalities and participation constraints, is summarized in the table below.
-
-\begingroup\small
-\begin{longtable}{|p{0.24\textwidth}|p{0.28\textwidth}|p{0.11\textwidth}|p{0.27\textwidth}|}
-\caption{Relationship types of the BK Uni database}\label{tab:db-relationships}\\
-\hline
-\textbf{Relationship} & \textbf{Participants} & \textbf{Ratio} & \textbf{Participation / attributes} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Relationship} & \textbf{Participants} & \textbf{Ratio} & \textbf{Participation / attributes} \\
-\hline
-\endhead
-HAS\_\allowbreak{}SESSION & USER -- AUTH\_\allowbreak{}SESSION & 1\,:\,N & Session total \\
-\hline
-UPLOADS & USER -- STUDENT\_\allowbreak{}PROGRESS\_\allowbreak{}IMPORT & 1\,:\,1 & Import total \\
-\hline
-CREATES & USER -- COURSE\_\allowbreak{}OUTLINE\_\allowbreak{}IMPORT & 1\,:\,N & Both partial \\
-\hline
-PRODUCES & COURSE\_\allowbreak{}OUTLINE\_\allowbreak{}IMPORT -- COURSE\_\allowbreak{}OUTLINE & 1\,:\,N & Both partial \\
-\hline
-FOLLOWS & STUDENT -- CURRICULUM & N\,:\,1 & Both partial \\
-\hline
-TARGETS & STUDENT -- CURRICULUM\_\allowbreak{}SPECIALIZATION & N\,:\,1 & Both partial \\
-\hline
-COMPLETES & STUDENT -- CURRICULUM\_\allowbreak{}REGULATION & M\,:\,N & Both partial; attribute Status \\
-\hline
-TAKES & STUDENT -- COURSE & M\,:\,N & Both partial; attribute Status \\
-\hline
-DEFINES & CURRICULUM -- CURRICULUM\_\allowbreak{}REGULATION & 1\,:\,N & Regulation total \\
-\hline
-HAS\_\allowbreak{}SPECIALIZATION (identifying) & CURRICULUM -- CURRICULUM\_\allowbreak{}SPECIALIZATION & 1\,:\,N & Specialization total \\
-\hline
-HAS\_\allowbreak{}GROUP (identifying) & CURRICULUM -- COURSE\_\allowbreak{}GROUP & 1\,:\,N & Group total \\
-\hline
-HAS\_\allowbreak{}CATEGORY (identifying) & CURRICULUM -- COURSE\_\allowbreak{}CATEGORY & 1\,:\,N & Category total \\
-\hline
-IN\_\allowbreak{}CURRICULUM (identifying) & CURRICULUM -- CURRICULUM\_\allowbreak{}COURSE & 1\,:\,N & Curriculum course total \\
-\hline
-OF\_\allowbreak{}COURSE (identifying) & COURSE -- CURRICULUM\_\allowbreak{}COURSE & 1\,:\,N & Curriculum course total \\
-\hline
-BELONGS\_\allowbreak{}TO & COURSE\_\allowbreak{}GROUP -- CURRICULUM\_\allowbreak{}SPECIALIZATION & N\,:\,1 & Both partial \\
-\hline
-SUBGROUP\_\allowbreak{}OF (recursive) & COURSE\_\allowbreak{}GROUP (Parent / Subgroup) & 1\,:\,N & Both partial \\
-\hline
-INCLUDES & COURSE\_\allowbreak{}GROUP -- CURRICULUM\_\allowbreak{}COURSE & M\,:\,N & Both partial \\
-\hline
-CLASSIFIES & COURSE\_\allowbreak{}CATEGORY -- CURRICULUM\_\allowbreak{}COURSE & M\,:\,N & Both partial \\
-\hline
-RELATES\_\allowbreak{}TO (recursive) & CURRICULUM\_\allowbreak{}COURSE (Course / Related course) & M\,:\,N & Both partial; multivalued attribute \{Type\}: prerequisite, prior, corequisite, recommended \\
-\hline
-\end{longtable}
-\endgroup
-
-In addition to the relationships above, several business rules cannot be expressed directly in the diagram. These rules are enforced either by constraints in the database or by checks in the application layer, as described below:
-\begin{itemize}
-    \item \textbf{Same curriculum.} A course group and its parent group, a group and its specialization, the members of a group or category, and both ends of a course relation must belong to the same curriculum. This is enforced by composite foreign keys on \texttt{(\ldots, curriculum\_id)}.
-    \item \textbf{Subgroups.} A course group has a parent group if and only if it belongs to a specialization (check constraint \texttt{CHK\_course\_group\_specialization\_parent}).
-    \item \textbf{Application checks.} A student's target specialization should belong to the curriculum the student follows. This rule is checked by the application, not by the database.
-    \item \textbf{Course outlines.} A course outline refers to its course by course code (stored in upper case). Its applies-from semester has the form \texttt{YY[1-3]}.
-\end{itemize}
-
-\subsubsection{ERD}
+\subsubsection{Conceptual Design}
+\label{subsubsec:db-conceptual}
+\label{subsubsec:db-mapping}
 \label{subsubsec:db-erd}
 
-The entities and relationships described above are brought together in the entity--relationship diagram shown on the following page. In this diagram, entity types are drawn as rectangles and relationship types as diamonds, with double borders marking weak entities and their identifying relationships. Attributes are drawn as ellipses: key attributes are underlined, partial keys carry a dashed underline, and multivalued attributes are enclosed by a double border. Double lines indicate total participation, while the numbers placed on each line give the cardinality ratio of the corresponding relationship. Finally, the \(\cup\)-shaped mark on the line between \texttt{USER} and \texttt{STUDENT} denotes the subclass relationship between these two entities.
+\paragraph{From business concepts to entities}
+Table~\ref{tab:db-mapping} maps each business concept to the corresponding entity of the ERD.
 
-% ERD on its own landscape page, without header and footer
+\begingroup\small
+\begin{longtable}{|p{0.26\textwidth}|p{0.30\textwidth}|p{0.34\textwidth}|}
+\caption{Mapping from business concepts to ERD entities}\label{tab:db-mapping}\\
+\hline
+\textbf{Concept} & \textbf{ERD entity} & \textbf{Notes} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Concept} & \textbf{ERD entity} & \textbf{Notes} \\
+\hline
+\endhead
+\multicolumn{3}{|l|}{\textit{Reference data}} \\
+\hline
+Curriculum & CURRICULUM & \\
+\hline
+Specialization & SPECIAL\allowbreak{}IZATION (weak) & Partial key: \texttt{code} within a curriculum \\
+\hline
+Course & COURSE & \\
+\hline
+Course.offered in [*] & multivalued attribute Offered\_semester & Semesters in which the course has been offered \\
+\hline
+Curriculum course & CURRICULUM\_\allowbreak{}COURSE (weak, two owners) & Identified by its curriculum and its course \\
+\hline
+Recommended term & composite attribute Recommended of CURRICULUM\_\allowbreak{}COURSE & Year of study and term in the teaching plan \\
+\hline
+Knowledge block & KNOWLEDGE\_\allowbreak{}BLOCK (weak) & Partial key: \texttt{name} within a curriculum. \texttt{code} is the myBK block code; \texttt{kind} is derived from \texttt{code} (derived attribute) \\
+\hline
+Knowledge block -- curriculum course & CLASSIFIES & \\
+\hline
+Elective group & ELECTIVE\_\allowbreak{}GROUP & Group names are not unique, so a group has its own identifier \\
+\hline
+Elective group -- curriculum course & INCLUDES & \\
+\hline
+Course relation & RELATES\_TO (recursive) & \\
+\hline
+Course outline & COURSE\_\allowbreak{}OUTLINE (weak) & Partial key: \texttt{version} \\
+\hline
+Course outline -- course (stated relation) & MENTIONS & \\
+\hline
+\multicolumn{3}{|l|}{\textit{Student data}} \\
+\hline
+Account & USER & \\
+\hline
+Academic profile & STUDENT (subclass of USER) & Identified by its USER \\
+\hline
+Course result & TAKES & M\,:\,N relationship with attributes Status, Score, Letter\_grade \\
+\hline
+Plan & PLAN (weak) & Partial key: \texttt{name} \\
+\hline
+Planned course & SCHEDULES & \\
+\hline
+Scenario & SCENARIO & \\
+\hline
+Assumption & ASSUMPTION (weak, two owners) & Identified by its SCENARIO and its course; partial key: (\texttt{kind}, \texttt{semester}) \\
+\hline
+Pinned course & PINS & \\
+\hline
+Scenario -- course (wanted) & WANTS & \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Entity--relationship diagrams}
+The ERD is split into two diagrams: reference data (Figure~\ref{fig:erd-reference}) and student data (Figure~\ref{fig:erd-student}). Both use Chen notation as described by Elmasri and Navathe:
+\begin{itemize}
+    \item rectangles are entity types and double rectangles weak entity types;
+    \item diamonds are relationship types and double diamonds identifying relationships;
+    \item ellipses are attributes: a solid underline marks a key, a dashed underline a partial key, a double ellipse a multivalued attribute, and a dashed ellipse a derived attribute (for example \texttt{Kind} of KNOWLEDGE\_BLOCK, derived from \texttt{Code});
+    \item double lines indicate total participation, and the numbers on the lines give the cardinality ratio;
+    \item dashed boxes group related entities, and grey entities with a dashed border belong to the other diagram. In the student data diagram, COURSE is drawn as a horizontal bar at the bottom;
+    \item the \(\cup\)-shaped mark between USER and STUDENT denotes the subclass relationship (\texttt{Role = 'student'}).
+\end{itemize}
+
+% ERDs on their own landscape pages, without header and footer
 \newgeometry{margin=1.2cm}
 \begin{landscape}
     \thispagestyle{empty}
     \begin{figure}[p]
         \centering
-        \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{image/erd-chen.pdf}
-        \caption{Entity--relationship diagram of the BK Uni database}
-        \label{fig:erd}
+        \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/erd/erd-reference-data.pdf}
+        \caption{ERD of the reference data}
+        \label{fig:erd-reference}
+    \end{figure}
+\end{landscape}
+\begin{landscape}
+    \thispagestyle{empty}
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/erd/erd-student-data.pdf}
+        \caption{ERD of the student data}
+        \label{fig:erd-student}
     \end{figure}
 \end{landscape}
 \restoregeometry
 \setlength{\headheight}{40pt} % restoregeometry resets the header height set in h_and_d.tex
 
+\paragraph{Relationships}
+Tables~\ref{tab:db-rel-reference} and~\ref{tab:db-rel-student} read together with the two ERDs. The column ``Used in'' names the use cases that need each relationship.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.07\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\caption{Relationships of the reference data ERD}\label{tab:db-rel-reference}\\
+\hline
+\textbf{Relationship} & \textbf{Between} & \textbf{Ratio} & \textbf{Meaning} & \textbf{Used in} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Relationship} & \textbf{Between} & \textbf{Ratio} & \textbf{Meaning} & \textbf{Used in} \\
+\hline
+\endhead
+HAS\_\allowbreak{}SPECIALIZATION (identifying) & CURRICULUM -- SPECIALIZATION & 1\,:\,N & A specialization exists only within one curriculum & UC02, UC10 \\
+\hline
+HAS\_\allowbreak{}BLOCK (identifying) & CURRICULUM -- KNOWLEDGE\_\allowbreak{}BLOCK & 1\,:\,N & A block exists only within one curriculum & UC05, UC10 \\
+\hline
+HAS\_\allowbreak{}GROUP & CURRICULUM -- ELECTIVE\_\allowbreak{}GROUP & 1\,:\,N & An elective group belongs to one curriculum & UC05, UC07, UC10 \\
+\hline
+SUBGROUP\_\allowbreak{}OF (recursive) & ELECTIVE\_\allowbreak{}GROUP -- ELECTIVE\_\allowbreak{}GROUP & 1\,:\,N & Subgroups of a root group; two levels only & UC05, UC07 \\
+\hline
+NARROWS\_\allowbreak{}FOR & ELECTIVE\_\allowbreak{}GROUP -- SPECIALIZATION & N\,:\,1 & A subgroup applies to one specialization & UC05, UC07 \\
+\hline
+IN\_\allowbreak{}CURRICULUM, OF\_\allowbreak{}COURSE (identifying) & CURRICULUM -- CURRICULUM\_\allowbreak{}COURSE -- COURSE & 1\,:\,N, N\,:\,1 & A catalogue course appears in a curriculum, with its recommended term & UC05, UC06, UC07, UC10 \\
+\hline
+CLASSIFIES & KNOWLEDGE\_\allowbreak{}BLOCK -- CURRICULUM\_\allowbreak{}COURSE & M\,:\,N & Which blocks a course belongs to; a course may belong to several & UC05, UC07 \\
+\hline
+INCLUDES & ELECTIVE\_\allowbreak{}GROUP -- CURRICULUM\_\allowbreak{}COURSE & M\,:\,N & Which groups a course can be chosen in & UC05, UC07 \\
+\hline
+RELATES\_\allowbreak{}TO (recursive) & CURRICULUM\_\allowbreak{}COURSE -- CURRICULUM\_\allowbreak{}COURSE & M\,:\,N & Typed course relation within one curriculum & UC05, UC07, UC09 \\
+\hline
+VERSION\_\allowbreak{}OF (identifying) & COURSE -- COURSE\_\allowbreak{}OUTLINE & 1\,:\,N & Versions of the outline of a course & UC06, UC12 \\
+\hline
+MENTIONS & COURSE\_\allowbreak{}OUTLINE -- COURSE & M\,:\,N & Course relations stated in an outline, compared with RELATES\_\allowbreak{}TO & UC12 \\
+\hline
+\end{longtable}
+\endgroup
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.07\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\caption{Relationships of the student data ERD}\label{tab:db-rel-student}\\
+\hline
+\textbf{Relationship} & \textbf{Between} & \textbf{Ratio} & \textbf{Meaning} & \textbf{Used in} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Relationship} & \textbf{Between} & \textbf{Ratio} & \textbf{Meaning} & \textbf{Used in} \\
+\hline
+\endhead
+USER $\supset$ STUDENT (specialization) & USER -- STUDENT & 1\,:\,0..1 & A Student account has an academic profile & UC01, UC02 \\
+\hline
+FOLLOWS & STUDENT -- CURRICULUM & N\,:\,1 & The Student follows exactly one curriculum (mandatory) & UC02 \\
+\hline
+TARGETS & STUDENT -- SPECIALIZATION & N\,:\,1 & The chosen specialization (optional) & UC02 \\
+\hline
+TAKES & STUDENT -- COURSE & M\,:\,N & Result of each course for the Student (attributes: status, score, letter grade); a course not yet taken has no instance & UC03, UC04, UC05 \\
+\hline
+HAS\_\allowbreak{}PLAN (identifying) & STUDENT -- PLAN & 1\,:\,N & Plans kept by the Student & UC08 \\
+\hline
+SCHEDULES & PLAN -- COURSE & M\,:\,N & In which semester each course of a plan is placed (attribute: semester) & UC08 \\
+\hline
+OWNS\_\allowbreak{}SCENARIO & STUDENT -- SCENARIO & 1\,:\,N & Scenarios of the Student & UC07 \\
+\hline
+CREATED\_\allowbreak{}FROM & PLAN -- SCENARIO & 1\,:\,1 & The scenario that produced a plan & UC08 \\
+\hline
+HAS\_\allowbreak{}ASSUMPTION, ABOUT (both identifying) & SCENARIO -- ASSUMPTION -- COURSE & 1\,:\,N, N\,:\,1 & An assumption about a course in a semester; one scenario may hold several assumptions about the same course & UC07 \\
+\hline
+PINS & SCENARIO -- COURSE & M\,:\,N & Course pinned to a semester (attribute: semester) & UC07 \\
+\hline
+WANTS & SCENARIO -- COURSE & M\,:\,N & Course the Student wants to take & UC07 \\
+\hline
+\end{longtable}
+\endgroup
+
+\textbf{Why course relations are attached to curriculum courses rather than to courses.} In the real data, the 5,474 relation rows correspond to only 1,126 distinct course pairs, and no pair has a different type in two curricula: the relations are in fact shared and merely copied into each curriculum. They are nevertheless kept per curriculum, because importing one curriculum (UC10) must not change another (NFR-1.4), and because the composite foreign keys then let the database itself reject a relation that points to a course outside that curriculum.
+
+\subsubsection{Logical Design}
+\label{subsubsec:db-logical}
+
+\paragraph{Mapping the ERD to relations}
+The ERDs are mapped to relations with the steps of Elmasri and Navathe. Table~\ref{tab:db-er-mapping} shows where each step applies and where the design deliberately departs from it.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.04\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.28\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|}
+\caption{Mapping steps from the ERD to the relational schema}\label{tab:db-er-mapping}\\
+\hline
+\textbf{Step} & \textbf{Rule} & \textbf{Applied to} & \textbf{Departure and reason} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Step} & \textbf{Rule} & \textbf{Applied to} & \textbf{Departure and reason} \\
+\hline
+\endhead
+1 & Strong entity $\rightarrow$ relation; primary key is the entity key & CURRICULUM, COURSE, ELECTIVE\_\allowbreak{}GROUP, USER, SCENARIO & A UUID is the primary key; the natural key (\texttt{code}, \texttt{email}) is kept as \texttt{UNIQUE}. Reason: ids are preserved when data is copied, so it can be cross-checked \\
+\hline
+2 & Weak entity $\rightarrow$ relation; primary key = owner key + partial key & CURRICULUM\_\allowbreak{}COURSE \texttt{(curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & SPECIALIZATION, KNOWLEDGE\_\allowbreak{}BLOCK, COURSE\_\allowbreak{}OUTLINE, PLAN and ASSUMPTION get a \textbf{surrogate UUID}, and (owner, partial key) is kept as \texttt{UNIQUE}. They are referenced by other tables, so a single-column foreign key is shorter, and a name or version can change without changing the foreign keys \\
+\hline
+3 & 1\,:\,1 relationship $\rightarrow$ foreign key on one side & CREATED\_\allowbreak{}FROM: \texttt{scenarios.plan\_\allowbreak{}id} \texttt{UNIQUE} & Placed on the scenario side, because the current scenario has no plan (the column is empty) \\
+\hline
+4 & 1\,:\,N relationship $\rightarrow$ foreign key on the N side & HAS\_\allowbreak{}GROUP, SUBGROUP\_\allowbreak{}OF, NARROWS\_\allowbreak{}FOR, FOLLOWS, TARGETS, OWNS\_\allowbreak{}SCENARIO & \\
+\hline
+5 & M\,:\,N relationship $\rightarrow$ association relation with a composite key & CLASSIFIES, INCLUDES, RELATES\_\allowbreak{}TO, MENTIONS, TAKES \texttt{(user\_\allowbreak{}id, course\_\allowbreak{}id)}, SCHEDULES, PINS, WANTS & Associations that refer to CURRICULUM\_\allowbreak{}COURSE use composite foreign keys that include \texttt{curriculum\_\allowbreak{}id}, so the database keeps ``same curriculum'' \\
+\hline
+6 & Multivalued attribute $\rightarrow$ separate relation & Offered\_\allowbreak{}semester $\rightarrow$ \texttt{course\_\allowbreak{}offerings}; the multivalued Type of RELATES\_\allowbreak{}TO and MENTIONS becomes part of the primary key & Wanted summer terms, terms off and priorities of a scenario are \textbf{arrays} in \texttt{scenarios} (see Normalization) \\
+\hline
+7 & Composite attribute $\rightarrow$ component columns & Recommended $\rightarrow$ \texttt{recommended\_\allowbreak{}year}, \texttt{recommended\_\allowbreak{}term}; Semester\_\allowbreak{}credits $\rightarrow$ \texttt{min\_\allowbreak{}/max\_\allowbreak{}semester\_\allowbreak{}credits} & \\
+\hline
+8 & Specialization $\rightarrow$ relation for the subclass whose key is a foreign key to the superclass & USER $\supset$ STUDENT $\rightarrow$ \texttt{student\_\allowbreak{}profiles.user\_\allowbreak{}id} & Admins have no attributes of their own, so they have no table; they are distinguished by the \texttt{role} column \\
+\hline
+-- & Derived attribute & Kind of KNOWLEDGE\_\allowbreak{}BLOCK $\rightarrow$ \texttt{GENERATED} column & Stored rather than computed on read so that blocks can be filtered by kind, yet computed by the database so it can never disagree \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Relational schema}
+Table~\ref{tab:db-schema} gives the resulting relational schema: 22 relations with 99 attributes in total. Primary key attributes are \underline{underlined}; other candidate keys and foreign keys are listed separately. The type and constraints of every column are given in Appendix~\ref{app:data-dictionary}. One relation, \texttt{auth\_\allowbreak{}sessions}, has no entity in the ERD: it holds server-side sign-in sessions (Decision D9), and no use case reads a session as business data.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.37\textwidth}|>{\raggedright\arraybackslash}p{0.28\textwidth}|}
+\caption{Relational schema}\label{tab:db-schema}\\
+\hline
+\textbf{Relation} & \textbf{Attributes} & \textbf{Foreign keys; other keys} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Relation} & \textbf{Attributes} & \textbf{Foreign keys; other keys} \\
+\hline
+\endhead
+\multicolumn{3}{|l|}{\textit{Reference data}} \\
+\hline
+\texttt{curricula} & \underline{id}, code, name, cohort, duration\_\allowbreak{}years, min\_\allowbreak{}semester\_\allowbreak{}credits, max\_\allowbreak{}semester\_\allowbreak{}credits, specialization\_\allowbreak{}required & UQ(code) \\
+\hline
+\texttt{specializations} & \underline{id}, curriculum\_\allowbreak{}id, code, name & curriculum\_\allowbreak{}id $\rightarrow$ curricula; UQ(curriculum\_\allowbreak{}id, code) \\
+\hline
+\texttt{courses} & \underline{id}, code, name, credits & UQ(code) \\
+\hline
+\texttt{course\_\allowbreak{}offerings} & \underline{course\_\allowbreak{}id}, \underline{semester} & course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\texttt{curriculum\_\allowbreak{}courses} & \underline{curriculum\_\allowbreak{}id}, \underline{course\_\allowbreak{}id}, recommended\_\allowbreak{}year, recommended\_\allowbreak{}term & curriculum\_\allowbreak{}id $\rightarrow$ curricula; course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\texttt{knowledge\_\allowbreak{}blocks} & \underline{id}, curriculum\_\allowbreak{}id, name, code, kind (generated) & curriculum\_\allowbreak{}id $\rightarrow$ curricula; UQ(curriculum\_\allowbreak{}id, name) \\
+\hline
+\texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses} & \underline{block\_\allowbreak{}id}, curriculum\_\allowbreak{}id, \underline{course\_\allowbreak{}id} & (block\_\allowbreak{}id, curriculum\_\allowbreak{}id) $\rightarrow$ knowledge\_\allowbreak{}blocks; (curriculum\_\allowbreak{}id, course\_\allowbreak{}id) $\rightarrow$ curriculum\_\allowbreak{}courses \\
+\hline
+\texttt{elective\_\allowbreak{}groups} & \underline{id}, curriculum\_\allowbreak{}id, name, required\_\allowbreak{}count, required\_\allowbreak{}credits, scope, specialization\_\allowbreak{}id, parent\_\allowbreak{}id & curriculum\_\allowbreak{}id $\rightarrow$ curricula; (specialization\_\allowbreak{}id, curriculum\_\allowbreak{}id) $\rightarrow$ specializations; (parent\_\allowbreak{}id, curriculum\_\allowbreak{}id) $\rightarrow$ elective\_\allowbreak{}groups \\
+\hline
+\texttt{elective\_\allowbreak{}group\_\allowbreak{}courses} & \underline{group\_\allowbreak{}id}, curriculum\_\allowbreak{}id, \underline{course\_\allowbreak{}id} & (group\_\allowbreak{}id, curriculum\_\allowbreak{}id) $\rightarrow$ elective\_\allowbreak{}groups; (curriculum\_\allowbreak{}id, course\_\allowbreak{}id) $\rightarrow$ curriculum\_\allowbreak{}courses \\
+\hline
+\texttt{course\_\allowbreak{}relations} & \underline{curriculum\_\allowbreak{}id}, \underline{course\_\allowbreak{}id}, \underline{related\_\allowbreak{}course\_\allowbreak{}id}, \underline{type} & (curriculum\_\allowbreak{}id, course\_\allowbreak{}id) and (curriculum\_\allowbreak{}id, related\_\allowbreak{}course\_\allowbreak{}id) $\rightarrow$ curriculum\_\allowbreak{}courses \\
+\hline
+\texttt{course\_\allowbreak{}outlines} & \underline{id}, course\_\allowbreak{}id, version, applies\_\allowbreak{}from, content, content\_\allowbreak{}hash & course\_\allowbreak{}id $\rightarrow$ courses; UQ(course\_\allowbreak{}id, version) \\
+\hline
+\texttt{course\_\allowbreak{}outline\_\allowbreak{}relations} & \underline{outline\_\allowbreak{}id}, \underline{related\_\allowbreak{}course\_\allowbreak{}id}, \underline{type} & outline\_\allowbreak{}id $\rightarrow$ course\_\allowbreak{}outlines; related\_\allowbreak{}course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\multicolumn{3}{|l|}{\textit{Student data}} \\
+\hline
+\texttt{users} & \underline{id}, email, password\_\allowbreak{}hash, role, created\_\allowbreak{}at & UQ(lower(email)) \\
+\hline
+\texttt{auth\_\allowbreak{}sessions} & \underline{id}, user\_\allowbreak{}id, expires\_\allowbreak{}at, created\_\allowbreak{}at & user\_\allowbreak{}id $\rightarrow$ users \\
+\hline
+\texttt{student\_\allowbreak{}profiles} & \underline{user\_\allowbreak{}id}, curriculum\_\allowbreak{}id, specialization\_\allowbreak{}id, current\_\allowbreak{}semester & user\_\allowbreak{}id $\rightarrow$ users; curriculum\_\allowbreak{}id $\rightarrow$ curricula; (specialization\_\allowbreak{}id, curriculum\_\allowbreak{}id) $\rightarrow$ specializations \\
+\hline
+\texttt{student\_\allowbreak{}course\_\allowbreak{}results} & \underline{user\_\allowbreak{}id}, \underline{course\_\allowbreak{}id}, status, score, letter\_\allowbreak{}grade & user\_\allowbreak{}id $\rightarrow$ student\_\allowbreak{}profiles; course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\texttt{plans} & \underline{id}, user\_\allowbreak{}id, name, is\_\allowbreak{}baseline, created\_\allowbreak{}at & user\_\allowbreak{}id $\rightarrow$ student\_\allowbreak{}profiles; UQ(user\_\allowbreak{}id, name) \\
+\hline
+\texttt{plan\_\allowbreak{}courses} & \underline{plan\_\allowbreak{}id}, \underline{course\_\allowbreak{}id}, semester & plan\_\allowbreak{}id $\rightarrow$ plans; course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\texttt{scenarios} & \underline{id}, user\_\allowbreak{}id, plan\_\allowbreak{}id, max\_\allowbreak{}semester\_\allowbreak{}credits, target\_\allowbreak{}semester\_\allowbreak{}credits, graduation\_\allowbreak{}deadline, summer\_\allowbreak{}semesters[\,], off\_\allowbreak{}semesters[\,], priorities[\,] & user\_\allowbreak{}id $\rightarrow$ student\_\allowbreak{}profiles; plan\_\allowbreak{}id $\rightarrow$ plans; UQ(plan\_\allowbreak{}id) \\
+\hline
+\texttt{scenario\_\allowbreak{}assumptions} & \underline{id}, scenario\_\allowbreak{}id, course\_\allowbreak{}id, kind, semester & scenario\_\allowbreak{}id $\rightarrow$ scenarios; course\_\allowbreak{}id $\rightarrow$ courses; UQ(scenario\_\allowbreak{}id, course\_\allowbreak{}id, kind, semester) \\
+\hline
+\texttt{scenario\_\allowbreak{}pins} & \underline{scenario\_\allowbreak{}id}, \underline{course\_\allowbreak{}id}, semester & scenario\_\allowbreak{}id $\rightarrow$ scenarios; course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\texttt{scenario\_\allowbreak{}wanted\_\allowbreak{}courses} & \underline{scenario\_\allowbreak{}id}, \underline{course\_\allowbreak{}id} & scenario\_\allowbreak{}id $\rightarrow$ scenarios; course\_\allowbreak{}id $\rightarrow$ courses \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Normalization}
+The target is \textbf{Boyce--Codd normal form}: in every relation, the left-hand side of every non-trivial functional dependency is a candidate key.
+\begin{itemize}
+    \item \textbf{Association and multivalued relations} (\texttt{course\_\allowbreak{}offerings}, \texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses}, \texttt{elective\_\allowbreak{}group\_\allowbreak{}courses}, \texttt{course\_\allowbreak{}relations}, \texttt{course\_\allowbreak{}outline\_\allowbreak{}relations}, \texttt{scenario\_\allowbreak{}wanted\_\allowbreak{}courses}): every attribute is part of the key or only repeats \texttt{curriculum\_\allowbreak{}id} for the composite foreign keys. They are in BCNF.
+    \item \textbf{Entity relations} (\texttt{curricula}, \texttt{courses}, \texttt{specializations}, \texttt{elective\_\allowbreak{}groups}, \texttt{users}, \texttt{plans}, \ldots): attributes depend only on \texttt{id} and on the other candidate keys. They are in BCNF.
+    \item \texttt{curriculum\_\allowbreak{}courses}, \texttt{student\_\allowbreak{}course\_\allowbreak{}results}, \texttt{plan\_\allowbreak{}courses}, \texttt{scenario\_\allowbreak{}pins}: attributes depend on the whole composite key, not on part of it. For example, the recommended term depends on both the curriculum and the course, since the same course may be in year~2 of one curriculum and in year~3 of another. They are in BCNF.
+\end{itemize}
+
+Table~\ref{tab:db-denormalization} lists the places that are \textbf{deliberately} not fully normalized.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|}
+\caption{Deliberate departures from normalization}\label{tab:db-denormalization}\\
+\hline
+\textbf{Where} & \textbf{Dependency} & \textbf{Why it is kept} & \textbf{Risk and safeguard} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Where} & \textbf{Dependency} & \textbf{Why it is kept} & \textbf{Risk and safeguard} \\
+\hline
+\endhead
+\texttt{knowledge\_\allowbreak{}blocks.\allowbreak{}kind} & \texttt{code} $\rightarrow$ \texttt{kind}, and \texttt{code} is not a key (violates 3NF) & Filtering blocks by kind is frequent (progress, graduation conditions). A lookup table \texttt{block\_\allowbreak{}codes(code, kind)} would add a table only to hold a fixed six-row rule & None: a \texttt{GENERATED} column is computed by the database \\
+\hline
+\texttt{course\_\allowbreak{}outlines.\allowbreak{}content\_\allowbreak{}hash} & \texttt{content} $\rightarrow$ \texttt{content\_\allowbreak{}hash} & Detects a changed outline on re-import (UC12) without comparing whole \texttt{jsonb} documents & Computed by the importer; \texttt{content} is written only through UC12 \\
+\hline
+Arrays in \texttt{scenarios} (\texttt{summer\_\allowbreak{}semesters}, \texttt{off\_\allowbreak{}semesters}, \texttt{priorities}) & Not strictly in 1NF (repeating group) & Always read and written together with the scenario, never queried by element, and needing no foreign key. \texttt{priorities} is an \emph{ordered} list, which an array keeps naturally. A separate table would add a join to every scenario read without adding any check & Elements are still checked by the \texttt{semester\_\allowbreak{}code} domain \\
+\hline
+\texttt{student\_\allowbreak{}course\_\allowbreak{}results.\allowbreak{}letter\_\allowbreak{}grade} next to \texttt{score} & Possibly \texttt{score} $\rightarrow$ \texttt{letter\_\allowbreak{}grade} & Taken as is from the myBK file; the system keeps no conversion table and no use case needs a conversion & To be confirmed whether the conversion scale is the same for all cohorts; if so, one column can be dropped \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsubsection{Physical Design}
+\label{subsubsec:db-physical}
+\label{subsubsec:db-constraints}
+
+The database management system is PostgreSQL; the reasons for choosing it are given in Section~\ref{subsubsec:impl-database-tech}.
+
+\paragraph{Data types}
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
+\caption{Data type decisions}\label{tab:db-types}\\
+\hline
+\textbf{Decision} & \textbf{Options considered} & \textbf{Decision and rationale} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Decision} & \textbf{Options considered} & \textbf{Decision and rationale} \\
+\hline
+\endhead
+Surrogate keys & \texttt{bigserial}; \textbf{\texttt{uuid}} (\texttt{gen\_\allowbreak{}random\_\allowbreak{}uuid()}) & \textbf{UUID.} It can be generated by the application before writing (a curriculum import builds the whole tree in memory and writes it once), it does not reveal record counts through the API, and it preserves the ids of copied data. It costs 16 bytes instead of 8, which is negligible at this scale \\
+\hline
+Enumerations (relation type, course status, role, \ldots) & \texttt{text} + \texttt{CHECK}; lookup table; \textbf{\texttt{ENUM}} & \textbf{ENUM.} Every value is tied to behaviour in the code (\texttt{prerequisite} differs from \texttt{prior}), so adding a value requires a code change anyway; a lookup table brings no real flexibility. An ENUM takes 4 bytes and is checked by the database. Trade-off: adding a value needs a migration (\texttt{ALTER TYPE \ldots\ ADD VALUE}), and removing one is hard \\
+\hline
+Semester & \texttt{date}; two columns; \textbf{domain \texttt{semester\_\allowbreak{}code} over \texttt{smallint}} & \textbf{Domain.} The rule ``three digits, term in $\{1, 2, 3\}$'' is defined once and reused by 7 columns and 2 arrays. 2 bytes \\
+\hline
+Outline content & One table per outline section; \textbf{\texttt{jsonb}} & \textbf{jsonb.} An outline is only read as a whole, by id, for display (UC06); the part that must be queried (course relations) is already in \texttt{course\_\allowbreak{}outline\_\allowbreak{}relations}. Rule: data that is queried or joined becomes columns or tables; data that is only displayed may be \texttt{jsonb} \\
+\hline
+Timestamps & \texttt{timestamp}; \textbf{\texttt{timestamptz}} & \textbf{timestamptz}: independent of the server time zone \\
+\hline
+Strings & \texttt{text}; \textbf{\texttt{varchar(n)}} & \textbf{varchar(n)} for codes and names: a length limit is a cheap extra check against corrupted import files \\
+\hline
+Scores & \texttt{real}; \textbf{\texttt{numeric(4,2)}} & \textbf{numeric}: exact decimals, without floating-point rounding errors; a \texttt{CHECK} keeps scores within 0--10 \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Indexes}
+PostgreSQL creates an index for every primary key and \texttt{UNIQUE} constraint (33 indexes; 41 in total including the 8 in Table~\ref{tab:db-indexes}). The main access paths go either by \textbf{curriculum} or by \textbf{Student}, and they are already covered by these indexes because the leading column of the composite keys is \texttt{curriculum\_id} or \texttt{user\_id}. Table~\ref{tab:db-indexes} lists the indexes created explicitly and their purpose.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.56\textwidth}|}
+\caption{Indexes created explicitly}\label{tab:db-indexes}\\
+\hline
+\textbf{Index on} & \textbf{Purpose} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Index on} & \textbf{Purpose} \\
+\hline
+\endhead
+\texttt{users (lower(email))}, unique & Sign-in looks up the email regardless of case; also prevents two accounts whose emails differ only in case \\
+\hline
+\texttt{plans (user\_\allowbreak{}id)}, unique, \texttt{WHERE is\_\allowbreak{}baseline} & Enforces ``at most one baseline plan per Student'' \\
+\hline
+\texttt{scenarios (user\_\allowbreak{}id)}, unique, \texttt{WHERE plan\_\allowbreak{}id IS NULL} & Enforces ``at most one current scenario per Student''; also the access path to the current scenario \\
+\hline
+\texttt{course\_\allowbreak{}relations (curriculum\_\allowbreak{}id, related\_\allowbreak{}course\_\allowbreak{}id)} & Reverse lookup ``which courses require this one'' (UC05: why a course is locked) and cascading deletes \\
+\hline
+\texttt{elective\_\allowbreak{}groups (parent\_\allowbreak{}id)} & Subgroups of a group \\
+\hline
+\texttt{auth\_\allowbreak{}sessions (user\_\allowbreak{}id)} & Revoking every session of an account \\
+\hline
+\texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & Reverse lookup ``which blocks a course belongs to'' (UC05, UC06); cascading deletes when UC10 removes a course from a curriculum \\
+\hline
+\texttt{elective\_\allowbreak{}group\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & As above, for elective groups \\
+\hline
+\end{longtable}
+\endgroup
+
+Table~\ref{tab:db-query-timing} reports measurements with \texttt{EXPLAIN ANALYZE} on the real reference data for one curriculum, on a development machine. The last two indexes of Table~\ref{tab:db-indexes} were added after the measurement showed a full scan of 12,228 rows for a reverse lookup used by the course detail page and by curriculum re-imports.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|}
+\caption{Query plans and timings on real data}\label{tab:db-query-timing}\\
+\hline
+\textbf{Query} & \textbf{Access path} & \textbf{Time} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Query} & \textbf{Access path} & \textbf{Time} \\
+\hline
+\endhead
+Courses of a curriculum (90 rows) & primary key of \texttt{curriculum\_\allowbreak{}courses} & 2.6 ms \\
+\hline
+Blocks of a curriculum with their courses & \texttt{UNIQUE (curriculum\_\allowbreak{}id, name)} + primary key of \texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses} & $<$ 1 ms \\
+\hline
+Course relations of a curriculum & primary key of \texttt{course\_\allowbreak{}relations} (index-only scan) & 0.6 ms \\
+\hline
+Blocks of course X in curriculum Y, before the new index & full scan of 12,228 rows & 4.8 ms \\
+\hline
+Same query, after the new index & \texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & 0.12 ms \\
+\hline
+Elective groups of a curriculum & full scan of 716 rows & 0.2 ms \\
+\hline
+\end{longtable}
+\endgroup
+
+Indexes that were \textbf{not} added:
+\begin{itemize}
+    \item \texttt{elective\_groups (curriculum\_id)}: the table has 716 rows and a full scan takes 0.2~ms.
+    \item Foreign keys from student data to \texttt{courses} (\texttt{student\_course\_results}, \texttt{plan\_courses}, \texttt{scenario\_*}): they are used only when a course is deleted from the catalogue, which is rare and done by an Admin. Every read goes by Student and is covered by the primary keys.
+    \item A GIN index on outline content: no use case searches inside outline content.
+\end{itemize}
+These choices are revisited if a query exceeds the threshold of NFR-5.1 when it is measured in the evaluation.
+
+\paragraph{Integrity constraints}
+Following NFR-1.3, the database rejects invalid data by itself wherever a declarative constraint is possible. It enforces:
+\begin{itemize}
+    \item primary keys, foreign keys and the ``same curriculum'' rule;
+    \item for elective groups: at least one requirement (number of courses or credits), and a group has a specialization if and only if it has a parent group;
+    \item an assumption about course offering must name a semester;
+    \item one baseline plan per profile and one current scenario per profile;
+    \item case-insensitive unique email addresses;
+    \item a session belongs to an existing account and is deleted with it;
+    \item valid semester codes.
+\end{itemize}
+
+These constraints were verified by a smoke test that inserts violating rows and expects the database to reject each of them.
+
+The following rules are kept by the application, namely by the curriculum importer of UC10, because they would require triggers or queries across several tables:
+\begin{itemize}
+    \item a parent group must be a root group (groups have only two levels);
+    \item a group whose scope is \texttt{any} has no listed members;
+    \item mandatory course relations do not form a cycle.
+\end{itemize}
+
+Course results have no column stating which elective group a course counts toward. This allocation is derived from the curriculum and the specialization (FR-2.9), so it does not have to be declared when progress is imported from Excel or entered by hand.
+
+\paragraph{Delete behaviour}
+\texttt{CASCADE} is used where child data has no meaning without its parent: deleting a curriculum deletes its blocks, groups, curriculum courses and course relations; deleting an account deletes its profile, course results, plans, scenarios and sessions. \texttt{RESTRICT} is used where deleting the parent would destroy someone else's data: a catalogue course cannot be deleted while a curriculum, a course result or a plan still uses it, and a curriculum cannot be deleted while a Student follows it.
+
+\paragraph{Size}
+Table~\ref{tab:db-size} shows the size of the largest tables on the development database, with all reference data loaded and no Student yet.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.40\textwidth}|>{\raggedleft\arraybackslash}p{0.18\textwidth}|>{\raggedleft\arraybackslash}p{0.26\textwidth}|}
+\caption{Table sizes with the full reference data}\label{tab:db-size}\\
+\hline
+\textbf{Table} & \textbf{Rows} & \textbf{Size (with indexes)} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Table} & \textbf{Rows} & \textbf{Size (with indexes)} \\
+\hline
+\endhead
+\texttt{course\_\allowbreak{}outlines} & 2,705 & 29 MB \\
+\hline
+\texttt{course\_\allowbreak{}offerings} & 27,347 & 2.8 MB \\
+\hline
+\texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses} & 12,228 & 1.8 MB \\
+\hline
+\texttt{course\_\allowbreak{}relations} & 7,058 & 1.7 MB \\
+\hline
+\texttt{curriculum\_\allowbreak{}courses} & 11,670 & 1.6 MB \\
+\hline
+\texttt{courses} & 5,673 & 1.0 MB \\
+\hline
+16 other tables & & under 1 MB each \\
+\hline
+\textbf{Total} & & \textbf{about 40 MB} \\
+\hline
+\end{longtable}
+\endgroup
+
+Almost three quarters of the space is outline content (\texttt{jsonb}, which PostgreSQL compresses and stores out of line); this is why only one version of the content is kept: the formatted version when it exists, otherwise the plain one. The data of one Student is a few hundred short rows (40--60 course results and a few plans of a few dozen courses each), a few tens of kilobytes, so student data is not a storage concern at the scale of one university.
+
+\paragraph{Data dictionary}
+The type, nullability, default, keys and meaning of every column are given in Appendix~\ref{app:data-dictionary}.
+
+\subsection{Class Diagram}
+\label{subsec:class-diagram}
+
+The class diagrams present the classes of BK Uni and their associations in UML notation, independently of the database schema. Like the ERD, they are split into two diagrams.
+
+\begin{itemize}
+    \item \textbf{Reference data} (Figure~\ref{fig:class-reference}): a \emph{Curriculum} owns its specializations, knowledge blocks, elective groups and curriculum courses; a \emph{Curriculum course} places a catalogue \emph{Course} in the curriculum with its recommended term, and a \emph{Course relation} links two curriculum courses of the same curriculum. Each \emph{Course} has its offering history and its \emph{Course outline} versions. This data is imported by the Admin (UC10--UC12) and read by everyone.
+    \item \textbf{Student data} (Figure~\ref{fig:class-student}): an \emph{Account} with the Student role has one \emph{Academic profile}, which follows a curriculum and optionally aims at a specialization. The profile is composed of the \emph{Course results}, the current \emph{Scenario} (with its assumptions and pinned courses) and the saved \emph{Plans} (with their planned courses); each plan keeps the scenario that created it (UC01--UC08).
+\end{itemize}
+
+Data types and enumerations are drawn in green. Constraints that cannot be expressed by multiplicities are written as notes, for example \{unique (profile, course)\}, \{xor\} between the current scenario and the scenario of a plan, and at most one baseline plan per profile; Section~\ref{subsec:database-design} shows how the database enforces each of them. In the student data diagram, grey classes with a dashed border belong to the reference data diagram, and only their names are drawn.
+
+% Class diagrams on their own landscape pages, without header and footer
+\newgeometry{margin=1.2cm}
+\begin{landscape}
+    \thispagestyle{empty}
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/domain/class-diagram-reference-data.pdf}
+        \caption{Class diagram of the reference data}
+        \label{fig:class-reference}
+    \end{figure}
+\end{landscape}
+\begin{landscape}
+    \thispagestyle{empty}
+    \begin{figure}[p]
+        \centering
+        \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/domain/class-diagram-student-data.pdf}
+        \caption{Class diagram of the student data}
+        \label{fig:class-student}
+    \end{figure}
+\end{landscape}
+\restoregeometry
+\setlength{\headheight}{40pt} % restoregeometry resets the header height set in h_and_d.tex
+
+\subsection{Sitemap}
+\label{subsec:sitemap}
+
+% TODO: sitemap of the Student pages and the Admin pages.
+
+\newpage
+
 \subsection{User Interface Designs}
 \label{subsec:ui-design}
+% TODO: rewrite according to the new design (progress import from Excel instead of PDF; no regulation page; no interest tags).
 
 The final part of the System Design presents the user interface (UI) of BK Uni. As an academic planning assistant for students of Ho Chi Minh City University of Technology, the interface is designed with a strong focus on clarity and on keeping the data that students care about---their curriculum, their course statuses and their progress towards graduation---always one click away. Every student page shares the same layout: a sidebar on the left that groups the functions under \emph{Học tập} (Studying) and \emph{Tài khoản} (Account), a header bar showing the signed-in account, a light/dark theme switch and a sign-out button, and a content area where each page starts with a title, a short explanation of what the page is based on, and its main actions.
 
-At the same time, the UI must stay faithful to the official sources used at the university. Course outlines imported from myBK are shown with the same structure as the original documents, including their version and source, and every figure computed by the system, such as remaining credits or the projected graduation semester, is accompanied by a note explaining how it was derived. In this way, students can trust the information and check it against the university's regulations before registering for courses. The screenshots in this section were captured from the running system using a demo account of a fourth-year Computer Science student (curriculum \texttt{CS-2023-KHMT}, admission year 2023, currently in semester 261).
+At the same time, the UI must stay faithful to the official sources used at the university. Course outlines imported from myBK are shown with the same structure as the original documents, including their version and source, and every figure computed by the system, such as remaining credits or the projected graduation semester, is accompanied by a note explaining how it was derived. In this way, students can trust the information and check it against the university's regulations before registering for courses. The screenshots in this section were captured from the running system using a demo account of a fourth-year Computer Science student (curriculum \texttt{CS-2023-KHMT}, admission year 2023, currently in semester 261); the name and student number shown in the screenshots are placeholders. The left navigation bar, which lists the student pages (Courses \& Plan, Curriculum, Course Recommendations, Study Analytics, Course Tree and Personal Profile), is cropped out of the screenshots.
 
 \subsubsection{Flow Summary}
 \label{subsubsec:ui-flow}
 
-To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-flow}, showing how a student navigates through BK Uni from signing in to finalizing a study plan. A new student first creates an account on the Register Page and then signs in on the Login Page, after which the system opens the Course List Page. If no progress has been imported yet, the student imports the progress report from myBK, from which the system also recognizes the student's curriculum, and adjusts the imported course statuses if needed. The student checks the curriculum and its details on the Personal Profile Page and opens the Course Detail Page whenever more information about a course is needed. The student then builds the study plan on the Course Recommendation Page: they adjust the scenario, solve, edit the planned semesters on the roadmap board, and save and compare plans, repeating this loop until the plan is finalized.
+To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-flow}, showing how a student navigates through BK Uni from signing in to finalizing a study plan. A new student first creates an account on the Register Page and then signs in on the Login Page, after which the system opens the Course List Page. If no progress has been recorded yet, the student either imports the progress report from myBK, from which the system also recognizes the student's curriculum, or selects a curriculum on the Personal Profile Page and declares the course statuses by hand; in both cases the statuses can be adjusted later. The student checks the curriculum and its details on the Curriculum Page, reviews grades and credits on the Study Analytics Page and the prerequisite chains on the Course Tree Page, and opens the Course Detail Page whenever more information about a course is needed. The student then builds the study plan on the Course Recommendation Page: they adjust the scenario, solve, edit the planned semesters on the roadmap board, and save and compare plans, repeating this loop until the plan is finalized.
 
 \begin{figure}[H]
     \centering
@@ -417,9 +771,9 @@ To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-
         \node[box, left=of acc] (reg) {Creates an account on the \textbf{Register Page}};
         \node[box, below=of acc] (signin) {Signs in with email and password};
         \node[box, below=of signin] (list) {Navigates to the \textbf{Course List Page}};
-        \node[dec, below=of list] (imp) {Progress imported?};
-        \node[box, left=of imp] (mybk) {Imports the myBK progress report; the curriculum is recognized};
-        \node[box, below=of imp] (prof) {Checks the curriculum and its details on the \textbf{Personal Profile Page}};
+        \node[dec, below=of list] (imp) {Progress recorded?};
+        \node[box, left=of imp] (mybk) {Imports the myBK report, or selects a curriculum on the \textbf{Personal Profile Page} and declares statuses};
+        \node[box, below=of imp] (prof) {Checks the curriculum on the \textbf{Curriculum Page}, progress on the \textbf{Study Analytics Page} and prerequisites on the \textbf{Course Tree Page}};
         \node[dec, below=of prof] (det) {Wants to view a course in detail?};
         \node[box, right=of det] (detail) {Views the outline and opening history on the \textbf{Course Detail Page}};
         \node[box, below=of det] (rec) {Solves, edits, saves, and compares plans on the \textbf{Course Recommendation Page}};
@@ -453,7 +807,7 @@ In the following subsections, the main pages of this flow are described in turn,
 \subsubsection{Course List Page}
 \label{subsubsec:ui-course-list}
 
-After signing in, students land on the \emph{Môn học \& kế hoạch} (Courses \& Plan) page, shown in Figure~\ref{fig:ui-courses}. Instead of asking students to declare every course by hand, the page rebuilds their progress from the \emph{Tiến độ hoàn thành CTĐT} (Curriculum completion progress) report of myBK. The \emph{Nhập tiến độ từ myBK} (Import progress from myBK) button in the page header opens a dialog in which the student either uploads the report saved as a PDF file or pastes the text of the report page. Before anything is stored, a review dialog shows the matching curriculum, the courses whose status will change, unknown course codes, and the differences from the curriculum data. Students who have not imported their progress yet see an empty state that explains how to obtain the report.
+After signing in, students land on the \emph{Môn học \& kế hoạch} (Courses \& Plan) page, shown in Figure~\ref{fig:ui-courses}. Instead of asking students to declare every course by hand, the page rebuilds their progress from the \emph{Tiến độ hoàn thành CTĐT} (Curriculum completion progress) report of myBK. The \emph{Nhập tiến độ từ myBK} (Import progress from myBK) button in the page header opens a dialog in which the student either uploads the report saved as a PDF file or pastes the text of the report page. Before anything is stored, a review dialog shows the matching curriculum, the courses whose status will change, unknown course codes, and the differences from the curriculum data. Importing is optional: a student who has not imported the report but has selected a curriculum on the Personal Profile page sees the same table built from that curriculum, with one section for the required courses and one for each elective block, and can declare the statuses in adjustment mode. Only a student with neither a report nor a curriculum sees an empty state that offers both ways.
 
 \begin{figure}[H]
     \centering
@@ -462,12 +816,21 @@ After signing in, students land on the \emph{Môn học \& kế hoạch} (Course
     \label{fig:ui-courses}
 \end{figure}
 
-Once the progress is imported, the \emph{Tiến độ hoàn thành CTĐT (theo myBK)} card reproduces the report. Its top part lists the student information, the accumulated credits, and the dates of the report and of the import, followed by the current semester and the courses in progress in that semester. The courses are then grouped into one collapsible section per knowledge block, followed by the graduation conditions and the courses outside the curriculum. Each row shows the course code, which links to the Course Detail page, the course name, its credits, and the completion mark from the report next to the status stored on the web; a \emph{Khác file tiến độ} (Differs from report) tag marks the rows where the two disagree. The \emph{Hiệu chỉnh} (Adjust) button switches the card to adjustment mode, shown on a highlighted background, in which the student can change the status or the counted knowledge block of any course, write a personal note, add an in-progress course by its code, set the current semester, and show only the courses not yet passed. Every change asks for confirmation, nothing is written until the student presses \emph{Lưu hiệu chỉnh} (Save adjustments), and \emph{Hủy} (Cancel) discards the draft.
+Once the progress is imported, the \emph{Tiến độ hoàn thành CTĐT (theo myBK)} card reproduces the report. Its top part lists the student information, the accumulated credits, and the dates of the report and of the import. Below it, a bar shows the current semester, marked \emph{tự tính theo ngày} (computed from the date) unless the student set it, the number of courses and credits in progress, and a warning when these credits are below the minimum load of a semester; the courses in progress are listed with the block each one counts toward. The courses are then grouped into one collapsible section per knowledge block, whose header shows the number of courses passed against the requirement and whether the block is required or elective, followed by the graduation conditions and the courses outside the curriculum.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/ui/courses-block.png}
+    \caption{A knowledge block of the Course List page, expanded}
+    \label{fig:ui-courses-block}
+\end{figure}
+
+As Figure~\ref{fig:ui-courses-block} shows, each row of a block lists the course code, which links to the Course Detail page, the course name, its credits, the completion mark of the report (\emph{Đạt (file)}), the status stored on the web (\emph{Trên web}), and the block the course counts toward; a \emph{Khác file tiến độ} (Differs from report) tag marks the rows where the report and the web disagree. The \emph{Hiệu chỉnh} (Adjust) button switches the card to adjustment mode, shown on a highlighted background, in which the student can change the status or the counted knowledge block of any course, write a personal note, add an in-progress course by its code, set the current semester, and show only the courses not yet passed; without a report, the \emph{Điền theo kế hoạch đào tạo} (Fill from the teaching plan) button fills the undeclared courses at once, as completed when their recommended semester is before the current one and as in progress when it is the current one. Every change is listed in a \emph{Thay đổi chưa lưu} (Unsaved changes) panel, only actions that affect many courses ask for confirmation, nothing is written until the student presses \emph{Lưu hiệu chỉnh} (Save adjustments), and \emph{Hủy} (Cancel) discards the draft. When no report has been imported, the card is titled \emph{Tiến độ theo chương trình đào tạo} (Progress by curriculum) and a note explains that the table comes from the selected curriculum.
 
 \subsubsection{Course Detail Page}
 \label{subsubsec:ui-course-detail}
 
-Selecting a course code in the progress table navigates the student to the Course Detail page. The page is divided into two cards. The upper card summarizes the course within the student's curriculum: its code, name, credits, course groups, the student's own learning status and the time it was last updated. The lower card, \emph{Đề cương môn học} (Course outline), displays the outline imported from myBK. Its header contains a switch between Vietnamese and English and a selector of outline versions, in which the version that applies to the current semester is marked as \emph{Đang áp dụng} (In effect). Under the header, the general information of the outline---faculty, department, level, course type and knowledge block---is listed together with the source document and its update date. The content of the outline is then organized into six tabs so that students can jump directly to the part they need. Figure~\ref{fig:ui-detail-intro} shows the page with the first tab, \emph{Giới thiệu} (Introduction), opened for the course \texttt{CO1005}; this tab presents the course objectives, a short summary, study guidelines and the list of textbooks and references.
+Selecting a course code in the progress table navigates the student to the Course Detail page. The page is divided into two cards. The upper card is a header that summarizes the course within the student's curriculum: the course code, its Vietnamese and English names, a large credit count, the short description, the student's own learning status, the course groups it belongs to, and the time it was last updated. The lower card, \emph{Đề cương môn học} (Course outline), displays the outline imported from myBK. Its header contains a switch between Vietnamese and English and a selector of outline versions, in which the version that applies to the current semester is marked as \emph{Đang áp dụng} (In effect). Under the header, coloured tags show the level, the course type and the knowledge blocks of the course, followed by the general information of the outline---faculty and department---together with the source document and its update date. The text of the outline keeps the bold and italic formatting of the myBK document and is split into headings, paragraphs and bulleted or numbered items, so that long passages remain readable. The content of the outline is then organized into six tabs so that students can jump directly to the part they need. Figure~\ref{fig:ui-detail-intro} shows the page with the first tab, \emph{Giới thiệu} (Introduction), opened for the course \texttt{CO1005}; this tab presents the course objectives, a short summary and study guidelines as separate blocks, followed by the list of textbooks and references.
 
 \begin{figure}[H]
     \centering
@@ -476,7 +839,7 @@ Selecting a course code in the progress table navigates the student to the Cours
     \label{fig:ui-detail-intro}
 \end{figure}
 
-The \emph{Khối lượng \& đánh giá} (Workload \& Assessment) tab, shown in Figure~\ref{fig:ui-detail-workload}, turns the numbers in the outline into simple bar charts. On the left, the grading scheme shows the weight of each assessment component together with the format and duration of the midterm and final exams. On the right, the study workload shows the total number of periods, the estimated study hours and ECTS credits, and the breakdown into theory, laboratory, assignments, self-study and other activities. This helps students estimate how demanding a course is before choosing it.
+The \emph{Khối lượng \& đánh giá} (Workload \& Assessment) tab, shown in Figure~\ref{fig:ui-detail-workload}, turns the numbers in the outline into simple charts. On the left, the grading scheme is a ring chart of the weight of each assessment component, followed by the format and duration of the midterm and final exams. On the right, the study workload shows the total number of periods, the estimated study hours and ECTS credits, a stacked bar of the periods spent on theory, laboratory, assignments, self-study and other activities, the split of the credits between these activities, and the teaching method. This helps students estimate how demanding a course is before choosing it.
 
 \begin{figure}[H]
     \centering
@@ -494,13 +857,22 @@ The \emph{Nội dung} (Content) tab, illustrated in Figure~\ref{fig:ui-detail-se
     \label{fig:ui-detail-sessions}
 \end{figure}
 
-The \emph{Chuẩn đầu ra} (Learning Outcomes) tab, shown in Figure~\ref{fig:ui-detail-outcomes}, presents the learning outcomes of the course as a hierarchy, in which each detailed outcome is linked to the assessment activities used to evaluate it. The list of assessment activities and their corresponding forms of evaluation is given at the bottom of the tab.
+The \emph{Chuẩn đầu ra} (Learning Outcomes) tab, shown in Figure~\ref{fig:ui-detail-outcomes}, presents the learning outcomes of the course as a table with three columns: the code, indented by its level in the hierarchy; the description of the outcome; and the assessment activities used to evaluate it, shown as tags. When the outline maps its outcomes to several frameworks, such as the course outcomes, CDIO and ABET, a selector above the table switches between them. The list of assessment activities and their corresponding forms of evaluation is given at the bottom of the tab.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth,height=0.75\textheight,keepaspectratio]{image/ui/detail-outcomes.png}
     \caption{The Learning Outcomes tab}
     \label{fig:ui-detail-outcomes}
+\end{figure}
+
+The \emph{Điều kiện môn} (Course Conditions) tab, shown in Figure~\ref{fig:ui-detail-conditions} for the course \texttt{CO2003}, draws the chain of conditions around the course as a diagram that reads from left to right; the number in the tab label counts the direct conditions. The course being viewed is in the middle column, marked \emph{Đang xem} (Viewing); the columns on its left hold the courses that must be taken before it, placed by their longest distance so that earlier courses are always further to the left, and the columns on its right hold the courses that it unlocks. Each edge is coloured by the type of relation: prerequisite, prior course, corequisite or recommended, and a legend above the diagram counts the courses before and after the course. The diagram follows the student's curriculum, and an alert above it compares the curriculum with the outline: when the outline states a condition differently or states one that the curriculum does not have, the card concerned carries a warning and the extra condition is drawn with a dashed line. A student without a curriculum sees only the direct conditions stated in the outline.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{image/ui/detail-conditions.png}
+    \caption{The Course Conditions tab of \texttt{CO2003}}
+    \label{fig:ui-detail-conditions}
 \end{figure}
 
 Finally, the \emph{Học kỳ đã mở} (Opened Semesters) tab, shown in Figure~\ref{fig:ui-detail-opened}, helps students predict whether a course will be offered in the coming semesters. The history is drawn as a grid in which each row is an academic year and each column is a term (first term, second term and summer term). Each cell indicates whether the course was opened, not opened, or has not yet taken place, and the current semester is highlighted with a dark border. Below the grid, a frequency bar summarizes how often the course was opened in each term, followed by a short conclusion in plain language.
@@ -515,7 +887,7 @@ Finally, the \emph{Học kỳ đã mở} (Opened Semesters) tab, shown in Figure
 \subsubsection{Personal Profile Page}
 \label{subsubsec:ui-profile}
 
-The \emph{Hồ sơ cá nhân} (Personal Profile) page, shown in Figure~\ref{fig:ui-profile}, lets students keep their information up to date and review the curriculum they follow. The page consists of three cards. The \emph{Tài khoản đăng nhập} (Sign-in account) card shows the email and role of the account. The \emph{Thông tin sinh viên} (Student information) card is a form containing the full name, student number, phone number, date of birth, admission year, credit target, curriculum and contact address; short hints under the fields explain their constraints, such as the uniqueness of the student number. The curriculum is chosen in a table that mirrors the university's list of programs: each row is a major of a faculty, each cell is a cohort, a search box filters the rows, and cohorts that have no data in the system yet are greyed out. Finally, the \emph{Chương trình đang theo học} (Current curriculum) card presents the selected curriculum in five tabs: \emph{Giới thiệu} (Introduction), with the program texts in Vietnamese or English; \emph{Kế hoạch giảng dạy} (Teaching plan), listing the courses by recommended year and semester; \emph{Khối kiến thức} (Knowledge blocks), with the completion requirement and member courses of each block; \emph{Chuyên ngành} (Specializations); and \emph{Quy định} (Regulations), the graduation requirements that are not courses.
+The \emph{Hồ sơ cá nhân} (Personal Profile) page, shown in Figure~\ref{fig:ui-profile}, lets students keep their information up to date and choose the curriculum they follow. The page consists of three cards. The \emph{Chương trình đào tạo} (Curriculum) card shows the selected curriculum with an \emph{Đổi chương trình} (Change curriculum) button and a \emph{Bỏ chọn} (Clear) button. The button opens the curriculum picker, a table that mirrors the university's list of programs: each row is a major of a faculty, each cell is a cohort, a search box filters the rows, and cohorts that have no data in the system yet are greyed out. The choice is saved on its own as soon as the student confirms it in the picker, independently of the form below, and the student is then taken to the Curriculum page. The \emph{Tài khoản đăng nhập} (Sign-in account) card shows the email and role of the account. The \emph{Thông tin sinh viên} (Student information) card is a form containing the full name, student number, phone number, date of birth, admission year, credit target and contact address; short hints under the fields explain their constraints, such as the uniqueness of the student number. The details of the selected curriculum are no longer shown here but on the Curriculum page, so that the profile only holds what the student edits.
 
 \begin{figure}[H]
     \centering
@@ -524,39 +896,101 @@ The \emph{Hồ sơ cá nhân} (Personal Profile) page, shown in Figure~\ref{fig:
     \label{fig:ui-profile}
 \end{figure}
 
+\subsubsection{Curriculum Page}
+\label{subsubsec:ui-curriculum}
+
+The \emph{Chương trình đào tạo} (Curriculum) page, shown in Figure~\ref{fig:ui-curriculum}, is a read-only view of the curriculum selected on the Personal Profile page; its \emph{Đổi chương trình} (Change curriculum) button leads back to the picker. A table at the top summarizes the curriculum: its code, major, faculty, cohort, duration, total credits for graduation, credit limits per semester, specializations, structure (number of courses, scheduled courses, elective blocks and regulations), and the myBK source with its update date. The curriculum is then presented in five tabs: \emph{Giới thiệu} (Introduction), with the program texts in Vietnamese or English; \emph{Kế hoạch giảng dạy} (Teaching plan), listing the courses by recommended year and semester; \emph{Khối kiến thức} (Knowledge blocks), a table of the elective blocks with their type, requirement, number of courses and suggested semester, each row expanding to its member courses; \emph{Chuyên ngành} (Specializations), with the courses of each specialization and those they share; and \emph{Quy định} (Regulations), the graduation requirements that are not courses. The page shows no course status and no edit button on purpose: progress is recorded only on the Course List page, so each piece of information has exactly one place where it is changed. A student who has not selected a curriculum sees a notice with a link to the profile.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/ui/curriculum.png}
+    \caption{The Curriculum page with the Knowledge blocks tab}
+    \label{fig:ui-curriculum}
+\end{figure}
+
+\subsubsection{Study Analytics Page}
+\label{subsubsec:ui-analytics}
+
+The \emph{Phân tích học tập} (Study Analytics) page summarizes the past and present of the student's studies: grades, earned credits, the semester in progress, and the courses that need attention. The future, such as the roadmap, the graduation semester or summer semesters, belongs to the Course Recommendation page and is not repeated here. All figures are computed by the backend from the stored course statuses and grades and the selected curriculum, with the same block rules as the Course List page, so the earned credits on both pages always agree. The page only reads data.
+
+The layout depends on the data the student has. A student with a course of a specialization block sees the progress of each specialization first; a student with grades sees the grade indicators; a student with course statuses but no grades sees counts of courses instead; a student with no course at all sees a single empty state that leads to the Course List page. Within each layout, a section without data is not drawn, so the page never shows empty cards. Figures~\ref{fig:ui-analytics-overview} and~\ref{fig:ui-analytics-term} show the specialization layout of the demo student. The sections are:
+\begin{itemize}
+    \item \textbf{Summary tiles:} the GPA on the 4-point and 10-point scales, recomputed from the stored grades and compared with the official GPA of the imported report; the earned credits against the total of the curriculum; and the credits of the semester in progress.
+    \item \textbf{Grade distribution:} the number of courses and credits for each letter grade.
+    \item \textbf{Credits by course type:} for each type of course (general education, foundation, major, graduation), the credits earned and in progress against the requirement derived from the knowledge blocks of the curriculum.
+    \item \textbf{Specializations:} for each specialization of the curriculum, the credits earned and in progress against its requirement, as a stacked bar, with the target specialization first; when no target is set, a link leads to the profile and the specialization in which the student has taken the most courses is named.
+    \item \textbf{Graduation thresholds:} whether the student has earned enough credits to register for the internship, the specialized project and the thesis under regulation QĐ~285, and how many credits are still missing.
+    \item \textbf{Semester in progress:} the courses being taken with their periods by activity, assessment weights and final-exam format, taken from the course outlines.
+    \item \textbf{Attention:} failed courses and improvement retakes; courses that are behind the teaching plan, that is, recommended for a past semester but not yet passed; and bottleneck courses, which are not yet passed and block the most courses and credits through prerequisite or prior-course relations.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{image/ui/analytics-overview.png}
+    \caption{The Study Analytics page: specializations, summary tiles, grades and credits by course type}
+    \label{fig:ui-analytics-overview}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/ui/analytics-term.png}
+    \caption{The Study Analytics page: graduation thresholds, the semester in progress and attention}
+    \label{fig:ui-analytics-term}
+\end{figure}
+
+\subsubsection{Course Tree Page}
+\label{subsubsec:ui-skill-tree}
+
+The \emph{Cây môn học} (Course Tree) page draws every course condition of a curriculum as one graph, in the manner of a skill tree, so that students can see which courses open the way to others. By default it shows the curriculum of the profile; a selector lets the student view another curriculum for reference without changing the profile. Each course is a card coloured by its state for the student: completed, in progress, failed, available (all its conditions are met) or locked, in which case the missing courses are listed; chips under the controls count the courses in each state. Figure~\ref{fig:ui-skill-tree} shows the page with the course \texttt{CO2003} selected.
+
+The graph is laid out in the browser. By default, each column is a level of the condition chain, so a course is placed right before the course it unlocks; the \emph{Kỳ khuyến nghị} (Recommended semester) option instead uses one column per recommended semester. Each connected group of courses forms its own horizontal band, the largest at the top, and courses without any relation are listed separately by knowledge block. Check boxes select the relation types to draw; by default the page turns them all on for a sparse curriculum and turns off the weaker types when drawing them all would create too many crossings. A switch hides redundant edges: when a chain A\,$\rightarrow$\,B\,$\rightarrow$\,C exists, the shortcut A\,$\rightarrow$\,C is not drawn. A line under the controls states how many courses, relations, bands and crossings are drawn and explains what a column means, and buttons above the graph zoom it or show it full screen. Selecting a course highlights the chain before and after it, fades the other courses, and opens a side panel with its credits, recommended semester, block, missing conditions, the courses it requires and the courses it unlocks, and a link to the Course Detail page. Relations that the data states in both directions are kept in one direction and flagged, so that inconsistent data is visible rather than hidden.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/ui/skill-tree.png}
+    \caption{The Course Tree page with \texttt{CO2003} selected}
+    \label{fig:ui-skill-tree}
+\end{figure}
+
 \subsubsection{Course Recommendation Page}
 \label{subsubsec:ui-recommendation}
 
-The \emph{Gợi ý học phần} (Course Recommendations) page is where students build their study plan. Its subtitle states the curriculum and the current semester on which the roadmap is based. The page has two tabs, \emph{Lộ trình} (Roadmap) and \emph{So sánh} (Compare). In the Roadmap tab, the main area holds the result and the roadmap board, and a collapsible \emph{Kịch bản} (Scenario) panel on the right holds the settings of the current scenario. When the page is opened, the last scenario and roadmap are restored from the account without calling the solver.
+The \emph{Gợi ý học phần} (Course Recommendations) page is where students build their study plan. Its subtitle states the curriculum and the current semester on which the roadmap is based. The page has two tabs, \emph{Lộ trình} (Roadmap) and \emph{Bản đã lưu \& So sánh} (Saved plans \& Compare), whose label counts the saved plans. When the page is opened, the last scenario and roadmap are restored from the account without calling the solver. Figure~\ref{fig:ui-rec-board} shows the Roadmap tab.
 
-% TODO: add a screenshot of the roadmap board (image/ui/recommendation-board.png)
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=\textwidth]{image/ui/recommendation-board.png}
-%     \caption{The roadmap board of the Course Recommendation page}
-%     \label{fig:ui-rec-board}
-% \end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.82\textheight,keepaspectratio]{image/ui/recommendation-board.png}
+    \caption{The Roadmap tab of the Course Recommendation page}
+    \label{fig:ui-rec-board}
+\end{figure}
 
-The roadmap board lays the semesters out vertically on a timeline, from the next semester to a few semesters after the expected graduation, with the courses of each semester placed side by side. Each semester row shows its credits and lets the student skip a main semester, opt in to a summer semester, or enter the number of credits they want to take. Hovering over a course reveals its credits, its type, and whether it is pinned, moved, or assumed to be failed. Selecting a course highlights the semesters it can be moved to and dims the others with a short reason, such as a prerequisite that is placed later; the student can then move the course, which pins it in the new semester, pin or unpin it, mark that it is not offered in that semester, assume that it will be failed, or swap it for another course of the same elective group. Free-elective slots accept any course code. Warnings that concern one course or semester appear directly on its row, together with buttons such as \emph{Kỳ này có mở} (Offered this semester) to confirm that a rarely offered course will be opened. Every edit only changes the scenario: a banner counts the changes that have not been checked yet, the \emph{Hoàn tác} (Undo) button reverts them one by one, and only the \emph{Giải} (Solve) button calls the solver.
+A command bar stays at the top of the Roadmap tab. It holds the \emph{Giải} (Solve) button, the \emph{Hoàn tác} (Undo) button, a tag with the state of the result, such as \emph{Đã giải · tốt nhất} (Solved · optimal), a selector of the roadmap being viewed (the unsaved roadmap or a saved plan), and the \emph{Lưu thành bản\ldots} (Save as plan) button, which names the roadmap and saves it as a personal plan. Under the bar, a summary row shows the expected graduation semester, the heaviest main semester and the summer credits, with colours that compare them with the previous solution, and the \emph{Chi tiết kết quả} (Result details) button, whose badge counts the items that need attention.
 
-Above the board, a summary row shows the expected graduation semester, the heaviest main semester, and the summer credits. When no roadmap exists, an alert explains which settings block it and offers buttons that apply the suggested fixes and solve again. The \emph{Yêu cầu của bạn} (Your requests) card states for each request whether it is met, partially met, not met, or kept although it breaks a rule, and the \emph{Cần lưu ý} (Notes) card lists the remaining general warnings. The assumptions of the roadmap and the reliability of the prerequisite data are available in collapsible sections at the bottom of the tab.
+The main area is the \emph{Bảng học kỳ} (Semester board). It lays the semesters out vertically on a timeline, from the current semester to a few semesters after the expected graduation, with the courses of each semester placed side by side as cards; a legend explains the borders of the cards (not started, in progress, pinned, failed) and the marks for a course moved but not yet solved or carrying a note. The row of the current semester shows the courses in progress, each with a \emph{Đậu} / \emph{Rớt} (Pass / Fail) switch for its expected result. Elective slots are dashed cards that name their block, and free-elective slots accept any course code. Each main semester shows its credits and a menu to skip it or to set the credits wanted, and each summer row offers a \emph{+ Học hè kỳ này} (Take this summer) button. Hovering over a course reveals its credits, its type, and whether it is pinned, moved, or assumed to be failed. Selecting a course highlights the semesters it can be moved to and dims the others with a short reason, such as a prerequisite that is placed later; the student can then move the course, which pins it in the new semester, pin or unpin it, mark that it is not offered in that semester, assume that it will be failed, or swap it for another course of the same elective group. Warnings that concern one course or semester appear directly on its row, together with buttons such as \emph{Kỳ này có mở} (Offered this semester) to confirm that a rarely offered course will be opened, or \emph{Mình đạt rồi} (I have met it) to confirm a graduation condition.
 
-% TODO: add a screenshot of the scenario panel and plan history (image/ui/recommendation-scenario.png)
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=0.45\textwidth]{image/ui/recommendation-scenario.png}
-%     \caption{The Scenario panel with the plan history}
-%     \label{fig:ui-rec-scenario}
-% \end{figure}
+The panel on the right, \emph{Đầu vào cho bộ giải} (Solver input), can be collapsed. Its first card, \emph{Thay đổi chưa giải} (Unsolved changes), lists every edit made since the last solution, with a button to revert each one and a \emph{Bỏ hết} (Discard all) button. The \emph{Mục tiêu} (Goals) card holds the graduation deadline (\emph{Học xong trước}, finish before) and the priority list of the student's goals, such as graduating as early as possible, keeping every main semester within 15--18 credits and not taking more electives than needed; each goal can be moved up or down or switched off, and \emph{Về mặc định} (Reset) restores the default order. The \emph{Môn muốn học} (Wanted courses) card lists the courses the solver should try to schedule. Every edit only changes the scenario: the changes are counted, \emph{Hoàn tác} reverts them one by one, and only \emph{Giải} calls the solver.
 
-The Scenario panel groups the remaining settings: the expected result, pass or fail, of each course in progress; the priority order of the student's goals; the history of saved plans; and other requests, namely a graduation deadline and the courses the student wants to take. Under the board, the student can name the current roadmap and save it as a personal plan. The history keeps up to ten plans, marks those saved before solving as unchecked, and lets the student open, compare, or delete them; the star icon marks a plan as the baseline, which the solver tries to stay close to in later solutions. The whole page state is saved to the account automatically, so the scenario and the plans are restored after signing in again.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.42\textwidth]{image/ui/recommendation-details.png}
+    \caption{The Result details drawer}
+    \label{fig:ui-rec-details}
+\end{figure}
 
-% TODO: add a screenshot of the Compare tab (image/ui/recommendation-compare.png)
-% \begin{figure}[H]
-%     \centering
-%     \includegraphics[width=\textwidth]{image/ui/recommendation-compare.png}
-%     \caption{The Compare tab of the Course Recommendation page}
-%     \label{fig:ui-rec-compare}
-% \end{figure}
+The \emph{Chi tiết kết quả} drawer, shown in Figure~\ref{fig:ui-rec-details}, gathers everything that is only read. An alert states the result of the solver; when no roadmap exists, it explains which settings block it and offers buttons that apply the suggested fixes and solve again. The \emph{Mong muốn của bạn có được đáp ứng không} (Are your wishes met) card states for each goal or request whether it is met, partially met, not met, or kept although it breaks a rule, with a short explanation such as the semester of graduation. A \emph{Cần lưu ý} (Notes) card lists the remaining general warnings, and the assumptions of the roadmap and the reliability of the prerequisite data are available in collapsible sections at the bottom. The whole page state is saved to the account automatically, so the scenario, the roadmap and the plans are restored after signing in again.
 
-Finally, the Compare tab places two plans side by side, chosen among the roadmap being viewed, the saved plans, and the faculty's teaching plan, which places every remaining course in its recommended semester. A table compares their expected graduation semester, the number of main semesters outside 15--18 credits, the heaviest main semester, the summer credits, the number of required courses taken later than in the teaching plan, and the number of warnings, highlighting the better value in each row; the differences between the two scenarios are listed below the table.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{image/ui/recommendation-compare.png}
+    \caption{The Saved plans \& Compare tab}
+    \label{fig:ui-rec-compare}
+\end{figure}
+
+Finally, the \emph{Bản đã lưu \& So sánh} tab, shown in Figure~\ref{fig:ui-rec-compare}, has two parts. On the left, the \emph{Bản đã lưu} (Saved plans) card keeps up to ten plans, marks those saved before solving as unchecked, and lets the student open, compare, or delete them; the star icon marks a plan as the baseline, which the solver tries to stay close to in later solutions. On the right, two selectors choose the plans to compare among the roadmap being viewed, the saved plans, and the faculty's teaching plan (\emph{Kế hoạch giảng dạy}), which places every remaining course in its recommended semester. The \emph{Chỉ số} (Indicators) table compares their expected graduation semester, the number of main semesters outside 15--18 credits, the heaviest main semester, the summer credits, the number of required courses taken later than in the teaching plan, and the number of warnings, highlighting the better value in green. Below it, the \emph{Giả định khác nhau} (Different assumptions) table lists the differences between the two scenarios, and the \emph{Môn đổi kỳ} (Moved courses) card lists the courses placed in different semesters.
+
+\subsection{API Design}
+\label{subsec:api-design}
+
+% TODO: REST API between the Frontend and the Backend.
+
+\newpage

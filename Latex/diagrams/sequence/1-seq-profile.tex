@@ -1,0 +1,39 @@
+% Set up academic profile (UC02) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg{0}{3.6}{Open academic profile}
+  \Msg{3.6}{7.2}{Get profile and curricula}
+  \Msg[1.0]{7.2}{10.8}{Read profile of the signed-in\\user, list of curricula}
+  \Ret{10.8}{7.2}{Data}
+  \Ret[1.0]{7.2}{3.6}{Profile, curricula\\(curricula without data marked)}
+  \Ret{3.6}{0}{Current profile}
+
+  \Msg[1.0]{0}{3.6}{Select curriculum,\\set current semester}
+  \Msg{3.6}{7.2}{Save profile}
+  \Self{7.2}{Check curriculum exists\\and has data}
+  \Fbegin{alt}
+  \Msg{7.2}{10.8}{Transaction: save profile}
+  \Ret{10.8}{7.2}{Saved}
+  \Ret{7.2}{3.6}{Updated profile}
+  \Ret{3.6}{0}{Report success}
+  \Felse{-0.4}{11.3}{invalid curriculum}
+  \Ret[0.75]{7.2}{3.6}{Rejected}
+  \Ret{3.6}{0}{Ask to select again}
+  \Fend{alt}{-0.4}{11.3}{alt}{valid curriculum}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

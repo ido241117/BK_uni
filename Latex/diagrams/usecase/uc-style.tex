@@ -1,0 +1,39 @@
+% Shared style for all use case diagrams (TikZ).
+% Copied from Latex/contents/usecase/style.tex, plus the calc library so standalone files compile on their own.
+\usetikzlibrary{arrows.meta,fit,shapes.geometric,positioning,backgrounds,calc}
+
+\tikzset{
+  uc/.style={ellipse, draw, fill=gray!8, align=center, font=\footnotesize,
+             minimum width=4.4cm, minimum height=0.95cm, inner sep=1pt},
+  ucwide/.style={uc, minimum width=5.0cm},
+  assoc/.style={draw},
+  inc/.style={draw, dashed, -{Stealth[length=2.2mm]}},
+  gen/.style={draw, -{Triangle[open, length=2.6mm, width=2.4mm]}},
+  rel/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  system/.style={draw, inner sep=0.45cm},
+  systitle/.style={anchor=north, font=\small\bfseries, inner sep=4pt},
+  actor/.pic={
+    \draw (0,0.62) circle (0.17);
+    \draw (0,0.45) -- (0,-0.05);
+    \draw (-0.32,0.28) -- (0.32,0.28);
+    \draw (0,-0.05) -- (-0.26,-0.5);
+    \draw (0,-0.05) -- (0.26,-0.5);
+  },
+}
+
+% \ucactor{node name}{position}{label}: stick figure, label below (node <name>lbl), and an invisible node to attach edges.
+% Generalization arrows point at <name>lbl so they do not cover the label.
+\newcommand{\ucactor}[3]{%
+  \pic at (#2) {actor};
+  \node[font=\small, align=center, anchor=north] (#1lbl) at ($(#2)+(0,-0.55)$) {#3};
+  \node[minimum width=0.8cm, minimum height=1.3cm, inner sep=0] (#1) at ($(#2)+(0,0.1)$) {};
+}
+% \ucsystem{list of nodes to enclose}{title}
+\newcommand{\ucsystem}[2]{%
+  \begin{scope}[on background layer]
+    \node[system, fit=#1] (sysbox) {};
+  \end{scope}
+  \node[systitle] at (sysbox.north) {#2};
+}
+\newcommand{\incl}{<<include>>}
+\newcommand{\extd}{<<extend>>}

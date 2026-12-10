@@ -1,0 +1,688 @@
+\section{Implementation}
+\label{sec:implementation}
+
+This section describes how the design of Section~\ref{sec:sys-design} is implemented in BK Uni. It only covers points that have a reason worth stating; each point is tied to an architectural decision (D1--D10, Sections~\ref{subsubsec:architecture-style} and~\ref{subsubsec:architecture-decisions}) or to a non-functional requirement. Individual APIs and pages are not described one by one, and the complete business flows are given by the sequence diagrams of Section~\ref{sec:sys-analysis}. The solving methods are presented in Sections~\ref{sec:formulation} and~\ref{sec:encoding}; this section reaches the solvers only through the data contract.
+
+\subsection{Technology Choices}
+\label{subsec:impl-technology}
+
+Each technology was chosen against the three driving characteristics of the architecture (data integrity, independent evolution of the solver, protection of personal data), plus the operational complexity. Table~\ref{tab:impl-stack} summarizes the result.
+
+\begingroup\small
+\begin{longtable}{|p{0.20\textwidth}|p{0.70\textwidth}|}
+\caption{Technology stack}\label{tab:impl-stack}\\
+\hline
+\textbf{Tier} & \textbf{Main technologies} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Tier} & \textbf{Main technologies} \\
+\hline
+\endhead
+Frontend & React 19, TypeScript, Vite, Ant Design, TanStack Query, React Router \\
+\hline
+Backend & NestJS 11 (Node.js, TypeScript), TypeORM, class-validator \\
+\hline
+Database & PostgreSQL \\
+\hline
+Solver service & Python 3, FastAPI, Uvicorn, Pydantic; calls the solvers of the project (OR-Tools CP-SAT, \texttt{clingo}) \\
+\hline
+Testing & Jest, Supertest, pg-mem (Backend); pytest (solver service) \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsubsection{Frontend}
+\label{subsubsec:impl-frontend-tech}
+
+\paragraph{Application type}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+\textbf{Single-page application (chosen)} & Every page is behind sign-in, so search-engine optimization is irrelevant. The architecture places some computation in the browser to react instantly (Decision D8: lock state of courses, preliminary check of a move, plan comparison). The build output is static files, so no additional process has to run \\
+\hline
+Server-side rendering (Next.js) & Its main benefits are SEO and a fast first load, neither of which is needed. In exchange, an extra Node.js process must run for the Frontend \\
+\hline
+Server-rendered templates in the Backend & Every drag-and-drop on the roadmap board would need a round trip to the server, contrary to Decision D8 \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{Framework and libraries}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+\textbf{React + Ant Design (chosen)} & The largest ecosystem. Ant Design provides the components the system uses heavily: data tables with filtering and pagination, validated forms, trees, drag and drop \\
+\hline
+Vue + Element Plus & Equivalent in capability, with no clear advantage for this problem \\
+\hline
+Angular & Rich in built-in structure, but heavy for the size of the application \\
+\hline
+\end{longtable}
+\endgroup
+
+The remaining libraries are \textbf{TanStack Query}, which holds server data (caching, refetching, and the loading and error states required by NFR-7.2) so that no hand-written store is needed for it; \textbf{React Router}, for routing and for restricting routes by role (Decision D10); and \textbf{Vite} as the build tool.
+
+\subsubsection{Backend}
+\label{subsubsec:impl-backend-tech}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+\textbf{NestJS (TypeScript) (chosen)} & Nest modules match the modular monolith: each logical component is a module with a clear boundary. Guards check the session and the role on every API (NFR-3.1). Input validation is declared on DTOs (class-validator). Dependency injection makes each service testable. Same language as the Frontend \\
+\hline
+Plain Express & Lighter, but module structure, guards and input validation would all have to be built by hand \\
+\hline
+Spring Boot (Java) & Complete, but adds a third language to the system and uses more resources at this scale \\
+\hline
+FastAPI / Django (Python) & Same language as the solvers. However, the architecture places solving in a separate service (Decision D1), so a Python Backend still could not call the solvers directly without breaking the bound on concurrent runs (NFR-5.4). The rest of the Backend is transactional reads and writes plus authorization, where Nest already provides modules and guards. Sharing TypeScript with the Frontend also allows sharing data types \\
+\hline
+\end{longtable}
+\endgroup
+
+Node.js suits the Backend's workload of short operations that mostly wait for the database. The CPU-bound part, roadmap solving, runs in the solver service.
+
+\paragraph{Database access}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+\textbf{TypeORM (chosen)} & Integrated with NestJS. Hand-written migrations with both \texttt{up()} and \texttt{down()} (NFR-6.2). Transactions through \texttt{EntityManager} (NFR-4.1). Plain SQL can be written where needed \\
+\hline
+Prisma & Excellent generated types, but Prisma Migrate has no built-in rollback (\texttt{down}) step: a rollback needs a separately generated script, against the spirit of NFR-6.2. Some schema constraints (domains, generated columns) would have to be added as hand-written SQL inside migrations anyway \\
+\hline
+Plain SQL (\texttt{pg} library) & Full control, but mapping, transactions and migrations must all be written by hand \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsubsection{Database}
+\label{subsubsec:impl-database-tech}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+\textbf{PostgreSQL (chosen)} & Provides every mechanism the database design relies on to \textbf{reject invalid data by itself} (NFR-1.3): composite foreign keys (``same curriculum''), partial unique indexes (``one baseline per profile''), domains (\texttt{semester\_code}), \texttt{ENUM} types and \texttt{GENERATED} columns (block kind derived from its code). ACID transactions for curriculum and progress imports, and \texttt{jsonb} for outline content. Free cloud services (such as Supabase) run PostgreSQL \\
+\hline
+MySQL & No partial unique indexes and no domains. These constraints would move into application code, against NFR-1.3 \\
+\hline
+MongoDB & No foreign keys: every link between curricula, blocks, groups and course relations would be kept by code. The data is tightly related and heavily joined, which does not fit a document model \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsubsection{Solver Service}
+\label{subsubsec:impl-solver-runtime}
+
+\textbf{Language: Python.} This is a \textbf{constraint, not a choice}. The solvers are developed in Python with OR-Tools (CP-SAT) and \texttt{clingo} (ASP), and the solver service must load them inside its worker processes (Decision D1), so it must be written in Python as well.
+
+\paragraph{Framework}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+\textbf{FastAPI + Uvicorn (chosen)} & Request and result schemas are declared with Pydantic: invalid data is rejected before it reaches a solver, and the same schemas generate the OpenAPI documentation. This documentation is the \textbf{versioned contract document} that NFR-6.1 requires. Asynchronous request handling keeps the HTTP process free while it waits for a worker \\
+\hline
+Flask & Familiar and light, but has no built-in schema validation and generates no documentation; both need extra libraries. Synchronous by default \\
+\hline
+gRPC (\texttt{grpcio}) & Strict types and fast, but needs protobuf tooling at both ends for an API with a single operation (rejected in Decision D1) \\
+\hline
+\texttt{http.server} from the standard library & No extra dependency, but routing, validation and error handling must all be written by hand \\
+\hline
+\end{longtable}
+\endgroup
+
+\textbf{Worker pool.} The workers are \texttt{multiprocessing} processes managed by the service itself, each connected to the main process by a two-way pipe, rather than a \texttt{ProcessPoolExecutor}. The reason is that \texttt{ProcessPoolExecutor} cannot stop one running task, so it could not guarantee NFR-5.2 in the way Decision D1 requires (terminate the worker that exceeds the limit and start a new one).
+
+\textbf{Relation to the solver code.} The solver service is part of the application code, in \texttt{SolverService/}. It loads the solver code (the \texttt{planner} package) from a directory given by an environment variable (Section~\ref{subsec:impl-configuration}); it neither copies nor modifies that code. The Backend no longer needs Python and reads no file in the solver directory.
+
+\subsection{Source Code Structure}
+\label{subsec:impl-structure}
+
+The source code consists of three independent projects: \texttt{Backend/} (NestJS), \texttt{Frontend/} (React) and \texttt{SolverService/} (FastAPI). The solver code itself is maintained and delivered separately and is not part of this section; \texttt{SolverService/} only loads and calls it.
+
+\subsubsection{Backend: from Logical Components to Modules}
+\label{subsubsec:impl-modules}
+
+The architecture divides the Backend into six logical components according to \textbf{the data each one owns}. Each component is one NestJS module, and each table is written by exactly one module (Table~\ref{tab:impl-modules}).
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.40\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+\caption{Backend modules and the tables they own}\label{tab:impl-modules}\\
+\hline
+\textbf{Component} & \textbf{Module} & \textbf{Owned tables} & \textbf{Use cases} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Component} & \textbf{Module} & \textbf{Owned tables} & \textbf{Use cases} \\
+\hline
+\endhead
+Accounts & \texttt{auth} & \texttt{users}, \texttt{auth\_\allowbreak{}sessions} & UC01 \\
+\hline
+Profile and progress & \texttt{student} & \texttt{student\_\allowbreak{}profiles}, \texttt{student\_\allowbreak{}course\_\allowbreak{}results} & UC02, UC03, UC04 \\
+\hline
+Reference data & \texttt{curriculum} & \texttt{curricula}, \texttt{special\allowbreak{}izations}, \texttt{courses}, \texttt{course\_\allowbreak{}offerings}, \texttt{curriculum\_\allowbreak{}courses}, \texttt{knowledge\_\allowbreak{}blocks}, \texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses}, \texttt{elective\_\allowbreak{}groups}, \texttt{elective\_\allowbreak{}group\_\allowbreak{}courses}, \texttt{course\_\allowbreak{}relations} & UC06 (read), UC10, UC11 \\
+\hline
+Course outlines & \texttt{outline} & \texttt{course\_\allowbreak{}outlines}, \texttt{course\_\allowbreak{}outline\_\allowbreak{}relations} & UC06 (read), UC12 \\
+\hline
+Plans and solver & \texttt{planner} & \texttt{scenarios}, \texttt{scenario\_\allowbreak{}assumptions}, \texttt{scenario\_\allowbreak{}pins}, \texttt{scenario\_\allowbreak{}wanted\_\allowbreak{}courses}, \texttt{plans}, \texttt{plan\_\allowbreak{}courses} & UC07, UC07a, UC08 \\
+\hline
+Statistics & \texttt{analytics} & none (read only) & UC05 \\
+\hline
+\end{longtable}
+\endgroup
+
+Each module has three layers: the \textbf{controller} receives HTTP requests and declares guards and DTOs; the \textbf{service} holds the business logic and the transactions; the \textbf{entity} maps a table. Shared code lives in \texttt{common/} (an exception filter that returns uniform error messages, the response format, the origin-checking middleware and semester utilities); configuration and its validation live in \texttt{config/}, and migrations in \texttt{database/migrations/}.
+
+Inside the \texttt{planner} module, two parts are kept separate so that they can be tested independently: \textbf{input building} (\texttt{planner-input}), a pure function that converts database data into the solver contract, and the \textbf{solver client} (\texttt{solver.client}), which sends the HTTP request with the service token, stops waiting on timeout, and maps every answer (including busy, errors and no response) to one of the outcomes defined by UC07.
+
+Admin accounts cannot be registered through the user interface (FR-1.5); the operator creates them with a command-line script (\texttt{admin:create}).
+
+\subsubsection{Interaction between Modules}
+\label{subsubsec:impl-module-interaction}
+
+Modules call each other through NestJS dependency injection, within the same process and not over HTTP. Each module exports only the services that other modules need. Table~\ref{tab:impl-dependencies} lists the dependencies.
+
+\begingroup\small
+\begin{longtable}{|p{0.16\textwidth}|p{0.24\textwidth}|p{0.50\textwidth}|}
+\caption{Dependencies between Backend modules}\label{tab:impl-dependencies}\\
+\hline
+\textbf{Module} & \textbf{Depends on} & \textbf{Purpose} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Module} & \textbf{Depends on} & \textbf{Purpose} \\
+\hline
+\endhead
+\texttt{auth} & none & Other modules use its authentication and role guards \\
+\hline
+\texttt{curriculum} & none & Reference data is the root \\
+\hline
+\texttt{outline} & \texttt{curriculum} & Check course codes when importing outlines; compare course relations stated in outlines with the curriculum \\
+\hline
+\texttt{student} & \texttt{curriculum} & Check the curriculum when saving a profile; check course codes and compare blocks when importing Excel \\
+\hline
+\texttt{planner} & \texttt{student}, \texttt{curriculum} & Read course results, curriculum and offering history to build the solver input \\
+\hline
+\texttt{analytics} & \texttt{student}, \texttt{curriculum} & Read course results and curriculum to compute statistics \\
+\hline
+\end{longtable}
+\endgroup
+
+Dependencies go in \textbf{one direction only}, from student data to reference data, never the other way, and there is no cycle. This direction matches the split of the ERD into reference data and student data: reference data exists and can be validated without knowing about any student.
+
+\paragraph{Rule 1: writes go through the owning module}
+Only the module that owns a table writes to it. Another module that needs to change that data must call the owner's service. Validation, transactions and business rules of each table therefore live in one place. For example, importing progress from Excel writes course results, so it belongs to \texttt{student}, not to \texttt{planner}.
+
+\paragraph{Rule 2: reads may query directly, read only}
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+Every read also goes through the owner's service & The strictest boundary. However, \texttt{analytics} and the solver input builder must join many tables of both data groups in one query. Going through services would split each query into several calls, slower and more verbose, with no extra protection, since reading cannot corrupt data \\
+\hline
+\textbf{A dependent module may query the tables it needs directly, for reading only (chosen)} & Compact queries with a single join. The risk is that these read queries depend on the table structure of another module, so a schema change must also update them. The risk is acceptable because such reads are concentrated in two places (\texttt{analytics} and the solver input builder), both covered by tests (Section~\ref{subsec:impl-testing}) \\
+\hline
+\end{longtable}
+\endgroup
+
+Both rules apply between modules. Inside a module, a controller only calls services, and only services access data.
+
+\subsubsection{Frontend: Pages and Role-Based Routes}
+\label{subsubsec:impl-frontend}
+
+The Frontend source is organized as follows:
+\begin{itemize}
+    \item \texttt{pages/}: one folder per page;
+    \item \texttt{routes/}: public routes, Student routes and Admin routes;
+    \item \texttt{apis/}: API calls, one file per Backend component;
+    \item \texttt{components/}: shared interface components;
+    \item \texttt{stores/}: client-side state (the sign-in session);
+    \item \texttt{types/}: types of the data returned by the API.
+\end{itemize}
+
+\begingroup\small
+\begin{longtable}{|p{0.14\textwidth}|p{0.56\textwidth}|p{0.20\textwidth}|}
+\caption{Pages by role}\label{tab:impl-pages}\\
+\hline
+\textbf{Role} & \textbf{Page} & \textbf{Use cases} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Role} & \textbf{Page} & \textbf{Use cases} \\
+\hline
+\endhead
+Guest & Sign in, Register & UC01 \\
+\hline
+Student & Profile & UC02 \\
+\hline
+Student & Courses and progress (myBK Excel import, adjustment, course details) & UC03, UC04, UC05, UC06 \\
+\hline
+Student & Curriculum & UC06 \\
+\hline
+Student & Course tree & UC05 \\
+\hline
+Student & Study analytics & UC05 \\
+\hline
+Student & Roadmap recommendation (scenario, solver choice, roadmap board, plans, comparison) & UC07, UC07a, UC08 \\
+\hline
+Admin & Curricula (file import, targeted edits) & UC10, UC11 \\
+\hline
+Admin & Courses and course outlines (targeted edits, outline file import) & UC11, UC12 \\
+\hline
+\end{longtable}
+\endgroup
+
+\textbf{Authorization in the Frontend (Decision D10).} After sign-in, the Frontend knows the user's role, and menus and routes are filtered by \textbf{role} only; there is no per-page permission table. This is a convenience; the real line of defence is the guards in the Backend.
+
+\textbf{Route-based code splitting (Decision D4).} The Admin pages are built into a separate code bundle that is loaded only when the user has the Admin role.
+
+\subsubsection{Solver Service}
+\label{subsubsec:impl-solver-structure}
+
+The solver service is organized as follows:
+\begin{itemize}
+    \item \texttt{app/main.py}: creates the FastAPI application, checks the service token, declares the endpoints;
+    \item \texttt{app/contract.py}: Pydantic schemas of the request and the result (contract v1);
+    \item \texttt{app/pool.py}: the worker pool: hands out a free worker, terminates a worker that exceeds the limit and starts a replacement;
+    \item \texttt{app/worker.py}: the loop of one worker: loads the solvers once, receives a problem, calls the solver;
+    \item \texttt{app/config.py}: reads and validates the environment variables;
+    \item \texttt{tests/}: pytest tests that use a fake solver.
+\end{itemize}
+
+\begingroup\small
+\begin{longtable}{|p{0.22\textwidth}|p{0.68\textwidth}|}
+\caption{Endpoints of the solver service}\label{tab:impl-solver-endpoints}\\
+\hline
+\textbf{Endpoint} & \textbf{Purpose} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Endpoint} & \textbf{Purpose} \\
+\hline
+\endhead
+\texttt{POST /v1/solve} & Takes the solver name, the time limit and the problem; returns the result according to the contract \\
+\hline
+\texttt{GET /health} & Number of ready workers, contract version, solvers that could be loaded. Used for deployment and monitoring \\
+\hline
+\texttt{GET /docs} & OpenAPI documentation generated from \texttt{contract.py}, enabled only in development \\
+\hline
+\end{longtable}
+\endgroup
+
+\texttt{contract.py} is kept apart from the rest so that the contract lives in \textbf{one place} and its version changes under control: an incompatible change adds \texttt{/v2/solve}, and \texttt{/v1} is kept until the Backend has moved.
+
+\subsection{Key Implementation Points}
+\label{subsec:impl-key-points}
+
+Each point below states the requirement or decision it serves, how it is implemented, and why.
+
+\subsubsection{Authentication and Authorization}
+\label{subsubsec:impl-auth}
+
+\textit{Serves Decisions D9 and D10 and NFR-3.}
+
+\paragraph{Sessions}
+\begin{itemize}
+    \item On a successful sign-in, the Backend creates a row in \texttt{auth\_sessions} with a configurable lifetime (24 hours by default).
+    \item The Backend returns a token signed with a secret key (JWT, HS256) that contains only the user id and the session id.
+    \item The token is stored in a cookie that is \texttt{httpOnly}, \texttt{SameSite=Lax}, and \texttt{Secure} in production, so scripts on the page cannot read it (NFR-3.3).
+\end{itemize}
+
+\paragraph{Checking every request}
+\begin{itemize}
+    \item The authentication guard verifies the token signature and then checks that the session \textbf{still exists in the database and has not expired}.
+    \item Because the database is checked, the token is only a safe carrier for the session id. Signing out deletes the session row, so the token becomes invalid immediately even before it expires. This is why Decision D9 chose server-side sessions.
+    \item The user of a request is taken from the session. Personal-data APIs do not accept a user id as a parameter (NFR-3.2).
+\end{itemize}
+
+\paragraph{Authorization}
+The two fixed roles are stored in \texttt{users.role}. Admin APIs carry a decorator declaring the required role, and the role guard rejects users without it (NFR-3.1).
+
+\paragraph{Other measures (NFR-3.3)}
+\begin{itemize}
+    \item Passwords are hashed with bcrypt. When the email does not exist, the Backend still compares against a dummy hash, so the response time does not reveal which emails have an account.
+    \item Requests that change data (anything other than GET) must carry an \texttt{Origin} header from the allow list, otherwise they are rejected. This blocks cross-site request forgery, in addition to \texttt{SameSite}.
+    \item Every DTO validates its input. Unknown fields are rejected, not silently ignored.
+    \item Rate limiting per API group, described below.
+\end{itemize}
+
+\paragraph{Rate limiting (NFR-3.3)}
+The first question is what to count requests by.
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\hline
+\textbf{Option} & \textbf{Assessment} \\
+\hline
+\endhead
+By IP address (the library default) & Students on the university network usually reach the Internet through a few shared addresses (NAT). During registration, a whole class solving roadmaps would hit one shared limit, so real users would be blocked \\
+\hline
+\textbf{By identity (chosen)} & Signed-in requests are counted per user, taken from the session. Requests without a session (sign-in, registration) are counted per submitted email. Each person has their own quota, independent of the network \\
+\hline
+\end{longtable}
+\endgroup
+
+Limits are set \textbf{per API group}, because the groups differ in cost and risk (Table~\ref{tab:impl-rate-limits}).
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.14\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|}
+\caption{Rate limits per API group}\label{tab:impl-rate-limits}\\
+\hline
+\textbf{Group} & \textbf{APIs} & \textbf{Key} & \textbf{Limit} & \textbf{Protects against} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Group} & \textbf{APIs} & \textbf{Key} & \textbf{Limit} & \textbf{Protects against} \\
+\hline
+\endhead
+Sign-in & sign in, register & email & 10/min & Guessing the password of one account \\
+\hline
+Solving & solve & user & 10/min & CPU exhaustion (each run takes up to 60 seconds) \\
+\hline
+myBK Excel import & preview, import & user & 10/min & Continuous file parsing \\
+\hline
+Admin import & curriculum import (UC10), outline import (UC12) & user & 60/min & Accidental resubmission in a loop. Still enough for importing all 132 curricula, since each curriculum is one file and one request \\
+\hline
+Other & reads, progress adjustment, saving scenarios and plans, targeted edits, sign-out & user & 120/min & General abuse \\
+\hline
+\end{longtable}
+\endgroup
+
+\begin{itemize}
+    \item \textbf{Admins are not exempt.} If an Admin account is compromised, the limits still apply, and 60 requests per minute do not hinder real imports.
+    \item \textbf{Trade-off of counting registration by email:} one person can still create several accounts with several emails. This is acceptable because a new account only has the Student role and only sees its own data.
+    \item \textbf{When a limit is exceeded}, the Backend returns status 429 with a message, and the Frontend tells the user to try again later.
+\end{itemize}
+
+Implementation: a guard extends NestJS's \texttt{ThrottlerGuard} and overrides how the counting key is obtained: the user id when the session has a user, otherwise the email in the request body (normalized to lower case). The guard is registered globally, and each API group declares its limit with \texttt{@Throttle}.
+
+\subsubsection{Importing Progress from the myBK Excel File}
+\label{subsubsec:impl-excel-import}
+
+\textit{Serves UC03, Decision D6, NFR-3.4 and NFR-4.1.}
+
+\paragraph{Receiving the file}
+The file is uploaded with the request and kept \textbf{in memory}, never written to disk; its size is limited and only one file is accepted. The Backend reads it with an Excel library for Node.js. Two options were considered, \texttt{exceljs} and SheetJS; \texttt{exceljs} was chosen because it is published normally on npm and reads the \texttt{.xlsx} format produced by myBK.
+
+\paragraph{Checking the template}
+The header row is compared with the column list of the myBK template. A missing or unknown column causes a rejection that names the column. \textbf{The student number column is discarded as soon as it is read} and never enters any later structure (NFR-3.4).
+
+\paragraph{Reading rows}
+Each row becomes a tuple (course code, credits, grade, passed or not, block code). Two special grades exist in myBK: \texttt{12} means passed and \texttt{21} means exempted; both are recorded as passed, without a grade. The block code (for example \texttt{DIEUKIEN\_TOTNGHIEP}) is only used to cross-check against the block derived from the curriculum and is not stored.
+
+\paragraph{Two requests}
+Following the sequence diagram of progress import:
+\begin{itemize}
+    \item \textbf{Preview:} read the file, compare it with the curriculum in the profile, and return a preview with warnings. This request writes nothing.
+    \item \textbf{Import:} read the file again, then in \textbf{one transaction} replace the results of graded courses and graduation conditions, while keeping the in-progress courses declared by the Student.
+\end{itemize}
+The Backend keeps neither the file nor the parsed result between the two requests. Each request is therefore self-contained, and nothing about the file survives the end of the request.
+
+File reading and cross-checking are pure functions (content in, result out), testable without a database (Section~\ref{subsec:impl-testing}).
+
+\subsubsection{Importing a Curriculum}
+\label{subsubsec:impl-curriculum-import}
+
+\textit{Serves UC10 and NFR-1.}
+
+The file format, \texttt{bkuni.curriculum}, is versioned, and each file describes exactly one curriculum.
+
+\paragraph{Validate everything before writing}
+The Backend builds the whole curriculum in memory and runs every check, \textbf{collecting all errors} instead of stopping at the first one: format version, existence of courses, completion requirements of blocks and groups, course relations pointing to courses of the same curriculum, and absence of cycles among mandatory relations. The three rules that the database cannot keep (a parent group must be a root group, a group of scope \texttt{any} has no members, no cycles among relations; Section~\ref{subsubsec:db-constraints}) are checked at this step.
+
+\paragraph{Write in one transaction}
+The import is compared with the stored curriculum to find what is added, changed and removed, and everything is written in one transaction. Any error, including a constraint violation reported by the database, rolls back the whole import, which is the ``all or nothing'' policy of UC10. Every table of a curriculum carries \texttt{curriculum\_id}, so importing one curriculum never touches another (NFR-1.4). As with progress import, there are two requests: preview, then import.
+
+\subsubsection{Calling the Solver}
+\label{subsubsec:impl-solver-call}
+
+\textit{Serves Decisions D1--D3 and D5, NFR-5.2, NFR-5.4 and NFR-6.1.}
+
+\paragraph{Building the input}
+The Backend reads the curriculum, the course results, the offering history, the scenario and the baseline plan, and converts them into JSON according to the solver contract.
+\begin{itemize}
+    \item The knowledge block toward which each passed course counts is \textbf{derived at this step} from the curriculum and the specialization (FR-2.9), so the solver input stays the same although the database does not store it.
+    \item The input \textbf{contains no personal data} (name, email, student number). The solver only needs course codes, statuses and settings.
+\end{itemize}
+
+\paragraph{Choosing the solver}
+The solving request carries the solver name chosen by the Student. The Backend DTO only accepts values from the allow list (\texttt{cpsat}, \texttt{clingo}), and the schema of the solver service checks the same list again. In a worker, the name only selects a solving function and is never turned into a command.
+
+\paragraph{Sending}
+The Backend calls \texttt{POST /v1/solve} of the solver service. The body contains the contract version, the solver name, the time limit and the problem; a header carries the service token, and the service rejects any request with a missing or wrong token. The Backend stops waiting after 65 seconds, configurable: slightly longer than the hard limit of the service, so that in the normal case the service itself answers ``timeout''.
+
+\paragraph{Inside the solver service}
+\begin{itemize}
+    \item At start-up, the service starts $N$ workers (2 by default). Each worker loads the solvers once and waits for work.
+    \item When a request arrives, the service validates it against the schema and takes a free worker. If no worker is free, it answers \textbf{503 busy} at once, without queuing (NFR-5.4).
+    \item The worker calls the solver with the solver's own time limit. Error output of the solver is only written to the log of the service, never returned to the Backend.
+    \item There are three layers of time limits: the solver stops searching by itself after 20 seconds (CP-SAT) or 30 seconds (\texttt{clingo}); the service \textbf{terminates the worker} after 60 seconds, configurable (NFR-5.2), answers ``timeout'' and starts a replacement worker outside the response path; the Backend stops waiting after 65 seconds, in case the service itself does not answer.
+    \item If a worker dies during a run, the service answers with an error for that request and starts a new worker; other requests are not affected.
+\end{itemize}
+
+\paragraph{Handling the result in the Backend}
+Every answer is mapped to one of the outcomes of UC07 (Table~\ref{tab:impl-solver-results}).
+
+\begingroup\small
+\begin{longtable}{|p{0.40\textwidth}|p{0.50\textwidth}|}
+\caption{Mapping answers of the solver service to UC07 outcomes}\label{tab:impl-solver-results}\\
+\hline
+\textbf{Answer of the solver service} & \textbf{Returned to the Frontend} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Answer of the solver service} & \textbf{Returned to the Frontend} \\
+\hline
+\endhead
+200, roadmap found & The roadmap with reasons, how far each wish is met, and warnings \\
+\hline
+200, no roadmap & The settings in conflict and suggested fixes (UC07a) \\
+\hline
+200, timeout & Timeout reported, no partial roadmap (FR-4.6, UC07 E2) \\
+\hline
+503 busy; connection refused; no answer within 65 seconds & Busy reported, with a suggestion to try again (UC07 E5) \\
+\hline
+422 (input violates the schema or the contract version); 500; body not matching the contract & An error is reported and no roadmap is shown (UC07 E3). The Backend logs the details, since a 422 means that the Backend and the service disagree on the contract \\
+\hline
+\end{longtable}
+\endgroup
+
+\paragraph{No side effects}
+The solving path writes nothing to the database (NFR-4.2). The scenario is saved by a separate request before solving.
+
+\subsubsection{Schema Changes through Migrations}
+\label{subsubsec:impl-migrations}
+
+\textit{Serves NFR-6.2.}
+
+Every schema change is a new TypeORM migration file with \texttt{up()} and \texttt{down()}; a migration that has already run is never edited. The move to the schema of Section~\ref{subsec:database-design} is done by a sequence of new migrations: \texttt{up()} creates the new tables, moves the reference data and drops the old tables that are no longer used, while \texttt{down()} recreates the old structure.
+
+\subsection{Testing}
+\label{subsec:impl-testing}
+
+NFR-6.3 requires automated tests for the parts that can be \textbf{wrong without anyone noticing on screen}: authorization, myBK import, building the solver input, and data constraints. Testing concentrates on these four parts rather than aiming at full code coverage.
+
+\subsubsection{Automated Tests}
+\label{subsubsec:impl-automated-tests}
+
+\textbf{Tools.} Jest runs the tests; Supertest sends real HTTP requests to the NestJS application built in memory; pg-mem emulates PostgreSQL in memory, so the tests need no real database. All Backend tests run with a single command, \texttt{npm test} in \texttt{Backend/}; the solver service has its own test suite, described at the end of this subsection.
+
+\textbf{Two kinds of tests:}
+\begin{itemize}
+    \item \textbf{API tests} build the application on the emulated database, send requests, and check status codes and the data after each write. They cover authorization, transactions and input validation.
+    \item \textbf{Pure-function tests} call the parts that have been separated from the database (reading the Excel file, comparing it with the curriculum, building the solver input) directly with fixed data.
+\end{itemize}
+
+\begingroup\small
+\begin{longtable}{|p{0.18\textwidth}|p{0.52\textwidth}|p{0.20\textwidth}|}
+\caption{Main test scenarios}\label{tab:impl-tests}\\
+\hline
+\textbf{Area} & \textbf{Scenarios} & \textbf{Verifies} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Area} & \textbf{Scenarios} & \textbf{Verifies} \\
+\hline
+\endhead
+Authorization & No session is rejected; a signed-out session is rejected; a Student calling an Admin API is rejected; personal APIs accept no user id & NFR-3.1, NFR-3.2 \\
+\hline
+Session protection & The cookie is \texttt{httpOnly}; a write without a valid \texttt{Origin} is rejected & NFR-3.3 \\
+\hline
+Rate limiting & Exceeding a limit returns 429; two users have separate quotas even from the same IP; repeated failed sign-ins for one email are blocked while another email can still sign in & NFR-3.3 \\
+\hline
+myBK Excel import & A wrong template reports the right column; the student number column does not appear in the parsed result; grades \texttt{12}/\texttt{21} become passed; preview writes nothing; a failure midway leaves data unchanged; in-progress courses are kept & UC03, NFR-3.4, NFR-4.1 \\
+\hline
+Progress adjustment & An unknown course code means no change is written & UC04, NFR-4.1 \\
+\hline
+Curriculum import & All errors are returned at once; a cycle of mandatory relations is rejected; nothing is written on error; importing curriculum A leaves curriculum B unchanged & UC10, NFR-1.4 \\
+\hline
+Solver input & Contains no personal data; the counted block is derived correctly from curriculum and specialization; a solver name outside the allow list is rejected & D5, D3, FR-2.9 \\
+\hline
+Roadmap solving & Data before and after a solving run are identical & NFR-4.2 \\
+\hline
+Calling the solver service & With a fake service built inside the test, every answer (roadmap, no roadmap, timeout, 503, 422, 500, no answer) is mapped to the right UC07 outcome; the request carries the token and contains no personal data & UC07 E2, E3, E5; NFR-3.4 \\
+\hline
+\end{longtable}
+\endgroup
+
+The Backend tests need no Python. The test that calls a real solver service skips itself when no service is running.
+
+\textbf{Solver service tests.} The solver service has its own suite (pytest, run with \texttt{pytest} in \texttt{SolverService/}). The tests use a \textbf{fake solver} that can answer at once, sleep for a long time, or crash, so they do not need the real solvers (Table~\ref{tab:impl-solver-tests}).
+
+\begingroup\small
+\begin{longtable}{|p{0.66\textwidth}|p{0.24\textwidth}|}
+\caption{Solver service test scenarios}\label{tab:impl-solver-tests}\\
+\hline
+\textbf{Scenario} & \textbf{Verifies} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Scenario} & \textbf{Verifies} \\
+\hline
+\endhead
+A missing or wrong token is rejected & Protection of the internal API \\
+\hline
+A solver name outside the allow list, a wrong contract version or a missing field returns 422, and no solver is called & D5, NFR-6.1 \\
+\hline
+The fake solver sleeps beyond the hard limit: ``timeout'' arrives on time, the worker is terminated and replaced, and the next request still runs & NFR-5.2 \\
+\hline
+More than $N$ concurrent requests: exactly $N$ run, the others get 503 at once, and \texttt{GET /health} still answers meanwhile & NFR-5.4 \\
+\hline
+The fake solver crashes: that request gets an error, the worker is replaced, and the service stays up & D1 \\
+\hline
+\end{longtable}
+\endgroup
+
+Checking with the real solvers: one solving run per solver on a sample problem, run by hand whenever a solver is updated.
+
+\subsubsection{Database Constraint Checks}
+\label{subsubsec:impl-db-tests}
+
+pg-mem does not support every PostgreSQL feature, notably domains, \texttt{GENERATED} columns and partial unique indexes. The constraints kept by the database (NFR-1.3) are therefore checked separately on \textbf{a real PostgreSQL instance} by an SQL script that inserts fake data violating each constraint, one at a time, and expects the database to reject every insertion. The script runs in one transaction that ends with \texttt{ROLLBACK}, so it leaves nothing behind. All 16 checks pass on the development database.
+
+\subsection{Configuration and Deployment}
+\label{subsec:impl-configuration}
+
+\subsubsection{Environment Variables}
+\label{subsubsec:impl-env}
+
+The Backend reads its configuration from environment variables (a \texttt{.env} file, with a template in \texttt{.env.example}). At start-up it \textbf{validates the whole configuration} and stops immediately if anything is missing or invalid, instead of running with dangerous defaults (Table~\ref{tab:impl-env}).
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.34\textwidth}|p{0.26\textwidth}|}
+\caption{Backend environment variables}\label{tab:impl-env}\\
+\hline
+\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
+\hline
+\endhead
+\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD}, \texttt{DB\_NAME}, \texttt{DB\_SCHEMA} & PostgreSQL connection & Required \\
+\hline
+\texttt{DB\_SSL\_MODE} & Encryption of the database connection (enabled when the database is on another machine) & \\
+\hline
+\texttt{JWT\_ACCESS\_SECRET} & Key that signs session tokens & Required, at least 32 characters \\
+\hline
+\texttt{SESSION\_TTL\_SECONDS} & Session lifetime (default 86,400 seconds) & Integer, at most 30 days \\
+\hline
+\texttt{CORS\_ORIGINS} & Origins allowed to call the API & Required; must be HTTPS in production \\
+\hline
+\texttt{PORT}, \texttt{NODE\_ENV} & Port and environment & \texttt{NODE\_ENV} $\in$ \{development, test, production\} \\
+\hline
+\texttt{SOLVER\_URL} & Address of the solver service (default \texttt{http://127.0.0.1:8001}) & Required \\
+\hline
+\texttt{SOLVER\_TOKEN} & Service token sent with every solving request & Required, at least 32 characters \\
+\hline
+\texttt{SOLVER\_TIMEOUT\_MS} & How long the Backend waits for the solver service (default 65,000 ms) & Must exceed the hard limit of the service \\
+\hline
+\end{longtable}
+\endgroup
+
+The \textbf{solver service} reads its own configuration (a \texttt{.env} file in \texttt{SolverService/}) and also validates it at start-up (Table~\ref{tab:impl-env-solver}).
+
+\begingroup\small
+\begin{longtable}{|p{0.30\textwidth}|p{0.34\textwidth}|p{0.26\textwidth}|}
+\caption{Solver service environment variables}\label{tab:impl-env-solver}\\
+\hline
+\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
+\hline
+\endhead
+\texttt{PLANNER\_DIR} & Directory of the solver code & Required; the \texttt{planner} package must load \\
+\hline
+\texttt{SOLVER\_TOKEN} & Service token, same as in the Backend & Required, at least 32 characters \\
+\hline
+\texttt{SOLVER\_WORKERS} & Number of workers, which is also the maximum number of concurrent runs (default 2) & Integer $\geq 1$ \\
+\hline
+\texttt{SOLVER\_HARD\_LIMIT\_S} & Hard limit of each solving run (default 60 seconds) & Integer $> 0$ \\
+\hline
+\texttt{SOLVER\_HOST}, \texttt{SOLVER\_PORT} & Listening address (default \texttt{127.0.0.1:8001}) & Must not be a public address in production \\
+\hline
+\end{longtable}
+\endgroup
+
+The Frontend only has \texttt{VITE\_API\_URL} (the API path). During development, Vite forwards \texttt{/api} to the Backend, so the Frontend and the Backend share the same origin. The \texttt{.env} files are not committed: secret keys and database passwords exist only on the machine that runs the system.
+
+\subsubsection{Rebuilding the System}
+\label{subsubsec:impl-rebuild}
+
+A new environment is built from scratch in the following steps:
+\begin{enumerate}
+    \item \textbf{Database:} create an empty PostgreSQL database and run the migrations (\texttt{npm run migration:run} in \texttt{Backend/}).
+    \item \textbf{Solver service:} place the solver code in a directory. In \texttt{SolverService/}, create a \texttt{.venv}, install the libraries of the service and of the solvers (following the solver documentation), configure \texttt{.env} with \texttt{PLANNER\_DIR} pointing to the solver directory, and start it with Uvicorn. Check that \texttt{GET /health} reports all workers and both solvers.
+    \item \textbf{Backend:} configure \texttt{.env} (with \texttt{SOLVER\_URL} and a \texttt{SOLVER\_TOKEN} matching the solver service), install dependencies (\texttt{npm install}), build (\texttt{npm run build}) and start (\texttt{npm start}).
+    \item \textbf{Admin account:} create it with \texttt{npm run admin:create}.
+    \item \textbf{Reference data:} the Admin signs in and imports the curriculum files (UC10) and the course outline files (UC12).
+    \item \textbf{Frontend:} configure \texttt{.env} and build (\texttt{npm run build}). The \texttt{dist/} folder contains static files, served by a web server on the same origin as the API.
+\end{enumerate}
+
+After the rebuild, run \texttt{npm test} in \texttt{Backend/}, \texttt{pytest} in \texttt{SolverService/}, and the database constraint script (Section~\ref{subsubsec:impl-db-tests}).

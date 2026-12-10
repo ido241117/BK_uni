@@ -1,0 +1,49 @@
+% Import course outlines (UC12) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Admin}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg[1.0]{0}{3.6}{Choose outline file\\(standard format)}
+  \Msg{3.6}{7.2}{Send file}
+  \Self{7.2}{Check session, role,\\format version}
+  \Fbegin{alt}
+  \Ret[0.6]{7.2}{3.6}{Reject whole file}
+  \Ret{3.6}{0}{Report error, nothing written}
+  \Felse{-0.4}{11.3}{valid format}
+  \Fbegin{loop}
+  \Self[0.6]{7.2}{Check outline: course code,\\version, credits, assessment weights}
+  \Fbegin{alt2}
+  \Self[0.6]{7.2}{Skip, keep reason for report}
+  \Felse{5.4}{10.95}{valid}
+  \Msg[1.0]{7.2}{10.8}{Read existing outline\\by course code, version}
+  \Ret{10.8}{7.2}{Existing outline}
+  \Self{7.2}{Compare content: create,\\update or skip}
+  \Msg[0.6]{7.2}{10.8}{Write outline}
+  \Fend{alt2}{5.4}{10.95}{alt}{invalid}
+  \Fend{loop}{-0.2}{11.1}{loop}{each outline}
+  \Ret[0.6]{7.2}{3.6}{Import result}
+  \Ret{3.6}{0}{Created, updated, skipped,\\reasons for skipping}
+  \Fend{alt}{-0.4}{11.3}{alt}{wrong format}
+
+  \Msg[0.75]{0}{3.6}{View conflicts}
+  \Msg{3.6}{7.2}{Request comparison}
+  \Msg[1.0]{7.2}{10.8}{Read course relations in outlines\\and in curricula}
+  \Ret{10.8}{7.2}{Data}
+  \Self{7.2}{Compare both sources (no change)}
+  \Ret[0.6]{7.2}{3.6}{List of conflicts}
+  \Ret{3.6}{0}{Items to review}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

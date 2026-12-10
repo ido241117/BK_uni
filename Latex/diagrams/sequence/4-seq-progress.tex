@@ -1,0 +1,41 @@
+% View academic progress (UC05, UC09) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Fbegin{alt}
+  \Msg[0.6]{0}{3.6}{View statistics}
+  \Msg{3.6}{7.2}{Request statistics}
+  \Msg[1.0]{7.2}{10.8}{Read profile, curriculum,\\course results}
+  \Ret{10.8}{7.2}{Data}
+  \Self{7.2}{Compute indicators by\\block rules (read only)}
+  \Ret[0.6]{7.2}{3.6}{Indicators, curriculum used}
+  \Ret{3.6}{0}{Study statistics}
+  \Felse{-0.4}{11.3}{view course relations}
+  \Msg[0.75]{0}{3.6}{View course relations}
+  \Msg{3.6}{7.2}{Get courses, relations, statuses}
+  \Msg{7.2}{10.8}{Read data}
+  \Ret{10.8}{7.2}{Data}
+  \Ret{7.2}{3.6}{Courses, relations, statuses}
+  \Self{3.6}{Build graph; compute state of\\each course and missing courses}
+  \Ret[0.6]{3.6}{0}{Course relations}
+  \Fbegin{opt}
+  \Msg[0.75]{0}{3.6}{Select a locked course}
+  \Ret{3.6}{0}{Missing courses, relation type}
+  \Fend{opt}{-0.2}{5.2}{opt}{course selected}
+  \Fend{alt}{-0.4}{11.3}{alt}{view statistics}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

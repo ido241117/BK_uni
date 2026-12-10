@@ -1,0 +1,46 @@
+% Import curriculum (UC10) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Admin}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg[1.0]{0}{3.6}{Choose curriculum file\\(standard format)}
+  \Msg{3.6}{7.2}{Send file for preview}
+  \Self{7.2}{Check session, role,\\format version}
+  \Msg[1.0]{7.2}{10.8}{Read curriculum with same code\\(if any), course catalogue}
+  \Ret{10.8}{7.2}{Data}
+  \Self{7.2}{Validate whole file: courses, blocks, requirements,\\relations point to own courses, no cycles}
+
+  \Fbegin{alt}
+  \Ret[0.75]{7.2}{3.6}{Reject whole file}
+  \Ret{3.6}{0}{Report error, nothing written}
+  \Felse{-0.4}{12.7}{content errors}
+  \Ret[0.75]{7.2}{3.6}{All errors found}
+  \Ret{3.6}{0}{List of errors, nothing written}
+  \Fend{alt}{-0.4}{12.7}{alt}{wrong format}
+
+  \Self[0.75]{7.2}{Build preview: added, changed,\\removed vs.\ current version}
+  \Ret[0.6]{7.2}{3.6}{Preview}
+  \Ret{3.6}{0}{Changes to be made}
+
+  \Msg[0.75]{0}{3.6}{Confirm}
+  \Msg{3.6}{7.2}{Send file for import}
+  \Self{7.2}{Validate whole file again}
+  \Msg[1.0]{7.2}{10.8}{Transaction: write whole curriculum}
+  \Ret[0.6]{10.8}{7.2}{Saved}
+  \Ret{7.2}{3.6}{Import result}
+  \Ret{3.6}{0}{Items added, changed, removed}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

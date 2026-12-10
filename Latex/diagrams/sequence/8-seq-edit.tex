@@ -1,0 +1,45 @@
+% Edit reference data (UC11) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Admin}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg{0}{3.6}{Find course or open curriculum}
+  \Msg{3.6}{7.2}{Get data to edit}
+  \Msg{7.2}{10.8}{Read data}
+  \Ret{10.8}{7.2}{Data}
+  \Ret{7.2}{3.6}{Current data}
+  \Ret{3.6}{0}{Current data}
+
+  \Msg[1.0]{0}{3.6}{Edit one item: offering, relation,\\block, graduation condition}
+  \Msg{3.6}{7.2}{Edit request}
+  \Self{7.2}{Check session and role}
+  \Fbegin{alt}
+  \Ret[0.6]{7.2}{3.6}{Rejected (no permission)}
+  \Ret{3.6}{0}{Report no permission}
+  \Felse{-0.4}{11.3}{authorized}
+  \Msg[0.75]{7.2}{10.8}{Write change}
+  \Fbegin{alt2}
+  \Ret[0.6]{10.8}{7.2}{Constraint violated}
+  \Ret{7.2}{3.6}{Rejected, error located}
+  \Ret{3.6}{0}{Report error}
+  \Felse{-0.2}{11.1}{valid}
+  \Ret[0.6]{10.8}{7.2}{Saved}
+  \Ret{7.2}{3.6}{Updated data}
+  \Ret{3.6}{0}{Report success}
+  \Fend{alt2}{-0.2}{11.1}{alt}{constraint violated}
+  \Fend{alt}{-0.4}{11.3}{alt}{not authorized}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

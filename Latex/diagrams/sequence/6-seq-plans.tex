@@ -1,0 +1,46 @@
+% Manage personal plans (UC08) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg{0}{3.6}{Open roadmap}
+  \Msg{3.6}{7.2}{Get list of plans}
+  \Msg{7.2}{10.8}{Read plans of signed-in user}
+  \Ret{10.8}{7.2}{Plans}
+  \Ret{7.2}{3.6}{List of plans}
+
+  \Fbegin{opt1}
+  \Msg[1.0]{0}{3.6}{Save roadmap as plan\\(name, optional baseline)}
+  \Msg[1.0]{3.6}{7.2}{Save plan\\(roadmap, scenario)}
+  \Msg{7.2}{10.8}{Write plan}
+  \Ret{10.8}{7.2}{Saved}
+  \Ret{7.2}{3.6}{Saved plan}
+  \Ret{3.6}{0}{Report saved}
+  \Fend{opt1}{-0.4}{11.3}{opt}{save plan}
+
+  \Fbegin{opt2}
+  \Msg[0.6]{0}{3.6}{Open a plan}
+  \Self{3.6}{Restore scenario and\\roadmap (no solving)}
+  \Ret[0.6]{3.6}{0}{Plan}
+  \Fend{opt2}{-0.4}{11.3}{opt}{reopen plan}
+
+  \Fbegin{opt3}
+  \Msg[1.0]{0}{3.6}{Select two plans, or a\\plan and the teaching plan}
+  \Self{3.6}{Compute comparison criteria}
+  \Ret[0.6]{3.6}{0}{Comparison table}
+  \Fend{opt3}{-0.4}{11.3}{opt}{compare}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

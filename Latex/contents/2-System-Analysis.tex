@@ -1,55 +1,93 @@
-% Content fragment for Overleaf. Requires \usepackage{longtable,graphicx,float,svg}.
+% Content fragment. Requires \usepackage{longtable,array,graphicx,float,pdflscape}.
 \section{System Analysis}
 \label{sec:sys-analysis}
+
+This section analyses BK Uni as a software system: who has a stake in it, who uses it, what it must do and how well. It starts from an overview of the system, then identifies the stakeholders and actors, states the functional and non-functional requirements, and models the behaviour with use case, activity and sequence diagrams.
+
+The roadmap solver is a component inside the system; its formulation and encodings are presented in Sections~\ref{sec:formulation} and~\ref{sec:encoding}. This section only relies on its data contract: the system prepares the input of the solver, receives its result and presents that result to the user.
+
+Requirements and design decisions in this section are traced to the goals G1--G4 of Table~\ref{tab:sys-objectives} (Section~\ref{subsec:objectives}).
+
+% =====================================================================
+\subsection{System Overview}
+\label{subsec:system-overview}
+
+This subsection describes the system as a whole, before the stakeholders, actors and requirements. Its functional areas are the origin of the functional requirement groups FR-1 to FR-5 (Section~\ref{subsec:fr}).
+
+\textbf{What the system is.} BK Uni is a web application that helps HCMUT Students plan their studies from the next semester to graduation, based on the rules of their curriculum, and explains every result. The system keeps a \emph{rule base} for every curriculum: courses, knowledge blocks, elective groups, course relations, credit limits per semester, graduation conditions and offering history. From this rule base and the \emph{academic progress} of a Student, it generates a roadmap semester by semester that:
+\begin{itemize}
+    \item satisfies every rule of the curriculum;
+    \item follows the Student's preferences as far as possible;
+    \item comes with a reason for every placed course and for every preference that could not be met.
+\end{itemize}
+A roadmap is only a recommendation. Official course registration still takes place in myBK.
+
+\textbf{Two main flows.} Table~\ref{tab:main-flows} summarizes the two flows of the system.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.10\textwidth}|p{0.63\textwidth}|}
+\caption{Main flows of the system}\label{tab:main-flows}\\
+\hline
+\textbf{Flow} & \textbf{Actor} & \textbf{What happens} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Flow} & \textbf{Actor} & \textbf{What happens} \\
+\hline
+\endhead
+1. Bringing in reference data & Admin & Batch import from files in a standard format: curriculum files and course outline files. The system checks the whole file before writing anything. The admin interface is only for targeted edits of items that are wrong or new. \\
+\hline
+2. Planning a roadmap & Student & Choose a curriculum $\rightarrow$ bring in academic progress (the Excel file downloaded from myBK, or manual entry) $\rightarrow$ see what has been passed and what is missing $\rightarrow$ state preferences and generate a roadmap $\rightarrow$ save, reopen and compare plans. \\
+\hline
+\end{longtable}
+\endgroup
+
+Flow 1 supplies the data that flow 2 uses. The two flows only meet at the reference data: the Admin writes it and the Student only reads it. The personal data of a Student (academic profile, course results, scenario, plans) can only be read and written by its owner. The two activity diagrams (Section~\ref{subsec:activity}) show these flows in detail.
+
+\textbf{Functional areas.} Table~\ref{tab:functional-areas} lists the functional areas of the system and the requirement group that specifies each of them.
+
+\begingroup\small
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.21\textwidth}|p{0.43\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.08\textwidth}|}
+\caption{Functional areas of the system}\label{tab:functional-areas}\\
+\hline
+\textbf{Area} & \textbf{What the system does} & \textbf{Users} & \textbf{Req.} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Area} & \textbf{What the system does} & \textbf{Users} & \textbf{Req.} \\
+\hline
+\endhead
+Accounts and access & Registration, sign-in and sign-out. Two fixed roles; a Student only sees their own data. & Guest, Student, Admin & FR-1 \\
+\hline
+Academic profile and progress & Choosing a curriculum. Bringing in progress from the myBK file or by manual entry, both writing to the same place. Viewing progress by knowledge block, statistics, and the graph of course relations with the reasons why a course is locked. Browsing curricula and course details. & Student & FR-2 \\
+\hline
+Reference data administration & Importing a whole curriculum (all or nothing). Importing course outlines one by one. Targeted edits of courses, course relations, offering history and graduation conditions. The system rejects every change that violates a constraint. & Admin & FR-3 \\
+\hline
+Roadmap recommendation & Taking the Student's preferences, generating a roadmap to graduation and checking it again against the rules of the curriculum. Reporting which preferences are met. When no roadmap exists, showing the conflicting settings and how to fix them. & Student & FR-4 \\
+\hline
+Personal plans & Saving a roadmap as a plan, reopening it, editing it on the roadmap, choosing a baseline, comparing plans. & Student & FR-5 \\
+\hline
+\end{longtable}
+\endgroup
+
+\textbf{Explanation is not a separate area.} The kinds of explanation defined in Section~\ref{subsec:scope} are specified inside three areas: academic progress (FR-2), roadmap recommendation (FR-4) and personal plans (FR-5).
+
+\textbf{What the system interacts with.}
+\begin{itemize}
+    \item \textbf{Users:} Guest, Student and Admin (Section~\ref{subsec:actors}).
+    \item \textbf{myBK:} no direct connection. The system only receives the Excel file of course results that the Student downloads from myBK.
+    \item \textbf{Source of reference data:} data published by the university, prepared outside the system into files in the standard format. The system only understands the standard format.
+\end{itemize}
+What the system does not do is listed in the scope of the project (Section~\ref{subsec:scope}).
+
+% =====================================================================
 \subsection{Stakeholders}
+\label{subsec:stakeholders}
 
-BK Uni's stakeholders include Students and Administrators. Students use the system to track their progress and plan their studies; Administrators maintain curriculum data and academic rules. Academic advisors understand Students' curricula but do not operate BK Uni.
+A stakeholder is a person or organization that is affected by the system or has an interest in its results, whether or not they use it directly. Table~\ref{tab:stakeholders} summarizes the stakeholders of BK Uni.
 
-\subsubsection{Students}
-Students are BK Uni's primary users and direct beneficiaries. They need to track their academic progress, understand curriculum requirements, and prepare plans for upcoming semesters.
-
-\textbf{Needs and goals:}
-\begin{itemize}
-    \item Review courses that can count toward completing a curriculum (required courses, major elective groups, and free electives), together with the relationships and constraints governing course registration, selection, and completion (including, but not limited to, prerequisites and credit requirements where applicable).
-    \item Keep the academic status of each course up to date, mainly by importing their progress report from myBK.
-    \item Identify outstanding required courses, elective requirements, or educational regulations, and check eligibility for subsequent courses.
-    \item Build a personal study plan: receive a recommended roadmap from the next semester to graduation, with an explanation of where each course is placed and the applicable credit limits, decide the planned semester of each remaining course, and compare alternative plans.
-\end{itemize}
-
-\textbf{Roles and responsibilities:}
-\begin{itemize}
-    \item Create and manage a personal profile and select the correct curriculum.
-    \item Accurately update the status of their courses.
-    \item Check their input data and compare recommendations with official university information before making enrollment decisions.
-\end{itemize}
-
-BK Uni helps Students plan their studies and understand rules based on the available data. Its results do not confirm official enrollment eligibility or replace academic advising.
-
-\subsubsection{Administrators}
-Administrators maintain the foundational data BK Uni uses to analyze academic progress and generate course recommendations. The accuracy, completeness, and consistency of this data directly affect the quality of results for Students.
-
-\textbf{Needs and goals:}
-\begin{itemize}
-    \item Manage the course catalog and curricula together with related data such as curriculum courses, recommended semesters, and elective groups.
-    \item Define and update academic rules, including prerequisites and minimum credit requirements.
-    \item Ensure data and rules are associated with the correct curriculum and do not affect other curricula.
-    \item Maintain sufficiently clear data so that recommendations can be explained.
-\end{itemize}
-
-\textbf{Roles and responsibilities:}
-\begin{itemize}
-    \item Create, edit, and manage course and curriculum data within the scope of their administrative permissions.
-    \item Check the accuracy and consistency of curriculum data.
-    \item Update data when changes occur and make clear that results depend on the available data.
-\end{itemize}
-
-Administrators manage data in BK Uni but do not replace academic units in issuing or confirming official academic regulations.
-
-\subsubsection{Academic Advisors}
-Academic advisors help Students make informed decisions and review study plans against official curriculum regulations. They are indirect stakeholders: they do not sign in to, access, or operate BK Uni; advising takes place outside the system. When Students consult them in person, advisors need clear information about the Students' progress, outstanding academic requirements, and proposed plans.
-
-\textbf{Stakeholder summary:}
-\begin{longtable}{|p{0.20\textwidth}|p{0.28\textwidth}|p{0.42\textwidth}|}
+\begin{longtable}{|p{0.22\textwidth}|p{0.26\textwidth}|p{0.42\textwidth}|}
+\caption{Stakeholder summary}\label{tab:stakeholders}\\
 \hline
 \textbf{Stakeholder} & \textbf{Involvement} & \textbf{Primary concern} \\
 \hline
@@ -58,811 +96,919 @@ Academic advisors help Students make informed decisions and review study plans a
 \textbf{Stakeholder} & \textbf{Involvement} & \textbf{Primary concern} \\
 \hline
 \endhead
-Student & Direct, primary user & Tracking progress, checking eligibility, and planning semesters \\
+Students & Direct, primary users & Know what they still lack, which courses to take in which semester to graduate on time, and why \\
 \hline
-Administrator & Direct, data manager & Maintaining the course catalog, curricula, and course rules \\
+Data administrators & Direct, maintain the data & Curriculum data that is correct, complete and consistent, so that recommendations can be trusted \\
 \hline
-Academic advisor & Indirect, does not operate the system & Helping Students review plans against official regulations \\
+Office of Academic Affairs (myBK) & Indirect, official data source & The system must not present information that is wrong or contradicts official information \\
 \hline
 \end{longtable}
 
-\subsection{Actors \& Roles}
+\subsubsection{Students}
+Students are the primary users and the direct beneficiaries of the system.
 
-An actor is an individual, group, or external system that interacts with BK Uni. A role defines the scope of functions and data each actor is permitted to use. The system's actors are Student and Admin.
+\textbf{Needs:}
+\begin{itemize}
+    \item Know where they stand in their curriculum: what they have passed and which courses, knowledge blocks and graduation conditions are still missing.
+    \item Know which courses they are eligible to register for, which they are not, and what is missing.
+    \item Have a feasible roadmap from the next semester to graduation that fits their own preferences: credits per semester, graduation deadline, summer study, skipping a semester, courses they want to take.
+    \item Understand why the roadmap looks the way it does. When a preference cannot be met, know why and what to change.
+    \item Keep and compare several alternatives over time.
+\end{itemize}
+
+\textbf{Responsibilities:}
+\begin{itemize}
+    \item Select the correct curriculum and provide accurate academic progress.
+    \item Check results against official information before registering for courses.
+\end{itemize}
+
+\subsubsection{Data Administrators}
+Data administrators maintain the reference data on which every result of the system depends. The quality of this data directly determines the quality of the recommendations.
+
+\textbf{Needs:}
+\begin{itemize}
+    \item Update a curriculum when the university changes it, without affecting other curricula.
+    \item Load hundreds of curricula and thousands of course outlines without typing them row by row, and fix a mistake exactly where it occurs.
+    \item Detect inconsistent data, for example a course relation stated differently in a course outline and in the curriculum.
+\end{itemize}
+
+\textbf{Responsibilities:} ensure that curriculum data matches the official source.
+
+\subsubsection{Office of Academic Affairs (myBK)}
+The Office of Academic Affairs owns the official data: curricula, course outlines and the academic results of Students. It does not interact with the system directly.
+\begin{itemize}
+    \item Because the system takes data from this source, it must state the source of its data.
+    \item The results of the system are advisory only. The system does not confirm official registration eligibility and does not replace registration on myBK or academic advising.
+\end{itemize}
+
+% =====================================================================
+\subsection{Actors \& Roles}
+\label{subsec:actors}
+
+An actor is a person or external system that interacts directly with the system. A role defines the data and permissions available to an actor. BK Uni has three actors, whose access is summarized in Table~\ref{tab:actor-access}.
+
+\begin{longtable}{|p{0.18\textwidth}|p{0.34\textwidth}|p{0.38\textwidth}|}
+\caption{Access of each actor}\label{tab:actor-access}\\
+\hline
+\textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
+\hline
+\endfirsthead
+\hline
+\textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
+\hline
+\endhead
+Guest & No access & No access \\
+\hline
+Student & Read only & Read and write, own data only \\
+\hline
+Admin & Read and write & No access \\
+\hline
+\end{longtable}
+
+\begin{itemize}
+    \item \emph{Reference data} is shared by all Students and comes from official university sources: curricula, courses, course outlines and offering history.
+    \item \emph{Personal data} belongs to one Student: the academic profile, academic progress and plans.
+\end{itemize}
+
+\subsubsection{Guest}
+A user who has not signed in. A Guest can do only two things: register a Student account, or sign in with an existing account. After signing in, the Guest becomes a Student or an Admin according to the role of the account.
 
 \subsubsection{Student}
-Students are users signed in with student accounts and are the primary actors using BK Uni's study-planning functions.
-
-\textbf{Roles and permissions:}
+A user signed in with a Student account. Every self-registered account is a Student account.
 \begin{itemize}
-    \item Create and update their own academic profiles and select a curriculum.
-    \item Import and adjust their course statuses and graduation conditions, and view their personal progress.
-    \item Generate explained study roadmaps and keep personal plans that set the planned semester of each remaining course.
-    \item View or modify only profiles and personal data they own; they cannot modify standard curriculum data.
+    \item Provides their academic information: which curriculum they follow and what they have taken.
+    \item Uses the reference data and their own data to view progress and plan their studies.
+    \item Views and modifies only their own data. The system identifies the owner of the data from the sign-in session and does not trust identifiers sent by the client.
+    \item Cannot modify reference data.
 \end{itemize}
 
 \subsubsection{Admin}
-Admins are responsible for managing course data, curricula, and the academic rules used by the system.
-
-\textbf{Roles and permissions:}
+The person responsible for the reference data.
 \begin{itemize}
-    \item Manage the course catalog and the list of semesters in which each course has been offered.
-    \item Create, update, and manage standard curricula.
-    \item Manage curriculum courses, recommended semesters, elective groups, course rules, and educational regulations.
-    \item View the course catalog and course details in the same way as Students.
-    \item Ensure data is associated with the correct curriculum and is sufficiently accurate for recommendations.
-    \item They cannot access Students' personal profiles or study plans.
+    \item Keeps the reference data consistent with the official source. The main way to do so is importing files in a standard format; the user interface is used only for targeted edits.
+    \item Cannot view Students' personal data, because maintaining reference data does not require it.
+    \item Admin accounts are created by the system operator and cannot be registered through the system. Users cannot raise their own privileges.
 \end{itemize}
 
-Admin privileges are granted under controlled authorization so that only people responsible for administration can modify standard data.
+% =====================================================================
+\subsection{Functional Requirements}
+\label{subsec:fr}
 
-\textbf{Access-control summary:}
-\begin{longtable}{|p{0.16\textwidth}|p{0.36\textwidth}|p{0.38\textwidth}|}
+Functional requirements state \emph{what} the system does; how well it does it is stated by the non-functional requirements (Section~\ref{subsec:nfr}). Each group FR-1 to FR-5 corresponds to one functional area (Table~\ref{tab:functional-areas}).
+
+The column \textbf{Priority} follows the MoSCoW method (Table~\ref{tab:fr-priority}). It states how important a requirement is, not whether it has already been implemented.
+
+\begingroup\small
+\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\caption{Priority levels of functional requirements}\label{tab:fr-priority}\\
 \hline
-\textbf{Actor} & \textbf{Access} & \textbf{Primary permissions} \\
+\textbf{Level} & \textbf{Meaning} \\
 \hline
 \endfirsthead
 \hline
-\textbf{Actor} & \textbf{Access} & \textbf{Primary permissions} \\
+\textbf{Level} & \textbf{Meaning} \\
 \hline
 \endhead
-Student & Their own profile and academic data & Manage profile, import and adjust progress, generate roadmaps, and manage personal plans \\
+Must & Without it, one of the goals G1--G4 is not met, or the system is not secure. The demonstration system must have it. \\
 \hline
-Admin & Course data and standard curriculum data & Manage courses, curricula, recommended semesters, elective groups, rules, and regulations; view the course catalog \\
+Should & Makes the system clearly more useful, but the goals are still met without it. The demonstration system should have it, possibly in a simple form. \\
+\hline
+Could & An additional convenience, done when time allows; a candidate for the next phase. \\
 \hline
 \end{longtable}
+\endgroup
 
-\subsection{Functional Requirements}
-
-Functional requirements describe the services BK Uni must provide to its actors. Each requirement is expressed as desired system behavior and can serve as a basis for design, use-case development, and acceptance testing.
+\newcommand{\frhead}{%
+\hline
+\textbf{ID} & \textbf{Actor} & \textbf{Requirement} & \textbf{Priority} \\
+\hline}
 
 \subsubsection{FR-1. Accounts and Access}
-\begin{longtable}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.65\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
+\begingroup\small
+\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\frhead
 \endhead
-FR-1.1 & User / System & The system allows users to create an account using an email address and password; new accounts are assigned the Student role. \\
+FR-1.1 & Guest & The system allows users to create an account with an email address and a password; a new account has the Student role. & Must \\
 \hline
-FR-1.2 & User & The system allows users to sign in to and sign out of their accounts. \\
-\hline
-FR-1.3 & System & The system allows only authenticated users to access functions and data that require an account. \\
-\hline
-FR-1.4 & System & The system restricts access according to role and data ownership; Students may only view or modify their own personal data, which the server identifies from the signed-in account rather than from identifiers sent by the client. \\
-\hline
-FR-1.5 & Admin / System & The system grants Admin privileges only to authorized accounts; Admin accounts are created by the system operator, cannot be registered through the user interface, and users cannot elevate their own privileges. \\
+FR-1.2 & Guest, Student, Admin & The system allows users to sign in and sign out. & Must \\
 \hline
 \end{longtable}
+\endgroup
 
 \subsubsection{FR-2. Student Profiles and Academic Progress}
-\begin{longtable}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.65\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
+\begingroup\small
+\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\frhead
 \endhead
-FR-2.1 & Student & A Student can create, view, and update their personal academic profile. \\
+FR-2.1 & Student & A Student creates and updates their academic profile: the curriculum (selected by faculty, major and cohort among the curricula that have data), the specialization and the current semester. & Must \\
 \hline
-FR-2.2 & Student & A Student can select an appropriate curriculum from a table of the university's programs organized by faculty, major, and cohort; programs without data in the system are shown but cannot be selected. When a myBK report is imported, the curriculum can also be assigned from the report's program code (FR-2.8). \\
+FR-2.2 & Student & A Student records or corrects their course results by hand, for example marking a course as in progress, passed or failed. & Must \\
 \hline
-FR-2.3 & Student / Admin & A Student can view the courses of their progress, grouped by knowledge block as in the myBK report, and open the details of each course. An Admin can view, search, and paginate the entire course catalog. \\
+FR-2.3 & Student & A Student imports their progress from the Excel file of academic results downloaded from myBK, and reviews a preview of the changes before they are saved. & Must \\
 \hline
-FR-2.4 & Student & In an adjustment mode of the course page, a Student can change the status of any course (not started, in progress, completed, or failed), add an in-progress course by its course code, remove a course added by mistake, and set the current semester; the list can be limited to courses not yet passed. Each change is confirmed individually and kept as a draft; all changes are saved together in one operation, and unsaved changes can be discarded. \\
+FR-2.4 & Student & A Student views their progress by knowledge block: each course of the curriculum with its current status. The system determines which knowledge block and elective group each course counts toward from the curriculum and the specialization. & Must \\
 \hline
-FR-2.5 & System & The system displays academic progress based on the selected curriculum and the course statuses imported from myBK and adjusted by the Student. \\
+FR-2.5 & Student & Graduation conditions, such as the English-language standard, are tracked together with the course results. When a roadmap places the thesis while a required condition is not yet met, the system reminds the Student. & Must \\
 \hline
-FR-2.6 & Student & A Student can view the details of a course, including its general information, syllabus, and the semesters in which it has been offered. \\
+FR-2.6 & Student & A Student views the details of a course: general information, course outline, offering history and course relations. & Should \\
 \hline
-FR-2.7 & Student / System & Graduation conditions that are not regular courses, such as the English-language graduation standard or the physical-education certificate, are loaded from the graduation-conditions section of the imported myBK report (FR-2.8) together with the course statuses; the Student does not mark them on a separate page. When a recommended roadmap schedules the graduation thesis while a required condition is not yet met, the system shows a reminder at that semester, and the Student can confirm there that the condition has been met; the confirmation is saved to the Student's progress. \\
+FR-2.7 & Student & A Student views the details of a curriculum: teaching plan, knowledge blocks with their requirements, specializations and graduation conditions. & Should \\
 \hline
-FR-2.8 & Student / System & A Student can import their academic progress from the university's myBK progress report, either as a PDF file or as pasted text. Before anything is saved, the system shows a review that compares the report with the curriculum data and lists unknown course codes and differences. After the Student confirms, the system replaces the Student's course statuses with those in the report and stores the imported progress; the original file is not stored. \\
+FR-2.8 & Student & A Student views study statistics computed from their course results, such as GPA, credits by knowledge block and courses that need attention. & Could \\
 \hline
-FR-2.9 & Student & After importing, a Student can adjust the imported progress, such as adding a note to a course or choosing which elective group a completed course counts toward. \\
-\hline
-FR-2.10 & Student & A Student can view the details of the selected curriculum: its introduction (in Vietnamese and in English where available), the teaching plan by recommended year and semester, the knowledge blocks with their completion requirements, the specializations, and the non-course regulations. \\
+FR-2.9 & Student & A Student views the course relations of a curriculum as a graph, each course shown with its state (passed, available, or locked with its missing conditions). & Should \\
 \hline
 \end{longtable}
+\endgroup
 
 \subsubsection{FR-3. Admin Course and Curriculum Management}
-\begin{longtable}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.65\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
+\begingroup\small
+\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\frhead
 \endhead
-FR-3.1 & Admin & An Admin can create, view, update, and delete curricula, including each curriculum's minimum and maximum credits per semester. \\
+FR-3.1 & Admin & An Admin views and edits the general information of a curriculum, including the credit limits per semester. & Must \\
 \hline
-FR-3.2 & Admin & An Admin can add, edit, and delete courses in the course catalog, and add courses to or remove courses from a curriculum. \\
+FR-3.2 & Admin & An Admin searches and edits the course catalogue, and manages the courses of a curriculum with their recommended term and knowledge block. & Must \\
 \hline
-FR-3.3 & Admin & An Admin can manage the courses of each semester in a curriculum by setting a recommended academic year and semester for each course, and can manage credits and course classification (course categories). \\
+FR-3.3 & Admin & An Admin manages elective groups, their member courses and their completion requirements. & Must \\
 \hline
-FR-3.4 & Admin & An Admin can create and manage elective groups, their member courses, and each group's completion requirement (a number of courses or a number of credits). \\
+FR-3.4 & Admin & An Admin manages the relations between courses of a curriculum. There are four kinds: prerequisite (the other course must be passed), prior (the other course must have been taken, even if failed), corequisite (the other course is taken earlier or in the same semester) and recommended (advisory only). Mandatory relations must not form a cycle. & Must \\
 \hline
-FR-3.5 & Admin & An Admin can define, update, and remove relations between courses of a curriculum. Four relation types are supported: prerequisite (the related course must be passed), prior course (the related course must have been taken, even if failed), corequisite (the related course must be taken earlier or in the same semester), and recommended (advisory only). \\
+FR-3.5 & Admin & An Admin manages the graduation conditions of a curriculum. & Must \\
 \hline
-FR-3.6 & System & The system associates courses and rules with the correct curriculum so that data for different curricula is managed independently. \\
+FR-3.6 & Admin & An Admin manages the offering history of each course. The system uses it to estimate whether a course will be offered in a future semester. & Should \\
 \hline
-FR-3.7 & Admin & An Admin can add, edit, and delete educational and academic regulations. These are curriculum-related requirements that are not specific to individual courses, such as English-language certification, computer-skills certification, or social-work requirements. \\
+FR-3.7 & Admin & An Admin imports a complete curriculum from a file in a standard format. The system validates the whole file and shows a preview; if there is any error, nothing is written. & Must \\
 \hline
-FR-3.8 & Admin & An Admin can manage the list of semesters in which each course has been offered. The system uses this history to estimate whether a course is likely to be offered in a future semester; the estimate produces warnings and preferences, not hard rules. \\
-\hline
-FR-3.9 & System & The system stores the specializations of each curriculum and the elective groups that belong to each specialization. This data is loaded together with the curriculum and can be maintained through the administration API. \\
-\hline
-FR-3.10 & Admin & An Admin can import course syllabi from a structured file through the administration API. An import only adds or updates syllabi, identified by course code and version, and never deletes syllabi or changes courses and course relations. \\
-\hline
-FR-3.11 & System & The system operator can load the structure of a curriculum (courses, recommended semesters, elective groups, and relations) from the university's published curriculum data instead of entering it by hand. \\
+FR-3.8 & Admin & An Admin imports course outlines from a file in a standard format. Invalid outlines are skipped with their reason, and course relations that conflict with the curriculum are reported. & Should \\
 \hline
 \end{longtable}
+\endgroup
 
 \subsubsection{FR-4. Course Recommendations}
-\begin{longtable}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.65\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
+\begingroup\small
+\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\frhead
 \endhead
-FR-4.1 & Student & A Student can request a recommended study roadmap. The system computes a roadmap only when the Student explicitly requests it; changing settings alone does not start a computation. \\
+FR-4.1 & Student & On request, the system generates a roadmap from the next semester to graduation that satisfies every rule of the curriculum and the settings the Student has fixed, with the reason each course is placed in its semester. & Must \\
 \hline
-FR-4.2 & System & The system builds the input for a roadmap from the selected curriculum, the Student's course statuses and imported progress, course relations, offering history, and the credit limits of each semester. \\
+FR-4.2 & Student & The system presents the roadmap semester by semester: courses, credits, the expected graduation semester, the assumptions used and warnings. & Must \\
 \hline
-FR-4.3 & System & The system generates the roadmap with a constraint solver so that every hard constraint is satisfied: course relations, credit limits per semester, completion requirements of required courses and elective groups, and the settings the Student has fixed. Each recommended course comes with the reason it was placed in its semester. \\
+FR-4.3 & Student & If no roadmap exists, the system says so, shows which settings cause the conflict and suggests fixes. If solving exceeds the time limit, the system reports a timeout. & Must \\
 \hline
-FR-4.4 & System & The system does not make recommendations that conflict with curriculum constraints or the academic information provided by the Student; every generated roadmap is checked again against the curriculum rules, and any violation is reported. \\
+FR-4.4 & Student & A Student states preferences, such as credits per semester, graduation deadline, summer study, skipped semesters and courses they want to take. & Must \\
 \hline
-FR-4.5 & System & The system presents the roadmap semester by semester with its courses, credits, the expected graduation semester, the assumptions used, and warnings, such as a course that has rarely been offered in the planned semester. \\
+FR-4.5 & Student & A Student sets what-if assumptions, for example that a course will be failed or will not be offered in a given semester. & Could \\
 \hline
-FR-4.6 & System & If no roadmap satisfies the constraints, the system reports this, identifies which of the Student's settings make the problem infeasible, and proposes fixes (for example, removing a pinned course or allowing a summer semester) that the Student can apply and solve again. The system never bypasses curriculum rules to produce a result. If the solver does not finish within its time limit, the system reports a timeout instead of an unverified result. \\
+FR-4.6 & Student & The system reports whether each preference is met, partly met or not met. & Must \\
 \hline
-FR-4.7 & Student & A Student can view recommended courses for each semester from the next semester through graduation, rather than only for the next semester. \\
-\hline
-FR-4.8 & Student & A Student can state study preferences: a maximum or target number of credits for each semester, a graduation deadline, courses they want to take, the priority order of these goals, summer semesters they want to study, and semesters they will skip. \\
-\hline
-FR-4.9 & Student & A Student can add a free-choice course by entering its course code in a free-elective slot; an unknown course code is rejected before solving. Pinning courses to semesters is part of editing a personal plan (FR-5.3). \\
-\hline
-FR-4.10 & Student & A Student can explore what-if scenarios: assume an in-progress course will be passed or failed, assume a planned course will be failed, or declare that a course is or is not offered in a given semester. \\
-\hline
-FR-4.11 & System & For each preference and setting of the Student, the system reports whether the roadmap meets it, meets it partially, does not meet it, or keeps it although it breaks a rule, so that the Student can see which wishes were traded off. \\
-\hline
-FR-4.12 & System & The Student's scenario and the roadmap being viewed are saved to their account automatically and restored on the next sign-in, without starting a computation. Saving them requires the Student to have imported their progress (FR-2.8). \\
-\hline
-FR-4.13 & System & A recommended roadmap is advisory only: generating it does not change the Student's course statuses, saved personal plans, or the curriculum, and it is not an official course registration. A roadmap becomes a personal plan only when the Student saves it (FR-5.2). \\
-\hline
-FR-4.14 & System & Besides the default constraint solver used by the Student interface, the system provides an alternative answer-set programming engine through its API for comparison; this engine can also take the Student's interest tags into account. \\
+FR-4.7 & Student & The Student's settings are saved to the account and restored at the next sign-in. & Should \\
 \hline
 \end{longtable}
+\endgroup
 
 \subsubsection{FR-5. Student Personal Plans}
-\begin{longtable}{|p{0.10\textwidth}|p{0.15\textwidth}|p{0.65\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Role} & \textbf{Requirement} \\
-\hline
+\begingroup\small
+\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\frhead
 \endhead
-FR-5.1 & System & A personal plan is a study roadmap that the Student keeps: it assigns a planned semester to each remaining course of the selected curriculum, from the next semester to graduation, together with the scenario that produced it. Plans are built on the course-recommendation page from solved roadmaps and are tied to the Student's account. \\
+FR-5.1 & Student & A Student saves a roadmap as a named plan, reopens it and deletes it. & Must \\
 \hline
-FR-5.2 & Student & A Student can save the roadmap being viewed as a named plan, open a saved plan to restore its scenario and roadmap, and delete a saved plan. The system keeps at most ten plans; when the limit is reached, saving a new plan replaces the oldest plan that is not the baseline. \\
+FR-5.2 & Student & A Student edits a plan directly on the roadmap: moves, pins or replaces courses, and changes the settings of each semester. & Should \\
 \hline
-FR-5.3 & Student & A Student can edit planned semesters directly on the roadmap board: move a course to another semester, which pins it there; pin or unpin a course; replace a course with another course of the same elective group; and, for each semester, skip it, opt in to summer study, or set a target number of credits. \\
+FR-5.3 & Student & When the Student selects a course, the system shows the semesters it can be moved to and why the others are not allowed. & Should \\
 \hline
-FR-5.4 & Student / System & When the Student selects a course on the board, the system highlights the semesters it can be moved to and explains why the others are not allowed, for example a prerequisite placed later or a skipped semester. Edits are kept as unchecked changes: the system shows how many changes have been made since the last solution and allows them to be undone. Only Solve checks the plan and re-arranges the remaining courses around the pinned ones; a plan saved before solving is marked as unchecked. \\
+FR-5.4 & Student & A Student marks a plan as the baseline; later roadmaps are kept close to it, and the differences are shown. & Could \\
 \hline
-FR-5.5 & Student / System & A Student can mark one saved plan as the baseline. When a new roadmap is solved, the system tries to keep it close to the baseline and shows the courses that moved, were added, or were removed. \\
+FR-5.5 & Student & A Student compares two plans, or a plan with the teaching plan of the curriculum. & Could \\
 \hline
-FR-5.6 & Student & A Student can compare any two of the roadmap being viewed, the saved plans, and the faculty's teaching plan (the recommended semesters of the curriculum), by expected graduation semester, number of main semesters outside 15--18 credits, heaviest main semester, summer credits, required courses taken later than the teaching plan, and number of warnings, together with the differences between their scenarios. \\
-\hline
-FR-5.7 & System & Personal plans and planned semesters are the Student's own data, stored separately from the curriculum data managed by Admins; saving or editing a plan never modifies the curriculum or the Student's course statuses. \\
-\hline
-FR-5.8 & System & If a plan does not satisfy curriculum requirements or carries a risk, the system reports each problem on the semester concerned together with its reason, such as a semester exceeding the credit limit or a course that has rarely been offered in that term; for the latter, the Student can declare that the course is offered and solve again. \\
+FR-5.6 & Student & The system reports the problems of a plan at the semester concerned, for example a semester above the credit limit or a course rarely offered in that semester. & Should \\
 \hline
 \end{longtable}
+\endgroup
 
+% =====================================================================
 \subsection{Non-functional Requirements}
+\label{subsec:nfr}
 
-Non-functional requirements define BK Uni's quality and operational criteria. Quantitative criteria are evaluated in an agreed test environment using data representative of expected usage.
+Non-functional requirements state how well the system must do its job, not what it does. They are grouped by quality attribute.
 
-\subsubsection{NFR-1. Security}
+\newcommand{\nfrhead}{%
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline}
+
+\subsubsection{NFR-1. Correctness and Consistency of the Rule Base}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-1.1 & The system must authenticate users before allowing access to private functions or data; authorization must be checked on the server for every request. \\
+NFR-1.1 & Each rule must be stored in only one place. If another source, such as a course outline, states a rule differently, the system must report the conflict instead of treating it as a second source. \\
 \hline
-NFR-1.2 & Passwords must be stored as hashes using a dedicated password-hashing algorithm; plaintext passwords, session tokens, and system secrets must not be logged or returned to users. \\
+NFR-1.2 & Rules must be stored as data: adding or changing a curriculum, a knowledge block or a graduation condition must not require a code change. \\
 \hline
-NFR-1.3 & Login sessions must be protected using secure cookie mechanisms; data-changing operations must be protected against request forgery, and request origins must be validated. \\
+NFR-1.3 & The database must enforce the integrity of the reference data by itself (keys, uniqueness and allowed values), independently of the application layer. \\
 \hline
-NFR-1.4 & Data transmitted between clients and the server must be encrypted; database connection information and secret keys must be managed outside the source code. \\
-\hline
-NFR-1.5 & The system must reject invalid or unauthorized requests without disclosing another account's data or sensitive internal information. \\
+NFR-1.4 & Changing the data of one curriculum must not affect any other curriculum. \\
 \hline
 \end{longtable}
 
-\subsubsection{NFR-2. Performance}
+\subsubsection{NFR-2. Explainability and Transparency}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-2.1 & Under expected usage load and with representative data, at least 95\% of routine operations (reading profiles, listing curricula, and updating statuses) must complete within 2 seconds. \\
+NFR-2.1 & Every explanation must refer to something the Student can look up, such as a course, a knowledge block, a credit limit or one of their own preferences, and not to the internal workings of the solver. \\
 \hline
-NFR-2.2 & Under the same test conditions, at least 95\% of course-data or recommendation requests must complete within 5 seconds. \\
-\hline
-NFR-2.3 & List pages must support appropriate search, filtering, or pagination so that response time does not increase linearly with the total number of records. \\
-\hline
-NFR-2.4 & Performance tests must record the 95th-percentile response time, error rate, and load configuration; results must be compared with the thresholds in NFR-2.1 and NFR-2.2. \\
+NFR-2.2 & Every result must state the data and the assumptions it is based on. \\
 \hline
 \end{longtable}
 
-\subsubsection{NFR-3. Reliability}
+\subsubsection{NFR-3. Security and Privacy}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-3.1 & The system must achieve at least 95\% monthly availability, excluding scheduled maintenance announced in advance. \\
+NFR-3.1 & The system must authenticate users before allowing access to private functions or data; authorization must be checked on the server for every request. \\
 \hline
-NFR-3.2 & A save operation must be atomic: if an error occurs partway through, the system must not leave data partially updated. \\
+NFR-3.2 & The owner of personal data must be determined from the sign-in session, not from identifiers sent by the client. \\
 \hline
-NFR-3.3 & Data must be backed up regularly; the recovery time objective (RTO) must not exceed 4 hours, and the recovery point objective (RPO) must not exceed 24 hours. \\
+NFR-3.3 & Passwords must be stored as hashes; sessions must be protected by secure cookie settings; data-changing requests must be protected against request forgery; sign-in and heavy operations must be rate limited. \\
 \hline
-NFR-3.4 & When a dependent service fails, the system must clearly report that the operation was not completed and must not present a false success result or speculative data as an official result. \\
+NFR-3.4 & The system must only collect and store the personal data its functions need; uploaded progress files must not be kept after processing. \\
 \hline
 \end{longtable}
 
-\subsubsection{NFR-4. Maintainability}
+\subsubsection{NFR-4. Integrity of Personal Data}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-4.1 & UI, business logic, authentication, and storage components must be organized by clearly defined responsibilities so that they can be changed independently where appropriate. \\
+NFR-4.1 & Operations that write several records must be atomic: either all changes are saved or none are. \\
 \hline
-NFR-4.2 & Academic and business rules must be described consistently in design, implementation, and test documentation; changes to rules must be reflected in the relevant documentation. \\
-\hline
-NFR-4.3 & Core functions for access control, curriculum data, progress import, and recommendations must have automated tests covering valid, invalid, and important edge cases. \\
-\hline
-NFR-4.4 & Data structure changes must include migration instructions and error-handling procedures to prevent loss or corruption of existing data. \\
+NFR-4.2 & Generating a roadmap must not change any stored data. \\
 \hline
 \end{longtable}
 
-\subsubsection{NFR-5. Scalability}
+\subsubsection{NFR-5. Performance and Resource Limits}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-5.1 & The system must support growth in the number of users, curricula, courses, and academic data without changing the correctness of access control or business results. \\
+NFR-5.1 & Common operations, such as viewing progress, browsing and saving changes, must respond without noticeable delay on the real data. \\
 \hline
-NFR-5.2 & Queries for large data sets must be able to limit results through pagination or an equivalent mechanism; loading all data at once must not be required. \\
+NFR-5.2 & Each solving run must have a configurable time limit; when it is exceeded, the run must be stopped and a timeout reported. \\
 \hline
-NFR-5.3 & Adding new types of academic rules or new features should not require rewriting unrelated authentication, profile, or administration flows. \\
+NFR-5.3 & Large lists must be paginated and searched on the server. \\
 \hline
-NFR-5.4 & As load increases, processing capacity must be scalable by adding resources to appropriate components without requiring changes to the Student or Admin user interface. \\
+NFR-5.4 & The number of solving runs in progress at the same time must be limited; requests beyond the limit must be refused with a clear message rather than queued indefinitely. \\
 \hline
 \end{longtable}
 
-\subsubsection{NFR-6. Usability}
+\subsubsection{NFR-6. Maintainability}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-6.1 & The user interface, instructions, and user notifications must use clear and consistent Vietnamese; technical terms should be explained when necessary. \\
+NFR-6.1 & The solver must be connected to the rest of the system only through a versioned data contract, so that it can be changed or replaced without changing the database or the user interface. \\
 \hline
-NFR-6.2 & Students must be able to complete the main flows---updating their profile, importing course progress, viewing curriculum details, and generating recommendations---without technical knowledge. \\
+NFR-6.2 & Database schema changes must be made through versioned migrations. \\
 \hline
-NFR-6.3 & Every screen must clearly indicate loading, success, empty, and error states; notifications should explain the next steps where possible. \\
-\hline
-NFR-6.4 & Analysis results and recommendations must clearly present met and unmet conditions, outstanding requirements, total credits, and the reasons courses were recommended or deferred. \\
-\hline
-NFR-6.5 & Actions with significant effects on data, such as deletion or confirmation of plan changes, must clearly explain their consequences and require user confirmation. \\
-\hline
-NFR-6.6 & The interface must be usable on common desktop and mobile devices, with readable content, consistent navigation, and error messages associated with the relevant action. \\
-\hline
-NFR-6.7 & After signing in, Students must be able to open the system's main features (Courses \& Plan and Course Recommendations) within no more than two navigation actions from the main menu. \\
+NFR-6.3 & Critical parts of the system, such as authorization, progress import and building the solver input, must be covered by automated tests. \\
 \hline
 \end{longtable}
 
-\subsubsection{NFR-7. Auditability}
+\subsubsection{NFR-7. Usability}
 \begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
-\endfirsthead
-\hline
-\textbf{ID} & \textbf{Requirement} \\
-\hline
+\nfrhead
 \endhead
-NFR-7.1 & The system must record important changes to curricula, courses, elective groups, and rules, including the person responsible, time, affected item, and change details. \\
+NFR-7.1 & The user interface must be in Vietnamese and use the same terms as myBK. \\
 \hline
-NFR-7.2 & The system must record account and access-related events, such as sign-ins, sign-outs, permission changes, and denied access attempts, to the extent necessary for investigation. \\
+NFR-7.2 & Every screen must clearly show when data is loading, when there is no data and when an error has occurred. \\
 \hline
 \end{longtable}
 
-\subsection{Usecase Diagram}
+% =====================================================================
+\subsection{Use Case Diagram}
+\label{subsec:uc-diagram}
 
-The following use case diagrams illustrate the main interactions between Guests, Students, Admins, and BK Uni. The overview summarizes the system's scope; each of the following diagrams details one group of functional requirements. All diagrams use the same notation: a solid arrow links an actor to a use case it starts, a dashed arrow labeled \incl{} or \extd{} shows inclusion or extension, and a hollow triangle shows generalization.
+\subsubsection{Use Cases}
+\label{subsubsec:uc-list}
 
-\subsubsection{System Overview}
+Table~\ref{tab:uc-list} lists the use cases of the system.
+
+\begingroup\small
+\begin{longtable}{|p{0.08\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|p{0.40\textwidth}|}
+\caption{Use cases of BK Uni}\label{tab:uc-list}\\
+\hline
+\textbf{ID} & \textbf{Use case} & \textbf{Actor} & \textbf{Description} \\
+\hline
+\endfirsthead
+\hline
+\textbf{ID} & \textbf{Use case} & \textbf{Actor} & \textbf{Description} \\
+\hline
+\endhead
+UC01 & Access Account & Guest, Student, Admin & Register, sign in and sign out. \\
+\hline
+UC02 & Set Up Academic Profile & Student & Select the curriculum, the specialization and the current semester. \\
+\hline
+UC03 & Import Progress from myBK & Student & Import course results from the Excel file downloaded from myBK. \\
+\hline
+UC04 & Adjust Academic Progress & Student & Declare or correct course results by hand. \\
+\hline
+UC05 & View Academic Progress & Student & See what has been passed, what is missing and which courses are still locked. \\
+\hline
+UC06 & Browse Curricula and Courses & Student & View the structure of a curriculum and the details of a course. \\
+\hline
+UC07 & Generate Recommended Roadmap & Student & Get a roadmap to graduation that follows one's preferences. \\
+\hline
+UC08 & Manage Personal Plans & Student & Save, reopen and compare plans, and choose a baseline. \\
+\hline
+UC09 & Explain Results & Student & Give the reason behind each result; included in UC05 and UC07. \\
+\hline
+UC10 & Import Curriculum & Admin & Load or update a complete curriculum from one file in a standard format. \\
+\hline
+UC11 & Edit Reference Data & Admin & Fix single items, such as a course, a course relation or the offering history. \\
+\hline
+UC12 & Import Course Outlines & Admin & Load course outlines from one file in a standard format. \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsubsection{Diagrams}
+\label{subsubsec:uc-diagrams}
+
+\paragraph{Overview}
 \begin{figure}[H]
     \centering
-    \input{contents/usecase/overview}
-    \caption{BK Uni use case overview}
+    \includegraphics[width=0.75\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/1-uc-overview.pdf}
+    \caption{Use case overview of BK Uni}
+    \label{fig:uc-overview}
 \end{figure}
-Guests can only register an account. Students manage their profile and course progress, import their progress from myBK, request study-roadmap recommendations, and keep personal plans built from those roadmaps. Admins maintain the course catalog and the curricula. Both Students and Admins sign in and sign out.
+The overview shows the three actors and the goal-level use cases. Apart from signing in and out, Students and Admins share no use case.
 
-\subsubsection{Account and Access}
+\paragraph{Account and Access}
 \begin{figure}[H]
     \centering
-    \input{contents/usecase/account}
+    \includegraphics[width=0.55\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/2-uc-account.pdf}
     \caption{Account and access use cases}
+    \label{fig:uc-account}
 \end{figure}
-Guests can register an account and sign in. Registration always includes providing an email address and a password and creates a Student account; Admin accounts are created by the system operator. Both Students and Admins can sign out.
+Guests register or sign in; Students and Admins sign out.
 
-\subsubsection{Student Profile and Progress}
+\paragraph{Academic Profile and Progress}
 \begin{figure}[H]
     \centering
-    \input{contents/usecase/profile}
-    \caption{Student profile and progress use cases}
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/3-uc-profile.pdf}
+    \caption{Academic profile and progress use cases}
+    \label{fig:uc-profile}
 \end{figure}
-Students view and update their profile, select a curriculum from the table of the university's programs, and may view the details of the selected curriculum. They view their course progress and the details of each course. Course statuses are adjusted in an adjustment mode, where each change is confirmed, the list may be limited to courses not yet passed, and in-progress courses can be added; all changes are reviewed and saved in one operation. Importing the myBK progress report always shows a review of the report before anything is saved, and the imported progress can be adjusted afterwards.
+A Student sets up the profile, then brings in progress either from the myBK file, with a preview before saving, or by editing it by hand.
 
-\subsubsection{Course Recommendations}
+\paragraph{Progress and Browsing}
 \begin{figure}[H]
     \centering
-    \input{contents/usecase/recommendation}
-    \caption{Course recommendation use cases}
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/4-uc-progress.pdf}
+    \caption{Progress viewing and browsing use cases}
+    \label{fig:uc-progress}
 \end{figure}
-Students first configure a scenario: they may set preferences, add free-choice courses, and explore what-if assumptions. Solving the roadmap always builds the solver input from the Student's progress and the curriculum, and always verifies the result against the curriculum rules. When no roadmap exists or the solver runs out of time, the system reports it and may propose fixes that the Student can apply; when the roadmap schedules the graduation thesis before a graduation condition is met, the Student can confirm that condition. The scenario and the roadmap being viewed are saved to the Student's account automatically.
+A Student views progress as statistics or as course relations, and browses curricula and course details. Locked courses come with their reasons.
 
-\subsubsection{Student Personal Plan}
+\paragraph{Recommended Roadmap}
 \begin{figure}[H]
     \centering
-    \input{contents/usecase/plan}
-    \caption{Student personal-plan use cases}
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/5-uc-roadmap.pdf}
+    \caption{Recommended roadmap use cases}
+    \label{fig:uc-roadmap}
 \end{figure}
-A personal plan is built from a solved roadmap on the course-recommendation page. Students edit the planned semesters on the roadmap board by moving or pinning a course, swapping a course within its elective group, or setting the credits, skip, or summer option of a semester, and can undo each edit; edits stay unchecked until the next Solve. Students save the roadmap as a named plan, mark one plan as the baseline, and compare plans with each other or with the faculty's teaching plan. Warnings about the plan, such as a course rarely offered in its planned term, are shown on the semester concerned, where the Student can declare that the course is offered.
+Generating a roadmap can be extended with preferences, what-if assumptions and pinned courses, always includes the explanation, and is extended by the infeasible case when no roadmap exists.
 
-\subsubsection{Admin Course and Curriculum Management}
+\paragraph{Personal Plans}
 \begin{figure}[H]
     \centering
-    \input{contents/usecase/admin}
-    \caption{Admin course and curriculum management use cases}
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/6-uc-plans.pdf}
+    \caption{Personal plan use cases}
+    \label{fig:uc-plans}
 \end{figure}
-Admins add, edit, and delete courses in the shared catalog, maintain the semesters in which each course has been offered, and import course syllabi. For each curriculum they create, update, or delete the curriculum itself and manage its courses with recommended years and semesters, course relations, elective groups with their completion requirements, course categories, and regulations.
+A Student saves, reopens and compares plans. Saving can set a baseline, and comparing can include the teaching plan of the curriculum.
 
+\paragraph{Reference Data Administration}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/7-uc-admin.pdf}
+    \caption{Reference data administration use cases}
+    \label{fig:uc-admin}
+\end{figure}
+An Admin imports curricula and course outlines from files in a standard format and makes targeted edits through the user interface.
+
+% =====================================================================
 \subsection{Use Case Descriptions}
+\label{subsec:uc-descriptions}
 
-This section describes the main interaction goals of Students and Admins with BK Uni. A use case may cover several related functional requirements; the listed FR identifiers are provided for traceability and do not imply that each FR corresponds to a separate use case.
+This section describes each use case.
 
-\textbf{General access rule:} Use cases that require an account are available only to signed-in users. The system checks roles and ownership on the server; Students may only view or modify their own personal data, and Admins may only operate on course and curriculum data within their granted permissions. Users cannot grant themselves or elevate to Admin privileges. This rule applies to all use cases below (FR-1.3--FR-1.5).
+\textbf{General access rule.} Use cases that require an account are available only after signing in. The system checks roles and ownership on the server for every request. Students view and modify only their own data, identified from the sign-in session; Admins operate only on reference data. Nobody can grant or raise Admin privileges by themselves. This rule applies to every use case below (NFR-3.1, NFR-3.2).
 
-\subsubsection{UC-01 --- Register Account}
+\subsubsection{UC01a --- Register Account}
+\label{uc:01a}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
 \textbf{Name} & Register Account \\
 \hline
-\textbf{Related req.} & FR-1.1 \\
+\textbf{Related req.} & FR-1.1; NFR-3.3 \\
 \hline
-\textbf{Actor} & Guest (user without an account) \\
+\textbf{Actor} & Guest \\
 \hline
-\textbf{Description} & Allows a user to create a BK Uni account using an email address and password; the new account is assigned the Student role. \\
+\textbf{Description} & Allows a person without an account to create one with an email address and a password. The new account has the Student role. \\
 \hline
-\textbf{Pre-conditions} & The user does not already have an account with the registration details provided. \\
+\textbf{Pre-conditions} & The email address is not used by any account. \\
 \hline
-\textbf{Post-conditions} & A Student account is created if the registration information is valid.\newline The user can sign in using the newly created account. \\
+\textbf{Post-conditions} & A new Student account exists, and its password is stored as a hash.\newline The user can sign in with this account. \\
 \hline
-\textbf{Normal flow} & 1. The user opens the registration function.\newline 2. The user enters an email address and password.\newline 3. The system validates the information and confirms that the email address is not already in use.\newline 4. The system creates an account with the Student role.\newline 5. The system reports that registration was successful and redirects the user to the sign-in page. \\
+\textbf{Normal flow} & 1. The Guest chooses to register.\newline 2. The Guest enters an email address and a password.\newline 3. The system checks that the information is valid and the email address is not in use.\newline 4. The system creates an account with the Student role.\newline 5. The system reports success and leads to sign-in. \\
 \hline
-\textbf{Alternate flow} & 3a. The email address is already registered: the system reports that the account already exists and does not create a duplicate account. \\
+\textbf{Alternate flow} & 3a. The email address already has an account: the system reports that the account exists and does not create a duplicate. \\
 \hline
-\textbf{Exception} & E1. Invalid information: the system identifies the fields that need correction and does not create an account.\newline E2. Save error: the system reports that the operation was not completed and does not indicate that registration succeeded. \\
+\textbf{Exception} & E1. Invalid information: the system indicates the fields to correct and creates no account.\newline E2. Save error: the system reports that the operation was not completed and does not report success. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-02 --- Sign In}
+\subsubsection{UC01b --- Sign In}
+\label{uc:01b}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
 \textbf{Name} & Sign In \\
 \hline
-\textbf{Related req.} & FR-1.2, FR-1.3, FR-1.5 \\
+\textbf{Related req.} & FR-1.2; NFR-3.1, NFR-3.3 \\
 \hline
-\textbf{Actor} & Student, Admin \\
+\textbf{Actor} & Guest (a person who already has an account) \\
 \hline
-\textbf{Description} & Allows a user to authenticate and access the functions and data permitted for their account and role. \\
+\textbf{Description} & Allows a user to authenticate in order to use the functions and data of the account's role. \\
 \hline
-\textbf{Pre-conditions} & The user has a BK Uni account. \\
+\textbf{Pre-conditions} & The user has an account. \\
 \hline
-\textbf{Post-conditions} & The user is authenticated and can access functions appropriate to their assigned role. \\
+\textbf{Post-conditions} & A sign-in session is open. The user becomes a Student or an Admin according to the role of the account. \\
 \hline
-\textbf{Normal flow} & 1. The user opens the sign-in function.\newline 2. The user enters an email address and password.\newline 3. The system authenticates the sign-in information.\newline 4. The system identifies the role assigned to the account.\newline 5. The system opens an access session and displays the functions appropriate to the role. \\
+\textbf{Normal flow} & 1. The user chooses to sign in.\newline 2. The user enters an email address and a password.\newline 3. The system authenticates the information.\newline 4. The system determines the role of the account.\newline 5. The system opens a session and takes the user to the functions of that role. \\
 \hline
-\textbf{Alternate flow} & 1a. The user still has a valid session: the system restores the session and redirects directly to the home page for their role. \\
+\textbf{Alternate flow} & 1a. The user still has a valid session: the system restores it without asking to sign in again. \\
 \hline
-\textbf{Exception} & E1. Incorrect sign-in information: the system denies sign-in and displays an appropriate error.\newline E2. The session has expired or is invalid: the system asks the user to sign in again.\newline E3. Too many sign-in requests in a short period: the system temporarily rejects the requests. \\
+\textbf{Exception} & E1. Wrong credentials: the system refuses and reports an error without revealing whether the email address or the password was wrong.\newline E2. The session has expired or is invalid: the system asks the user to sign in again.\newline E3. Too many sign-in attempts in a short time: the system temporarily rejects further requests. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-03 --- Sign Out}
+\subsubsection{UC01c --- Sign Out}
+\label{uc:01c}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
 \textbf{Name} & Sign Out \\
 \hline
-\textbf{Related req.} & FR-1.2, FR-1.3 \\
+\textbf{Related req.} & FR-1.2; NFR-3.3 \\
 \hline
 \textbf{Actor} & Student, Admin \\
 \hline
-\textbf{Description} & Allows a user to end the current access session. \\
+\textbf{Description} & Allows a user to end the current sign-in session. \\
 \hline
 \textbf{Pre-conditions} & The user is signed in. \\
 \hline
-\textbf{Post-conditions} & The current session has ended; the user must sign in again to access functions that require an account. \\
+\textbf{Post-conditions} & The current session is no longer valid. Functions that need an account require signing in again. \\
 \hline
-\textbf{Normal flow} & 1. The user selects the sign-out function.\newline 2. The system ends the current session.\newline 3. The system confirms successful sign-out and redirects the user to an area that does not require sign-in. \\
+\textbf{Normal flow} & 1. The user chooses to sign out.\newline 2. The system revokes the current session.\newline 3. The system reports success and takes the user to an area that needs no sign-in. \\
 \hline
 \textbf{Alternate flow} & None. \\
 \hline
-\textbf{Exception} & E1. The session has already expired: the system clears the current access state and informs the user that they need to sign in again. \\
+\textbf{Exception} & E1. The session had already expired: the system still treats the sign-out as successful. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-04 --- Manage Profile and Select Curriculum}
+\subsubsection{UC02 --- Set Up Academic Profile}
+\label{uc:02}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Manage Profile and Select Curriculum \\
+\textbf{Name} & Set Up Academic Profile \\
 \hline
-\textbf{Related req.} & FR-2.1, FR-2.2, FR-2.10 \\
+\textbf{Related req.} & FR-2.1; NFR-3.4 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to create, view, and update their personal academic profile, select an appropriate curriculum, and view the details of the selected curriculum. \\
+\textbf{Description} & Allows a Student to tell the system which curriculum they follow and which semester they are in. The curriculum determines the set of rules used by every later function. \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in.\newline The system provides the table of programs and the curricula available for selection. \\
+\textbf{Pre-conditions} & The Student is signed in. \\
 \hline
-\textbf{Post-conditions} & The personal academic profile is created or updated according to the confirmed action.\newline The selected curriculum is recorded in the Student's profile. \\
+\textbf{Post-conditions} & The profile has a curriculum, and a current semester if the Student sets one.\newline Existing course results are not deleted. \\
 \hline
-\textbf{Normal flow} & 1. The Student opens the profile page.\newline 2. The system displays the current profile, or a form for creating one, and the details of the selected curriculum.\newline 3. The Student enters or updates profile information and selects a curriculum in the table of programs, organized by faculty, major, and cohort.\newline 4. The Student confirms the save.\newline 5. The system validates the information and the selected curriculum.\newline 6. The system saves the changes and displays the updated profile together with the details of the selected curriculum: introduction, teaching plan, knowledge blocks, specializations, and regulations. \\
+\textbf{Normal flow} & 1. The Student opens the academic profile.\newline 2. The system shows the curricula by faculty, major and cohort. Curricula without data are shown but cannot be selected.\newline 3. The Student selects a curriculum (sub-use case \emph{Select Curriculum}).\newline 4. The Student sets the current semester, or lets the system compute it from the date.\newline 5. The system saves the profile and reports success. \\
 \hline
-\textbf{Alternate flow} & 3a. The Student only views the profile or the curriculum details: the system displays the existing information without changing it.\newline 3b. The program the Student looks for has no data in the system yet: its cell is shown as unavailable and cannot be selected.\newline 3c. The Student cancels before saving: the system retains the previously saved profile. \\
+\textbf{Alternate flow} & 3a. The Student switches to another curriculum while already having progress: the course results are kept course by course. The block each course counts toward is derived again from the new curriculum (FR-2.9). Courses not in the new curriculum are treated as outside the curriculum. \\
 \hline
-\textbf{Exception} & E1. Invalid data: the system identifies the fields that need correction and does not save.\newline E2. The student ID is already used by another account: the system reports the duplicate and does not save.\newline E3. The Student attempts to access another user's profile: the system denies access and discloses no data.\newline E4. Profile save error: the system reports that the operation was not completed and retains the previously saved data. \\
-\hline
-\end{longtable}
-
-\subsubsection{UC-05 --- View Courses and Course Details}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
-\hline
-\textbf{Name} & View Courses and Course Details \\
-\hline
-\textbf{Related req.} & FR-2.3, FR-2.5, FR-2.6 \\
-\hline
-\textbf{Actor} & Student, Admin \\
-\hline
-\textbf{Description} & Allows a Student to view the courses of their progress and an Admin to search the course catalog, and allows both to view the details of a course. \\
-\hline
-\textbf{Pre-conditions} & The user is signed in. \\
-\hline
-\textbf{Post-conditions} & Course information is displayed; no data is changed. \\
-\hline
-\textbf{Normal flow} & 1. The user opens the course page.\newline 2. For a Student, the system displays the progress imported from myBK: the summary of the report, the courses grouped by knowledge block with their status on the web, the courses in progress this semester, and the graduation conditions.\newline 3. The user selects a course code.\newline 4. The system displays the course information, its syllabus, the semesters in which the course has been offered, and the Student's academic status for that course. \\
-\hline
-\textbf{Alternate flow} & 2a. The user is an Admin: the system displays the course catalog with pagination, the Admin may search by course code or name, and step 4 shows no personal academic information.\newline 2b. The Student has not imported their progress yet: the system asks the Student to import the myBK report (UC-07).\newline 4a. The course has no syllabus: the system reports that no syllabus is available and still displays the remaining information.\newline 4b. The course is the generic physical-education course: the system also lists the individual physical-education courses. \\
-\hline
-\textbf{Exception} & E1. Course not found: the system reports this and allows the user to return to the course page.\newline E2. Data cannot be loaded: the system reports an error. \\
+\textbf{Exception} & E1. The selected curriculum no longer exists: the system refuses and asks the Student to select again.\newline E2. Save error: the profile stays as before. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-06 --- Adjust Course Progress}
+\subsubsection{UC03 --- Import Progress from myBK}
+\label{uc:03}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Adjust Course Progress \\
+\textbf{Name} & Import Progress from myBK \\
 \hline
-\textbf{Related req.} & FR-2.4, FR-2.9 \\
+\textbf{Related req.} & FR-2.3, FR-2.4, FR-2.5; NFR-1.2, NFR-3.2, NFR-3.4, NFR-4.1 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to correct the course statuses loaded from myBK, add in-progress courses that are not yet in the report, remove courses added by mistake, and add personal notes and elective-group choices. \\
+\textbf{Description} & Allows a Student to enter the results of many courses at once with the Excel file of academic results by curriculum that myBK lets them download, instead of declaring each course. The results are stored exactly as if declared by hand (UC04); the file is only a faster way to enter them. \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in and has imported their myBK progress (UC-07). \\
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum (UC02).\newline The Student has downloaded the Excel file from myBK. \\
 \hline
-\textbf{Post-conditions} & The changed statuses, notes, and group choices are saved to the Student's data if the operation succeeds.\newline The imported report and the standard curriculum are unchanged. \\
+\textbf{Post-conditions} & The results of the graded courses in the file, together with graduation conditions such as the English-language standard or the physical-education certificate, match the file.\newline In-progress courses declared by the Student (UC04) are unchanged. \\
 \hline
-\textbf{Normal flow} & 1. On the course page, the Student chooses to adjust their progress.\newline 2. The system switches the progress table to adjustment mode.\newline 3. The Student changes the status of a course, adds an in-progress course by its code, removes a course, edits a note, chooses the elective group a course counts toward, or sets the current semester; each change is confirmed individually and kept as a draft.\newline 4. The Student saves the adjustments.\newline 5. In one transaction, the system checks that the courses exist, deletes removed statuses, upserts the changed ones, and stores the notes and group choices with the imported progress.\newline 6. The system displays the updated progress and the number of courses written and removed. \\
+\textbf{Normal flow} & 1. The Student gives the Excel file to the system.\newline 2. The system checks that the column headers follow the myBK template, then reads the course results and graduation conditions from the file.\newline 3. The system compares the file with the curriculum in the profile and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): courses whose status will change, unknown course codes, and mismatches with the curriculum such as total credits, or a course that the file places in a different block from the one derived from the curriculum.\newline 4. The Student confirms.\newline 5. In one transaction, the system writes the results of graded courses and graduation conditions, and keeps in-progress courses declared by the Student.\newline 6. The system reports the number of courses written. \\
 \hline
-\textbf{Alternate flow} & 3a. The Student limits the list to courses not yet passed.\newline 3b. The Student declines the confirmation of a change: the draft is unchanged.\newline 4a. The Student cancels the adjustment: the draft is discarded and the saved data is unchanged. \\
+\textbf{Alternate flow} & 3a. The file does not match the curriculum in the profile, for example different total credits or many courses outside the curriculum: the preview warns clearly, and the Student may cancel, select another curriculum (UC02) and import again.\newline 3b. A course in the file belongs to the ``outside the curriculum'' block: it is recorded as a course outside the curriculum.\newline 4a. The Student cancels: nothing is saved. \\
 \hline
-\textbf{Exception} & E1. No progress has been imported: the system asks the Student to import the myBK report first.\newline E2. A course does not exist in the catalog: the system rejects the save and explains why.\newline E3. Save error: the transaction is rolled back and the draft is kept. \\
+\textbf{Exception} & E1. The file is not an Excel file, or its column headers do not follow the template: the system indicates missing or unknown columns and saves nothing.\newline E2. No curriculum selected: the system asks the Student to set up the profile first (UC02).\newline E3. Save error: the transaction is rolled back and the course results stay as before. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-07 --- Import myBK Progress}
+\subsubsection{UC04 --- Adjust Academic Progress}
+\label{uc:04}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Import myBK Progress \\
+\textbf{Name} & Adjust Academic Progress \\
 \hline
-\textbf{Related req.} & FR-2.7, FR-2.8, FR-2.9 \\
+\textbf{Related req.} & FR-2.2, FR-2.4; NFR-4.1 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to load their course statuses and graduation conditions from the progress report of the university's myBK system instead of entering them by hand, and to adjust the imported progress afterwards. \\
+\textbf{Description} & Allows a Student to declare or correct progress when no myBK file has been imported, or when the file is incomplete, for example for the courses in progress this semester (the file contains only courses with results). \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in and has downloaded the ``curriculum completion progress'' report from myBK. \\
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. \\
 \hline
-\textbf{Post-conditions} & The imported progress is stored and the course statuses match the report.\newline The original file is not stored, and the standard curriculum is unchanged. \\
+\textbf{Post-conditions} & The course results contain exactly the changes the Student confirmed, or stay unchanged if the Student cancels. \\
 \hline
-\textbf{Normal flow} & 1. On the course page, the Student chooses to import progress from myBK and uploads the PDF report or pastes its text.\newline 2. The system reads the report: courses, grades, completion marks, and the graduation-conditions section.\newline 3. The system displays a review without saving anything: the matching curriculum (by its myBK program code), the courses whose status will change, unknown course codes, and differences from the curriculum data.\newline 4. The Student confirms the import.\newline 5. In one transaction, the system stores the imported progress and replaces the Student's course statuses with those in the report, including graduation conditions such as the English-language standard; course statuses not in the report are reset.\newline 6. The system displays the imported progress and the number of courses written. \\
+\textbf{Normal flow} & 1. The system shows the courses of the curriculum by knowledge block, each with its current status.\newline 2. The Student corrects the status of the courses: in progress, passed or failed, or clears the result of a course (not taken).\newline 3. The system keeps the changes as a draft and shows what is unsaved.\newline 4. The Student saves.\newline 5. In one transaction, the system writes all changes and reports success. \\
 \hline
-\textbf{Alternate flow} & 3a. The report belongs to a curriculum other than the one in the profile: the review shows both, and the Student can choose to switch the profile to the report's curriculum while importing.\newline 3b. The Student cancels the review: nothing is saved.\newline 6a. The Student adjusts the imported progress, for example to add a note, choose the elective group a completed course counts toward, or confirm a graduation condition: see UC-06. \\
+\textbf{Alternate flow} & 2a. The Student adds an in-progress course by its course code, including a course outside the curriculum.\newline 2b. The Student has no progress yet: the Student fills the statuses from the teaching plan of the curriculum in one step, then corrects the other courses.\newline 4a. The Student discards the draft: nothing is saved. \\
 \hline
-\textbf{Exception} & E1. The file is not a myBK progress report or cannot be read: the system explains why and saves nothing.\newline E2. The Student asks to switch curriculum but no curriculum has the report's program code: the system rejects the import.\newline E3. Save error: the transaction is rolled back and the previous progress is kept. \\
+\textbf{Exception} & E1. Unknown course code: the system refuses to add that course.\newline E2. Save error: the transaction is rolled back and no change is written. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-08 --- Generate Study Roadmaps}
+\subsubsection{UC05 --- View Academic Progress}
+\label{uc:05}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Generate Study Roadmaps \\
+\textbf{Name} & View Academic Progress \\
 \hline
-\textbf{Related req.} & FR-2.7, FR-4.1--FR-4.14 \\
+\textbf{Related req.} & FR-2.4, FR-2.8, FR-2.9; NFR-2.1, NFR-2.2 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to describe a planning scenario and have the constraint solver generate a study roadmap from the next semester to graduation. \\
+\textbf{Description} & Allows a Student to know what they have passed, what is missing, which courses they can take and which are still locked. \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum.\newline To save the scenario, the Student must have imported their myBK progress (UC-07). \\
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. \\
 \hline
-\textbf{Post-conditions} & A roadmap, or the reason why none exists, is displayed.\newline The scenario and the roadmap being viewed are stored in the Student's account.\newline Course statuses, saved personal plans, and the curriculum are not changed. \\
+\textbf{Post-conditions} & No data is changed. \\
 \hline
-\textbf{Normal flow} & 1. The Student opens the course-recommendation page; the system restores the saved scenario and the roadmap last viewed without solving.\newline 2. The Student adjusts the scenario: preferences (graduation deadline, wanted courses, priority order), the expected result of each in-progress course, free-choice courses, and what-if assumptions. Changes are saved to the account but do not start a computation.\newline 3. The Student presses Solve.\newline 4. The system builds the solver input from the curriculum, the Student's course statuses and imported progress, course relations, offering history, the scenario with the courses pinned in the plan, and the baseline plan if one is set.\newline 5. The constraint solver generates a roadmap that satisfies every hard constraint, and the system checks it again against the curriculum rules.\newline 6. The system presents the roadmap on the board semester by semester with credits, the expected graduation semester, the reason for each course, whether each of the Student's requests is met, assumptions, and warnings, and lists the changes from the previous roadmap.\newline 7. The Student reviews the result; it is not an official registration. \\
+\textbf{Normal flow} & 1. The Student chooses to view progress.\newline 2. The system reads the Student's course results and the curriculum.\newline 3. The system computes the indicators: credits earned in each block against its requirement, GPA, completion of each specialization, credit thresholds for registering the internship, the specialized project and the thesis, and courses that need attention (failed, behind the teaching plan, blocking many later courses) (sub-use case \emph{View Study Statistics}).\newline 4. The system shows the result together with the curriculum used for the computation. \\
 \hline
-\textbf{Alternate flow} & 6a. The roadmap schedules the graduation thesis while a graduation condition, such as the English-language standard, is not yet met: the system shows a reminder at that semester; the Student can confirm the condition and solve again.\newline 6b. A course is placed in a semester in which it has rarely been offered: the system warns, and the Student can declare that it is offered and solve again.\newline 7a. The Student edits the roadmap on the board or saves it as a personal plan: see UC-09. \\
+\textbf{Alternate flow} & 1a. The Student views the relations between courses (sub-use case \emph{View Course Relations}): the system shows all relations between the courses of the curriculum, each course with its state for the Student: passed, in progress, failed, available, locked.\newline 1b. The Student selects a locked course: the system shows which courses are missing and through which kind of relation (UC09).\newline 3a. The Student has no progress: the system considers no course taken and still shows the requirements of the curriculum. \\
 \hline
-\textbf{Exception} & E1. No roadmap satisfies the constraints: the system reports this, names the Student settings that make the problem infeasible, and proposes fixes (for example, removing a pin or allowing a summer semester); applying a fix updates the scenario and solves again. Curriculum rules are never bypassed.\newline E2. The solver does not finish within its time limit: the system reports a timeout instead of an unverified result.\newline E3. A free-choice course code does not exist: the system rejects the request before solving.\newline E4. No curriculum has been selected, or the solver cannot be run: the system reports the error and presents no result. \\
+\textbf{Exception} & E1. No curriculum selected: the system asks the Student to set up the profile first (UC02). \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-09 --- Manage Personal Plan}
+\subsubsection{UC06 --- Browse Curricula and Courses}
+\label{uc:06}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Manage Personal Plan \\
+\textbf{Name} & Browse Curricula and Courses \\
 \hline
-\textbf{Related req.} & FR-5.1--FR-5.8 \\
+\textbf{Related req.} & FR-2.6, FR-2.7; NFR-1.1, NFR-2.2 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to turn a recommended roadmap into a personal plan: edit the planned semesters on the roadmap board, save named plans, choose a baseline, and compare plans. \\
+\textbf{Description} & Allows a Student to understand the structure of a curriculum and the details of a course before deciding to take it. \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in and has imported their myBK progress (UC-07).\newline A roadmap has been generated (UC-08). \\
+\textbf{Pre-conditions} & The Student is signed in. \\
 \hline
-\textbf{Post-conditions} & The saved plans and the baseline are stored in the Student's account.\newline Course statuses and the standard curriculum are not changed. \\
+\textbf{Post-conditions} & No data is changed. \\
 \hline
-\textbf{Normal flow} & 1. On the course-recommendation page, the Student selects a course on the roadmap board.\newline 2. The system highlights the semesters the course can be moved to and shows why the other semesters are not allowed.\newline 3. The Student moves the course to another semester, which pins it there, or pins or unpins it, swaps it for another course of the same elective group, or sets the target credits, skip, or summer option of a semester.\newline 4. The system records the edit as an unchecked change and shows the number of changes since the last solution.\newline 5. The Student presses Solve; the system re-arranges the remaining courses around the pinned ones (UC-08).\newline 6. The Student names the roadmap and saves it as a plan.\newline 7. The system adds the plan, with its scenario, to the plan history stored in the Student's account. \\
+\textbf{Normal flow} & 1. The Student chooses to view their curriculum (sub-use case \emph{View Curriculum}).\newline 2. The system shows the teaching plan by year and term, the knowledge blocks with their completion requirements, the specializations, and the graduation conditions that are not regular courses.\newline 3. The Student selects a course (sub-use case \emph{View Course Details}).\newline 4. The system shows the general information of the course, its outline, the semesters in which it has been offered, the courses required before it and the courses it unlocks in the curriculum.\newline 5. The system compares the course relations stated in the outline with those of the curriculum and shows the differences (sub-use case \emph{Compare Outline with Curriculum}). \\
 \hline
-\textbf{Alternate flow} & 3a. The Student undoes the last edit.\newline 6a. The Student saves before solving: the plan is marked as unchecked.\newline 7a. The Student marks a saved plan as the baseline: later solutions try to stay close to it and list the courses that moved.\newline 7b. The Student opens a saved plan: the system restores its scenario and roadmap.\newline 7c. The Student compares two plans, or a plan with the faculty's teaching plan: the system shows the comparison metrics and the differences between the scenarios.\newline 7d. The Student deletes a saved plan. \\
+\textbf{Alternate flow} & 3a. The Student searches for a course by code or name.\newline 4a. The course has no outline: the system shows the rest and reports that there is no outline.\newline 5a. Outline and curriculum agree: the system shows no differences. \\
 \hline
-\textbf{Exception} & E1. Ten plans are already saved: the new plan replaces the oldest plan that is not the baseline.\newline E2. The pinned courses break a curriculum rule: after solving, the system reports the problem on the semester concerned, or reports that no roadmap exists and proposes fixes (UC-08, E1).\newline E3. The plans cannot be saved to the account: the system warns that the page state has not been saved. \\
+\textbf{Exception} & E1. The course code does not exist: the system reports that it was not found. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-10 --- Manage Courses}
+\subsubsection{UC07 --- Generate Recommended Roadmap}
+\label{uc:07}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Manage Courses \\
+\textbf{Name} & Generate Recommended Roadmap \\
 \hline
-\textbf{Related req.} & FR-3.2, FR-3.8, FR-3.10 \\
+\textbf{Related req.} & FR-4.1--FR-4.7, FR-5.4; NFR-4.2, NFR-5.2, NFR-5.4, NFR-6.1 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to obtain a feasible roadmap from the next semester to graduation, following the rules of the curriculum and their own preferences, together with explanations. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. \\
+\hline
+\textbf{Post-conditions} & There is a roadmap with explanations, or the reasons why there is none.\newline The current scenario (preferences, assumptions, pinned courses) is saved to the account for next time. \\
+\hline
+\textbf{Normal flow} & 1. The system restores the scenario saved last time, if any, without solving.\newline 2. The Student requests a roadmap.\newline 3. The system builds the problem from the curriculum, the course results, the offering history, the scenario and the baseline plan if any.\newline 4. The system sends the problem to the solver and waits within the time limit.\newline 5. The solver returns a roadmap that satisfies every hard constraint.\newline 6. The system presents the roadmap semester by semester: courses, credits and expected graduation semester, with explanations (UC09).\newline 7. If there is a baseline plan, the system shows the courses moved, added or removed with respect to it. \\
+\hline
+\textbf{Alternate flow} & 2a. Before solving, the Student states preferences (sub-use case \emph{State Preferences}): maximum or target credits per semester, graduation deadline, summer semesters to study, semesters to skip, wanted courses, priority order of the preferences.\newline 2b. Before solving, the Student sets assumptions (sub-use case \emph{Set What-if Assumptions}): an in-progress course will pass or fail, a course is or is not offered in a semester.\newline 2c. Before solving, the Student pins a course to a semester (sub-use case \emph{Pin Course to Semester}). A pinned course is a hard constraint.\newline 6a. A course is placed in a semester in which it is rarely offered: the system warns, and the Student may assume the course is offered and solve again.\newline 6b. The Student wants to keep the roadmap: see UC08. \\
+\hline
+\textbf{Exception} & E1. No roadmap satisfies all constraints: see UC07a.\newline E2. The solver does not finish within the time limit: the system stops the solver and reports a timeout, showing no unconfirmed result.\newline E3. The solver fails or returns an invalid result: the system reports an error and shows no roadmap.\newline E4. A course code in the scenario is unknown: the system refuses before solving.\newline E5. Too many solving runs are in progress, or the solving component does not respond: the system reports that it is busy and suggests trying again later; the scenario is kept (NFR-5.4). \\
+\hline
+\end{longtable}
+
+\subsubsection{UC07a --- Handle Infeasible Scenario}
+\label{uc:07a}
+\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\hline
+\textbf{Name} & Handle Infeasible Scenario \\
+\hline
+\textbf{Related req.} & FR-4.3; NFR-2.1 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Extends UC07 when no roadmap satisfies all constraints: tells the Student why, and what to change. \\
+\hline
+\textbf{Extension condition} & The solver reports that the problem has no solution. \\
+\hline
+\textbf{Post-conditions} & The Student knows which settings cause the conflict. If the Student applies a suggestion, the scenario is updated.\newline The rules of the curriculum are never relaxed to obtain a result. \\
+\hline
+\textbf{Normal flow} & 1. The system reports that there is no roadmap.\newline 2. The system shows the Student's settings that cause the conflict, for example a pinned course, a skipped semester or a graduation deadline that is too early, together with the rule they run into.\newline 3. The system suggests fixes, for example unpinning a course, allowing summer study, or postponing the graduation deadline.\newline 4. The Student chooses a fix.\newline 5. The system updates the scenario and solves again (back to step 3 of UC07). \\
+\hline
+\textbf{Alternate flow} & 4a. The Student does not apply a suggestion but edits the scenario and solves again.\newline 5a. Still no roadmap after the fix: the system repeats from step 2. \\
+\hline
+\textbf{Exception} & E1. The conflict comes not from the Student's settings but from the curriculum data itself: the system reports a data problem and does not suggest changes to the scenario. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC08 --- Manage Personal Plans}
+\label{uc:08}
+\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\hline
+\textbf{Name} & Manage Personal Plans \\
+\hline
+\textbf{Related req.} & FR-5.1--FR-5.6 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to keep roadmaps as plans, reopen and edit them, choose one as the baseline and compare them. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. To save a plan, a roadmap must have just been generated (UC07). \\
+\hline
+\textbf{Post-conditions} & The plans and the baseline are stored in the Student's account. \\
+\hline
+\textbf{Normal flow} & 1. The Student names the roadmap being viewed and saves it as a plan (sub-use case \emph{Save Plan}).\newline 2. The system stores the plan together with the scenario that produced it. \\
+\hline
+\textbf{Alternate flow} & 1a. When saving, the Student sets the plan as the baseline (sub-use case \emph{Set as Baseline}): later solving runs try to keep the roadmap close to it (UC07, step 7).\newline 1b. The Student reopens a saved plan (sub-use case \emph{Reopen Plan}): the system restores its scenario and roadmap without solving again.\newline 1c. The Student edits a plan directly on the roadmap: moves a course to another semester, which pins it there; pins or unpins a course; replaces a course with another course of the same elective group; or changes the settings of a semester (skip it, study in summer, target credits). When the Student selects a course, the system shows the semesters it can be moved to and why the others are not allowed. The edited plan is checked only when the Student solves again (UC07).\newline 1d. The system reports the problems of a plan at the semester concerned, for example a semester above the credit limit or a course rarely offered in that semester.\newline 1e. The Student compares two plans (sub-use case \emph{Compare Plans}): the system compares the expected graduation semester, the number of main semesters outside the recommended credit range, the heaviest semester, summer credits, the number of required courses later than the teaching plan, the number of warnings, and the differences between the two scenarios.\newline 1f. The Student compares a plan with the teaching plan of the curriculum (sub-use case \emph{Compare with Teaching Plan}) using the same criteria.\newline 1g. The Student deletes a plan. \\
+\hline
+\textbf{Exception} & E1. The maximum number of plans is reached: the system replaces the oldest plan that is not the baseline and informs the Student.\newline E2. Save error: the system reports that the plan was not saved. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC09 --- Explain Results}
+\label{uc:09}
+\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\hline
+\textbf{Name} & Explain Results \\
+\hline
+\textbf{Related req.} & FR-2.5, FR-2.9, FR-4.1, FR-4.6; NFR-2.1, NFR-2.2 \\
+\hline
+\textbf{Actor} & Student (through UC05 and UC07) \\
+\hline
+\textbf{Description} & Attaches a reason to every result of the system. Included by UC05 and UC07. A reason points to a concrete rule the Student can look up, never to the internal mechanism of the solver. \\
+\hline
+\textbf{Pre-conditions} & There is a result to explain: progress (UC05) or a roadmap (UC07). \\
+\hline
+\textbf{Post-conditions} & Each result has a reason referring to a rule, together with the assumptions used. \\
+\hline
+\textbf{Normal flow} & 1. The system receives a result to explain, from UC05 or UC07.\newline 2. For each item of the result, the system states its reason, referring to a rule the Student can look up.\newline 3. The system lists the assumptions used, for example a course without offering history is assumed to be offered, and the input data, for example which curriculum and the Student's current progress. \\
+\hline
+\textbf{Alternate flow} & 2a. Progress (UC05): for each locked course, the system states which courses are missing and through which kind of relation (prerequisite, prior, corequisite).\newline 2b. Roadmap (UC07): for each course, the system states why it is in that semester, for example its prerequisite was passed in the previous semester, it is offered in this semester, or a knowledge block is still incomplete; for each preference, it reports met, partly met or not met, with a reason.\newline 2c. Roadmap (UC07): the thesis is scheduled while a graduation condition, for example the English-language standard, is not yet met: the system reminds the Student at that semester. \\
+\hline
+\textbf{Exception} & E1. A reason cannot be linked to any object in the reference data: the system still shows it but marks it as not traceable, instead of dropping it. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC10 --- Import Curriculum}
+\label{uc:10}
+\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\hline
+\textbf{Name} & Import Curriculum \\
+\hline
+\textbf{Related req.} & FR-3.7; NFR-1.2, NFR-1.3, NFR-1.4 \\
 \hline
 \textbf{Actor} & Admin \\
 \hline
-\textbf{Description} & Allows an Admin to manage the course catalog shared by all curricula and the list of semesters in which each course has been offered. \\
+\textbf{Description} & Allows an Admin to load a complete curriculum into the system, or update an existing one, from one file in a standard format. This is the main way to load and update the rule base. \\
 \hline
-\textbf{Pre-conditions} & The Admin is signed in and authorized to manage data. \\
+\textbf{Pre-conditions} & The Admin is signed in and has a curriculum file in the standard format, produced by a data preparation tool outside the system. \\
 \hline
-\textbf{Post-conditions} & The course or its list of offered semesters is updated if the data is valid. \\
+\textbf{Post-conditions} & The curriculum in the system matches the file: general information, courses and recommended terms, knowledge blocks and completion requirements, specializations, course relations and graduation conditions. Courses not yet in the catalogue are added to it.\newline Other curricula are not affected. \\
 \hline
-\textbf{Normal flow} & 1. The Admin opens the course-management function.\newline 2. The system displays the course catalog with search and pagination.\newline 3. The Admin chooses to add, edit, or delete a course, or to update the list of semesters in which the course has been offered.\newline 4. The Admin enters the information to be changed.\newline 5. The Admin confirms the save.\newline 6. The system validates the data and the Admin's authorization.\newline 7. The system saves the changes and displays the result. \\
+\textbf{Normal flow} & 1. The Admin gives the curriculum file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system validates the whole content: every course has a valid code and number of credits; every block has a valid completion requirement and contains only courses of the curriculum; every relation points to courses of the curriculum; mandatory relations do not form a cycle; every block has a kind code (for example graduation, graduation condition).\newline 4. The system compares the file with the existing curriculum of the same code and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): what will be added, changed and removed.\newline 5. The Admin confirms.\newline 6. The system writes the whole curriculum in one transaction.\newline 7. The system reports the number of items added, changed and removed. \\
 \hline
-\textbf{Alternate flow} & 3a. The Admin only views the data: the system does not change it.\newline 3b. The Admin deletes a course: the system states that the course will be removed from every curriculum, together with its offered semesters, group memberships, related course relationships, and Students' course statuses and plan entries; the action cannot be undone and requires Admin confirmation.\newline 5a. The Admin cancels before saving: the data is unchanged. \\
+\textbf{Alternate flow} & 4a. The curriculum does not exist yet: the preview lists everything that will be created.\newline 4b. The file is identical to the existing curriculum: the system reports no change and writes nothing.\newline 5a. The Admin cancels: nothing is saved. \\
 \hline
-\textbf{Exception} & E1. The course code already exists or the data is invalid: the system explains the reason and does not save.\newline E2. The user does not have Admin privileges: the system rejects the action.\newline E3. Save error: the system reports that the operation was not completed. \\
+\textbf{Exception} & E1. Wrong format or format version: the system rejects the whole file.\newline E2. Content errors: the system lists \textbf{all} errors with their locations and writes nothing.\newline E3. The file removes a course for which Students have course results: the preview warns, the Students' course results are kept, and the course is treated as outside the curriculum.\newline E4. Write error: the transaction is rolled back and the curriculum stays as before. \\
 \hline
 \end{longtable}
 
-\subsubsection{UC-11 --- Manage Curricula}
+\subsubsection{UC11 --- Edit Reference Data}
+\label{uc:11}
 \begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
 \hline
-\textbf{Name} & Manage Curricula \\
+\textbf{Name} & Edit Reference Data \\
 \hline
-\textbf{Related req.} & FR-3.1--FR-3.7, FR-3.9, FR-3.11 \\
+\textbf{Related req.} & FR-3.1--FR-3.6; NFR-1.3, NFR-1.4, NFR-5.3 \\
 \hline
 \textbf{Actor} & Admin \\
 \hline
-\textbf{Description} & Allows an Admin to manage standard curricula and all of their content: curriculum courses with recommended semesters, elective groups, course rules, and educational regulations. \\
+\textbf{Description} & Allows an Admin to make a targeted edit, fixing one mistake or recording one new fact, without recreating a whole curriculum file. \\
 \hline
-\textbf{Pre-conditions} & The Admin is signed in and authorized to manage curricula. \\
+\textbf{Pre-conditions} & The Admin is signed in. \\
 \hline
-\textbf{Post-conditions} & The curriculum and its content are updated within that curriculum.\newline Data for other curricula is unchanged. \\
+\textbf{Post-conditions} & The edited item is updated. Other curricula are not affected. \\
 \hline
-\textbf{Normal flow} & 1. The Admin opens the curriculum-management function.\newline 2. The system displays the curriculum list.\newline 3. The Admin creates a new curriculum or selects one to view or edit.\newline 4. The Admin updates the curriculum's general information or selects a content area to manage:\newline \quad -- Add or remove curriculum courses and set the recommended year and semester for each course.\newline \quad -- Create, edit, or delete course groups used to classify courses.\newline \quad -- Create, edit, or delete elective groups and their completion requirements.\newline \quad -- Define, update, or remove rules between courses.\newline \quad -- Add, edit, or delete educational and academic regulations.\newline 5. The Admin confirms the save.\newline 6. The system validates the data and its curriculum scope.\newline 7. The system saves the changes and displays the result. \\
+\textbf{Normal flow} & 1. The Admin finds a course by code or name, or opens a curriculum.\newline 2. The system shows the current data; large lists are paginated.\newline 3. The Admin edits one item.\newline 4. The system validates and saves the change. \\
 \hline
-\textbf{Alternate flow} & 3a. The Admin only views a curriculum: the system displays its information without changing it.\newline 3b. The Admin deletes a curriculum: the system states that all of its content will be deleted as well and asks for confirmation.\newline 4a. The Admin removes a course from the curriculum: the system states that the course will be removed from the related groups, course relationships, and Students' plans, then asks for confirmation.\newline 5a. The Admin cancels before saving: the data is unchanged. \\
+\textbf{Alternate flow} & 3a. Edit the information of a course or the semesters in which it was offered (sub-use case \emph{Edit Course and Offering History}).\newline 3b. Edit the recommended term of a course, or add a course to or remove it from a block (sub-use case \emph{Edit Curriculum Courses and Knowledge Blocks}).\newline 3c. Add, edit or remove a relation between two courses of a curriculum (sub-use case \emph{Edit Course Relations}).\newline 3d. Edit a graduation condition that is not a regular course (sub-use case \emph{Edit Graduation Conditions}), for example the English-language standard. \\
 \hline
-\textbf{Exception} & E1. The curriculum code already exists, or a rule or requirement is invalid: the system explains the reason and does not save.\newline E2. The item belongs to another curriculum or the user does not have Admin privileges: the system rejects the action.\newline E3. Save error: the system reports that the operation was not completed and does not display a false success message. \\
+\textbf{Exception} & E1. A new mandatory relation forms a cycle: the system refuses.\newline E2. The data violates a constraint, for example a duplicate course in a curriculum or a malformed semester code: the system refuses and indicates the error. \\
 \hline
 \end{longtable}
 
-\subsection{Sequence Diagram}
+\subsubsection{UC12 --- Import Course Outlines}
+\label{uc:12}
+\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\hline
+\textbf{Name} & Import Course Outlines \\
+\hline
+\textbf{Related req.} & FR-3.8; NFR-1.1 \\
+\hline
+\textbf{Actor} & Admin \\
+\hline
+\textbf{Description} & Allows an Admin to update course outlines in bulk from one file in a standard format, and to detect outlines that conflict with the curriculum. \\
+\hline
+\textbf{Pre-conditions} & The Admin is signed in and has an outline file in the standard format, produced by a data preparation tool outside the system. \\
+\hline
+\textbf{Post-conditions} & Outlines are added or updated by course code and version. No outline is deleted.\newline Courses and course relations are unchanged. \\
+\hline
+\textbf{Normal flow} & 1. The Admin gives the outline file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system checks each outline: course code, version, credits, total assessment weight.\newline 4. For each valid outline, the system creates it if new, updates it if its content differs, and skips it if its content is unchanged.\newline 5. The system reports the result: outlines received, created, updated, unchanged and skipped, with the reasons for skipping.\newline 6. The system compares the course relations stated in outlines with those of the curriculum and lists the conflicts (sub-use case \emph{Compare Outline with Curriculum}). \\
+\hline
+\textbf{Alternate flow} & 6a. The Admin reviews the conflicts and decides to fix a course relation (UC11) or to import the curriculum again (UC10). The system fixes nothing by itself. \\
+\hline
+\textbf{Exception} & E1. Wrong format or format version: the system rejects the whole file and writes nothing.\newline E2. Some outlines are invalid: the system \textbf{skips each of them as a whole} without trying to repair it, reports the reasons in the result, and still imports the rest.\newline E3. Write error: the transaction is rolled back and no outline of the file is written. \\
+\hline
+\end{longtable}
 
-The following sequence diagrams show how the actors, the frontend, the backend, the database, and the external components (the myBK reader and the constraint solver) exchange messages in the main BK Uni workflows. Solid arrows are requests, dashed arrows are replies, and \texttt{alt}, \texttt{opt}, and \texttt{loop} frames mark alternatives, optional parts, and repetition. Every request that needs an account carries the session cookie; the backend identifies the user from the token, never from an identifier sent by the client.
-
-\subsubsection{Student Profile and Curriculum}
-\begin{figure}[H]
-    \centering
-    \input{contents/sequence/profile}
-    \caption{Student profile and curriculum sequence}
-\end{figure}
-Opening the profile page loads the Student's profile and the list of curricula for the picker. When the Student saves, the backend validates the input, checks that a chosen specialization belongs to the selected curriculum, and creates or updates the profile. A duplicate student number or an unknown curriculum is rejected by a database constraint and reported to the Student while the form stays open.
-
-\subsubsection{Adjust Course Progress}
-\begin{figure}[H]
-    \centering
-    \input{contents/sequence/course}
-    \caption{Course-progress adjustment sequence}
-\end{figure}
-The course page loads the imported progress and the Student's own statuses through parallel requests. In adjustment mode, each change is confirmed and kept as a draft in the browser until the Student saves. Saving sends all changes in one request; the backend checks that progress has been imported and that the courses exist, then, in one transaction, deletes removed statuses, upserts the others, and stores notes and group choices with the imported progress. On failure the transaction is rolled back and the draft is kept.
-
-\subsubsection{Import myBK Progress}
-\begin{figure}[H]
-    \centering
-    \input{contents/sequence/mybk}
-    \caption{myBK progress-import sequence}
-\end{figure}
-The uploaded report is first sent for review: the backend passes its bytes to the Python myBK reader, matches the curriculum by its myBK program code, and compares the report with the Student's current statuses without writing anything. If the Student confirms, the report is read again and, in one transaction, the backend stores the imported progress, replaces the course statuses, and, when asked, switches the profile to the report's curriculum. The original file is never stored.
-
-\subsubsection{Course Recommendations}
-\begin{figure}[H]
-    \centering
-    \input{contents/sequence/recommendation}
-    \caption{Course-recommendation sequence}
-\end{figure}
-The page restores the saved scenario, and every change to the scenario is saved without starting a computation. When the Student presses Solve, the backend loads the curriculum and Student data, checks the free-choice course codes, builds the solver input, and runs the Python CP-SAT solver as a separate process with a 20-second search limit. The solver validates the roadmap and compares it with the baseline. If no roadmap exists, the reply names the blocking settings and proposes fixes; if the process produces no output within 60 seconds, the backend stops it and returns a timeout.
-
-\subsubsection{Student Personal Plan}
-\begin{figure}[H]
-    \centering
-    \input{contents/sequence/plan}
-    \caption{Student personal-plan sequence}
-\end{figure}
-The personal plan is edited on the roadmap board. Each move is first checked in the browser against the course relations and the semester settings, then recorded as an unchecked change; the page state is saved to the account in the background. Pressing Solve sends the scenario with its pinned courses and the baseline plan, and the solver completes the plan around them (see the course-recommendation sequence). Saving adds the plan, with its scenario, to the plan list stored in the account. Marking a baseline and comparing plans are computed in the frontend from the stored plans.
-
-\subsubsection{Admin Curriculum Management}
-\begin{figure}[H]
-    \centering
-    \input{contents/sequence/admin}
-    \caption{Admin curriculum-management sequence}
-\end{figure}
-The Admin opens a curriculum, and the frontend loads its content tab by tab. A create, update, or delete request passes two guards: the session guard and the role guard, which rejects non-Admin users with 403. Valid changes are written to the database, where an audit trigger records them in the same transaction.
-
+% =====================================================================
 \subsection{Activity Diagrams}
+\label{subsec:activity}
 
-The following activity diagrams describe the same workflows from the point of view of their steps and decisions. Each swimlane groups the actions performed by one participant.
+The activity diagrams show what each user does in the system, step by step. Each step is then detailed by a sequence diagram (Section~\ref{subsec:sequence}).
 
-\subsubsection{Manage Profile and Select Curriculum}
+\subsubsection{Student}
 \begin{figure}[H]
     \centering
-    \input{contents/activity/profile}
-    \caption{Student profile and curriculum activity diagram}
+    \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{image/activity/1-act-student.pdf}
+    \caption{Activity diagram of the Student}
+    \label{fig:act-student}
 \end{figure}
-After the profile and the curriculum picker are shown, the Student either only views them or edits the fields and saves. The backend validates the input and saves the profile; an invalid input or a duplicate student number returns the Student to the form with an error, while a successful save shows the updated profile.
 
-\subsubsection{Adjust Course Progress}
+\subsubsection{Admin}
 \begin{figure}[H]
     \centering
-    \input{contents/activity/course}
-    \caption{Course-progress adjustment activity diagram}
+    \includegraphics[width=0.9\textwidth,height=0.85\textheight,keepaspectratio]{image/activity/2-act-admin.pdf}
+    \caption{Activity diagram of the Admin}
+    \label{fig:act-admin}
 \end{figure}
-In adjustment mode, the Student changes statuses, notes, or courses; each change is confirmed and stays in a draft. Cancelling ends the activity without saving. Saving sends all changes at once; the backend checks the imported progress and the courses and applies the changes in one transaction. An error keeps the draft; a committed save refreshes the progress.
 
-\subsubsection{Import myBK Progress}
+\textbf{Why this order?} Outlines are compared with curricula, so the curricula must come first. Targeted edits come last because they handle what the two imports leave behind.
+
+% =====================================================================
+\subsection{Sequence Diagram}
+\label{subsec:sequence}
+
+Each sequence diagram details one step of the activity diagrams: how the Frontend, the Backend, the Database and the Solver carry it out. Messages are written in business terms, not as API paths or table names. Authorization is drawn only in the reference data diagrams; every request that needs an account carries the session, and the Backend identifies the user from it (NFR-3.2). Signing in and browsing curricula have no diagram: they are single simple reads or writes.
+
+\subsubsection{Set Up Academic Profile}
 \begin{figure}[H]
     \centering
-    \input{contents/activity/mybk}
-    \caption{myBK progress-import activity diagram}
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/1-seq-profile.pdf}
+    \caption{Sequence diagram: set up academic profile}
+    \label{fig:seq-profile}
 \end{figure}
-The reader parses the uploaded report; an unreadable file ends the activity with a reason. A readable report is matched with a curriculum and compared with the current statuses, and the review is shown. The Student cancels or confirms; on confirmation the report is parsed again and stored, the course statuses are replaced in one transaction, and the imported progress is shown.
 
-\subsubsection{Course Recommendations}
+\subsubsection{Import Progress from myBK}
 \begin{figure}[H]
     \centering
-    \input{contents/activity/recommendation}
-    \caption{Course-recommendation activity diagram}
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/2-seq-mybk.pdf}
+    \caption{Sequence diagram: import progress from myBK}
+    \label{fig:seq-mybk}
 \end{figure}
-The Student adjusts the restored scenario and presses Solve. The backend builds the input and the solver searches for a roadmap. An infeasible scenario returns a reason and suggested fixes; applying a fix leads back to solving. A found roadmap is shown with its reasons and warnings and can then be edited or saved as a personal plan. If the solver runs out of time, the backend stops it and the Student sees a timeout notice.
 
-\subsubsection{Edit the Personal Plan}
+\textbf{Why Excel instead of PDF?} A PDF is a presentation format: extracting data requires a custom parser, which breaks whenever myBK changes the layout. The Excel file is already structured by columns, so checking the headers is enough, and reading it fits inside the Backend without a separate component. The file also carries \textbf{structured block codes}, for example \texttt{TOTNGHIEP}, \texttt{DIEUKIEN\_TOTNGHIEP}, \texttt{CC\_GDTC} and \texttt{NGOAICTDT}. They match the block codes stored with the curriculum, so the preview compares by code rather than by name (NFR-1.2). The blocks of the file are not stored: the block a course counts toward is always derived from the curriculum (FR-2.9), so importing a file and declaring by hand give the same result.
+
+\textbf{Why take the curriculum from the profile?} The Excel file has no curriculum code, only a class code and total credits. The Student must therefore select the curriculum first (UC02); the preview shows whether the file matches it.
+
+\textbf{Why read the file twice instead of keeping the first result?} So that the Backend never keeps the file or its content between the two requests (NFR-3.4: the original file is not stored). Each request is self-contained and does not depend on the state of the previous one.
+
+\subsubsection{Adjust Academic Progress}
 \begin{figure}[H]
     \centering
-    \input{contents/activity/plan}
-    \caption{Personal-plan activity diagram}
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/3-seq-adjust.pdf}
+    \caption{Sequence diagram: adjust academic progress}
+    \label{fig:seq-adjust}
 \end{figure}
-The page restores the scenario, the roadmap, and the saved plans. The Student moves, pins, or swaps courses, or changes the options of a semester; the frontend checks each move and records it as an unchecked change, which can be undone. The Student may solve again and continue editing, or save the roadmap as a named plan. The plan list is saved in the account; if saving fails, the Student is warned. A saved plan can then be marked as the baseline or compared with other plans.
 
-\subsubsection{Manage Curriculum Data}
+\subsubsection{View Academic Progress}
 \begin{figure}[H]
     \centering
-    \input{contents/activity/admin}
-    \caption{Admin curriculum-management activity diagram}
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/4-seq-progress.pdf}
+    \caption{Sequence diagram: view academic progress}
+    \label{fig:seq-progress}
 \end{figure}
-The Admin creates, edits, or deletes an item of a curriculum. The backend first checks the session and the Admin role, then validates the data and its links to the curriculum. A non-Admin user is denied, invalid data returns the Admin to editing, and a valid change is saved and logged by the audit trigger. The Admin may then make another change or finish.
 
-\subsection{Class Diagram}
+\subsubsection{Generate Recommended Roadmap}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/5-seq-roadmap.pdf}
+    \caption{Sequence diagram: generate recommended roadmap}
+    \label{fig:seq-roadmap}
+\end{figure}
 
-The class diagrams on the following pages present BK Uni's domain model, independent of the database schema and implementation framework. The first diagram gives an overview of the main classes---users and students, curricula with their specializations, course groups, categories and regulations, courses, and each student's progress with the personal plans saved in it---together with their associations. The second diagram expands the \texttt{CourseOutline} class into its components, including study hours, credit breakdown, grade weights, examinations, learning outcomes, assessment activities, and the teaching schedule.
+\subsubsection{Manage Personal Plans}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/6-seq-plans.pdf}
+    \caption{Sequence diagram: manage personal plans}
+    \label{fig:seq-plans}
+\end{figure}
 
-% Class diagram on its own landscape page, without header and footer
-\newgeometry{margin=1.2cm}
-\begin{landscape}
-    \thispagestyle{empty}
-    \begin{figure}[p]
-        \centering
-        \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{image/class-diagram.pdf}
-        \caption{System overview class diagram}
-        \label{fig:class-diagram}
-    \end{figure}
-\end{landscape}
-\restoregeometry
-\setlength{\headheight}{40pt} % restoregeometry resets the header height set in h_and_d.tex
+\subsubsection{Import Curriculum}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/7-seq-import-curriculum.pdf}
+    \caption{Sequence diagram: import curriculum}
+    \label{fig:seq-curriculum}
+\end{figure}
 
-% Class diagram on its own landscape page, without header and footer
-\newgeometry{margin=1.2cm}
-\begin{landscape}
-    \thispagestyle{empty}
-    \begin{figure}[p]
-        \centering
-        \includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{image/class-diagram-course-outline.pdf}
-        \caption{Course outline class diagram}
-        \label{fig:class-diagram-course-outline}
-    \end{figure}
-\end{landscape}
-\restoregeometry
-\setlength{\headheight}{40pt} % restoregeometry resets the header height set in h_and_d.tex
+\subsubsection{Edit Reference Data}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/8-seq-edit.pdf}
+    \caption{Sequence diagram: edit reference data}
+    \label{fig:seq-edit}
+\end{figure}
+
+\subsubsection{Import Course Outlines}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/9-seq-import-outlines.pdf}
+    \caption{Sequence diagram: import course outlines}
+    \label{fig:seq-outlines}
+\end{figure}
+
+\textbf{Why is this acceptable although the source data is not yet clean?} A course outline is \textbf{not a rule} (NFR-1.1): it is used only for display and comparison, so a wrong outline cannot make a roadmap wrong. In addition, there are three layers of protection: each outline is checked at import time; an import never deletes outlines and never changes courses or course relations; and the comparison with the curriculum exposes mistakes.

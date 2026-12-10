@@ -1,0 +1,65 @@
+% Overall architecture (English, for the report).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\usetikzlibrary{shapes.geometric, arrows.meta}
+
+\begin{document}
+% Fixed font sizes so the diagram does not depend on the 14pt body font
+\renewcommand{\small}{\fontsize{9}{11}\selectfont}%
+\renewcommand{\scriptsize}{\fontsize{7}{8.5}\selectfont}%
+\begin{tikzpicture}[
+    font=\small,
+    >=stealth,
+    comp/.style={draw, thick, align=center, fill=white, inner sep=3pt},
+    ext/.style={comp, fill=gray!8},
+    store/.style={draw, thick, cylinder, shape border rotate=90, aspect=0.22,
+                  align=center, minimum width=3.2cm, minimum height=1.9cm, fill=white},
+    flow/.style={->, thick},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  % ---------------- Containers ----------------
+  \draw[thick] (2.6,10.1) rectangle (12.6,11.9);
+  \draw[thick] (3.1,10.1) -- (3.1,11.9);
+  \node[rotate=90, font=\bfseries\small] at (2.85,11.0) {Clients};
+  \draw[thick] (2.6,5.4) rectangle (12.6,8.1);
+  \draw[thick] (3.1,5.4) -- (3.1,8.1);
+  \node[rotate=90, font=\bfseries\small] at (2.85,6.75) {Servers};
+
+  % ---------------- Components ----------------
+  \node[comp, minimum width=9.2cm, minimum height=1.3cm] (fe) at (7.85,11.0)
+       {Frontend\\[-1pt]{\scriptsize (React single-page application for Students and Admins;}\\[-2pt]
+        {\scriptsize roadmap-board edits checked in the browser)}};
+
+  \node[comp, minimum width=3.9cm, minimum height=2.2cm] (be) at (5.2,6.75)
+       {Backend Server\\[-1pt]{\scriptsize (NestJS)}};
+
+  \node[comp, minimum width=3.7cm, minimum height=2.2cm] (re) at (10.6,6.75)
+       {Solver Service\\[-1pt]{\scriptsize (FastAPI)}\\[1pt]
+        {\scriptsize pool of pre-started workers:}\\[-2pt]
+        {\scriptsize CP-SAT or clingo}};
+
+  \node[ext, minimum width=4.2cm, minimum height=1.8cm] (src) at (-0.5,11.0)
+       {myBK\\[-1pt]{\scriptsize (university system: curriculum}\\[-2pt]{\scriptsize API, course outlines)}};
+
+  \node[ext, minimum width=4.2cm, minimum height=2.7cm] (pl) at (-0.5,6.75)
+       {Data Ingestion Scripts\\[-1pt]{\scriptsize (offline, Node.js)}\\[1pt]
+        {\scriptsize fetch $\cdot$ normalize}\\[-2pt]
+        {\scriptsize build import JSON}};
+
+  \node[store] (db) at (4.8,2.3) {PostgreSQL\\Database};
+  \node[store] (asp) at (11.4,2.3) {Planning Rules\\{\scriptsize (CP-SAT model,}\\[-2pt]{\scriptsize ASP \texttt{.lp} files)}};
+
+  % ---------------- Flows ----------------
+  \draw[flow] (4.6,10.35) -- (4.6,7.85) node[lbl, pos=0.45] {RESTful APIs\\(HTTPS, session cookie)};
+  \draw[flow] (7.15,7.15) -- (8.75,7.15) node[lbl, midway, above=1pt, fill=none] {HTTP/JSON};
+  \draw[flow] (8.75,6.35) -- (7.15,6.35) node[lbl, midway, below=1pt, fill=none] {JSON result};
+  \draw[flow] (4.8,5.65) -- (db.north) node[lbl, midway] {SQL queries\\(TypeORM)};
+  \draw[flow] (asp.north) -- (11.4,5.65) node[lbl, midway] {Loaded by\\the solvers};
+  \draw[flow] (src.south) -- (pl.north) node[lbl, midway] {Fetches JSON\\and outlines};
+  \draw[flow] (pl.south) |- (3.5,4.4) -- (3.5,5.65);
+  \node[lbl] at (1.5,4.4) {Admin import (RESTful APIs)};
+\end{tikzpicture}
+\end{document}

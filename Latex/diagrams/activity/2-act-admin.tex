@@ -1,0 +1,63 @@
+% One reference data update round across UC10-UC12 (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{act-style}
+
+\begin{document}
+\begin{tikzpicture}[y=1.5cm]
+  \lane{0}{7.6}{-15.2}{Admin}
+  \lane{7.6}{13.0}{-15.2}{System}
+
+  % --- Curriculum
+  \node[start] (s) at (3.6,-1.0) {};
+  \node[dec] (dA) at (3.6,-1.9) {};
+  \node[act=3.6cm] (a1) at (3.6,-3.1) {Prepare curriculum file (tool outside the system)};
+  \node[act=3.6cm] (a2) at (3.6,-4.4) {Import curriculum: preview, confirm};
+  \node[act=4.0cm] (h1) at (10.0,-4.4) {Validate whole file; write all or nothing};
+  \node[dec] (dH1) at (10.0,-5.4) {};
+  \node[dec] (mA) at (3.6,-6.3) {};
+
+  % --- Outlines
+  \node[dec] (dB) at (3.6,-7.2) {};
+  \node[act=3.6cm] (b1) at (3.6,-8.3) {Import course outlines};
+  \node[act=4.0cm] (h3) at (10.0,-8.3) {Write valid outlines; report skipped ones and conflicts with curricula};
+  \node[dec] (mB) at (3.6,-9.6) {};
+
+  % --- Targeted edits
+  \node[dec] (dC) at (3.6,-10.5) {};
+  \node[act=3.6cm] (c1) at (3.6,-11.7) {Edit one item: offering, relation, block};
+  \node[act=4.0cm] (h4) at (10.0,-11.7) {Check constraints; save or reject};
+  \node[dec] (mC) at (3.6,-12.8) {};
+  \node[act=4.0cm] (h5) at (10.0,-13.7) {New data used by every later progress view and solving run};
+  \node[stop] (e) at (10.0,-14.6) {};
+
+  % --- Flows
+  \draw[flow] (s) -- (dA);
+  \draw[flow] (dA) -- node[guard, right, pos=0.4] {new or much changed curriculum} (a1);
+  \draw[flow] (dA) -- (0.4,-1.9) |- (mA);
+  \node[guard, above] at (1.6,-1.9) {no};
+  \draw[flow] (a1) -- (a2);
+  \draw[flow] (a2) -- (h1);
+  \draw[flow] (h1) -- (dH1);
+  \draw[flow] (dH1) -- (12.6,-5.4) |- (a1);
+  \node[guard, above] at (11.5,-5.4) {rejected};
+  \draw[flow] (dH1) |- node[guard, pos=0.25, right] {written} (mA);
+  \draw[flow] (mA) -- (dB);
+  \draw[flow] (dB) -- node[guard, right, pos=0.4] {new outline file} (b1);
+  \draw[flow] (dB) -- (0.4,-7.2) |- (mB);
+  \node[guard, above] at (1.6,-7.2) {no};
+  \draw[flow] (b1) -- (h3);
+  \draw[flow] (h3) |- (mB);
+  \draw[flow] (mB) -- (dC);
+  \draw[flow] (dC) -- node[guard, right, pos=0.4] {items left to fix} (c1);
+  \draw[flow] (dC) -- (0.4,-10.5) |- (mC);
+  \node[guard, above] at (1.6,-10.5) {no};
+  \draw[flow] (c1) -- (h4);
+  \draw[flow] (h4) -- (12.6,-11.7) |- (mB);
+  \draw[flow] (mC) |- (h5);
+  \draw[flow] (h5) -- (e);
+\end{tikzpicture}
+\end{document}

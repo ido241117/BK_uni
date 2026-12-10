@@ -1,0 +1,45 @@
+% Import progress from myBK (UC03) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg{0}{3.6}{Choose Excel file from myBK}
+  \Msg{3.6}{7.2}{Send file for preview}
+  \Self{7.2}{Check column headers match template;\\read each row, skip student-ID column}
+  \Msg[1.0]{7.2}{10.8}{Read curriculum in profile, course\\catalogue, current course results}
+  \Ret{10.8}{7.2}{Data}
+
+  \Fbegin{alt}
+  \Ret[0.75]{7.2}{3.6}{Missing or unknown columns}
+  \Ret{3.6}{0}{Report error, nothing saved}
+  \Felse{-0.4}{11.3}{no curriculum selected}
+  \Ret[0.75]{7.2}{3.6}{Rejected}
+  \Ret{3.6}{0}{Ask to set up profile first}
+  \Fend{alt}{-0.4}{11.3}{alt}{wrong template}
+
+  \Self[0.75]{7.2}{Compare file with curriculum (total credits,\\blocks, course codes); build preview}
+  \Ret[1.0]{7.2}{3.6}{Preview\\(nothing written)}
+  \Ret[1.0]{3.6}{0}{Changes, unknown codes,\\mismatches with curriculum}
+
+  \Msg[0.75]{0}{3.6}{Confirm}
+  \Msg{3.6}{7.2}{Send file for import}
+  \Self{7.2}{Check template, read file again}
+  \Msg[1.35]{7.2}{10.8}{Transaction: replace results of graded\\courses and graduation conditions; keep\\in-progress courses declared by Student}
+  \Ret{10.8}{7.2}{Saved}
+  \Ret{7.2}{3.6}{Number of courses saved}
+  \Ret{3.6}{0}{Updated progress}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}

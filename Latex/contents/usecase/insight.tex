@@ -1,0 +1,27 @@
+\begin{tikzpicture}
+  \ucactor{student}{0,0.0}{Student}
+
+  \node[uc] (ana)    at (5.6,3.4)  {View Study Analytics};
+  \node[uc] (tree)   at (5.6,0.0)  {Explore Course Tree};
+  \node[uc] (cond)   at (5.6,-3.4) {View Course\\Conditions};
+
+  \node[uc] (calc)   at (11.8,4.1)  {Compute Indicators\\from Course Records};
+  \node[uc] (atten)  at (11.8,2.7)  {Review Courses\\Needing Attention};
+  \node[uc] (types)  at (11.8,1.3)  {Choose Relation Types\\and Layout};
+  \node[uc] (sel)    at (11.8,0.0)  {Inspect a Course};
+  \node[uc] (other)  at (11.8,-1.3) {View Another\\Curriculum};
+  \node[uc] (cmp)    at (11.8,-3.4) {Compare Syllabus\\with Curriculum};
+  \coordinate (top) at (5.6,4.9);
+  \ucsystem{(top)(ana)(calc)(cmp)(cond)}{Study Insights (FR-2.6, FR-2.11, FR-2.12)}
+
+  \foreach \u in {ana,tree,cond} \draw[assoc] (student) -- (\u.west);
+  \draw[inc] (ana) -- node[rel, above, sloped] {\incl} (calc.west);
+  \draw[inc] (atten.west) -- node[rel, below, sloped] {\extd} (ana);
+  \draw[inc] (types.west) -- node[rel, above, sloped] {\extd} (tree);
+  \draw[inc] (sel.west) -- node[rel, above] {\extd} (tree.east);
+  \draw[inc] (other.west) -- node[rel, below, sloped] {\extd} (tree);
+  \draw[inc] (cond) -- node[rel, above] {\incl} (cmp.west);
+
+  \node[ucnote=9cm, anchor=north east] at ($(sysbox.south east)+(0,-0.25)$)
+    {These pages only read data. Analytics cover the past and present; the future roadmap belongs to Course Recommendations (FR-4).};
+\end{tikzpicture}

@@ -1,0 +1,29 @@
+% Personal plan use cases (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{uc-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \ucactor{sv}{0,0}{Student}
+
+  \node[ucwide] (plan) at (5.6,0) {Manage Personal Plans};
+
+  \node[uc] (save) at (11.4,1.5)  {Save Plan};
+  \node[uc] (open) at (11.4,0)    {Reopen Plan};
+  \node[uc] (cmp)  at (11.4,-1.5) {Compare Plans};
+
+  \node[uc] (base)  at (17.2,1.5)  {Set as Baseline};
+  \node[uc] (teach) at (17.2,-1.5) {Compare with\\Teaching Plan};
+  \coordinate (top) at (11.4,2.4);
+  \ucsystem{(top)(plan)(cmp)(base)(teach)}{Personal Plans}
+
+  \draw[assoc] (sv) -- (plan.west);
+  \foreach \u in {save,open,cmp} \draw[gen] (\u.west) -- (plan);
+  \draw[inc] (base) -- node[rel, above] {\extd} (save);
+  \draw[inc] (teach) -- node[rel, above] {\extd} (cmp);
+\end{tikzpicture}
+\end{document}

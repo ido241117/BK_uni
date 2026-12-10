@@ -1,0 +1,34 @@
+% Use case overview (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{uc-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \ucactor{guest}{0,0}{Guest}
+  \ucactor{sv}{0,-6.6}{Student}
+  \ucactor{qtv}{0,-14.6}{Admin}
+
+  \node[ucwide] (reg)  at (6.2,0)     {Register Account};
+  \node[ucwide] (prof) at (6.2,-1.5)  {Set Up Academic Profile};
+  \node[ucwide] (mybk) at (6.2,-3.0)  {Import Progress from myBK};
+  \node[ucwide] (adj)  at (6.2,-4.5)  {Adjust Academic Progress};
+  \node[ucwide] (prog) at (6.2,-6.0)  {View Academic Progress};
+  \node[ucwide] (rec)  at (6.2,-7.5)  {Generate Recommended\\Roadmap};
+  \node[ucwide] (plan) at (6.2,-9.0)  {Manage Personal Plans};
+  \node[ucwide] (look) at (6.2,-10.5) {Browse Curricula\\and Courses};
+  \node[ucwide] (acc)  at (6.2,-12.8) {Sign In / Sign Out};
+  \node[ucwide] (cur)  at (6.2,-14.3) {Import Curriculum};
+  \node[ucwide] (syl)  at (6.2,-15.8) {Import Course Outlines};
+  \node[ucwide] (cat)  at (6.2,-17.3) {Edit Reference Data};
+  \coordinate (top) at (6.2,0.9);
+  \ucsystem{(top)(reg)(cat)}{BK Uni}
+
+  \draw[assoc] (guest) -- (reg.west);
+  \foreach \u in {prof,mybk,adj,prog,rec,plan,look,acc} \draw[assoc] (sv) -- (\u.west);
+  \foreach \u in {acc,cur,cat,syl} \draw[assoc] (qtv) -- (\u.west);
+\end{tikzpicture}
+\end{document}

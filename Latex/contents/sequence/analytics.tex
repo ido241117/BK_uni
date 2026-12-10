@@ -1,0 +1,28 @@
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{4}{Frontend}
+  \seqobj{8.5}{Backend}
+  \seqobj{13}{Database}
+  \seqstart
+
+  \Msg{0}{4}{Open study-analytics page}
+  \Msg{4}{8.5}{GET /analytics/me}
+  \Self{8.5}{Verify session; user id from token}
+  \Msg[0.6]{8.5}{13}{Find profile (curriculum)}
+  \Ret{13}{8.5}{Profile}
+  \Msg[0.95]{8.5}{13}{Parallel: curriculum data,\\own course rows, snapshot}
+  \Ret{13}{8.5}{Rows}
+  \Msg[0.6]{8.5}{13}{Outlines of the courses in progress}
+  \Ret{13}{8.5}{Outlines}
+  \Self{8.5}{Compute GPA, grades, credits by type,\\thresholds, workload, backlog, bottlenecks}
+  \Ret[0.75]{8.5}{4}{Indicators}
+
+  \Fbegin{alt}
+  \Self[0.75]{4}{Choose layout: specialization,\\graded, or courses only}
+  \Ret[0.75]{4}{0}{Indicators without empty sections}
+  \Felse{-0.4}{13.4}{no course record}
+  \Ret[0.95]{4}{0}{Empty state; link to course page}
+  \Fend{alt}{-0.4}{13.4}{alt}{has course records}
+
+  \Lifelines{0,4,8.5,13}
+\end{tikzpicture}

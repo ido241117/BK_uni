@@ -1,113 +1,225 @@
 \babel@toc {vietnamese}{}\relax 
-\contentsline {section}{\numberline {1}Introduction}{6}{section.1}%
-\contentsline {subsection}{\numberline {1.1}Context}{6}{subsection.1.1}%
-\contentsline {subsection}{\numberline {1.2}Existing Systems}{7}{subsection.1.2}%
-\contentsline {subsection}{\numberline {1.3}Problem Statement}{7}{subsection.1.3}%
-\contentsline {subsection}{\numberline {1.4}Objectives}{8}{subsection.1.4}%
-\contentsline {subsection}{\numberline {1.5}Scope}{9}{subsection.1.5}%
-\contentsline {subsection}{\numberline {1.6}Report Structure}{9}{subsection.1.6}%
-\contentsline {section}{\numberline {2}System Analysis}{11}{section.2}%
-\contentsline {subsection}{\numberline {2.1}Stakeholders}{11}{subsection.2.1}%
-\contentsline {subsubsection}{\numberline {2.1.1}Students}{11}{subsubsection.2.1.1}%
-\contentsline {subsubsection}{\numberline {2.1.2}Administrators}{12}{subsubsection.2.1.2}%
-\contentsline {subsubsection}{\numberline {2.1.3}Academic Advisors}{12}{subsubsection.2.1.3}%
-\contentsline {subsection}{\numberline {2.2}Actors \& Roles}{13}{subsection.2.2}%
-\contentsline {subsubsection}{\numberline {2.2.1}Student}{13}{subsubsection.2.2.1}%
-\contentsline {subsubsection}{\numberline {2.2.2}Admin}{13}{subsubsection.2.2.2}%
-\contentsline {subsection}{\numberline {2.3}Functional Requirements}{14}{subsection.2.3}%
-\contentsline {subsubsection}{\numberline {2.3.1}FR-1. Accounts and Access}{14}{subsubsection.2.3.1}%
-\contentsline {subsubsection}{\numberline {2.3.2}FR-2. Student Profiles and Academic Progress}{15}{subsubsection.2.3.2}%
-\contentsline {subsubsection}{\numberline {2.3.3}FR-3. Admin Course and Curriculum Management}{17}{subsubsection.2.3.3}%
-\contentsline {subsubsection}{\numberline {2.3.4}FR-4. Course Recommendations}{19}{subsubsection.2.3.4}%
-\contentsline {subsubsection}{\numberline {2.3.5}FR-5. Student Personal Plans}{21}{subsubsection.2.3.5}%
-\contentsline {subsection}{\numberline {2.4}Non-functional Requirements}{23}{subsection.2.4}%
-\contentsline {subsubsection}{\numberline {2.4.1}NFR-1. Security}{23}{subsubsection.2.4.1}%
-\contentsline {subsubsection}{\numberline {2.4.2}NFR-2. Performance}{24}{subsubsection.2.4.2}%
-\contentsline {subsubsection}{\numberline {2.4.3}NFR-3. Reliability}{24}{subsubsection.2.4.3}%
-\contentsline {subsubsection}{\numberline {2.4.4}NFR-4. Maintainability}{24}{subsubsection.2.4.4}%
-\contentsline {subsubsection}{\numberline {2.4.5}NFR-5. Scalability}{25}{subsubsection.2.4.5}%
-\contentsline {subsubsection}{\numberline {2.4.6}NFR-6. Usability}{25}{subsubsection.2.4.6}%
-\contentsline {subsubsection}{\numberline {2.4.7}NFR-7. Auditability}{26}{subsubsection.2.4.7}%
-\contentsline {subsection}{\numberline {2.5}Usecase Diagram}{27}{subsection.2.5}%
-\contentsline {subsubsection}{\numberline {2.5.1}System Overview}{27}{subsubsection.2.5.1}%
-\contentsline {subsubsection}{\numberline {2.5.2}Account and Access}{28}{subsubsection.2.5.2}%
-\contentsline {subsubsection}{\numberline {2.5.3}Student Profile and Progress}{29}{subsubsection.2.5.3}%
-\contentsline {subsubsection}{\numberline {2.5.4}Course Recommendations}{30}{subsubsection.2.5.4}%
-\contentsline {subsubsection}{\numberline {2.5.5}Student Personal Plan}{31}{subsubsection.2.5.5}%
-\contentsline {subsubsection}{\numberline {2.5.6}Admin Course and Curriculum Management}{32}{subsubsection.2.5.6}%
-\contentsline {subsection}{\numberline {2.6}Use Case Descriptions}{33}{subsection.2.6}%
-\contentsline {subsubsection}{\numberline {2.6.1}UC-01 --- Register Account}{33}{subsubsection.2.6.1}%
-\contentsline {subsubsection}{\numberline {2.6.2}UC-02 --- Sign In}{34}{subsubsection.2.6.2}%
-\contentsline {subsubsection}{\numberline {2.6.3}UC-03 --- Sign Out}{35}{subsubsection.2.6.3}%
-\contentsline {subsubsection}{\numberline {2.6.4}UC-04 --- Manage Profile and Select Curriculum}{35}{subsubsection.2.6.4}%
-\contentsline {subsubsection}{\numberline {2.6.5}UC-05 --- View Courses and Course Details}{36}{subsubsection.2.6.5}%
-\contentsline {subsubsection}{\numberline {2.6.6}UC-06 --- Adjust Course Progress}{37}{subsubsection.2.6.6}%
-\contentsline {subsubsection}{\numberline {2.6.7}UC-07 --- Import myBK Progress}{39}{subsubsection.2.6.7}%
-\contentsline {subsubsection}{\numberline {2.6.8}UC-08 --- Generate Study Roadmaps}{40}{subsubsection.2.6.8}%
-\contentsline {subsubsection}{\numberline {2.6.9}UC-09 --- Manage Personal Plan}{43}{subsubsection.2.6.9}%
-\contentsline {subsubsection}{\numberline {2.6.10}UC-10 --- Manage Courses}{44}{subsubsection.2.6.10}%
-\contentsline {subsubsection}{\numberline {2.6.11}UC-11 --- Manage Curricula}{46}{subsubsection.2.6.11}%
-\contentsline {subsection}{\numberline {2.7}Sequence Diagram}{48}{subsection.2.7}%
-\contentsline {subsubsection}{\numberline {2.7.1}Student Profile and Curriculum}{49}{subsubsection.2.7.1}%
-\contentsline {subsubsection}{\numberline {2.7.2}Adjust Course Progress}{50}{subsubsection.2.7.2}%
-\contentsline {subsubsection}{\numberline {2.7.3}Import myBK Progress}{51}{subsubsection.2.7.3}%
-\contentsline {subsubsection}{\numberline {2.7.4}Course Recommendations}{53}{subsubsection.2.7.4}%
-\contentsline {subsubsection}{\numberline {2.7.5}Student Personal Plan}{55}{subsubsection.2.7.5}%
-\contentsline {subsubsection}{\numberline {2.7.6}Admin Curriculum Management}{56}{subsubsection.2.7.6}%
-\contentsline {subsection}{\numberline {2.8}Activity Diagrams}{57}{subsection.2.8}%
-\contentsline {subsubsection}{\numberline {2.8.1}Manage Profile and Select Curriculum}{57}{subsubsection.2.8.1}%
-\contentsline {subsubsection}{\numberline {2.8.2}Adjust Course Progress}{58}{subsubsection.2.8.2}%
-\contentsline {subsubsection}{\numberline {2.8.3}Import myBK Progress}{59}{subsubsection.2.8.3}%
-\contentsline {subsubsection}{\numberline {2.8.4}Course Recommendations}{60}{subsubsection.2.8.4}%
-\contentsline {subsubsection}{\numberline {2.8.5}Edit the Personal Plan}{61}{subsubsection.2.8.5}%
-\contentsline {subsubsection}{\numberline {2.8.6}Manage Curriculum Data}{62}{subsubsection.2.8.6}%
-\contentsline {subsection}{\numberline {2.9}Class Diagram}{62}{subsection.2.9}%
-\contentsline {section}{\numberline {3}System Design}{66}{section.3}%
-\contentsline {subsection}{\numberline {3.1}Architecture Designs}{66}{subsection.3.1}%
-\contentsline {subsubsection}{\numberline {3.1.1}Software Architectures}{66}{subsubsection.3.1.1}%
-\contentsline {subsubsection}{\numberline {3.1.2}Common Architectural Styles}{67}{subsubsection.3.1.2}%
-\contentsline {subsubsection}{\numberline {3.1.3}Strategic Decision}{69}{subsubsection.3.1.3}%
-\contentsline {subsubsection}{\numberline {3.1.4}Architecture Design}{70}{subsubsection.3.1.4}%
-\contentsline {subsection}{\numberline {3.2}Database Design}{73}{subsection.3.2}%
-\contentsline {subsubsection}{\numberline {3.2.1}Entity}{74}{subsubsection.3.2.1}%
-\contentsline {subsubsection}{\numberline {3.2.2}Index}{76}{subsubsection.3.2.2}%
-\contentsline {subsubsection}{\numberline {3.2.3}Relationship}{78}{subsubsection.3.2.3}%
-\contentsline {subsubsection}{\numberline {3.2.4}ERD}{80}{subsubsection.3.2.4}%
-\contentsline {subsection}{\numberline {3.3}User Interface Designs}{83}{subsection.3.3}%
-\contentsline {subsubsection}{\numberline {3.3.1}Flow Summary}{83}{subsubsection.3.3.1}%
-\contentsline {subsubsection}{\numberline {3.3.2}Course List Page}{85}{subsubsection.3.3.2}%
-\contentsline {subsubsection}{\numberline {3.3.3}Course Detail Page}{86}{subsubsection.3.3.3}%
-\contentsline {subsubsection}{\numberline {3.3.4}Personal Profile Page}{91}{subsubsection.3.3.4}%
-\contentsline {subsubsection}{\numberline {3.3.5}Course Recommendation Page}{92}{subsubsection.3.3.5}%
-\contentsline {subsection}{\numberline {3.4}CSP Formulation}{95}{subsection.3.4}%
-\contentsline {subsubsection}{\numberline {3.4.1}Motivation: Why a CSP?}{95}{subsubsection.3.4.1}%
-\contentsline {paragraph}{\numberline {a)}Course prerequisite graph (CPG)}{95}{paragraph.3.4.1.1}%
-\contentsline {paragraph}{\numberline {b)}Graph of sub-requirements}{95}{paragraph.3.4.1.2}%
-\contentsline {paragraph}{\numberline {c)}Constraint satisfaction}{95}{paragraph.3.4.1.3}%
-\contentsline {paragraph}{\numberline {d)}Disadvantages in our choice}{96}{paragraph.3.4.1.4}%
-\contentsline {subsubsection}{\numberline {3.4.2}Overview and Scope}{96}{subsubsection.3.4.2}%
-\contentsline {paragraph}{\numberline {a)}Planning scope}{97}{paragraph.3.4.2.1}%
-\contentsline {paragraph}{\numberline {b)}What needs to be formulated}{97}{paragraph.3.4.2.2}%
-\contentsline {paragraph}{\numberline {c)}Notable characteristics of the problem}{97}{paragraph.3.4.2.3}%
-\contentsline {paragraph}{\numberline {d)}Hard and soft requirements}{98}{paragraph.3.4.2.4}%
-\contentsline {subsubsection}{\numberline {3.4.3}Assumptions}{98}{subsubsection.3.4.3}%
-\contentsline {subsubsection}{\numberline {3.4.4}Input Data and Data Treatment}{99}{subsubsection.3.4.4}%
-\contentsline {paragraph}{\numberline {a)}Curriculum data as tables of facts}{100}{paragraph.3.4.4.1}%
-\contentsline {paragraph}{\numberline {b)}Student history as a course--semester matrix}{100}{paragraph.3.4.4.2}%
-\contentsline {paragraph}{\numberline {c)}History and plan form one matrix}{100}{paragraph.3.4.4.3}%
-\contentsline {subsubsection}{\numberline {3.4.5}Variables and Domain}{100}{subsubsection.3.4.5}%
-\contentsline {subsubsection}{\numberline {3.4.6}Derived Quantities}{101}{subsubsection.3.4.6}%
-\contentsline {subsubsection}{\numberline {3.4.7}Semester Constraints}{101}{subsubsection.3.4.7}%
-\contentsline {subsubsection}{\numberline {3.4.8}Graduation Conditions}{102}{subsubsection.3.4.8}%
-\contentsline {paragraph}{\numberline {a)}External requirements}{102}{paragraph.3.4.8.1}%
-\contentsline {paragraph}{\numberline {b)}GPA as a soft condition}{102}{paragraph.3.4.8.2}%
-\contentsline {subsubsection}{\numberline {3.4.9}Objectives}{103}{subsubsection.3.4.9}%
-\contentsline {subsection}{\numberline {3.5}ASP Encoding}{103}{subsection.3.5}%
-\contentsline {subsubsection}{\numberline {3.5.1}Design}{103}{subsubsection.3.5.1}%
-\contentsline {subsubsection}{\numberline {3.5.2}Core Program}{103}{subsubsection.3.5.2}%
-\contentsline {paragraph}{\numberline {a)}Parameters and variables}{103}{paragraph.3.5.2.1}%
-\contentsline {paragraph}{\numberline {b)}Attempts, passes and credits}{104}{paragraph.3.5.2.2}%
-\contentsline {paragraph}{\numberline {c)}Graduation and GPA}{105}{paragraph.3.5.2.3}%
-\contentsline {paragraph}{\numberline {d)}Constraints}{105}{paragraph.3.5.2.4}%
-\contentsline {paragraph}{\numberline {e)}Repair distance and objectives}{106}{paragraph.3.5.2.5}%
-\contentsline {subsubsection}{\numberline {3.5.3}Interaction}{106}{subsubsection.3.5.3}%
+\contentsline {section}{\numberline {1}Introduction}{8}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Motivation}{8}{subsection.1.1}%
+\contentsline {paragraph}{\numberline {a)}A credit-based system shifts the burden of decision to students}{8}{paragraph.1.1.0.1}%
+\contentsline {paragraph}{\numberline {b)}Why the problem is hard at HCMUT}{8}{paragraph.1.1.0.2}%
+\contentsline {paragraph}{\numberline {c)}Current tools}{9}{paragraph.1.1.0.3}%
+\contentsline {subsection}{\numberline {1.2}Existing Systems}{9}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Problem Statement}{10}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Objectives}{11}{subsection.1.4}%
+\contentsline {paragraph}{\numberline {a)}System objectives}{11}{paragraph.1.4.0.1}%
+\contentsline {paragraph}{\numberline {b)}Evaluation objectives}{11}{paragraph.1.4.0.2}%
+\contentsline {subsection}{\numberline {1.5}Scope}{12}{subsection.1.5}%
+\contentsline {paragraph}{\numberline {a)}What ``explainable'' means}{13}{paragraph.1.5.0.1}%
+\contentsline {paragraph}{\numberline {b)}This phase and the next}{13}{paragraph.1.5.0.2}%
+\contentsline {subsection}{\numberline {1.6}Significance}{13}{subsection.1.6}%
+\contentsline {paragraph}{\numberline {a)}Practical significance}{13}{paragraph.1.6.0.1}%
+\contentsline {subsection}{\numberline {1.7}Report Structure}{14}{subsection.1.7}%
+\contentsline {section}{\numberline {2}System Analysis}{15}{section.2}%
+\contentsline {subsection}{\numberline {2.1}System Overview}{15}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Stakeholders}{17}{subsection.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.1}Students}{18}{subsubsection.2.2.1}%
+\contentsline {subsubsection}{\numberline {2.2.2}Data Administrators}{19}{subsubsection.2.2.2}%
+\contentsline {subsubsection}{\numberline {2.2.3}Office of Academic Affairs (myBK)}{19}{subsubsection.2.2.3}%
+\contentsline {subsection}{\numberline {2.3}Actors \& Roles}{19}{subsection.2.3}%
+\contentsline {subsubsection}{\numberline {2.3.1}Guest}{20}{subsubsection.2.3.1}%
+\contentsline {subsubsection}{\numberline {2.3.2}Student}{20}{subsubsection.2.3.2}%
+\contentsline {subsubsection}{\numberline {2.3.3}Admin}{20}{subsubsection.2.3.3}%
+\contentsline {subsection}{\numberline {2.4}Functional Requirements}{21}{subsection.2.4}%
+\contentsline {subsubsection}{\numberline {2.4.1}FR-1. Accounts and Access}{21}{subsubsection.2.4.1}%
+\contentsline {subsubsection}{\numberline {2.4.2}FR-2. Student Profiles and Academic Progress}{21}{subsubsection.2.4.2}%
+\contentsline {subsubsection}{\numberline {2.4.3}FR-3. Admin Course and Curriculum Management}{22}{subsubsection.2.4.3}%
+\contentsline {subsubsection}{\numberline {2.4.4}FR-4. Course Recommendations}{23}{subsubsection.2.4.4}%
+\contentsline {subsubsection}{\numberline {2.4.5}FR-5. Student Personal Plans}{24}{subsubsection.2.4.5}%
+\contentsline {subsection}{\numberline {2.5}Non-functional Requirements}{25}{subsection.2.5}%
+\contentsline {subsubsection}{\numberline {2.5.1}NFR-1. Correctness and Consistency of the Rule Base}{25}{subsubsection.2.5.1}%
+\contentsline {subsubsection}{\numberline {2.5.2}NFR-2. Explainability and Transparency}{26}{subsubsection.2.5.2}%
+\contentsline {subsubsection}{\numberline {2.5.3}NFR-3. Security and Privacy}{26}{subsubsection.2.5.3}%
+\contentsline {subsubsection}{\numberline {2.5.4}NFR-4. Integrity of Personal Data}{26}{subsubsection.2.5.4}%
+\contentsline {subsubsection}{\numberline {2.5.5}NFR-5. Performance and Resource Limits}{27}{subsubsection.2.5.5}%
+\contentsline {subsubsection}{\numberline {2.5.6}NFR-6. Maintainability}{27}{subsubsection.2.5.6}%
+\contentsline {subsubsection}{\numberline {2.5.7}NFR-7. Usability}{27}{subsubsection.2.5.7}%
+\contentsline {subsection}{\numberline {2.6}Use Case Diagram}{28}{subsection.2.6}%
+\contentsline {subsubsection}{\numberline {2.6.1}Use Cases}{28}{subsubsection.2.6.1}%
+\contentsline {subsubsection}{\numberline {2.6.2}Diagrams}{30}{subsubsection.2.6.2}%
+\contentsline {paragraph}{\numberline {a)}Overview}{30}{paragraph.2.6.2.1}%
+\contentsline {paragraph}{\numberline {b)}Account and Access}{31}{paragraph.2.6.2.2}%
+\contentsline {paragraph}{\numberline {c)}Academic Profile and Progress}{31}{paragraph.2.6.2.3}%
+\contentsline {paragraph}{\numberline {d)}Progress and Browsing}{32}{paragraph.2.6.2.4}%
+\contentsline {paragraph}{\numberline {e)}Recommended Roadmap}{33}{paragraph.2.6.2.5}%
+\contentsline {paragraph}{\numberline {f)}Personal Plans}{33}{paragraph.2.6.2.6}%
+\contentsline {paragraph}{\numberline {g)}Reference Data Administration}{34}{paragraph.2.6.2.7}%
+\contentsline {subsection}{\numberline {2.7}Use Case Descriptions}{34}{subsection.2.7}%
+\contentsline {subsubsection}{\numberline {2.7.1}UC01a --- Register Account}{34}{subsubsection.2.7.1}%
+\contentsline {subsubsection}{\numberline {2.7.2}UC01b --- Sign In}{35}{subsubsection.2.7.2}%
+\contentsline {subsubsection}{\numberline {2.7.3}UC01c --- Sign Out}{36}{subsubsection.2.7.3}%
+\contentsline {subsubsection}{\numberline {2.7.4}UC02 --- Set Up Academic Profile}{37}{subsubsection.2.7.4}%
+\contentsline {subsubsection}{\numberline {2.7.5}UC03 --- Import Progress from myBK}{38}{subsubsection.2.7.5}%
+\contentsline {subsubsection}{\numberline {2.7.6}UC04 --- Adjust Academic Progress}{39}{subsubsection.2.7.6}%
+\contentsline {subsubsection}{\numberline {2.7.7}UC05 --- View Academic Progress}{40}{subsubsection.2.7.7}%
+\contentsline {subsubsection}{\numberline {2.7.8}UC06 --- Browse Curricula and Courses}{41}{subsubsection.2.7.8}%
+\contentsline {subsubsection}{\numberline {2.7.9}UC07 --- Generate Recommended Roadmap}{42}{subsubsection.2.7.9}%
+\contentsline {subsubsection}{\numberline {2.7.10}UC07a --- Handle Infeasible Scenario}{44}{subsubsection.2.7.10}%
+\contentsline {subsubsection}{\numberline {2.7.11}UC08 --- Manage Personal Plans}{45}{subsubsection.2.7.11}%
+\contentsline {subsubsection}{\numberline {2.7.12}UC09 --- Explain Results}{47}{subsubsection.2.7.12}%
+\contentsline {subsubsection}{\numberline {2.7.13}UC10 --- Import Curriculum}{49}{subsubsection.2.7.13}%
+\contentsline {subsubsection}{\numberline {2.7.14}UC11 --- Edit Reference Data}{50}{subsubsection.2.7.14}%
+\contentsline {subsubsection}{\numberline {2.7.15}UC12 --- Import Course Outlines}{51}{subsubsection.2.7.15}%
+\contentsline {subsection}{\numberline {2.8}Activity Diagrams}{53}{subsection.2.8}%
+\contentsline {subsubsection}{\numberline {2.8.1}Student}{54}{subsubsection.2.8.1}%
+\contentsline {subsubsection}{\numberline {2.8.2}Admin}{55}{subsubsection.2.8.2}%
+\contentsline {subsection}{\numberline {2.9}Sequence Diagram}{56}{subsection.2.9}%
+\contentsline {subsubsection}{\numberline {2.9.1}Set Up Academic Profile}{57}{subsubsection.2.9.1}%
+\contentsline {subsubsection}{\numberline {2.9.2}Import Progress from myBK}{58}{subsubsection.2.9.2}%
+\contentsline {subsubsection}{\numberline {2.9.3}Adjust Academic Progress}{60}{subsubsection.2.9.3}%
+\contentsline {subsubsection}{\numberline {2.9.4}View Academic Progress}{61}{subsubsection.2.9.4}%
+\contentsline {subsubsection}{\numberline {2.9.5}Generate Recommended Roadmap}{62}{subsubsection.2.9.5}%
+\contentsline {subsubsection}{\numberline {2.9.6}Manage Personal Plans}{63}{subsubsection.2.9.6}%
+\contentsline {subsubsection}{\numberline {2.9.7}Import Curriculum}{64}{subsubsection.2.9.7}%
+\contentsline {subsubsection}{\numberline {2.9.8}Edit Reference Data}{65}{subsubsection.2.9.8}%
+\contentsline {subsubsection}{\numberline {2.9.9}Import Course Outlines}{66}{subsubsection.2.9.9}%
+\contentsline {section}{\numberline {3}System Design}{68}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Architecture Designs}{68}{subsection.3.1}%
+\contentsline {subsubsection}{\numberline {3.1.1}Context and Architecture Characteristics}{68}{subsubsection.3.1.1}%
+\contentsline {subsubsection}{\numberline {3.1.2}Choice of Architectural Style}{70}{subsubsection.3.1.2}%
+\contentsline {paragraph}{\numberline {a)}Conclusion}{71}{paragraph.3.1.2.1}%
+\contentsline {subsubsection}{\numberline {3.1.3}Design Decisions}{72}{subsubsection.3.1.3}%
+\contentsline {subsubsection}{\numberline {3.1.4}Logical and Physical Architecture}{74}{subsubsection.3.1.4}%
+\contentsline {subsection}{\numberline {3.2}Database Design}{75}{subsection.3.2}%
+\contentsline {subsubsection}{\numberline {3.2.1}Conceptual Design}{75}{subsubsection.3.2.1}%
+\contentsline {paragraph}{\numberline {a)}From business concepts to entities}{75}{paragraph.3.2.1.1}%
+\contentsline {paragraph}{\numberline {b)}Entity--relationship diagrams}{77}{paragraph.3.2.1.2}%
+\contentsline {paragraph}{\numberline {c)}Relationships}{80}{paragraph.3.2.1.3}%
+\contentsline {subsubsection}{\numberline {3.2.2}Logical Design}{82}{subsubsection.3.2.2}%
+\contentsline {paragraph}{\numberline {a)}Mapping the ERD to relations}{82}{paragraph.3.2.2.1}%
+\contentsline {paragraph}{\numberline {b)}Relational schema}{84}{paragraph.3.2.2.2}%
+\contentsline {paragraph}{\numberline {c)}Normalization}{87}{paragraph.3.2.2.3}%
+\contentsline {subsubsection}{\numberline {3.2.3}Physical Design}{88}{subsubsection.3.2.3}%
+\contentsline {paragraph}{\numberline {a)}Data types}{88}{paragraph.3.2.3.1}%
+\contentsline {paragraph}{\numberline {b)}Indexes}{90}{paragraph.3.2.3.2}%
+\contentsline {paragraph}{\numberline {c)}Integrity constraints}{91}{paragraph.3.2.3.3}%
+\contentsline {paragraph}{\numberline {d)}Delete behaviour}{92}{paragraph.3.2.3.4}%
+\contentsline {paragraph}{\numberline {e)}Size}{92}{paragraph.3.2.3.5}%
+\contentsline {paragraph}{\numberline {f)}Data dictionary}{93}{paragraph.3.2.3.6}%
+\contentsline {subsection}{\numberline {3.3}Class Diagram}{93}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Sitemap}{97}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}User Interface Designs}{98}{subsection.3.5}%
+\contentsline {subsubsection}{\numberline {3.5.1}Flow Summary}{98}{subsubsection.3.5.1}%
+\contentsline {subsubsection}{\numberline {3.5.2}Course List Page}{100}{subsubsection.3.5.2}%
+\contentsline {subsubsection}{\numberline {3.5.3}Course Detail Page}{102}{subsubsection.3.5.3}%
+\contentsline {subsubsection}{\numberline {3.5.4}Personal Profile Page}{108}{subsubsection.3.5.4}%
+\contentsline {subsubsection}{\numberline {3.5.5}Curriculum Page}{109}{subsubsection.3.5.5}%
+\contentsline {subsubsection}{\numberline {3.5.6}Study Analytics Page}{110}{subsubsection.3.5.6}%
+\contentsline {subsubsection}{\numberline {3.5.7}Course Tree Page}{113}{subsubsection.3.5.7}%
+\contentsline {subsubsection}{\numberline {3.5.8}Course Recommendation Page}{114}{subsubsection.3.5.8}%
+\contentsline {subsection}{\numberline {3.6}API Design}{118}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}CSP Formulation}{119}{subsection.3.7}%
+\contentsline {subsubsection}{\numberline {3.7.1}Motivation: Why a CSP?}{119}{subsubsection.3.7.1}%
+\contentsline {paragraph}{\numberline {a)}Course prerequisite graph (CPG)}{119}{paragraph.3.7.1.1}%
+\contentsline {paragraph}{\numberline {b)}Graph of sub-requirements}{119}{paragraph.3.7.1.2}%
+\contentsline {paragraph}{\numberline {c)}Constraint satisfaction}{119}{paragraph.3.7.1.3}%
+\contentsline {paragraph}{\numberline {d)}Disadvantages in our choice}{120}{paragraph.3.7.1.4}%
+\contentsline {subsubsection}{\numberline {3.7.2}Overview and Scope}{120}{subsubsection.3.7.2}%
+\contentsline {paragraph}{\numberline {a)}Planning scope}{121}{paragraph.3.7.2.1}%
+\contentsline {paragraph}{\numberline {b)}What needs to be formulated}{121}{paragraph.3.7.2.2}%
+\contentsline {paragraph}{\numberline {c)}Notable characteristics of the problem}{121}{paragraph.3.7.2.3}%
+\contentsline {paragraph}{\numberline {d)}Hard and soft requirements}{122}{paragraph.3.7.2.4}%
+\contentsline {subsubsection}{\numberline {3.7.3}Assumptions}{122}{subsubsection.3.7.3}%
+\contentsline {subsubsection}{\numberline {3.7.4}Input Data and Data Treatment}{123}{subsubsection.3.7.4}%
+\contentsline {paragraph}{\numberline {a)}Curriculum data as tables of facts}{124}{paragraph.3.7.4.1}%
+\contentsline {paragraph}{\numberline {b)}Student history as a course--semester matrix}{124}{paragraph.3.7.4.2}%
+\contentsline {paragraph}{\numberline {c)}History and plan form one matrix}{124}{paragraph.3.7.4.3}%
+\contentsline {subsubsection}{\numberline {3.7.5}Variables and Domain}{124}{subsubsection.3.7.5}%
+\contentsline {subsubsection}{\numberline {3.7.6}Derived Quantities}{125}{subsubsection.3.7.6}%
+\contentsline {subsubsection}{\numberline {3.7.7}Semester Constraints}{125}{subsubsection.3.7.7}%
+\contentsline {subsubsection}{\numberline {3.7.8}Graduation Conditions}{126}{subsubsection.3.7.8}%
+\contentsline {paragraph}{\numberline {a)}External requirements}{126}{paragraph.3.7.8.1}%
+\contentsline {paragraph}{\numberline {b)}GPA as a soft condition}{126}{paragraph.3.7.8.2}%
+\contentsline {subsubsection}{\numberline {3.7.9}Objectives}{127}{subsubsection.3.7.9}%
+\contentsline {subsection}{\numberline {3.8}ASP Encoding}{127}{subsection.3.8}%
+\contentsline {subsubsection}{\numberline {3.8.1}Design}{127}{subsubsection.3.8.1}%
+\contentsline {subsubsection}{\numberline {3.8.2}Core Program}{127}{subsubsection.3.8.2}%
+\contentsline {paragraph}{\numberline {a)}Parameters and variables}{127}{paragraph.3.8.2.1}%
+\contentsline {paragraph}{\numberline {b)}Attempts, passes and credits}{128}{paragraph.3.8.2.2}%
+\contentsline {paragraph}{\numberline {c)}Graduation and GPA}{129}{paragraph.3.8.2.3}%
+\contentsline {paragraph}{\numberline {d)}Constraints}{129}{paragraph.3.8.2.4}%
+\contentsline {paragraph}{\numberline {e)}Repair distance and objectives}{130}{paragraph.3.8.2.5}%
+\contentsline {subsubsection}{\numberline {3.8.3}Interaction}{130}{subsubsection.3.8.3}%
+\contentsline {section}{\numberline {4}Implementation}{134}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Technology Choices}{134}{subsection.4.1}%
+\contentsline {subsubsection}{\numberline {4.1.1}Frontend}{134}{subsubsection.4.1.1}%
+\contentsline {paragraph}{\numberline {a)}Application type}{134}{paragraph.4.1.1.1}%
+\contentsline {paragraph}{\numberline {b)}Framework and libraries}{135}{paragraph.4.1.1.2}%
+\contentsline {subsubsection}{\numberline {4.1.2}Backend}{135}{subsubsection.4.1.2}%
+\contentsline {paragraph}{\numberline {a)}Database access}{136}{paragraph.4.1.2.1}%
+\contentsline {subsubsection}{\numberline {4.1.3}Database}{137}{subsubsection.4.1.3}%
+\contentsline {subsubsection}{\numberline {4.1.4}Solver Service}{137}{subsubsection.4.1.4}%
+\contentsline {paragraph}{\numberline {a)}Framework}{137}{paragraph.4.1.4.1}%
+\contentsline {subsection}{\numberline {4.2}Source Code Structure}{138}{subsection.4.2}%
+\contentsline {subsubsection}{\numberline {4.2.1}Backend: from Logical Components to Modules}{138}{subsubsection.4.2.1}%
+\contentsline {subsubsection}{\numberline {4.2.2}Interaction between Modules}{139}{subsubsection.4.2.2}%
+\contentsline {paragraph}{\numberline {a)}Rule 1: writes go through the owning module}{140}{paragraph.4.2.2.1}%
+\contentsline {paragraph}{\numberline {b)}Rule 2: reads may query directly, read only}{140}{paragraph.4.2.2.2}%
+\contentsline {subsubsection}{\numberline {4.2.3}Frontend: Pages and Role-Based Routes}{141}{subsubsection.4.2.3}%
+\contentsline {subsubsection}{\numberline {4.2.4}Solver Service}{142}{subsubsection.4.2.4}%
+\contentsline {subsection}{\numberline {4.3}Key Implementation Points}{143}{subsection.4.3}%
+\contentsline {subsubsection}{\numberline {4.3.1}Authentication and Authorization}{143}{subsubsection.4.3.1}%
+\contentsline {paragraph}{\numberline {a)}Sessions}{143}{paragraph.4.3.1.1}%
+\contentsline {paragraph}{\numberline {b)}Checking every request}{143}{paragraph.4.3.1.2}%
+\contentsline {paragraph}{\numberline {c)}Authorization}{144}{paragraph.4.3.1.3}%
+\contentsline {paragraph}{\numberline {d)}Other measures (NFR-3.3)}{144}{paragraph.4.3.1.4}%
+\contentsline {paragraph}{\numberline {e)}Rate limiting (NFR-3.3)}{144}{paragraph.4.3.1.5}%
+\contentsline {subsubsection}{\numberline {4.3.2}Importing Progress from the myBK Excel File}{146}{subsubsection.4.3.2}%
+\contentsline {paragraph}{\numberline {a)}Receiving the file}{146}{paragraph.4.3.2.1}%
+\contentsline {paragraph}{\numberline {b)}Checking the template}{146}{paragraph.4.3.2.2}%
+\contentsline {paragraph}{\numberline {c)}Reading rows}{146}{paragraph.4.3.2.3}%
+\contentsline {paragraph}{\numberline {d)}Two requests}{146}{paragraph.4.3.2.4}%
+\contentsline {subsubsection}{\numberline {4.3.3}Importing a Curriculum}{147}{subsubsection.4.3.3}%
+\contentsline {paragraph}{\numberline {a)}Validate everything before writing}{147}{paragraph.4.3.3.1}%
+\contentsline {paragraph}{\numberline {b)}Write in one transaction}{147}{paragraph.4.3.3.2}%
+\contentsline {subsubsection}{\numberline {4.3.4}Calling the Solver}{147}{subsubsection.4.3.4}%
+\contentsline {paragraph}{\numberline {a)}Building the input}{147}{paragraph.4.3.4.1}%
+\contentsline {paragraph}{\numberline {b)}Choosing the solver}{148}{paragraph.4.3.4.2}%
+\contentsline {paragraph}{\numberline {c)}Sending}{148}{paragraph.4.3.4.3}%
+\contentsline {paragraph}{\numberline {d)}Inside the solver service}{148}{paragraph.4.3.4.4}%
+\contentsline {paragraph}{\numberline {e)}Handling the result in the Backend}{148}{paragraph.4.3.4.5}%
+\contentsline {paragraph}{\numberline {f)}No side effects}{149}{paragraph.4.3.4.6}%
+\contentsline {subsubsection}{\numberline {4.3.5}Schema Changes through Migrations}{149}{subsubsection.4.3.5}%
+\contentsline {subsection}{\numberline {4.4}Testing}{149}{subsection.4.4}%
+\contentsline {subsubsection}{\numberline {4.4.1}Automated Tests}{150}{subsubsection.4.4.1}%
+\contentsline {subsubsection}{\numberline {4.4.2}Database Constraint Checks}{152}{subsubsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.5}Configuration and Deployment}{152}{subsection.4.5}%
+\contentsline {subsubsection}{\numberline {4.5.1}Environment Variables}{152}{subsubsection.4.5.1}%
+\contentsline {subsubsection}{\numberline {4.5.2}Rebuilding the System}{154}{subsubsection.4.5.2}%
+\contentsline {section}{\numberline {5}Evaluation}{155}{section.5}%
+\contentsline {section}{\numberline {6}Conclusion}{156}{section.6}%
+\contentsline {section}{\numberline {7}Plan for the Next Phase}{157}{section.7}%
+\contentsline {section}{References}{158}{section*.48}%
+\contentsline {section}{\numberline {A}Data Dictionary}{159}{appendix.A}%
+\contentsline {subsection}{\numberline {A.1}Reference data: curricula}{159}{subsection.A.1}%
+\contentsline {subsubsection}{\texttt {curricula}}{159}{section*.49}%
+\contentsline {subsubsection}{\texttt {specializations}}{160}{table.79}%
+\contentsline {subsubsection}{\texttt {curriculum\_\allowbreak {}courses}}{160}{table.80}%
+\contentsline {subsubsection}{\texttt {knowledge\_\allowbreak {}blocks}}{161}{table.81}%
+\contentsline {subsubsection}{\texttt {knowledge\_\allowbreak {}block\_\allowbreak {}courses}}{162}{table.82}%
+\contentsline {subsubsection}{\texttt {elective\_\allowbreak {}groups}}{162}{table.83}%
+\contentsline {subsubsection}{\texttt {elective\_\allowbreak {}group\_\allowbreak {}courses}}{163}{table.84}%
+\contentsline {subsubsection}{\texttt {course\_\allowbreak {}relations}}{164}{table.85}%
+\contentsline {subsection}{\numberline {A.2}Reference data: course catalogue}{165}{subsection.A.2}%
+\contentsline {subsubsection}{\texttt {courses}}{165}{section*.50}%
+\contentsline {subsubsection}{\texttt {course\_\allowbreak {}offerings}}{165}{table.87}%
+\contentsline {subsubsection}{\texttt {course\_\allowbreak {}outlines}}{166}{table.88}%
+\contentsline {subsubsection}{\texttt {course\_\allowbreak {}outline\_\allowbreak {}relations}}{166}{table.89}%
+\contentsline {subsection}{\numberline {A.3}Accounts and profiles}{167}{subsection.A.3}%
+\contentsline {subsubsection}{\texttt {users}}{167}{section*.51}%
+\contentsline {subsubsection}{\texttt {auth\_\allowbreak {}sessions}}{167}{table.91}%
+\contentsline {subsubsection}{\texttt {student\_\allowbreak {}profiles}}{167}{table.92}%
+\contentsline {subsection}{\numberline {A.4}Academic progress}{168}{subsection.A.4}%
+\contentsline {subsubsection}{\texttt {student\_\allowbreak {}course\_\allowbreak {}results}}{168}{section*.52}%
+\contentsline {subsection}{\numberline {A.5}Roadmap planning and plans}{169}{subsection.A.5}%
+\contentsline {subsubsection}{\texttt {scenarios}}{169}{section*.53}%
+\contentsline {subsubsection}{\texttt {scenario\_\allowbreak {}assumptions}}{170}{table.95}%
+\contentsline {subsubsection}{\texttt {scenario\_\allowbreak {}pins}}{170}{table.96}%
+\contentsline {subsubsection}{\texttt {scenario\_\allowbreak {}wanted\_\allowbreak {}courses}}{171}{table.97}%
+\contentsline {subsubsection}{\texttt {plans}}{171}{table.98}%
+\contentsline {subsubsection}{\texttt {plan\_\allowbreak {}courses}}{172}{table.99}%

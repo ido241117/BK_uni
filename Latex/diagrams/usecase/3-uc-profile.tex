@@ -1,0 +1,26 @@
+% Profile and progress use cases (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{uc-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \ucactor{sv}{0,-1.5}{Student}
+
+  \node[ucwide] (prof) at (5.6,0)    {Set Up Academic Profile};
+  \node[ucwide] (mybk) at (5.6,-1.5) {Import Progress from myBK};
+  \node[ucwide] (adj)  at (5.6,-3.0) {Adjust Academic Progress};
+
+  \node[uc] (cur)  at (11.8,0)    {Select Curriculum};
+  \node[uc] (prev) at (11.8,-1.5) {Preview Changes\\before Saving};
+  \coordinate (top) at (8.7,0.9);
+  \ucsystem{(top)(prof)(adj)(cur)}{Academic Profile and Progress}
+
+  \foreach \u in {prof,mybk,adj} \draw[assoc] (sv) -- (\u.west);
+  \draw[inc] (prof) -- node[rel, above] {\incl} (cur);
+  \draw[inc] (mybk) -- node[rel, above] {\incl} (prev);
+\end{tikzpicture}
+\end{document}

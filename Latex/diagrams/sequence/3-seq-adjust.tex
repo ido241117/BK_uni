@@ -1,0 +1,44 @@
+% Adjust academic progress (UC04) (English).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\input{seq-style}
+
+\begin{document}
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{3.6}{Frontend}
+  \seqobj{7.2}{Backend}
+  \seqobj{10.8}{Database}
+  \seqstart
+
+  \Msg{0}{3.6}{Open progress adjustment}
+  \Msg{3.6}{7.2}{Get course results, curriculum}
+  \Msg{7.2}{10.8}{Read data}
+  \Ret{10.8}{7.2}{Data}
+  \Ret{7.2}{3.6}{Courses by block, statuses}
+  \Ret{3.6}{0}{Progress table}
+
+  \Fbegin{loop}
+  \Msg[1.0]{0}{3.6}{Change status,\\add in-progress course}
+  \Self{3.6}{Record in draft}
+  \Fend{loop}{-0.4}{11.3}{loop}{each change}
+
+  \Msg[0.6]{0}{3.6}{Save}
+  \Msg{3.6}{7.2}{Send all changes}
+  \Self{7.2}{Check courses exist}
+  \Fbegin{alt}
+  \Msg[0.6]{7.2}{10.8}{Transaction: write all changes}
+  \Ret{10.8}{7.2}{Saved}
+  \Ret{7.2}{3.6}{Success}
+  \Ret{3.6}{0}{Report success, clear draft}
+  \Felse{-0.4}{11.3}{unknown course code or write error}
+  \Ret[0.75]{7.2}{3.6}{Rejected, nothing written}
+  \Ret{3.6}{0}{Keep draft, report error}
+  \Fend{alt}{-0.4}{11.3}{alt}{valid}
+
+  \Lifelines{0,3.6,7.2,10.8}
+\end{tikzpicture}
+\end{document}
