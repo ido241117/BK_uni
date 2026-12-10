@@ -106,10 +106,7 @@ def test_validator_accepts_hand_plan(fixture):
         ([{"semester_code": "262", "courses": ["CS301", "CS302", "MA102"]},
           {"semester_code": "271", "courses": ["CS401", "EL303", "EL304", "MA201"]}],
          "EL303: khong mo ky 271"),
-        # 262 co 15 TC > 12
-        ([{"semester_code": "262", "courses": ["CS301", "CS302", "MA102", "EL303", "EL304"]},
-          {"semester_code": "271", "courses": ["CS401", "MA201"]}],
-         "ky 262: 15 TC vuot toi da 12"),
+        # 10/12 (#1): 15 TC > 12 cua truong KHONG con la loi (mem + canh bao high_credits), xem test_sprint11.
         # thieu CS401
         ([{"semester_code": "262", "courses": ["CS301", "CS302", "MA102"]},
           {"semester_code": "271", "courses": ["EL302", "EL304", "MA201"]}],

@@ -67,9 +67,32 @@ def test_improve_request_lets_solver_pick_the_term(toy):
     assert out["violations"] == []
 
 
-def test_improve_rejects_course_not_passed(toy):
+def test_improve_rejects_course_not_in_curriculum(toy):
     with pytest.raises(FixtureError):
-        solve_cpsat(toy, scen(toy, improve=["CS401"]))
+        solve_cpsat(toy, scen(toy, improve=["XX999"]))
+
+
+def test_improve_on_unpassed_course_forces_it(toy):
+    # #8 (10/12, report Quynh): xin hoc lai mon chua dat thi mon do bat buoc duoc xep (truoc day bao loi dau vao).
+    r = solve_cpsat(toy, scen(toy, improve=["EL302"]))
+    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
+    assert "EL302" in plan_map(r)
+
+
+def test_school_max_is_soft_with_warning(toy):
+    # #1 (10/12, report Quynh): muc toi da cua truong (toy 12 TC) la mem: sinh vien ghim 15 TC vao 262 thi van
+    # giai, kem canh bao high_credits, validator khong bao loi; tran sinh vien tu dat (max_credits) van cung.
+    from evaluation.validate import validate_plan
+    pins = [lock(c, "262") for c in ("CS301", "CS302", "MA102", "EL303", "EL304")]
+    r = solve_cpsat(toy, scen(toy, locked=pins))
+    assert r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL")
+    assert any("vượt mức 12 TC của trường" in w for w in r["warnings"])
+    plan = {}
+    for c, t in plan_map(r).items():
+        plan.setdefault(t, []).append(c)
+    rows = [{"semester_code": t, "courses": cs} for t, cs in plan.items()]
+    assert not any("vuot toi da" in e for e in validate_plan(toy, scen(toy, locked=pins), rows))
+    assert solve_cpsat(toy, scen(toy, locked=pins, max_credits=12))["status"] in ("INFEASIBLE", "UNSAT")
 
 
 def test_pin_on_passed_course_is_a_retake(toy):
@@ -81,8 +104,10 @@ def test_pin_on_passed_course_is_a_retake(toy):
     row = req(r, "pin")[0]
     assert row["status"] == "met" and "cải thiện" in row["detail"]
     # Khong cong TC tich luy: cac mon khac van phai hoc du nhu khi khong ghim.
-    others = lambda res: sorted(c for c in plan_map(res) if c != "MA101")  # noqa: E731
+    # 10/12: tu chon nao (EL302/EL303) la hoa diem khi tran truong thanh mem; so sanh mon khong phai tu chon va so mon.
+    others = lambda res: sorted(c for c in plan_map(res) if c != "MA101" and not c.startswith("EL"))  # noqa: E731
     assert others(r) == others(base_r)
+    assert len(plan_map(r)) == len(plan_map(base_r)) + 1
 
 
 def test_planned_elective_excess_counts_as_free_elective(toy):

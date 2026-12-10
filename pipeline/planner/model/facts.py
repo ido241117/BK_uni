@@ -110,6 +110,9 @@ def preference_order(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[
             if name in order and order.index(name) < order.index("S2"):
                 order.remove(name)
                 order.insert(order.index("S2") + 1, name)
+    # #1, #2 (10/12): vuot muc toi da cua truong la mem nhung uu tien cao nhat (chi ST cua sinh vien dung truoc):
+    # khong dat o S11 nhu Quynh vi S11 o Pods luon sau S2, dat do thi bo giai don 40 TC/ky de ra truong som.
+    order.insert(0, "SM")
     if scenario.get("semester_targets"):
         order.insert(0, "ST")
     return [s for s in order if active.get(s, True)]
@@ -188,7 +191,11 @@ def summer_allowed(fixture: dict[str, Any], scenario: dict[str, Any], course: st
     """
     if course in summer_courses(fixture):
         return True
-    # Do an (``summer_excluded``) khong con bi cam o ky he tu 06/12: it xep vao he, phat mem o S9.
+    # #4 (10/12): ``summer_excluded`` (do an khong mo he) la du lieu suy ra, cung cong tac voi lich su mo lop:
+    # ``offering_soft`` bat (Pods that) -> mem (S9) + canh bao; tat (mac dinh report) -> cung.
+    if course in set(fixture.get("summer_excluded", [])) and not offering_soft(fixture) \
+            and (course, semester) not in offered_pairs(scenario):
+        return False
     if semester not in (scenario.get("summer_opt_in") or []):
         return False
     if (course, semester) in offered_pairs(scenario):  # W2: sinh vien bao ky he nay co mo
@@ -209,25 +216,30 @@ def base_credit_limits(fixture: dict[str, Any]) -> tuple[int, int]:
     )
 
 
-def credit_limits(fixture: dict[str, Any], scenario: dict[str, Any]) -> dict[str, tuple[int, int]]:
-    """{ma ky: (toi thieu, toi da)} cho cac ky se xep.
+def school_credit_limit(fixture: dict[str, Any], semester: str) -> int:
+    """Muc toi da THAM KHAO cua truong (25 TC ky chinh, 12 TC ky he), 10/12 theo report Quynh: MEM (muc "SM"
+    + canh bao ``high_credits``), khong phai gioi han cung. Tran he doc lap voi tran ky chinh."""
+    _, regular_max = base_credit_limits(fixture)
+    if not is_summer(semester):
+        return regular_max
+    return (fixture.get("rules") or {}).get("summer_credits_max", DEFAULT_SUMMER_MAX)
 
-    Toi da = nho nhat cua muc chung, ``max_credits`` va ``semester_limits[ky].max``.
-    Toi thieu CUNG chi khi sinh vien tu dat ``semester_limits[ky].min``. Muc chung (11 TC
-    ky chinh) la mong muon mem S11 (quyet dinh 19/11): khong hoc thua de du 11.
+
+def credit_limits(fixture: dict[str, Any], scenario: dict[str, Any]) -> dict[str, tuple[int, int | None]]:
+    """{ma ky: (toi thieu, toi da)} CUNG, chi do chinh sinh vien dat; toi da None neu khong dat.
+
+    10/12 (nguoi dung chot #1, #2, #7 theo report Quynh): muc 11-25 TC (he 12) cua truong KHONG nam o day
+    (xem ``school_credit_limit``, muc mem). Toi da = nho nhat cua ``max_credits`` va
+    ``semester_limits[ky].max``; toi thieu = ``semester_limits[ky].min``, cung o MOI ky (ke ca sau ky cuoi).
     """
-    lo, hi = base_credit_limits(fixture)
     cap = scenario.get("max_credits")
-    if cap is not None:
-        hi = min(hi, cap)
     out = {}
     for sem in plan_semesters(fixture):
         own = (scenario.get("semester_limits") or {}).get(sem, {})
-        sem_hi = min(hi, (fixture.get("rules") or {}).get("summer_credits_max", DEFAULT_SUMMER_MAX)) \
-            if is_summer(sem) else hi
-        s_hi = min(sem_hi, own["max"]) if "max" in own else sem_hi
-        s_lo = 0 if is_summer(sem) else own.get("min", 0)  # ky he khong co muc toi thieu
-        out[sem] = (min(s_lo, s_hi), s_hi)
+        values = [v for v in (cap, own.get("max")) if v is not None]
+        s_hi = min(values) if values else None
+        s_lo = own.get("min", 0)
+        out[sem] = (min(s_lo, s_hi) if s_hi is not None else s_lo, s_hi)
     return out
 
 
@@ -397,11 +409,11 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
         for item in (scenario.get("preferences") or {}).get(key) or []:
             if item not in USER_PRIORITIES:
                 raise FixtureError(f"scenario.preferences.{key}: muc la {item} (cho phep {', '.join(USER_PRIORITIES)})")
+    # #8 (10/12, theo report Quynh): xin hoc lai ca mon chua dat (vd tu chon da rot): mon do bat buoc duoc xep.
     for code in scenario.get("improve") or []:
         need(code, "scenario.improve")
-        passed_now = statuses.get(code) == "completed" or results.get(code) == "pass"
-        if code not in in_curriculum or not passed_now:
-            raise FixtureError(f"scenario.improve: {code} chua dat hoac khong thuoc chuong trinh")
+        if code not in in_curriculum:
+            raise FixtureError(f"scenario.improve: {code} khong thuoc chuong trinh")
     for code in assumed_fails(scenario):
         if statuses.get(code) == "completed" or code not in in_curriculum:
             raise FixtureError(f"scenario.assumed_fail: {code} da dat hoac khong thuoc chuong trinh")
@@ -450,8 +462,9 @@ def assumptions(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[str]:
     if level_enabled(fixture):
         notes.append("Năm học tính theo khóa; cấp độ môn lấy từ chữ số đầu của mã môn")
     if scenario.get("summer_opt_in"):
-        notes.append("Kỳ hè bạn bật: chỉ xếp môn từng mở hè trong lịch sử, không xếp đồ án; tối đa "
-                     f"{(fixture.get('rules') or {}).get('summer_credits_max', DEFAULT_SUMMER_MAX)} TC")
+        notes.append("Kỳ hè bạn bật: ưu tiên môn từng mở hè và không xếp đồ án (xếp thì có cảnh báo); mức "
+                     f"{(fixture.get('rules') or {}).get('summer_credits_max', DEFAULT_SUMMER_MAX)} TC "
+                     "của trường là tham khảo, vượt thì có cảnh báo")
     else:
         notes.append("Không xếp môn thường vào kỳ hè (bạn chưa bật kỳ hè nào)")
     for item in scenario.get("locked", []):

@@ -308,14 +308,18 @@ def test_k8d_projects_avoid_summer(name, toy):
 
 
 def test_k8d_project_in_summer_is_not_a_violation(toy):
-    # Formulation 06/12: "thuong khong mo he" la uu tien, khong phai luat cung.
+    # #4 (10/12): "thuong khong mo he" la du lieu suy ra. offering_soft bat (Pods that) -> uu tien mem + canh bao;
+    # tat (mac dinh report Quynh) -> luat cung.
     toy["summer_excluded"] = ["MA201"]
     scenario = base(with_summer(toy))
     scenario["summer_opt_in"] = ["263"]
     plan = [{"semester_code": "262", "courses": ["CS301", "CS302", "MA102"]},
             {"semester_code": "263", "courses": ["MA201"]},
             {"semester_code": "271", "courses": ["CS401", "EL302", "EL304"]}]
-    assert not any("MA201" in e for e in validate_plan(toy, scenario, plan))
+    assert any("MA201" in e for e in validate_plan(toy, scenario, plan))
+    soft = with_summer(toy)
+    soft.setdefault("rules", {})["offering_soft"] = True
+    assert not any("MA201" in e for e in validate_plan(soft, scenario, plan))
 
 
 # --- S11 (19/11): 11 TC ky chinh la mem, khong hoc thua de du ----------------------

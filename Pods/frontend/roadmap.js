@@ -61,7 +61,7 @@ const PRIORITY_LABEL = {S1: "Ra trường sớm nhất", S8: "Mỗi kỳ chính 
 const HIDDEN_ORDER = ["S6", "S4", "OH", "S3"];
 const PREFERENCE_LABEL = {S1: "Học xong sớm nhất", S6: "Giữ khuyến nghị học trước", S4: "Môn bạn muốn học",
   S9: "Kỳ hè ưu tiên môn đại cương, cơ sở ngành", S7: "Kỳ hè có học thì 6–9 TC", S2: "Không học thừa tín chỉ",
-  S11: "Kỳ chính đủ 11 TC (không học thừa để đủ)", S8: "Kỳ chính 15–18 TC (không thêm môn để đủ)", S5: "Các kỳ đều tải",
+  SM: "Không vượt mức tối đa của trường (25 TC, hè 12 TC)", S11: "Kỳ chính đủ 11 TC (không học thừa để đủ)", S8: "Kỳ chính 15–18 TC (không thêm môn để đủ)", S5: "Các kỳ đều tải",
   S3: "Ít đổi so với lộ trình trước", S10: "Ưu tiên kỳ chính hơn kỳ hè", S12: "Đúng kỳ theo kế hoạch giảng dạy"};
 const REQUEST_KIND = {pin: "Ghim", target: "Số TC muốn", skip: "Nghỉ kỳ", frozen: "Khóa kỳ", wanted: "Môn muốn học",
   graduate_by: "Hạn tốt nghiệp", not_offered: "Môn không mở", assumed_fail: "Thử rớt", offered: "Báo có mở"};

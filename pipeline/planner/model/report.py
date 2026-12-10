@@ -16,6 +16,7 @@ from planner.model.facts import (
     offering_soft,
     base_credit_limits,
     credit_limits,
+    school_credit_limit,
     is_summer,
     plan_semesters,
     preference_order,
@@ -90,6 +91,8 @@ def metrics(
         "S8": deviation,
         "S11": sum(max(0, base_min - load.get(s, 0)) for s in semesters
                    if not is_summer(s) and last and pos[s] < pos[last]),
+        # SM (10/12): TC vuot muc toi da tham khao cua truong (25 ky chinh, 12 ky he), moi ky co mon.
+        "SM": sum(max(0, ld - school_credit_limit(fixture, s)) for s, ld in load.items()),
         "S9": sum(credits[c] for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
         "S9_courses": sorted(c for c, s in plan.items() if is_summer(s) and summer_specialized(fixture, c)),
         "S1": max((pos[s] for s in plan.values()), default=0),
@@ -157,6 +160,9 @@ def preferences_report(
         heavy = m["S9_courses"]
         out.append({"id": "S9", "detail": "Kỳ hè chỉ có môn đại cương, cơ sở ngành" if not heavy
                     else "Kỳ hè có môn ngành/chuyên ngành: " + ", ".join(heavy), "satisfied": not heavy})
+    if "SM" in order and m["SM"]:
+        out.append({"id": "SM", "detail": f"Vượt mức tối đa của trường tổng cộng {m['SM']} TC (xem cảnh báo từng kỳ, "
+                    "cần xin phòng đào tạo)", "satisfied": False})
     if "S11" in order:
         out.append({"id": "S11", "detail": "Mọi kỳ chính (trừ kỳ cuối) đủ 11 TC" if m["S11"] == 0
                     else f"Các kỳ chính thiếu tổng cộng {m['S11']} TC so với 11 TC (không học thừa để đủ)",
@@ -203,7 +209,7 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
     base_min, _ = base_credit_limits(fixture)
     limits = credit_limits(fixture, scenario)
     for sem, (_, hi) in limits.items():
-        if hi < base_min:
+        if hi is not None and hi < base_min and not is_summer(sem):
             out.append({
                 "kind": "limit", "semester": sem,
                 "text": f"Kỳ {sem}: bạn giới hạn {hi} TC, dưới mức tối thiểu {base_min}",
@@ -226,6 +232,26 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
         loads = {s: 0 for s in semesters[: semesters.index(last) + 1]}
         for c, s in plan.items():
             loads[s] += credits[c]
+        # #1, #2 (10/12): vuot muc toi da cua truong la mem, luon bao kem cach xin (nguyen tac 2).
+        for s, load in loads.items():
+            law = school_credit_limit(fixture, s)
+            if load > law:
+                out.append({
+                    "kind": "high_credits", "semester": s,
+                    "text": f"Kỳ {s}: {load} TC, vượt mức {law} TC của trường; cần làm đơn xin đăng ký vượt "
+                            "với phòng đào tạo",
+                    "message": f"Kỳ này {load} TC, vượt mức {law} TC. Muốn học vậy bạn cần xin phòng đào tạo nhé.",
+                })
+        # #4 (10/12): do an xep vao ky he khi ``summer_excluded`` la mem (offering_soft bat): bao, khong im lang.
+        if offering_soft(fixture):
+            excluded = set(fixture.get("summer_excluded", []))
+            for c, s in plan.items():
+                if c in excluded and is_summer(s) and (c, s) not in offered_pairs(scenario):
+                    out.append({
+                        "kind": "summer_excluded", "course": c, "semester": s, "confirm": "offered",
+                        "text": f"{c} thường không mở kỳ hè nhưng được xếp ở {s} (giả định có mở)",
+                        "message": f"Môn này thường không mở hè. Nếu trường báo kỳ {s} có mở, bấm \"Kỳ này có mở\".",
+                    })
         for s, load in loads.items():
             if is_summer(s) or load >= base_min:
                 continue
@@ -251,6 +277,8 @@ RULE_OF_KIND = {
     "limit": "QĐ 285 Điều 15.3",
     "corequisite": "QĐ 285 Điều 2.1",
     "low_credits": "QĐ 285 Điều 15.3, 37.2",
+    "high_credits": "QĐ 285 Điều 15.3 (mức 25 TC, hè 12 TC; vượt phải xin)",
+    "summer_excluded": "Đồ án không mở hè (dữ liệu suy ra, không phải lịch trường công bố)",
     "skip_consecutive": "QĐ 285 Điều 32.1",
     "target_over_law": "QĐ 285 Điều 15.3 (mức 11–25 do nhóm chọn)",
     "offering_history": "Lịch sử mở lớp (nhóm tự đặt, không phải quy định)",
