@@ -22,9 +22,12 @@ Run these from the `Latex/` folder. `build/contents` must exist because
 `\include` writes one aux file per chapter into it.
 
 ```
-mkdir build build/contents        # Windows: mkdir build, build/contents
+mkdir build build/contents        # Windows: mkdir build, build/contents (MiKTeX creates them itself)
 pdflatex -interaction=nonstopmode -output-directory=build main.tex
-bibtex build/main
+# BibTeX must run inside build/, because main.aux includes contents/*.aux.
+# BIBINPUTS makes it find references.bib one level up.
+#   macOS/Linux: (cd build && BIBINPUTS=.. bibtex main)
+#   PowerShell:  Push-Location build; $env:BIBINPUTS='..'; bibtex main; Pop-Location
 pdflatex -interaction=nonstopmode -output-directory=build main.tex
 pdflatex -interaction=nonstopmode -output-directory=build main.tex
 ```

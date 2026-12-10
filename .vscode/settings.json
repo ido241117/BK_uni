@@ -15,9 +15,16 @@
       ]
     },
     {
+      // bibtex must run inside build\ (main.aux pulls in contents/*.aux);
+      // BIBINPUTS points back to references.bib. Windows/MiKTeX; on macOS/Linux
+      // replace this tool with: command "bash", args ["-lc","cd build && BIBINPUTS=.. bibtex main"]
       "name": "bibtex",
-      "command": "bibtex",
-      "args": ["build/%DOCFILE%"]
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "$env:BIBINPUTS='%DIR%'; Set-Location build; bibtex %DOCFILE%"
+      ]
     }
   ],
   "latex-workshop.latex.recipes": [

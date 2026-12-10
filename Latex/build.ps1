@@ -14,8 +14,11 @@ Push-Location $PSScriptRoot
 try {
     foreach ($step in 1..4) {
         if ($step -eq 2) {
-            # bibliography pass: reads build\main.aux, writes build\main.bbl
-            bibtex build/main | Out-Null
+            # bibliography pass: must run inside build\ because main.aux uses
+            # \@input{contents/...}. BIBINPUTS points back to references.bib.
+            $env:BIBINPUTS = $PSScriptRoot
+            Push-Location $out
+            try { bibtex main | Out-Null } finally { Pop-Location; Remove-Item Env:BIBINPUTS }
         } else {
             pdflatex -interaction=nonstopmode -output-directory=build main.tex | Out-Null
         }

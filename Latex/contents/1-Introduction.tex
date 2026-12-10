@@ -1,7 +1,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-\subsection{Motivation}
+\subsection{Context \& Motivation}
 \label{subsec:motivation}
 
 \paragraph{A credit-based system shifts the burden of decision to students}
@@ -9,25 +9,33 @@ Vietnamese universities, including Ho Chi Minh City University of Technology (HC
 
 This flexibility is valuable, but it leaves students to decide, every semester, which courses to take, in what order and how many credits to carry. Poor choices have consequences that last several semesters: missing a prerequisite of a course that is offered only once a year, falling behind the curriculum's study plan, or graduating late. Course registration is therefore not a single transaction but a planning problem that recurs every semester, connecting a short-term choice (the courses of the next semester) with a long-term goal (graduating on time).
 
-\paragraph{Why the problem is hard at HCMUT}
-The reference data used by the system covers 132 curricula and about 5,700 courses, and it shows several sources of difficulty:
+\paragraph{Motivation: Building a support system and analyzing the planning problem}
+Developing an \emph{explainable rule-based course registration recommendation system} requires addressing two closely coupled sides of the same problem:
 \begin{itemize}
-    \item \textbf{Curricula have several layers:} required courses, knowledge blocks, elective groups of the form ``choose $N$ courses'' or ``choose $N$ credits'', sub-groups per specialization, and graduation conditions that are not courses (foreign-language certificate, national defence education, physical education).
-    \item \textbf{Course relations are of several kinds} (prerequisite, prior course, corequisite) and form long chains that span several semesters.
-    \item \textbf{Courses are not offered every semester.} Among the 3,280 courses offered in at least two academic years (offering history from semester 201 to 261, summer terms excluded), 284 have only ever been offered in one fixed semester: 211 only in the first semester and 73 only in the second. Missing such a course delays the student by a whole year.
-    \item \textbf{Every student has personal preferences:} the number of credits per semester, a graduation deadline, summer terms, a semester off, courses they want to take early.
+    \item \textbf{Motivation for a decision-support system.} Students need practical software support that starts from their actual academic progress, checks curriculum rules consistently, lets them explore ``what-if'' plans safely, and explains recommendations clearly instead of leaving them to piece together rules, spreadsheets, and sample study plans by hand.
+    \item \textbf{Motivation for analyzing degree planning.} A registration recommender is only as sound as its grasp of multi-semester degree planning. Even within a single curriculum, the challenge comes from interacting constraints and student preferences---where choices in one term reshape what remains feasible later---rather than raw catalogue size alone.
 \end{itemize}
-Combined, these make the number of possible roadmaps grow very quickly with the number of remaining courses, far beyond what can be checked by hand.
 
-\paragraph{Current tools}
-myBK, the academic portal of HCMUT, provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; students can export it as an Excel file.
-% TODO: confirm that myBK has no function to plan a multi-semester roadmap until graduation.
-To the best of our knowledge, however, myBK does not plan a multi-semester roadmap until graduation: students build such a plan themselves from the curriculum, the progress report and the sample study plan. Section~\ref{subsec:existing-systems} reviews dedicated degree-audit and planning platforms.
+Institutional rules couple terms through several mechanisms:
+\begin{itemize}
+    \item \textbf{Diverse curriculum requirements.} Curricula combine required courses, knowledge blocks, specialization sub-groups, elective rules (such as ``choose $N$ courses'' or ``choose $N$ credits''), and non-course graduation requirements (such as foreign-language certificates, national defence education, and physical education). Choosing courses for one requirement narrows what remains eligible for others alongside credit rules.
+    \item \textbf{Semester credit limits.} Minimum and maximum credit bounds per term link semesters together; credits not earned on time cannot always be shifted later when caps and year restrictions apply.
+    \item \textbf{Course dependencies.} Prerequisite and corequisite relations (including relaxed/concurrent ordering) constrain when courses can be taken across semesters.
+\end{itemize}
 
-\subsection{Existing Systems}
+At the same time, \textbf{personal student preferences}---such as preferred credit loads, target graduation timing, summer terms, taking a term off, or prioritizing specific courses early---further restrict feasible plans and can make an otherwise valid schedule infeasible.
+% KQ - Sửa lại vì:
+% 1. Số lượng môn học và chương trình nhiều không phải là vấn đề, vấn đề là số môn học trong một chương trình.
+% 2. Phần Curricula have several layers thì không hẳn, nó đa dạng và tùm lum, chứ không phải có nhiều lớp
+% 3. Course relation không có nhiều loại - chủ yếu đều quy về tiên quyết và song hành, và song hành là tiên quyết nhưng relaxed hơn. Anw, nói chung course relation không phải "of several kinds".
+% 4. Phần course offer, đừng data dump trong mục giới thiệu.
+% 5. Tách biệt giữa motivation cho 1 software và cho 1 problem analysis (formulation, solver comparison, etc)
+
+\subsection{Market Overview of Existing Systems}
 \label{subsec:existing-systems}
 
 % TODO: move this subsection into the Related Work chapter (written by the team) once that chapter exists, and add the comparison table with BK Uni.
+% KQ - Cái này không phải related work lắm, để đây được rồi.
 \begin{itemize}
     \item \textbf{Oracle PeopleSoft Campus Solutions (Academic Advisement Module):} Developed by Oracle, this is an enterprise Student Information System (SIS/ERP) powered by a deterministic rule engine (SQR / PL-SQL) requiring high manual IT setup. In academic advising, it handles degree auditing, academic standing tracking, prerequisite validation, enrollment hold management, and course transfer articulation.
     \item \textbf{uAchieve:} Developed by CollegeNET, this is a dedicated degree audit and academic planning suite driven by a deterministic rule engine (encoding-based requirement solver) requiring high manual administrative configuration. In academic advising, it handles degree auditing, multi-term degree planning, ``What-If'' major analysis, transfer credit articulation, and exception tracking.
@@ -36,7 +44,11 @@ To the best of our knowledge, however, myBK does not plan a multi-semester roadm
 \end{itemize}
 
 % TODO: add the citation for the UEF Advisor Platform.
-In Vietnam, dedicated academic planning and advising platforms remain scarce. To the best of our knowledge, the main exception is the \textbf{UEF Advisor Platform}, developed at the University of Economics and Finance (UEF). However, it is built for UEF's own curricula, regulations and data, and is not available to other institutions. Most Vietnamese universities therefore still rely on registration portals that only validate choices, together with manual advising, leaving a clear gap for a platform that can be adapted to different programs and that explains its recommendations.
+In Vietnam, dedicated academic planning and advising platforms remain scarce. To the best of our knowledge, the main exception is the \textbf{UEF Advisor Platform}, developed at the University of Economics and Finance (UEF). However, it is built for UEF's own curricula, regulations and data, and is not available to other institutions. Most Vietnamese universities therefore still rely on registration portals that only validate choices, together with manual advising, leaving a clear gap for a platform that can be adapted to different programs and that explains its recommendations. 
+
+% Di chuyển phần nói về myBK vô đây
+One of such portal is myBK --- the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; students can also export the report as an Excel file. To the best of our knowledge, however, myBK does not plan a multi-semester roadmap until graduation: students build such a plan themselves from the curriculum, the progress report and the sample study plan.
+
 
 \subsection{Problem Statement}
 \label{subsec:problem}
@@ -54,24 +66,24 @@ Table~\ref{tab:problems} states the problems addressed in this project. Each pro
 \textbf{ID} & \textbf{Problem} & \textbf{Consequence} & \textbf{Leads to} \\
 \hline
 \endhead
-P1 & Curriculum rules are scattered and layered: knowledge blocks, elective groups, specializations, course relations, graduation conditions. They change with every intake and every program. & Students can hardly check by themselves whether they satisfy the rules. A recommendation tool built on wrong data gives wrong advice that nobody notices. & G1 \\
+P1 & Curriculum rules are scattered and varied: knowledge blocks, elective groups, specializations, course relations, graduation conditions. They change with every intake and every program. & Students can hardly check by themselves whether they satisfy the rules. A recommendation tool built on wrong data gives wrong advice that nobody notices. & G1 \\
 \hline
 P2 & The academic progress of a student lives in myBK. Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. & Any recommendation is only right if the system knows where the student actually stands. & G2 \\
 \hline
 % TODO: agree on the wording of P3 with the team (it describes the solver's problem).
-P3 & Finding a roadmap from the next semester to graduation that satisfies every rule and every preference is a combinatorial problem. & Planning by hand can only try a few alternatives and easily misses violations in later semesters. & G3 \\
+P3 & Finding a roadmap from the next semester to graduation that satisfies every rule and every preference is a combinatorial problem. & Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. & G3 \\
 \hline
 P4 & Tools answer ``allowed'' or ``not allowed'' without saying why. When a preference cannot be met, the student does not know which rule blocks it or what to change. & Students cannot trust or act on the result and have to ask someone else. & G4 \\
 \hline
 \end{longtable}
 \endgroup
 
-In short, what is missing is a decision-support system that is \textbf{compliant with the regulations, based on the student's actual progress, and explainable}, helping students choose courses and plan their way to graduation.
+In short, what is missing is a decision-support system that is \textbf{compliant with the regulations, based on the student's actual progress, and explainable in terms of which and how many rules are violated}, helping students choose courses and plan their way to graduation.
 
 \subsection{Objectives}
 \label{subsec:objectives}
 
-The overall objective is to design and implement an explainable, rule-based course registration recommendation system that helps HCMUT students plan a roadmap from the next semester to graduation, compliant with the regulations and following their own preferences.
+The overall objective is to design and implement an regulation-compliant, rule-based course registration recommendation system that helps HCMUT students plan a roadmap from the next semester to graduation, compliant with the regulations and following their own preferences.
 
 \paragraph{System objectives}
 Table~\ref{tab:sys-objectives} lists the specific objectives of the system. They are the goals G1--G4 to which the requirements and design decisions of Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} are traced.
@@ -146,15 +158,19 @@ Table~\ref{tab:scope} summarizes what is inside and outside the scope of this ph
 \textbf{Area} & \textbf{In scope} & \textbf{Out of scope} \\
 \hline
 \endhead
-Functions & Two flows: Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate roadmaps, keep and compare plans & Class timetabling; official course registration; audit logging \\
+Functions & Two flows: Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate roadmaps, keep and compare plans & Class timetabling; official course registration; audit logging; GPA/scholarship prediction; job matching or alumni tracking \\
 \hline
-Users & Guests, Students, Admins & Academic advisors, lecturers \\
+Users & Guests, Students, Admins & Academic advisors, lecturers; formal advisor sign-off or institutional governance workflows \\
 \hline
 Data & HCMUT curricula and course outlines, imported from files in a standard format; academic progress from the myBK Excel file & Other universities; a direct connection to myBK; the tools that prepare the standard files from university data \\
 \hline
-Technology & Web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student & Mobile application \\
+Technology & Web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student & Mobile application; integration with paid or proprietary commercial advising/ERP platforms \\
 \hline
-Explanations & Reasons that refer to specific rules and to the Student's preferences & Explanations of the solvers' internal search \\
+Problem formulation & Formalizing the degree-planning problem (courses, semesters, curriculum rules as constraints, and student preferences as objectives; Section~\ref{sec:formulation}) & Other scheduling problems (such as class timetabling or exam scheduling); modifying university training regulations themselves \\
+\hline
+Solver evaluation & Solving time, scalability across curriculum sizes on real and synthetic data, rule compliance/feasibility of roadmaps, and cross-solver agreement & Benchmarking against paid commercial advising or ERP tools\\
+\hline
+Explanations & Rule- and preference-grounded explanations (including violation counts/conflicts and search-relevant diagnostics where applicable) & Unsubstantiated recommendations outside curriculum rules and stated preferences \\
 \hline
 \end{longtable}
 \endgroup
