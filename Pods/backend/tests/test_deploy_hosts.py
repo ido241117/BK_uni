@@ -30,6 +30,7 @@ class DeployHostsTest(unittest.TestCase):
         page = client.get("/privacy")
         self.assertEqual(page.status_code, 200)
         self.assertIn("Mật khẩu không được lưu", page.text)
+        self.assertEqual(page.headers["Strict-Transport-Security"], "max-age=31536000")
         self.assertEqual(client.get("/assets/privacy.css").status_code, 200)
 
 
