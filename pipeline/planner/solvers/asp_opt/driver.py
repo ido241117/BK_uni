@@ -68,14 +68,25 @@ class Planner:
             raise ValueError("the draft cannot be checked: it has a cell the engine cannot represent")
         return [a for a in model if a.startswith("viol(")]
 
-    def repairs(self, k: int = 3, draft: str = "") -> list[tuple[list[str], list[str]]]:
+    def repairs(self, k: int = 3, draft: str = "",
+                time_limit: float | None = None) -> list[tuple[list[str], list[str]]]:
         """Up to k minimal correction sets, smallest first, each with its plan. Each found set is
         blocked as a whole, so the next optimum is not a superset of an earlier one; minimum
-        cardinality then makes it minimal."""
+        cardinality then makes it minimal.
+
+        ``time_limit`` (seconds, shared by the whole call; None = no limit) stops the search; the set
+        being optimized when it hits is dropped, since an unproven optimum need not be minimal.
+        ``self.repair_status["complete"]`` is False when the limit cut the call short."""
+        deadline = None if time_limit is None else time.monotonic() + time_limit
+        self.repair_status = {"complete": True}
         ctl, enf = self._control("repair", draft)
         found = []
         for i in range(k):
-            ok, model, _ = self._solve(ctl, enf)
+            left = None if deadline is None else deadline - time.monotonic()
+            ok, model, _ = (None, [], []) if left is not None and left <= 0 else self._solve(ctl, enf, limit=left)
+            if ok is None:
+                self.repair_status["complete"] = False
+                break
             if not ok:
                 break
             relaxed = sorted(a for a in model if a.startswith("relaxed("))
@@ -96,10 +107,11 @@ class Planner:
         skipped and a shrink keeps the instance, so every set returned is still unsatisfiable but
         may not be minimal. ``self.explain_status`` says what happened: ``complete`` (no limit
         was hit, every subset explored or k sets found), ``unverified`` (indices of returned
-        sets whose minimality could not be verified). A set whose shrink the call's deadline cuts
+        sets whose minimality could not be verified), ``unknown_checks`` (checks the per-check limit
+        cut off without an answer). A set whose shrink the call's deadline cuts
         off is dropped, not returned."""
         deadline = time.monotonic() + time_limit
-        status = {"complete": True, "unverified": []}
+        status = {"complete": True, "unverified": [], "unknown_checks": 0}
         self.explain_status = status
 
         def limit():
@@ -122,9 +134,11 @@ class Planner:
             ok, _, core = self._solve(sat_ctl, enf, on, off, want_core=True, limit=limit())
             if ok is None:                              # unknown: skip this seed's region
                 status["complete"] = False
+                status["unknown_checks"] += 1
                 blocks.append(("down", [i for i in range(len(keys)) if i not in seed]))
             elif ok:                                    # grow to a maximal satisfiable set
-                _, model, _ = self._solve(grow_ctl, genf, on, limit=limit())
+                grown, model, _ = self._solve(grow_ctl, genf, on, limit=limit())
+                status["unknown_checks"] += grown is None
                 violated = {f"enf({a[5:a.rfind(',')]})" for a in model if a.startswith("viol(")}
                 comp = [idx[v] for v in violated if v in idx] or [i for i in range(len(keys)) if i not in seed]
                 blocks.append(("down", comp))           # some family of the complement
@@ -137,6 +151,7 @@ class Planner:
                         mus = trial
                     elif res is None:                   # unknown: keep the instance
                         minimal = False
+                        status["unknown_checks"] += 1
                         cut = cut or time.monotonic() >= deadline
                 if cut:                                 # shrink cut off by the deadline
                     status["complete"] = False

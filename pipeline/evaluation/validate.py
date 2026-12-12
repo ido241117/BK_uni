@@ -87,54 +87,52 @@ def validate_plan(
         errors.append(f"{course}: requested retake is not planned")
     # Attempts that add credits: every planned course except the retake of a passed one.
     credited = {c: t for c, t in when.items() if c not in passed}
+    # HA: an assumed failure is an attempt of the plan in its term: it adds load and no credits.
+    # Every rule on an attempt below ranges over the planned attempts and the assumed failures
+    # alike; ``who`` names the attempt in messages.
+    sem_of = {i: code for code, i in order.items()}
+    failed_at = {i["course_code"]: order[i["semester_code"]] for i in scenario.get("assumed_fail") or []}
+    attempts = ([(c, t, c) for c, t in when.items()]
+                + [(c, f, f"{c} (assumed failure)") for c, f in failed_at.items()])
 
     # Quan he giua cac mon.
     for rel in fixture["course_relations"]:
         course, related, kind = rel["course_code"], rel["related_course_code"], rel["type"]
-        if course not in when:
-            continue
-        t = when[course]
-        earlier = related in when and when[related] < t
-        same = related in when and when[related] == t
-        # QD 285 Dieu 2. "prior" is a prerequisite (normalize, 28/11); "recommended" la mem, khong xet o day.
-        if kind == "prerequisite" and not (related in passed or earlier):
-            errors.append(f"{course}: chua dat tien quyet {related}")
-        elif kind == "corequisite" and not (related in passed or earlier or same):
-            errors.append(f"{course}: thieu mon song hanh {related} (phai dat truoc hoac hoc cung ky)")
+        for c, t, who in attempts:
+            if c != course:
+                continue
+            earlier = related in when and when[related] < t
+            same = related in when and when[related] == t
+            # QD 285 Dieu 2. "prior" is a prerequisite (normalize, 28/11); "recommended" la mem, khong xet o day.
+            if kind == "prerequisite" and not (related in passed or earlier):
+                errors.append(f"{who}: chua dat tien quyet {related}")
+            elif kind == "corequisite" and not (related in passed or earlier or same):
+                errors.append(f"{who}: thieu mon song hanh {related} (phai dat truoc hoac hoc cung ky)")
 
     # Mo mon (H8, facts.is_offered: term types, records, student reports) va khoa mon.
-    sem_of = {i: code for code, i in order.items()}
-    for course, t in when.items():
+    for course, t, who in attempts:
         if not is_offered(fixture, scenario, course, sem_of[t]):
-            errors.append(f"{course}: khong mo ky {sem_of[t]}")
-    for item in scenario.get("locked", []):
-        if when.get(item["course_code"]) != order[item["semester_code"]]:
+            errors.append(f"{who}: khong mo ky {sem_of[t]}")
+    for item in scenario.get("locked", []):  # a lock holds an attempt of the course in its term
+        if (item["course_code"], order[item["semester_code"]]) not in {(c, t) for c, t, _ in attempts}:
             errors.append(f"{item['course_code']}: khong nam o ky da khoa {item['semester_code']}")
     for sem_code in scenario.get("skip_semesters") or []:  # HS: a skipped term stays empty
-        for course, t in when.items():
+        for course, t, who in attempts:
             if sem_of[t] == sem_code:
-                errors.append(f"{course}: term {sem_code} is skipped by the student")
+                errors.append(f"{who}: term {sem_code} is skipped by the student")
     locked_at = {(i["course_code"], i["semester_code"]) for i in scenario.get("locked", [])}
     for sem_code in scenario.get("frozen_semesters") or []:  # HF: a frozen term keeps its pins only
-        for course, t in when.items():
+        for course, t, who in attempts:
             if sem_of[t] == sem_code and (course, sem_code) not in locked_at:
-                errors.append(f"{course}: term {sem_code} is frozen (locked courses only)")
-    # HA: an assumed failure is an attempt in its term (load, no credits); the retake comes later
-    failed_at = {i["course_code"]: order[i["semester_code"]] for i in scenario.get("assumed_fail") or []}
-    for course, f in failed_at.items():
-        if sem_of[f] in (scenario.get("skip_semesters") or []):
-            errors.append(f"{course}: assumed failure in skipped term {sem_of[f]}")
-        if sem_of[f] in (scenario.get("frozen_semesters") or []) and (course, sem_of[f]) not in locked_at:
-            errors.append(f"{course}: assumed failure in frozen term {sem_of[f]} (locked courses only)")
-        if summer(sem_of[f]) and sem_of[f] not in (scenario.get("summer_opt_in") or []):
-            errors.append(f"{course}: ky he {sem_of[f]} sinh vien chua bat")
+                errors.append(f"{who}: term {sem_code} is frozen (locked courses only)")
+    for course, f in failed_at.items():  # (A2) the retake comes after the failed attempt
         if course in when and when[course] <= f:
             errors.append(f"{course}: retake must come after the assumed failure in {sem_of[f]}")
     if scenario.get("graduate_by"):
         limit = order[scenario["graduate_by"]]
-        for course, t in when.items():
+        for course, t, who in attempts:
             if t > limit:
-                errors.append(f"{course}: xep sau han tot nghiep {scenario['graduate_by']}")
+                errors.append(f"{who}: xep sau han tot nghiep {scenario['graduate_by']}")
 
     # Cap do mon (QD 285 Dieu 15.4): nam hoc theo khoa, or with rules.year_by_credits by the
     # credits accumulated before the term (Q6), as both solvers do.
@@ -144,7 +142,7 @@ def validate_plan(
         curriculum_codes = {cc["course_code"] for cc in fixture["curriculum_courses"]}
         base_acc = (sum(credits[c] for c in passed if c in curriculum_codes)
                     + fixture.get("_free_outside_credits", 0))
-        for course, t in when.items():
+        for course, t, who in attempts:
             digits = [ch for ch in course if ch.isdigit()]
             head = course[: course.index(digits[0])] if digits else ""
             if not digits or not head.isalpha():
@@ -156,39 +154,39 @@ def validate_plan(
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
                     have = base_acc + sum(credits[c] for c, u in credited.items() if u < t)
                     if have < floor:
-                        errors.append(f"{course}: level {level} needs {floor} accumulated credits before "
+                        errors.append(f"{who}: level {level} needs {floor} accumulated credits before "
                                       f"term {sem_of[t]}, has {have}")
                 continue
             year = int(sem_of[t][:2]) - cohort % 100 + 1
             if year < need:
-                errors.append(f"{course}: cap {level} can nam {need}, ky {sem_of[t]} moi la nam {year}")
+                errors.append(f"{who}: cap {level} can nam {need}, ky {sem_of[t]} moi la nam {year}")
 
     # Ky he (H14): mon nao (ca thuc tap, tu 2026-12-06) cung chi khi sinh vien bat ky he do.
     # Mon nao chay ky he la chuyen mo mon (H8, o tren).
     opted = set(scenario.get("summer_opt_in") or [])
-    for course, t in when.items():
+    for course, t, who in attempts:
         if summer(sem_of[t]) and sem_of[t] not in opted:
-            errors.append(f"{course}: ky he {sem_of[t]} sinh vien chua bat")
+            errors.append(f"{who}: ky he {sem_of[t]} sinh vien chua bat")
 
     # Mon tot nghiep (QD 285 Dieu 15.5): du TC tich luy den het ky hoc.
     thresholds = rules.get("graduation_thresholds", {})
     total_program = fixture.get("_total_credits")
     in_curr = {cc["course_code"] for cc in fixture["curriculum_courses"]}
-    for kind, course in graduation_pairs(fixture):
-        if course not in when or kind not in thresholds or not total_program:
+    for (kind, course), (c, u, who) in ((pair, a) for pair in graduation_pairs(fixture) for a in attempts):
+        if c != course or kind not in thresholds or not total_program:
             continue
         need = math.ceil(thresholds[kind] * total_program - 1e-9)
         have = (sum(credits[c] for c in passed if c in in_curr and c != course)
                 + sum(credits[c] for c, t in credited.items()
-                      if t <= when[course] and c != course)
+                      if t <= u and c != course)
                 + fixture.get("_free_outside_credits", 0))
         if have < need:
-            errors.append(f"{course}: can {need} TC tich luy den het ky hoc (khong tinh mon nay), "
+            errors.append(f"{who}: can {need} TC tich luy den het ky hoc (khong tinh mon nay), "
                           f"moi co {have}")
 
     # Tin chi moi ky.
     load: dict[int, int] = {}
-    for course, t in list(when.items()) + list(failed_at.items()):
+    for course, t, _ in attempts:
         load[t] = load.get(t, 0) + credits[course]
     for t in sorted(i for i in sem_of if i > current):
         total = load.get(t, 0)

@@ -1,0 +1,18 @@
+rules = ["assumed_fail", "offering"]
+claim = "An assumed failure in a term where the course is not offered has no valid plan."
+base  = "two-chain"
+
+[instance]
+assumed_fail = { A = "261" }
+not_offered  = { A = ["261"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = """
+The failed attempt is an attempt like a planned one (decision 2026-12-12): A cannot be taken, and so
+cannot be failed, in a term where it does not run.
+"""
+
+[solve.without]
+offering = { graduation = "262", S2 = 6 }   # A offered in 261: B and the failed A load 261, A passes in 262

@@ -57,9 +57,9 @@ TAGS_FILE = Path(__file__).resolve().parents[2] / "instances" / "hcmut" / "cours
 
 
 def instances() -> list[str]:
-    """The realistic tier (R1-R3) and every third B case of the frozen benchmark: 21 instances."""
-    names = sorted(benchmark())
-    return [n for n in names if n.startswith("R")] + [n for n in names if n.startswith("B")][::3]
+    """Every second instance of family A (states without requests) of the frozen instance set: 24
+    instances. (Before 2026-12-11: the realistic tier R1-R3 and every third B case of the deleted benchmark.)"""
+    return sorted(n for n in benchmark() if n.startswith("A"))[::2]
 
 
 # ---------------------------------------------------------------- independent scorer

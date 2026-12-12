@@ -24,7 +24,7 @@ import json
 import statistics
 import sys
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -110,7 +110,8 @@ def mode_one(job: tuple) -> dict:
                 draft = {c: x["semester_code"] for x in inst.labels["draft"] for c in x["courses"]}
                 rec["found"] = [list(map(str, k)) for k in sorted(em.check(draft), key=str)]
             elif mode == "repair":
-                rec["found"] = [sorted(map(str, s)) for s in em.repairs(K)]
+                rec["found"] = [sorted(map(str, s)) for s in em.repairs(K, time_limit=MODE_LIMIT)]
+                rec["repair_status"] = em.planner.repair_status
             else:
                 found = em.planner.explanations(K, check_limit=CHECK_LIMIT, time_limit=MODE_LIMIT)
                 rec["found"] = [sorted(map(str, em._keys(m))) for m in found]
@@ -181,7 +182,8 @@ def _job_key(j: tuple) -> tuple:
 
 def _read(block: str) -> list[dict]:
     p = _path(block)
-    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
+    rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()] if p.exists() else []
+    return [r for r in rows if "run_header" not in r]
 
 
 def _dispatch(job: tuple) -> dict:
@@ -203,7 +205,9 @@ def run_block(block: str, workers: int = WORKERS) -> None:
                                            "clingo": clingo.__version__, "ortools": ortools.__version__}}) + "\n")
     t0 = time.perf_counter()
     with ProcessPoolExecutor(workers) as pool, path.open("a", encoding="utf-8") as f:
-        for k, rec in enumerate(pool.map(_dispatch, todo, chunksize=1), 1):
+        futures = [pool.submit(_dispatch, j) for j in todo]
+        for k, fut in enumerate(as_completed(futures), 1):    # written as each run ends, not in job order
+            rec = fut.result()
             f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             f.flush()
             if k % 20 == 0 or k == len(todo):
@@ -213,7 +217,7 @@ def run_block(block: str, workers: int = WORKERS) -> None:
 # --- report -------------------------------------------------------------------------------
 
 def _runs(block: str) -> list[dict]:
-    return [r for r in _read(block) if "run_header" not in r]
+    return _read(block)
 
 
 def summary_lines(runs: list[dict]) -> list[str]:
@@ -268,8 +272,22 @@ def report(blocks=("pilot", "generate", "single", "rerun", "modes")) -> Path:
             L += ["| Instance | Mode | Found | Seconds | Note |", "|---|---|---|---|---|"]
             for r in modes:
                 L.append(f"| {r['instance']} | {r['mode']} | {len(r.get('found') or [])} | {r['seconds']} "
-                         f"| {r.get('error') or r.get('explain_status') or ''} |")
+                         f"| {r.get('error') or r.get('explain_status') or r.get('repair_status') or ''} |")
             L.append("")
+    gen, rerun, modes = _runs("generate"), _runs("rerun"), _runs("modes")
+    if gen:
+        from evaluation.solver_comparison import tables
+        L += ["## Report tables (plan section 13)", "",
+              "### Table 1: instances per family, configuration and solver (generate 60 s x 3 seeds, rerun 300 s)",
+              "", *tables.instance_lines(gen, rerun), "",
+              f"Open in both solvers after 300 s: {len(tables.open_pairs(gen, rerun))} "
+              f"({', '.join(f'{i} {c}' for i, c in tables.open_pairs(gen, rerun))})", "",
+              "### Timing noise (generate and rerun)", "", *tables.timing_lines(gen, rerun), "",
+              "### Table 3: deepest goal level proven (best seed)", "", *tables.depth_lines(gen, rerun), "",
+              "Figure 2: " + ", ".join(f"`{p.name}`" for p in tables.figures(gen, RESULTS)), ""]
+        if modes:
+            L += ["### Table 4: modes against the construction labels", "",
+                  *tables.mode_lines(modes, _instances()), ""]
     REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     return REPORT

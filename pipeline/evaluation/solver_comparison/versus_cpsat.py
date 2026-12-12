@@ -1,9 +1,10 @@
 """Part 2: the optimized ASP encoding (evaluation/asp_speed_study/versions/optimized.lp) against CP-SAT.
 
-    python -m evaluation.solver_comparison.versus_cpsat run      # -> results/versus_cpsat_runs.json
+    python -m evaluation.solver_comparison.versus_cpsat run [workers]   # -> results/versus_cpsat_runs.json (resumes)
     python -m evaluation.solver_comparison.versus_cpsat report   # -> results/versus_cpsat.md
 
-Instances: realistic.benchmark() (the realistic tier plus the 40 frozen synthetic B cases). Goals S1, S2,
+Instances: family A of the frozen instance set (``instance_set.instances()``, 47 cut states without requests;
+before 2026-12-11 the deleted 47-instance benchmark). Goals S1, S2,
 S11 for every engine (engines.study_goals). One thread each: clasp --parallel-mode=1, CP-SAT
 num_workers=1 (planner/solvers/cpsat.py). TIME_LIMIT seconds per run. Engines:
   cpsat              planner/solvers/cpsat.py, once per instance
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import statistics
 import sys
 import time
@@ -26,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 
 from evaluation.asp_speed_study.engines import OPT_EDITS, plan_rows, solve, study_input
-from evaluation.instance_set import benchmark
+from evaluation.instance_set import instances
 from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
 from planner.model.report import objective
@@ -56,7 +58,7 @@ def _cpsat(name: str) -> dict:
 
     cp_model.CpSolver.solve = timed
     try:
-        fx, sc = benchmark()[name]
+        fx, sc = instances()[name]
         with study_goals():
             t0 = time.perf_counter()
             r = solve_cpsat(fx, sc, time_limit=TIME_LIMIT)
@@ -71,7 +73,7 @@ def _cpsat(name: str) -> dict:
 
 def _asp(job) -> dict:
     name, variant, seed = job
-    fx, sc = benchmark()[name]
+    fx, sc = instances()[name]
     t0 = time.perf_counter()
     facts, ctx = study_input(fx, sc)
     r = solve(variant, facts, ctx, time_limit=TIME_LIMIT,
@@ -87,23 +89,41 @@ def _asp(job) -> dict:
             "atoms": r["atoms"], "rules": r["rules"], "conflicts": r["conflicts"]}
 
 
-def run() -> None:
-    names = list(benchmark())
+def run(workers: int = WORKERS) -> None:
+    """Resumable: runs already in RUNS (same time limit, seeds and rand-freq) are kept and skipped; each
+    start is recorded in ``settings.sessions`` with its worker count."""
+    names = list(instances())
     jobs = [(n, v, s) for n in names for v in OPT_VARIANTS for s in SEEDS]
     jobs += [(n, v, 1) for n in names for v in BASELINES]
-    print(f"{len(names)} instances: {len(names)} CP-SAT runs, {len(jobs)} ASP runs", flush=True)
+    session = {"started": f"{datetime.now():%Y-%m-%d %H:%M}", "workers": workers}
+    out = None
+    if RUNS.exists():
+        old = json.loads(RUNS.read_text(encoding="utf-8"))
+        st = old["settings"]
+        if (st["time_limit"], list(st["seeds"]), st["rand_freq"]) == (TIME_LIMIT, list(SEEDS), RAND_FREQ):
+            out = old
+            out["settings"].setdefault("sessions", [{"started": st["started"], "workers": st["workers"]}])
+            out["settings"]["sessions"].append(session)
+    if out is None:
+        out = {"settings": {"time_limit": TIME_LIMIT, "seeds": SEEDS, "rand_freq": RAND_FREQ, "workers": workers,
+                            "started": session["started"], "sessions": [session]}, "runs": []}
+    done = {(r["instance"], r["engine"], r["seed"]) for r in out["runs"]}
+    cp_todo = [n for n in names if not any(r["instance"] == n and r["engine"] == "cpsat" for r in out["runs"])]
+    todo = [j for j in jobs if j not in done]
+    print(f"{len(names)} instances: CP-SAT {len(cp_todo)} of {len(names)} to run, ASP {len(todo)} of {len(jobs)} "
+          f"to run, {workers} workers", flush=True)
     t0 = time.perf_counter()
-    out = {"settings": {"time_limit": TIME_LIMIT, "seeds": SEEDS, "rand_freq": RAND_FREQ, "workers": WORKERS,
-                        "started": f"{datetime.now():%Y-%m-%d %H:%M}"}, "runs": []}
-    with ProcessPoolExecutor(WORKERS) as pool:
-        for k, res in enumerate(pool.map(_cpsat, names), start=1):
+    with ProcessPoolExecutor(workers) as pool:
+        for res in pool.map(_cpsat, cp_todo):
             out["runs"].append(res)
+        RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
         print(f"  CP-SAT done ({time.perf_counter() - t0:.0f} s)", flush=True)
-        for k, res in enumerate(pool.map(_asp, jobs, chunksize=1), start=1):
+        for k, res in enumerate(pool.map(_asp, todo, chunksize=1), start=1):
             out["runs"].append(res)
-            if k % 50 == 0:
-                print(f"  {k}/{len(jobs)} ({time.perf_counter() - t0:.0f} s)", flush=True)
+            if k % 10 == 0:
                 RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
+            if k % 50 == 0:
+                print(f"  {k}/{len(todo)} ({time.perf_counter() - t0:.0f} s)", flush=True)
     RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
     print(f"done in {time.perf_counter() - t0:.0f} s -> {RUNS}")
 
@@ -125,9 +145,11 @@ def _f(x, nd=2):
 
 
 def category(name: str) -> str:
-    if not name.startswith("B-"):
-        return "realistic tier"
-    cut = int(name.split("cut")[1][0])
+    """Group by the cut k in the instance name (``A07-s197-k2``: cut after 2 finished main semesters)."""
+    m = re.search(r"-k(\d+)$", name)
+    if m is None:
+        return "other"
+    cut = int(m.group(1))
     return "at enrollment (cut 0)" if cut == 0 else "early (cut 1-3)" if cut <= 3 else "late (cut 4-7)"
 
 
@@ -148,15 +170,51 @@ def _derived(runs: list[dict], ref: dict, names: list[str]) -> list[str]:
             + (", ".join(f"{n} (CP-SAT {cp[n]:.2f} s, optimized {opt[n]:.2f} s)" for n in slower) or "none") + ".",
             f"- Time ratio CP-SAT / optimized: {min(ratio.values()):.1f} to {max(ratio.values()):.1f}, "
             f"median {_med(list(ratio.values())):.1f}.",
-            f"- At enrollment ({len(enrol)} instances): CP-SAT {min(cp[n] for n in enrol):.1f} to "
-            f"{max(cp[n] for n in enrol):.1f} s, optimized {min(opt[n] for n in enrol):.2f} to "
-            f"{max(opt[n] for n in enrol):.2f} s.",
+            (f"- At enrollment ({len(enrol)} instances): CP-SAT {min(cp[n] for n in enrol):.1f} to "
+             f"{max(cp[n] for n in enrol):.1f} s, optimized {min(opt[n] for n in enrol):.2f} to "
+             f"{max(opt[n] for n in enrol):.2f} s." if enrol else "- At enrollment: no instance."),
             f"- CP-SAT's slowest instance: {slowest} ({cp[slowest]:.2f} s, {category(slowest)}).",
             f"- Optimized ground program: median {_med(atoms) / 1000:.1f}k atoms over its runs.",
             f"- Time saved by the optimized encoding: at most {max(saved):.2f} s per instance; more than 1 s on "
             f"{sum(s > 1 for s in saved)} instances.",
             f"- Spread of the optimized encoding between the seeds of one instance (max - min end to end): largest "
             f"{max(spread.values()):.2f} s ({max(spread, key=spread.get)}), median {_med(list(spread.values())):.2f} s."]
+
+
+def _every_seed(rs: list) -> int:
+    by = {}
+    for r in rs:
+        by.setdefault(r["instance"], []).append(r["status"] == "OPTIMAL")
+    return sum(all(v) for v in by.values())
+
+
+def _planner(runs, ref, names) -> list:
+    """Proof status of the current planner on the same instances, from planner_edits.py (another run)."""
+    src = Path(__file__).resolve().parents[1] / "asp_speed_study" / "results" / "planner_edits_runs.json"
+    if not src.exists():
+        return []
+    pe = json.loads(src.read_text(encoding="utf-8"))
+    pl = {}
+    for r in pe["rows"]:
+        if r["variant"] == "current" and r["instance"] in names:
+            pl.setdefault(r["instance"], []).append(r["proven"])
+    opt = {}
+    for r in runs:
+        if r["engine"] == "opt":
+            opt.setdefault(r["instance"], []).append(r["status"] == "OPTIMAL")
+    p_all = {n for n, v in pl.items() if all(v)}
+    o_all = {n for n, v in opt.items() if all(v)}
+    cp = {n for n in names if ref[n]["status"] == "OPTIMAL"}
+    return ["## Planner on the same instances (proofs only)", "",
+            f"From `asp_speed_study/results/planner_edits_runs.json` (variant `current`, runs started "
+            f"{pe['settings']['started']}, {pe['settings']['time_limit']:.0f} s, seeds "
+            f"{', '.join(map(str, pe['settings']['seeds']))}). Goal values are not compared: the planner reports "
+            "its clingo cost vector, not the scorer's values.", "",
+            f"- Proven in every seed: planner {len(p_all)}, optimized {len(o_all)}, both {len(p_all & o_all)}; "
+            f"optimized only: {', '.join(sorted(o_all - p_all)) or 'none'}.",
+            f"- Planner runs proven: {sum(sum(v) for v in pl.values())} of {sum(len(v) for v in pl.values())}.",
+            f"- CP-SAT proven {len(cp)}; planner (every seed) and CP-SAT {len(p_all & cp)}; planner not CP-SAT: "
+            f"{', '.join(sorted(p_all - cp)) or 'none'}; CP-SAT not planner: {', '.join(sorted(cp - p_all)) or 'none'}."]
 
 
 def report() -> None:
@@ -172,16 +230,18 @@ def report() -> None:
     L = ["# Optimized ASP vs CP-SAT", "",
          f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/versus_cpsat_runs.json` (runs started "
          f"{st['started']}) by `python -m evaluation.solver_comparison.versus_cpsat report`. Do not edit by hand.", "",
-         f"Instances: {len(names)} (`realistic.benchmark()`). Goals S11, S1, S2. One thread per solver, "
+         f"Instances: {len(names)} (family A, `instance_set.instances()`). Goals S11, S1, S2. One thread per solver, "
          f"{st['time_limit']:.0f} s per run, {st['workers']} runs in parallel processes. ASP seeds "
          f"{', '.join(map(str, st['seeds']))} (`--rand-freq={st['rand_freq']}`) for the optimized versions, "
          "seed 1 for old and new. **Agrees** = the plan has the goal values of CP-SAT's plan. **End to end** "
          "= fixture to plan, input handling included (same scope for every solver); **engine** = ground + "
-         "solve (ASP) or the CP-SAT search time.", "",
+         "solve (ASP) or the CP-SAT search time (since the goals are solved one at a time, the wall time of the last "
+         "goal stage only; use end to end for CP-SAT).", "",
          "## Summary", "",
          "| Engine | Runs | Proven optimal | Agrees with CP-SAT | Better than CP-SAT | Invalid | Median end to end (s) | "
-         "Max end to end (s) | Median engine (s) | Geo. mean end-to-end ratio vs CP-SAT |",
-         "|---|---|---|---|---|---|---|---|---|---|"]
+         "Max end to end (s) | Median engine (s) | Geo. mean end-to-end ratio vs CP-SAT | Instances proven in every seed | "
+         "Median end to end of proven runs (s) |",
+         "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for e in engines:
         rs = [r for r in runs if r["engine"] == e]
         agree = [r for r in rs if r["value"] == ref[r["instance"]]["value"]]
@@ -192,7 +252,8 @@ def report() -> None:
                                     str(len(agree)), str(len(better)), str(sum(bool(r["invalid"]) for r in rs)),
                                     _f(_med([r["end_to_end"] for r in rs])),
                                     _f(max(r["end_to_end"] for r in rs)), _f(_med([r["engine_s"] for r in rs])),
-                                    _f(ratio)]) + " |")
+                                    _f(ratio), str(_every_seed(rs)),
+                                    _f(_med([r["end_to_end"] for r in rs if r["status"] == "OPTIMAL"]))]) + " |")
     cats = sorted({category(n) for n in names})
     L += ["", "## By instance group (median end to end, seconds; proven / runs)", "",
           "| Engine | " + " | ".join(f"{c} ({sum(category(n) == c for n in names)})" for c in cats) + " |",
@@ -212,10 +273,14 @@ def report() -> None:
         stat = ", ".join(sorted({r["status"] for r in rs}))
         L.append(f"| {n} | {ref[n]['value']} | {_f(ref[n]['end_to_end'])} | {_f(_med([r['end_to_end'] for r in rs]))} "
                  f"| {stat} | {_f(_med([r['atoms'] for r in rs]), 0)} |")
-    L += [""] + _derived(runs, ref, names)
+    L += [""] + _derived(runs, ref, names) + [""] + _planner(runs, ref, names)
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print(f"report -> {REPORT}")
 
 
 if __name__ == "__main__":
-    {"run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]()
+    what = sys.argv[1] if len(sys.argv) > 1 else "report"
+    if what == "run":
+        run(int(sys.argv[2]) if len(sys.argv) > 2 else WORKERS)     # optional worker count
+    else:
+        report()

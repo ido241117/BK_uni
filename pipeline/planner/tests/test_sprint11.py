@@ -52,9 +52,13 @@ def test_assumed_failure_needs_a_legal_term_on_implementing_engines():
         {**base, "assumed_fail": [lock("A", "253")]},
         {**valid, "frozen_semesters": ["261"]},
     ]
-    assert any("skipped term" in error for error in validate_plan(fx, closed[0], valid_rows))
-    assert any("sinh vien chua bat" in error for error in validate_plan(fx, closed[1], valid_rows))
-    assert any("frozen term" in error for error in validate_plan(fx, closed[2], valid_rows))
+    # the failed attempt is an attempt of the plan: the term rules name it as such
+    assert any(e.startswith("A (assumed failure)") and "is skipped" in e
+               for e in validate_plan(fx, closed[0], valid_rows))
+    assert any(e.startswith("A (assumed failure)") and "sinh vien chua bat" in e
+               for e in validate_plan(fx, closed[1], valid_rows))
+    assert any(e.startswith("A (assumed failure)") and "is frozen" in e
+               for e in validate_plan(fx, closed[2], valid_rows))
     for solver in (solve_cpsat, solve_optimized):
         for scenario in closed:
             assert solver(fx, scenario)["status"] == "UNSAT", solver.__name__

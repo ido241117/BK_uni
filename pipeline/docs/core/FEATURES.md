@@ -14,7 +14,7 @@ Status: **Supported** = implemented and tested; **Partial** = implemented with a
 | F-02 | Normalization shared by every solver and the validator | both | Supported |
 | F-03 | Plan the remaining terms, all at once | both | Supported |
 | F-04 | Degree audit: groups, majors, free-elective slots, credit counting order | both | Supported |
-| F-05 | What-if requests | both (some fields CP-SAT only) | Supported |
+| F-05 | What-if requests | both | Supported |
 | F-06 | Independent validation of every plan | validator | Supported |
 | F-07 | Why there is no plan, with one-click fixes; why a credit target was missed | both (explained with CP-SAT) | Supported |
 | F-08 | Warnings with the regulation article; request report | both | Supported |
@@ -108,14 +108,14 @@ the plan becomes a pin, and the solver re-plans the rest.
 | E3 | Credits wanted per term | Soft, highest (ST), absolute deviation | `semester_targets` | both |
 | E4 | Which summers to study | Hard | `summer_opt_in` | both |
 | E5 | Skip a regular term | Hard; two consecutive skipped regular terms warn | `skip_semesters` | both |
-| E6 | Assume a pass or a failure: in-progress courses, and future planned courses (W1) | Hard | `in_progress_results`, `assumed_fail` | both; `assumed_fail` CP-SAT only |
-| E7 | A course is / is not offered in a term | Not offered: hard; "is offered" lifts the summer-history rule and the OH warning (W2) | `not_offered`, `offered` | both; `offered` CP-SAT only |
+| E6 | Assume a pass or a failure: in-progress courses, and future planned courses (W1) | Hard | `in_progress_results`, `assumed_fail` | both (the failed attempt obeys every rule of an attempt, HA) |
+| E7 | A course is / is not offered in a term | Not offered: hard; "is offered" lifts the summer-history rule and the OH warning (W2) | `not_offered`, `offered` | both |
 | E8 | Goal order: rank and switch goals | Soft | `preferences.order`, `preferences.disabled` | both |
 | E9 | Budget (tuition cap) | Later (W3) | — | — |
 | E10 | Pick a course in an elective block; type any course into the free elective | Hard | `locked`, `preferences.wanted_courses`, `student.free_choices` | both |
 | — | Finish by a term | Hard | `graduate_by` | both |
 | — | Maximum credits for every term / per-term bounds | Hard | `max_credits`, `semester_limits` | both |
-| — | Freeze a term (no unpinned course) | Hard | `frozen_semesters` (removed from the page, W13) | CP-SAT |
+| — | Freeze a term (no unpinned course) | Hard | `frozen_semesters` (removed from the page, W13) | both |
 | — | Revise a previous plan | Revision objective R1 (not a normal soft preference) plus report | `previous_plan` → `diff_vs_previous` | both; CP-SAT also supplies heuristic UNSAT fixes through the CLI, while detailed check diagnostics and native minimum-repair/minimal-explanation modes are in the ASP planner (CONSTRAINTS.md 3) |
 | — | Interests | Soft (TA) | `interests` | ASP |
 

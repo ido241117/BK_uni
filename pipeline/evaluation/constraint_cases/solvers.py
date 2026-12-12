@@ -25,10 +25,10 @@ from planner.model.normalize import normalize
 from planner.model.report import objective
 
 # Rules an ASP version does not implement: its cell of a case with such a rule is "n/a", not a
-# failure. Old reads frozen terms and assumed failures nowhere (CP-SAT only in production);
-# versions/engine.lp (new) reads none of the request rules below. The optimized encoding implements
-# every rule (all hard constraints of docs/CONSTRAINTS.md but H6, 2026-12-02).
-ASP_UNSUPPORTED = {"old": {"frozen", "assumed_fail"},
+# failure. versions/engine.lp (new) reads none of the request rules below. The optimized encoding
+# (2026-12-02) and the legacy encoding (frozen terms and assumed failures added 2026-12-12)
+# implement every rule (all hard constraints of docs/CONSTRAINTS.md but H6).
+ASP_UNSUPPORTED = {"old": set(),
                    "new": {"term_min", "frozen", "assumed_fail"},
                    "opt": set()}
 
@@ -78,19 +78,22 @@ class AspVersion:
                 "attempts": r.get("attempts") or {}, "semesters": rows}
 
     def check(self, inst: dict, fx: dict, sc: dict, cells: set[tuple[str, str]]) -> dict:
-        """Every cell of the plan required (old: pinned with pin/2), every other future cell banned.
-        New and optimized require the cells by constraints, not by pin/2, which is also the
-        student's lock: a frozen term admits locked courses only."""
+        """Every cell of the plan required by a constraint, every other future cell banned (except
+        the cells of assumed failures). Not by
+        pin/2, which is also the student's lock: a frozen term admits locked courses only."""
         from evaluation.asp_speed_study.engines import solve
         facts, ctx = _asp_input(inst, fx, sc)
         index = ctx["plan_index"]
         known = {(c, index[s]) for c, s in cells if s in index}
         if asp_family(self.variant) == "old":
-            fixed = [f'pin("{c}", {i}).' for c, i in sorted(known)]
+            fixed = [f':- not placed("{c}", {i}).' for c, i in sorted(known)]
         else:
             fixed = [f':- not take("{c}", {i}).' for c, i in sorted(known)]
         codes = [c["code"] for c in ctx["fixture"]["courses"]]  # free-elective slots included
-        bans = [f'ban("{c}", {i}).' for c in codes for i in index.values() if (c, i) not in known]
+        # An assumed failure is input, not a plan cell: its term is not banned.
+        failed = {(i["course_code"], index[i["semester_code"]]) for i in sc.get("assumed_fail") or []
+                  if i["semester_code"] in index}
+        bans = [f'ban("{c}", {i}).' for c in codes for i in index.values() if (c, i) not in known | failed]
         r = solve(self.variant, facts + "\n".join(fixed + bans) + "\n", ctx, time_limit=30.0)
         accepted = r["plan"] is not None and all(s in index for _, s in cells)
         return {"accepted": accepted, "status": r["status"], "plan": set(cells) if accepted else None}
@@ -152,7 +155,8 @@ class CpSat:
                 "invalid": problems, "semesters": r["semesters"]}
 
     def check(self, inst: dict, fx: dict, sc: dict, cells: set[tuple[str, str]]) -> dict:
-        """The given plan through the input: every other future cell is not offered, and ordinary
+        """The given plan through the input: every other future cell is not offered (except the
+        cells of assumed failures, which keep the instance's offering), and ordinary
         planned cells are locked. Cells in skipped/frozen terms and unrequested improvement retakes
         are only offered. CP-SAT must still place every course legally: skipped terms stay empty,
         frozen terms admit only pins, and an unopened summer stays closed. It accepts the plan only
@@ -171,8 +175,11 @@ class CpSat:
         sc["locked"] = sc.get("locked", []) + [{"course_code": c, "semester_code": s}
                                                for c, s in sorted(cells - own - unasked) if s not in closed]
         codes = [c["code"] for c in normalize(fx)["courses"]]
+        # An assumed failure is input, not a plan cell: its term keeps the instance's offering.
+        failed = {(i["course_code"], i["semester_code"]) for i in sc.get("assumed_fail") or []}
         sc["not_offered"] = sc.get("not_offered", []) + [{"course_code": c, "semester_code": s}
-                                                         for c in codes for s in future if (c, s) not in cells]
+                                                         for c in codes for s in future
+                                                         if (c, s) not in cells | failed]
         with study_goals():
             try:
                 r = solve_cpsat(fx, sc, None, 30.0)

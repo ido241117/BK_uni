@@ -1,0 +1,17 @@
+rules = ["max_credits"]
+claim = "A personal cap that exactly fits the remaining credits in one term does not delay graduation."
+base  = "two-chain"
+
+[instance]
+max_credits = 6                    # the student caps every term at 6, the school maximum
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. A and B need 6 credits; every term is capped at 6, so 261 alone can hold both.
+2. 261 is the first future term, so graduation is 261.
+3. The implied bound O6 of the ASP encoding ("the caps up to T sum to less than LB, so some course
+   comes after T") must not fire at T = 261: the cap of 261 is 6 = LB. A bound that sums only the
+   caps before T, or fires when they equal LB, forces 262.
+"""

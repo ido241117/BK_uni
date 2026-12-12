@@ -75,8 +75,9 @@ ALIASES_FILE = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-code-alias
 # measurements: docs/PLANNER-PARITY.md section 5). Timing notes: ADAPTER.md §5.
 THREADS = 4
 
-# What this solver implements (docs/PLANNER-PARITY.md). Not implemented: assumed_fail,
-# frozen_semesters.
+# What this solver implements (docs/PLANNER-PARITY.md). Not translated by this adapter:
+# assumed_fail, frozen_semesters (the core states both since 2026-12-12, as afail/2 and frozen/1;
+# the speed study adds those facts in evaluation.asp_speed_study.engines.study_facts).
 CAPABILITIES = {
     "fields": frozenset({"locked", "not_offered", "offered", "graduate_by", "max_credits", "semester_limits",
                          "semester_targets", "summer_opt_in", "skip_semesters", "interests", "retakes"}),

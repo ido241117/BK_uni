@@ -42,7 +42,7 @@ st_dev(I, under, W - C) :- target(I, W), sum_val(s(I), c, C), C < W.
 #minimize{ D@P,I,K : st_dev(I, K, D), goal(st, P) }.
 
 % S2 no surplus: credits of every planned attempt.
-#minimize{ C@P,X : in(X, s(I)), I > t, map(c, X, C), goal(s2, P) }.
+#minimize{ C@P,X : in(X, s(I)), I > t, not fixed(X), map(c, X, C), goal(s2, P) }.
 
 % R1 plan revision: previous (course, term) pairs the new plan does not keep.
 #minimize{ 1@P,E,I : prev(E, I), not placed(E, I), goal(r1, P) }.
@@ -98,7 +98,7 @@ heavy(V) :- goal(s5, _), semester_credits(I, C), I > t, V = 1..C.
 % Output
 % ---------------------------------------------------------------------
 #show.
-#show plan(X, I) : in(X, s(I)), I > t.
+#show plan(X, I) : in(X, s(I)), I > t, not fixed(X).
 #show type/2.
 #show semester_credits/2.
 #show semester_earned/2.

@@ -40,19 +40,31 @@ BIN, LOCAL, STAGE = DRIVE + '/llama-bin', '/content/llama-bin', '/content/llama-
 
 def sh(cmd):
     p = subprocess.Popen(cmd, shell=True, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    tail = []
+    tail, last = [], None
     for line in p.stdout:
         tail = (tail + [line])[-60:]
-        if re.match(r'\[\s*\d+%\]', line):
-            print(line.split(' object ')[0], end='\r')       # cmake progress on one line
+        pct = re.match(r'\[\s*(\d+)%\]', line)
+        if pct and pct.group(1) != last:                 # cmake progress, once per percent
+            last = pct.group(1); print(f'{last}% {time.strftime("%H:%M")}', flush=True)
     if p.wait():
         raise RuntimeError(f'failed ({p.returncode}): {cmd}\n' + ''.join(tail))
 
+def lib_env(d):              # the binary's folder first, Colab's own library path (NVIDIA driver) kept
+    return {**os.environ, 'LD_LIBRARY_PATH': ':'.join(x for x in (d, os.environ.get('LD_LIBRARY_PATH')) if x)}
+
 def sees_gpu(d):
-    r = subprocess.run([d + '/llama-server', '--list-devices'], text=True, capture_output=True,
-                       env={**os.environ, 'LD_LIBRARY_PATH': d})
+    r = subprocess.run([d + '/llama-server', '--list-devices'], text=True, capture_output=True, env=lib_env(d))
     print((r.stdout + r.stderr)[-1500:])
     return r.returncode == 0 and re.search(r'CUDA\d+:', r.stdout + r.stderr) is not None
+
+def diagnose(d):            # why no CUDA device: driver, missing libraries of the CUDA backend
+    print(subprocess.run('nvidia-smi --query-gpu=name,driver_version --format=csv,noheader; '
+                         'ldconfig -p | grep -E "libcuda.so" ; echo LD_LIBRARY_PATH=$LD_LIBRARY_PATH',
+                         shell=True, text=True, capture_output=True).stdout)
+    for f in sorted(os.listdir(d)):
+        if f.startswith('libggml-cuda'):
+            out = subprocess.run(['ldd', os.path.join(d, f)], text=True, capture_output=True, env=lib_env(d)).stdout
+            print(f, 'missing:', [l.strip() for l in out.splitlines() if 'not found' in l] or 'none')
 
 def prebuilt():
     rel = json.load(urllib.request.urlopen(
@@ -91,13 +103,12 @@ if not os.path.exists(BIN + '/llama-server'):
     shutil.rmtree(BIN, ignore_errors=True)                    # leftovers of an interrupted install
     info = None
     if not FORCE_BUILD:
-        try:
-            shutil.rmtree(STAGE, ignore_errors=True)
-            info = prebuilt()
-            if not sees_gpu(STAGE):
-                info = None; print('prebuilt binary lists no CUDA device: building from source')
-        except Exception as e:
-            info = None; print('prebuilt binary failed:', e, '\nbuilding from source')
+        shutil.rmtree(STAGE, ignore_errors=True)
+        info = prebuilt()
+        if not sees_gpu(STAGE):
+            diagnose(STAGE)
+            raise RuntimeError('the prebuilt binary lists no CUDA device (diagnostics above); send them back, '
+                               'or set FORCE_BUILD = True to compile from source (slow)')
     if info is None:
         shutil.rmtree(STAGE, ignore_errors=True)
         info = build()
@@ -110,6 +121,32 @@ shutil.copytree(BIN, LOCAL)
 os.chmod(LOCAL + '/llama-server', 0o755)
 assert sees_gpu(LOCAL), 'llama-server lists no CUDA device'
 print('llama.cpp', open(BIN + '/COMMIT').read())"""
+
+# Notebook cell: start llama-server on a free port (on Colab another process held 8080, 2026-12-11) and wait
+# until /health says ok; stop with the log if the server exits or is not ready within 10 minutes.
+SERVER_CELL = r"""import socket
+if 'server' in globals() and server.poll() is None:
+    server.terminate(); server.wait()                         # a server from an earlier run of this cell
+with socket.socket() as sock:
+    sock.bind(('127.0.0.1', 0)); PORT = sock.getsockname()[1]
+URL = f'http://127.0.0.1:{PORT}'
+server = subprocess.Popen(['/content/llama-bin/llama-server', '-m', MODEL, '-c', str(PARALLEL * CTX_PER_SLOT),
+                           '--parallel', str(PARALLEL), '-ngl', '99', '--jinja', '--host', '127.0.0.1',
+                           '--port', str(PORT)], stdout=open('/content/server.log', 'w'), stderr=subprocess.STDOUT,
+                          env=lib_env('/content/llama-bin'))
+for _ in range(120):
+    if server.poll() is not None:
+        print(open('/content/server.log').read()[-3000:])
+        raise RuntimeError(f'llama-server exited with code {server.returncode} (log above)')
+    try:
+        if json.load(urllib.request.urlopen(URL + '/health')).get('status') == 'ok':
+            print('server ready at', URL); break
+    except Exception:
+        pass
+    time.sleep(5)
+else:
+    print(open('/content/server.log').read()[-3000:])
+    raise RuntimeError('llama-server not ready after 10 minutes (log above)')"""
 
 
 def prompt_rows(cases) -> tuple[list[dict], list[dict]]:
@@ -153,8 +190,8 @@ def notebook() -> dict:
              "print(open('/content/bundle/README.md').read()[:400])\n"
              "!nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv"),
         md("## llama.cpp with CUDA (prebuilt release binary and CUDA runtime, about 800 MB; then copied from Drive)\n\n"
-           "If the binary does not see the GPU, the cell compiles from source instead (untimed; can exceed 30 min "
-           "on the 2-CPU Colab VM). If the smoke test later fails with `no kernel image is available`, set "
+           "If the binary does not see the GPU, the cell prints diagnostics and stops; `FORCE_BUILD = True` "
+           "compiles from source instead (untimed; can exceed 30 min on the 2-CPU Colab VM). If the smoke test later fails with `no kernel image is available`, set "
            "`FORCE_BUILD = True`, delete `MyDrive/llm/llama-bin` and rerun from this cell."),
         code(LLAMA_CELL),
         md("## Model (5 GB, cached on Drive)"),
@@ -174,33 +211,23 @@ def notebook() -> dict:
              "json.dump(manifest, open('/content/manifest.json', 'w'), indent=1)\n"
              "manifest"),
         md("## Start llama-server"),
-        code("server = subprocess.Popen(['/content/llama-bin/llama-server', '-m', MODEL, '-c', str(PARALLEL * CTX_PER_SLOT),\n"
-             "                           '--parallel', str(PARALLEL), '-ngl', '99', '--jinja', '--host', '127.0.0.1',\n"
-             "                           '--port', '8080'], stdout=open('/content/server.log', 'w'), stderr=subprocess.STDOUT,\n"
-             "                          env={**os.environ, 'LD_LIBRARY_PATH': '/content/llama-bin'})\n"
-             "for _ in range(120):\n"
-             "    try:\n"
-             "        if json.load(urllib.request.urlopen('http://127.0.0.1:8080/health')).get('status') == 'ok':\n"
-             "            print('server ready'); break\n"
-             "    except Exception:\n"
-             "        pass\n"
-             "    time.sleep(5)\n"
-             "else:\n"
-             "    print(open('/content/server.log').read()[-3000:])"),
+        code(SERVER_CELL),
         md("## 1. Smoke test: one dev trial"),
         code("!python /content/bundle/run_bundle.py --prompts /content/bundle/prompts_dev.jsonl "
-             "--out {DRIVE}/results/smoke.jsonl --only smoke --manifest /content/manifest.json\n"
+             "--out {DRIVE}/results/smoke.jsonl --only smoke --url {URL} --manifest /content/manifest.json\n"
              "last = [json.loads(l) for l in open(DRIVE + '/results/smoke.jsonl') if 'completion' in l][-1]\n"
+             "if last['completion'].get('error'):\n"
+             "    print('transport error:', last['completion']['error'])\n"
              "print(last['completion']['finish_reason'], last['completion']['completion_tokens'], 'tokens')\n"
              "print(last['completion']['text'][-1500:])"),
         md("## 2. Pilot: 5 dev cases, one answer each\n\nSend `MyDrive/llm/results/pilot.jsonl` back for review "
            "before anything else; the seconds per answer give the held-out run time."),
         code("!python /content/bundle/run_bundle.py --prompts /content/bundle/prompts_dev.jsonl "
-             "--out {DRIVE}/results/pilot.jsonl --only pilot --workers {PARALLEL} --manifest /content/manifest.json"),
+             "--out {DRIVE}/results/pilot.jsonl --only pilot --workers {PARALLEL} --url {URL} --manifest /content/manifest.json"),
         md("## 3. Held-out run: 130 trials\n\n**Only after the pilot review froze the protocol** (and with the bundle "
            "exported after that). Rerun this cell after a disconnect; finished trials are skipped."),
         code("!python /content/bundle/run_bundle.py --prompts /content/bundle/prompts_heldout.jsonl "
-             "--out {DRIVE}/results/heldout.jsonl --workers {PARALLEL} --manifest /content/manifest.json"),
+             "--out {DRIVE}/results/heldout.jsonl --workers {PARALLEL} --url {URL} --manifest /content/manifest.json"),
         code("server.terminate()"),
     ]
     return {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4"},

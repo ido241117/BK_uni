@@ -21,3 +21,6 @@ dist/
 /pipeline/docs/latex/*.synctex(busy)
 /pipeline/docs/latex/*.toc
 /pipeline/docs/latex/_minted*/
+
+# Local agent instructions
+/AGENTS.md

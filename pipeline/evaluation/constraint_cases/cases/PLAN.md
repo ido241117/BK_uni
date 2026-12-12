@@ -99,6 +99,7 @@ Every solve row of the suite is also solved by CP-SAT (`../../tests/test_cases_c
 | 48 | solve | g, b | A personal maximum on one term moves its courses to later terms | written: `request/04-term-max-one-term` |
 | 49 | solve | g, b | A graduation deadline that the loads cannot meet has no valid plan | written: `request/05-graduate-by-too-early` |
 | 50 | solve | g, b | A graduation deadline that can be met is met | written: `request/06-graduate-by-met` |
+| 50b | solve | g, b | A personal cap that exactly fits the remaining credits in one term does not delay graduation (catches a wrong implied bound O6 of the ASP encoding) | written: `request/10-cap-fits-degree-in-one-term` (added 2026-12-12) |
 | 51 | solve | g, b | A course that has never run in summer is not placed in an opened summer | written: `offering/03-summer-history-blocks` |
 | 52 | solve | g, b | A course excluded from summers is not placed in an opened summer | written: `offering/04-summer-excluded-blocks` |
 | 53 | reject | | An offering record 'confirmed' does not open a summer the student did not opt into | written: `offering/05-confirmed-does-not-open-summer` |
@@ -164,15 +165,15 @@ Coverage by constraint (H1-HM of `docs/CONSTRAINTS.md`):
 | HC condition courses (every 0-credit course) | 83, 84, 113–115 |
 | HS skipped terms | 45, 85, 46 |
 | HF frozen terms | 86, 87, 88 |
-| HA assumed failure | 89, 90, 91 |
+| HA assumed failure | 89, 90, 91, 91a-91d |
 | HM student's minimum for a term | 96, 97, 98, 99 |
 | HR requested retakes | 37-44 |
 
-Which version implements what (`run_cases.UNSUPPORTED`; a case with a rule a version does not
+Which version implements what (`solvers.ASP_UNSUPPORTED`; a case with a rule a version does not
 implement is `n/a` for it, not a failure): the optimized encoding implements every rule above (all
-but H6, which `normalize` removes). Old reads no frozen terms or assumed failures (CP-SAT
-only in production); engine.lp (new) reads none of: student's term minimum, the internship summer
-exception, frozen terms, assumed failures. The engines get the request fields the
+but H6, which `normalize` removes). Old implements every rule too (frozen terms and assumed
+failures added 2026-12-12); engine.lp (new) reads none of: student's term minimum, frozen terms, assumed
+failures. The engines get the request fields the
 old adapter does not translate from `engines.study_facts` (study only).
 
 **Absolute pins removed (2026-12-02).** Absolute pins (former HP, cases 92-95) kept a pin against
@@ -218,6 +219,10 @@ education (graduation requirements met outside the plan).
 | 89 | reject | | A course planned in the term of its assumed failure is rejected | written: `assumed_fail/01-retake-in-failed-term-rejected` |
 | 90 | accept | | A course retaken after its assumed failure is accepted | written: `assumed_fail/02-retake-later-accepted` |
 | 91 | solve | g, b | An assumed failure loads its term, is retaken as attempt 2 and delays graduation | written: `assumed_fail/03-failure-loads-its-term` |
+| 91a | solve | g, b | An assumed failure in a term where the course is not offered has no valid plan (decision 2026-12-12: the failed attempt obeys every rule of a planned attempt) | written: `assumed_fail/04-failure-where-not-offered` (added 2026-12-12) |
+| 91b | solve | g, b | An assumed failure before the course's prerequisite is credited has no valid plan | written: `assumed_fail/05-failure-before-prerequisite` (added 2026-12-12) |
+| 91c | solve | g, b | A prerequisite planned before the assumed failure satisfies it | written: `assumed_fail/06-prerequisite-planned-before-failure` (added 2026-12-12) |
+| 91d | reject | | A plan is rejected when the assumed failure comes before the course's prerequisite | written: `assumed_fail/07-failure-before-prerequisite-rejected` (added 2026-12-12) |
 | 92 | solve | g, b | A pin before its prerequisite has no valid plan | written: `pins/01-pin-before-prerequisite-no-plan` |
 | 93 | solve | g, b | A pin of a passed course is a retake in that term (load, no credits, attempt 2) | written: `pins/02-pin-of-passed-course-is-retake` |
 | 96 | reject | | A term below the student's own minimum is rejected | written: `load/06-below-term-min-rejected` |
@@ -251,12 +256,7 @@ that aggregate credit subtraction cannot allocate the same course twice. Cases 1
 S2 picks whichever set has fewer credits (slots for 9 free credits, the course for 4). School loads above the
 reference are accepted with `high_credits`; checks declare required or forbidden warnings directly.
 
-**Mutation check (2026-12-02).** Each new rule of the optimized encoding was broken on purpose, one
-at a time (no term minimum, the minimum also after the last term, no internship summer, frozen
-terms ignored, frozen terms dropping their locks, an assumed failure without load, a retake allowed
-in the failed term, the failure not counted as an attempt): each broken version fails at least one
-case. The three absolute-pin mutants were dropped with the rule (2026-12-02); the pinned-retake path
-that replaced it has not been mutation-tested. `semester_targets` (goal ST) is a goal, not a hard constraint, and is not covered.
+**Mutation check (2026-12-12, `../results/mutation.md`).** 18 mutants, one rule broken each, all caught on 168 rows (run of 2026-12-12 23:08); the unbroken encodings fail none. The six request-rule mutants are a closed summer treated as open, frozen terms ignored, frozen terms dropping their locks, the assumed failure dropped as an attempt (no load, no rules), a retake allowed in the failed term, and the failure not counted as an attempt. The two student-minimum mutants were dropped on 2026-12-12 (the minimum now binds in every term; not checked by a mutant), and the internship-summer mutant went with `summer_course` (2026-12-07). Case 50b was added on 2026-12-12 because O6 now fires only under student caps and no earlier case caught the `S < T` form of the bound. The pinned-retake path has not been mutation-tested. `semester_targets` (goal ST) is a goal, not a hard constraint, and is not covered.
 
 ## Realistic tier (no hand answer)
 

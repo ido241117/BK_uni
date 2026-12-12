@@ -1,0 +1,13 @@
+rules = ["assumed_fail", "prerequisite"]
+claim = "A plan is rejected when the assumed failure comes before the course's prerequisite."
+base  = "two-chain"
+
+[instance]
+prereq       = [["B", "A"]]
+assumed_fail = { B = "261" }
+
+[check]
+plan     = { 262 = ["A"], 271 = ["B"] }
+valid    = false
+violates = ["prerequisite"]
+because  = "The failed B in 261 needs A credited before 261, but A is only taken in 262."

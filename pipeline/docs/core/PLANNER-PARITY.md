@@ -35,8 +35,8 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 |---|---|---|---|
 | `in_progress_results`, `locked`, `not_offered`, `graduate_by`, `max_credits`, `semester_limits`, `summer_opt_in`, `skip_semesters` | ✓ | ✓ | |
 | `offered` | ✓ | ✓ | Overrides `offered_terms` for the named course-term pair |
-| `assumed_fail` | ✓ | — | CP-SAT only (28/11) |
-| `frozen_semesters` | ✓ | — | CP-SAT only (28/11); removed from the web page |
+| `assumed_fail` | ✓ | ✓ ASP planner; legacy core only | The ASP planner (`asp_opt`) reads it; the legacy core states it since 2026-12-12, but the legacy adapter does not translate it (the speed study adds the facts, `engines.study_facts`) |
+| `frozen_semesters` | ✓ | ✓ ASP planner; legacy core only | As `assumed_fail`; removed from the web page |
 | `semester_targets` (goal ST) | ✓ | ✓ | Absolute load–target deviation in both engines |
 | `interests` (goal TA) | — | ✓ | ASP only |
 
@@ -56,7 +56,7 @@ engine** (`planner/solvers/asp/`). Every claim below was read from the code or m
 | Previous-plan revision (R1) | ✓ | ✓ | ✓ |
 | Supplied-plan hard-rule validation (`validate_plan`) | ✓ shared | ✓ shared | ✓ shared |
 | Heuristic UNSAT explanation and one-choice repair suggestions (CLI) | ✓ | via CP-SAT CLI | via CP-SAT CLI |
-| Exact solver-based draft check, all other placements forbidden | ✓ evaluation locks/`not_offered` | ✓ evaluation pins/bans | ✓ `Planner.check` |
+| Exact solver-based draft check, all other placements forbidden | ✓ evaluation locks/`not_offered` | ✓ evaluation constraints/bans | ✓ `Planner.check` |
 | Draft violation instances with best elective counting | — | — | ✓ |
 | Minimum correction sets (repair) | — | — | ✓ |
 | Minimal UNSAT explanations | — | — | ✓ |
@@ -66,7 +66,9 @@ reports pin/rule diagnoses and supplies one-click fixes; it does not enumerate m
 sets or minimal conflicts. This CLI diagnosis also runs after another engine returns UNSAT. Every
 solver's supplied plan can be checked by the independent `validate_plan` validator. In the
 constraint-case adapters CP-SAT and legacy ASP also perform exact solver-based draft checks: CP-SAT
-locks supplied cells and closes every other future placement; legacy ASP uses pins and bans. These
+locks supplied cells and closes every other future placement; legacy ASP requires each supplied cell
+by a constraint and bans every other one (not by pins, which are also the student's locks). Neither
+closes the term of an assumed failure, which is input, not a supplied cell (2026-12-12). These
 return acceptance/status. Optimized ASP's `Planner.check` additionally returns `viol` instances and
 chooses the best elective counting. Minimum repair and minimal explanation remain ASP-planner modes
 through `asp_opt.driver.Planner`.
@@ -78,7 +80,7 @@ safeguard.
 
 | Item | Only in | Status |
 |---|---|---|
-| Frozen terms, assumed failure (CONSTRAINTS.md HF, HA) | CP-SAT | Kept CP-SAT only (decided). Absolute pins (former HP) removed from every solver on 2026-12-02 |
+| Frozen terms, assumed failure (CONSTRAINTS.md HF, HA) | — | Closed: CP-SAT, the ASP planner and the legacy core implement both (legacy core 2026-12-12; its adapter does not pass the requests). Absolute pins (former HP) removed from every solver on 2026-12-02 |
 | GPA, tuition, external requirements, majors (reports) | ASP | See 4 (recommendation for CP-SAT) |
 
 ---

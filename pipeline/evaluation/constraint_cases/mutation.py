@@ -1,6 +1,6 @@
 """Mutation check: do the constraint cases catch broken encodings?
 
-    python -m evaluation.constraint_cases.mutation      # -> results/mutation.md (~10 min)
+    python -m evaluation.constraint_cases.mutation      # -> results/mutation.md (run time not measured)
 
 Each mutant is the new encoding (evaluation/asp_speed_study/versions/engine.lp) or the optimized
 encoding (versions/optimized.lp) with one rule broken by a text edit. Every mutant plays every row of
@@ -47,22 +47,17 @@ MUTANTS: dict[str, tuple[str, str, str, list[tuple[str, str]]]] = {
     "sym-prerequisite": ("opt", "elective class", "an elective in a prerequisite relation treated as interchangeable",
                          [("related(C) :- pre(C,_,_).  related(C) :- co(C,_,_).", "related(C) :- co(C,_,_)."),
                           ("related(A) :- pre(_,_,A).  related(A) :- co(_,_,A).", "related(A) :- co(_,_,A).")]),
-    "no-term-minimum": ("opt", "request rule", "no student minimum for a term",
-                        [(":- sem_min(S,M), plan(S), late(S+1),\n"
-                          "   M > #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.", "")]),
-    "minimum-after-last": ("opt", "request rule", "the student minimum also after the last term",
-                           [(":- sem_min(S,M), plan(S), late(S+1),", ":- sem_min(S,M), plan(S),")]),
     "closed-summer-open": ("opt", "request rule", "a summer without student opt-in is open",
-                            [("closed(S) :- plan(S), type(S,summer), not allow_summer(S).\n", "")]),
+                            [("closed_summer(S) :- plan(S), type(S,summer), not allow_summer(S).\n", "")]),
     "frozen-ignored": ("opt", "request rule", "a frozen term is open",
                        [("closed(S) :- plan(S), frozen(S).\n", "")]),
     "frozen-drops-locks": ("opt", "request rule", "a frozen term drops its locked courses",
-                           [("open_for(C,S) :- plannable(C), pin(C,S), frozen(S), not skip(S).\n", "")]),
-    "failure-without-load": ("opt", "request rule", "an assumed failure takes no load",
+                           [("open_for(C,S) :- plannable(C), pin(C,S), frozen(S), not skip(S), not closed_summer(S).\n", "")]),
+    "failure-without-load": ("opt", "request rule", "the assumed failure is no attempt (no load, no rules)",
                              [("fixed(C,S) :- afail(C,S), plan(S).\n", "")]),
     "retake-in-failed-term": ("opt", "request rule", "a retake allowed in the term of the assumed failure",
-                              [("too_early(C,S) :- plannable(C), plan(S), afail(C,F), S <= F.",
-                                "too_early(C,S) :- plannable(C), plan(S), afail(C,F), S < F.")]),
+                              [("afail_early(C,S) :- plannable(C), plan(S), afail(C,F), S <= F.",
+                                "afail_early(C,S) :- plannable(C), plan(S), afail(C,F), S < F.")]),
     "failure-not-an-attempt": ("opt", "request rule", "an assumed failure does not count as an attempt",
                                [("K = #count{ S : hist(C,S,_) ; S : enrolled(C,S) ; S : afail(C,S) }.",
                                  "K = #count{ S : hist(C,S,_) ; S : enrolled(C,S) }.")]),

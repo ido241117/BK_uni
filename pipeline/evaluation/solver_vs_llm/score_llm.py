@@ -16,7 +16,8 @@ never taken from the model. Labels (``docs/llm-solver-construction-plan.md`` 9.4
   infeasible; a vector better than a proven reference; a prompt hash that does not match.
 
 Rates carry 95% Wilson intervals. The primary analysis is replicate 0 (60 feasible + 10 infeasible);
-the repeats (replicates 0-2 of the 30-case subset) are reported apart.
+the repeats (replicates 0-2 of the 30-case subset; the local CPU run has 0-1) are reported apart, over
+the cases that have the most replicates present.
 """
 
 from __future__ import annotations
@@ -151,7 +152,8 @@ def summarize(rows: list[dict], cases) -> dict:
     by_case = defaultdict(list)
     for r in rep:
         by_case[r["case_id"]].append(r)
-    full = {c: rs for c, rs in by_case.items() if len(rs) == 3}
+    n_rep = max((len(rs) for rs in by_case.values()), default=0)
+    full = {c: rs for c, rs in by_case.items() if len(rs) == n_rep and n_rep >= 2}
     cats = defaultdict(int)
     for r in primary:
         for c in r["categories"]:
@@ -167,8 +169,8 @@ def summarize(rows: list[dict], cases) -> dict:
         "infeasible": rates(inf),
         "first_diff": {g: sum(1 for r in feas if r.get("first_diff") == g) for g in GOALS},
         "violation_categories_primary": dict(sorted(cats.items(), key=lambda kv: -kv[1])),
-        "repeats": {"cases_with_3": len(full),
-                    "valid_mean": (sum(r["valid"] for rs in full.values() for r in rs) / (3 * len(full))) if full else None,
+        "repeats": {"samples_per_case": n_rep, "cases": len(full),
+                    "valid_mean": (sum(r["valid"] for rs in full.values() for r in rs) / (n_rep * len(full))) if full else None,
                     "valid_any": sum(any(r["valid"] for r in rs) for rs in full.values()),
                     "valid_all": sum(all(r["valid"] for r in rs) for rs in full.values()),
                     "ref_opt_any": sum(any(r["reference_optimal"] for r in rs) for rs in full.values()),

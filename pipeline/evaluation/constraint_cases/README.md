@@ -15,8 +15,8 @@ any solver is played on them through an adapter.
 
 ```
 cd pipeline
-python -m evaluation.constraint_cases.run_cases        # CP-SAT, ASP, legacy ASP, a few seconds
-python -m evaluation.constraint_cases.mutation         # broken encodings, ~20 min
+python -m evaluation.constraint_cases.run_cases        # CP-SAT, ASP, legacy ASP (run time not measured)
+python -m evaluation.constraint_cases.mutation         # broken encodings (run time not measured)
 python -m pytest evaluation/tests/test_cases_cpsat.py evaluation/tests/test_retakes.py -q
 ```
 

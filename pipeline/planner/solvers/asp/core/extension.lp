@@ -67,28 +67,37 @@ map(c, X, C) :- base(X, E), X != E, map(c, E, C).
 % (A1) every attempt object lives in at most one term.
 empty(int(s(I), s(J))) :- I = 1..horizon, J = 1..horizon, I < J.
 
-% Retakes.  The next attempt rt(E,N) of a recorded course (retake_no/2,
-% translate.lp) is generated only when it has a reason: no recorded attempt
-% is passed or pending, or the student requests it (student.lp).  This is a
-% search restriction: one future retake per course is modelled.  (A2) holds
-% by construction, since rt(E,N) follows the N recorded attempts.
+% Retakes.  The next attempt rt(E,N) of a course with earlier attempts
+% (retake_no/2, translate.lp) is generated only when it has a reason: no
+% recorded attempt is passed or pending, or the student requests it
+% (student.lp).  This is a search restriction: one future retake per course
+% is modelled.  An assumed failure (student.lp) is an earlier attempt too.
 hist_failed(E) :- hist(_, E), not in(E, ok_hist).
+hist_failed(E) :- fixed_att(_, E, _).
 { in(rt(E, N), s(I)) } :- hist_failed(E), retake_no(E, N), I = t+1..horizon.
 { in(rt(E, N), s(I)) } :- must_retake(E), not hist_failed(E), retake_no(E, N), I = t+1..horizon.
 base(rt(E, N), E) :- in(rt(E, N), s(_)), in(E, m), retake_no(E, N).
+
+% (A2) attempt K+1 of a course lies in a later term than attempt K.
+:- att(E, X, K), att(E, Y, K + 1), in(X, s(I)), in(Y, s(J)), J <= I.
 
 % A failed compulsory course must be retaken; this is already forced by
 % comp <= ok.  must/1 only reports it (and ranks it in optimize.lp).
 must(E) :- in(E, comp), hist_failed(E).
 
-% placed(E,I): a future attempt of course E is scheduled in term I.
-placed(E, I) :- in(X, s(I)), I > t, base(X, E).
+% placed(E,I): a planned attempt of course E is scheduled in term I (a fixed
+% attempt of an assumed failure is not planned).
+placed(E, I) :- in(X, s(I)), I > t, base(X, E), not fixed(X).
+% attempted(I) = base(A_i), i > t: the courses with an attempt in future term I,
+% planned or the fixed attempt of an assumed failure.  Every rule on an
+% attempt ranges over this set, so it binds both alike.
+in(E, attempted(I)) :- in(X, s(I)), I > t, base(X, E).
 
 % =====================================================================
 % 3. Status, counted attempt and credited sets
 % =====================================================================
 % Recorded attempts get their status in translate.lp; planned ones are pending.
-status(X, pending) :- in(X, s(I)), I > t.
+status(X, pending) :- in(X, s(I)), I > t, not fixed(X).
 
 % Value used to compare grades (the order on graded marks): the score if
 % known, else the score value of the band, else 0 for an ungraded attempt.
@@ -132,7 +141,7 @@ cnt_status(E, S) :- cnt(E, X), status(X, S).
 % (history part in translate.lp; a planned attempt is pending).  Hence
 % ok = Pass u Pend of the formulation, i.e. the courses whose counted
 % attempt is not failed.
-in(E, ok(I))        :- in(X, s(I)), base(X, E), I > t.
+in(E, ok(I))        :- in(X, s(I)), base(X, E), I > t, not fixed(X).
 in(E, ok)           :- in(E, ok(I)).
 in(E, ok_hist)      :- in(E, ok(I)), I <= t.
 in(E, ok_before(J)) :- in(E, ok(I)), I < J, J = 1..horizon.     % S_{<J}
@@ -175,14 +184,15 @@ major_earned(H) :- major_credits(H, C), map(l, H, L), C >= L.
 
 % =====================================================================
 % 6. Requisites.  Each relation is one clause with a set of options
-%    (any_of); a course placed in term J needs, for every clause, one option
+%    (any_of); a course with an attempt in term J (attempted(J)) needs, for
+%    every clause, one option
 % =====================================================================
 %   pre(C,G,A): credited (passed or pending) in an earlier term
 %   co(C,G,A):  credited in an earlier term or in term J
 pre_ok(C, G, J) :- pre(C, G, A), in(A, ok_before(J)).
 co_ok(C, G, J)  :- co(C, G, A),  in(A, ok_by(J)).
-:- pre(C, G, _), placed(C, J), not pre_ok(C, G, J).
-:- co(C, G, _),  placed(C, J), not co_ok(C, G, J).
+:- pre(C, G, _), in(C, attempted(J)), not pre_ok(C, G, J).
+:- co(C, G, _),  in(C, attempted(J)), not co_ok(C, G, J).
 
 % recommended(B,A): A should be credited in an earlier term than B.  A plan
 % that places B without it is kept but has kn_broken(B,A), ranked in
@@ -209,12 +219,12 @@ empty(int(noff(I), s(I))) :- I = t+1..horizon.
 % not_before(E, J) (adapter): course E may be taken from term J on.  This is
 % the course-level rule of the data (planning.level_min_year): a course of
 % level L from study year y(L), the study year counted from the cohort.
-:- not_before(E, J), placed(E, I), I < J.
+:- not_before(E, J), in(E, attempted(I)), I < J.
 
 % need_before(E, Min): Min credits credited strictly before E's term
 % (S_{<J}).  The course-level rule when the data gives credit thresholds
 % (planning.year_credit_thresholds).
-:- need_before(E, Min), placed(E, J),
+:- need_before(E, Min), in(E, attempted(J)),
    not Min <= #sum{ C, A : in(A, ok_before(J)), map(c, A, C) }.
 
 % need_upto(C, Min): when C is in term J, the credits credited up to and
@@ -222,7 +232,7 @@ empty(int(noff(I), s(I))) :- I = t+1..horizon.
 in(E, ok_through(C, J)) :-
     need_upto(C, _), in(E, ok_by(J)), E != C.
 sum(ok_through(C, J), c, geq, Min) :-
-    need_upto(C, Min), placed(C, J).
+    need_upto(C, Min), in(C, attempted(J)).
 
 % =====================================================================
 % 9. Deadlines
@@ -261,7 +271,7 @@ semester_earned(I, C)  :- I = 1..t, in(_, s(I)),
     C = #sum{ Cr, E : in(E, ok(I)), map(c, E, Cr) }.
 
 % Attempted credits of the whole plan.
-in(X, planned) :- in(X, s(I)), I > t.
+in(X, planned) :- in(X, s(I)), I > t, not fixed(X).
 plan_cap(H) :- H = #sum{ Mx, I : term_max(I, Mx), not closed_term(I) }.
 sum_dom(planned, c, 0, H) :- plan_cap(H).
 total_planned(T)   :- sum_val(planned, c, T).
@@ -453,6 +463,7 @@ oh(E, I) :- oh_pair(E, I), placed(E, I).
 % kept.  This removes permutations and keeps at least one optimal plan.
 singled(E) :- named(E).
 singled(E) :- hist(_, E).
+singled(E) :- fixed_att(_, E, _).
 singled(E) :- ban(E).
 singled(E) :- ban(E, _).
 singled(E) :- must_retake(E).

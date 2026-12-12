@@ -9,8 +9,8 @@ Variants:
   current     planner.lp as it is
   -F1         without the closed-term term of the capacity bound ocap/2 (docs/ASP-SPEED-FIXES.md, F1)
   -S6guard    symmetry-breaking exemptions of recommended relations not guarded by goal S6
-Goals S11, S1, S2 (evaluation/goals.py, so S6 is off), generate mode, realistic.benchmark() (47
-instances), seeds 1-3 with --rand-freq=0.01, one thread, TIME_LIMIT seconds per run including grounding,
+Goals S11, S1, S2 (evaluation/goals.py, so S6 is off), generate mode, family A of the frozen instance set
+(``instance_set.instances()``, 47 instances; before 2026-12-11 the deleted 47-instance benchmark), seeds 1-3 with --rand-freq=0.01, one thread, TIME_LIMIT seconds per run including grounding,
 runs one after another.
 
 ``s8``: the implied bound for goal S8 removed, on the realistic tier (R1-R3) under goals S11, S1, S2, S8,
@@ -28,7 +28,7 @@ from pathlib import Path
 
 import clingo
 
-from evaluation.instance_set import benchmark
+from evaluation.instance_set import benchmark, instances
 from evaluation.goals import study_goals
 from planner.solvers.asp_opt.adapter import ENCODING, prepare
 
@@ -122,7 +122,7 @@ def run() -> None:
     texts = encodings()
     rows = []
     with study_goals():
-        for name, (fx, sc) in benchmark().items():
+        for name, (fx, sc) in instances().items():      # family A, the 47 states without requests
             facts, ctx = prepare(fx, sc)
             for variant, text in texts.items():
                 for seed in SEEDS:
@@ -148,7 +148,7 @@ def report() -> None:
          f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/planner_edits_runs.json` (runs started "
          f"{st['started']}) by `python -m evaluation.asp_speed_study.planner_edits report`. Do not edit by hand.", "",
          f"`planner/solvers/asp_opt/planner.lp` with one rule removed by a text edit. Goals S11, S1, S2, generate "
-         f"mode, {len(names)} instances (`realistic.benchmark()`), seeds {', '.join(map(str, st['seeds']))} "
+         f"mode, {len(names)} instances (family A, `instance_set.instances()`), seeds {', '.join(map(str, st['seeds']))} "
          f"(`--rand-freq={st['rand_freq']}`), one thread, {st['time_limit']:.0f} s per run including grounding.", "",
          "## Current planner", "",
          f"- Proven in every seed: {len(always)} of {len(names)} instances; not: "

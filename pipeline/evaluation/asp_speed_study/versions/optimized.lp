@@ -72,9 +72,11 @@ closed(S) :- plan(S), frozen(S).
 open_for(C,S) :- plannable(C), plan(S), not closed(S).
 open_for(C,S) :- plannable(C), pin(C,S), frozen(S), not skip(S), not closed_summer(S).
 usable(S) :- open_for(_,S).
-cell0(C,S) :- open_for(C,S), offered(C,S), not ban(C,S), not too_early(C,S).
+% slot0(C,S): a term an attempt of C may use; the assumed failure must lie in one too (below)
+slot0(C,S) :- open_for(C,S), offered(C,S), not ban(C,S), not too_early(C,S).
+cell0(C,S) :- slot0(C,S), not afail_early(C,S).
 too_early(C,S) :- plannable(C), plan(S), not_before(C,J), S < J.
-too_early(C,S) :- plannable(C), plan(S), afail(C,F), S <= F.  % retaken after the failure
+afail_early(C,S) :- plannable(C), plan(S), afail(C,F), S <= F.  % retaken after the failure
 % earliest term: every prerequisite clause has an option credited before S,
 % every corequisite clause one credited by S (loads and milestones ignored,
 % so this only removes impossible cells)
@@ -103,29 +105,31 @@ done(C) :- planned(C).
 by(C,S) :- take(C,S), open_c(C).                         % a retake of a passed course adds none
 by(C,S) :- by(C,S-1), plan(S).
 
+% ---------- attempts -----------------------------------------------------
+% att(C,S): C has an attempt in term S, planned (take) or the assumed failure (fixed: load, no
+% credits). The rules on an attempt below range over att, so they bind both alike.
+fixed(C,S) :- afail(C,S), plan(S).
+att(C,S) :- take(C,S).
+att(C,S) :- fixed(C,S).
+:- fixed(C,S), not slot0(C,S).            % the cells hold the rules pruned into them
+
 % ---------- temporal rules ---------------------------------------------
-pre_ok(C,K,S) :- pre(C,K,A), rec(A), cell(C,S).
-pre_ok(C,K,S) :- pre(C,K,A), by(A,S-1), cell(C,S).
-co_ok(C,K,S)  :- co(C,K,A), rec(A), cell(C,S).
-co_ok(C,K,S)  :- co(C,K,A), by(A,S), cell(C,S).
-:- take(C,S), pre(C,K,_), not pre_ok(C,K,S).
-:- take(C,S), co(C,K,_),  not co_ok(C,K,S).
-:- take(C,S), need_before(C,Q), rec_cr(H),
+pre_ok(C,K,S) :- pre(C,K,A), rec(A), att(C,S).
+pre_ok(C,K,S) :- pre(C,K,A), by(A,S-1), att(C,S).
+co_ok(C,K,S)  :- co(C,K,A), rec(A), att(C,S).
+co_ok(C,K,S)  :- co(C,K,A), by(A,S), att(C,S).
+:- att(C,S), pre(C,K,_), not pre_ok(C,K,S).
+:- att(C,S), co(C,K,_),  not co_ok(C,K,S).
+:- att(C,S), need_before(C,Q), rec_cr(H),
    #sum{ Cr,D : by(D,S-1), credits(D,Cr) } < Q - H.
 own_rec(C,X) :- rtk(C), credits(C,X).                   % C itself never counts for C
 own_rec(C,0) :- open_c(C).
-:- take(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
+:- att(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
    #sum{ Cr,D : by(D,S), D != C, credits(D,Cr) } < Q - H + X.
-:- pin(C,S), not take(C,S).
+:- pin(C,S), not att(C,S).                % a pin in the failure's term is that attempt
 
 % ---------- loads ------------------------------------------------------
-% fixed load: attempts that are not variables (an assumed failure); load,
-% no credits
-blocked_fixed(C,S) :- afail(C,S), plan(S), skip(S).
-blocked_fixed(C,S) :- afail(C,S), closed_summer(S).
-blocked_fixed(C,S) :- afail(C,S), plan(S), frozen(S), not pin(C,S).
-fixed(C,S) :- afail(C,S), plan(S), not blocked_fixed(C,S).
-:- blocked_fixed(_,_).
+% fixed load: the assumed failure (att above) loads its term, no credits
 % Only an explicit student cap is hard. Without one, school overload remains admissible.
 cap(S,M) :- plan(S), load_cap(S,M).
 :- cap(S,M), M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.

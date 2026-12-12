@@ -1,0 +1,18 @@
+rules = ["assumed_fail", "prerequisite"]
+claim = "An assumed failure in a term before the course's prerequisite is credited has no valid plan."
+base  = "two-chain"
+
+[instance]
+prereq       = [["B", "A"]]
+assumed_fail = { B = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "none" }
+because = """
+B needs A credited in an earlier term. 261 is the first future term and A has no attempt in the
+record, so B cannot be taken, and so cannot be failed, in 261.
+"""
+
+[solve.without]
+prerequisite = { graduation = "262", S2 = 6 }

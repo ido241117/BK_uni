@@ -60,8 +60,8 @@ IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is
 | H15 | Specialization: when the student declares a target major, the electives counted toward its parent group (KHMT group C, 15 credits) must come from that major's own list; without a declared major the general Computer Science list is used | KHMT 2023 curriculum, Bn.4, PDF pp.2–8, decision 4468/QĐ-ĐHBK | ✓ | ✓ | ✓ | (normalize) |
 | HC | Condition courses are never planned: `kind: condition` and **every 0-credit course** (ENG_GC, SA4001, PE1003, PE1005, MI1003 in KHMT) are external requirements (section 4). A 0-credit course outside the curriculum is never planned either and is no free-elective candidate | Team, 21/11 and 28/11 | ✓ | ✓ | ✓ | ✓ (agent records never register them either, 2026-12-03) |
 | HS | Skipped terms (request `skip_semesters`) stay empty, including pinned courses and assumed-failure attempts. Two consecutive skipped regular terms give a warning (leave of absence needs a request to the training office; at most 4 terms, QĐ 285 Đ32.1) | Request | ✓ | ✓ | ✓ (generation; repair retains soft request relaxation) | ✓ |
-| HF | Frozen terms (request `frozen_semesters`): no course except pinned ones | Request | ✓ | not implemented | ✓ | ✓ |
-| HA | Assumed failure (request `assumed_fail`): the course is taken in that term (its credits count in the term's load) but not passed, and must be retaken later; courses that need it move with it | Request (W1, 23/11) | ✓ | not implemented | ✓ | ✓ |
+| HF | Frozen terms (request `frozen_semesters`): no course except pinned ones | Request | ✓ | ✓ in the core (2026-12-12); the legacy adapter does not pass the request | ✓ | ✓ |
+| HA | Assumed failure (request `assumed_fail`): the course is taken in that term (its credits count in the term's load) but not passed, and must be retaken later; courses that need it move with it. The failed attempt is an attempt of the plan (2026-12-12): every rule on an attempt applies to it (open and opened term, offering, prerequisites and corequisites, course level, credit thresholds), and a lock in its term is that attempt | Request (W1, 23/11) | ✓ | ✓ in the core (2026-12-12); the legacy adapter does not pass the request | ✓ | ✓ |
 | HM | A student-set minimum for a term (`semester_limits[term].min`) is hard | Request | ✓ | ✓ | ✓ | ✓ |
 | HI | Improvement retake (học cải thiện): a passed course is planned again only when the student requests it (request `retakes`); the solver chooses its term. It is then planned exactly once and treated as an open course: every per-term rule applies, it adds load (and tuition) but no degree credits. A requested retake that is also pinned has the student's term instead (H9). It may follow all remaining degree coursework; the request stays hard and gives an `improvement_retake` informational warning instead of moving degree courses later. Earliest-plan optimization still includes the retake's term | Request | ✓ | ✓ | ✓ | ✓ |
 
@@ -100,8 +100,8 @@ soft classification; synthetic underload produces a load warning rather than aut
   exception) offers it there. `graduation_courses.internship` is the sole internship identifier.
   It carries no placement meaning. Every solver and the shared scorer exclude internship credits
   from the S7 and S10 summer soft-goal calculations. Frozen terms still admit only pins, and
-  frozen pins give no exemption from summer opt-in. Assumed-failure attempts also require a legal,
-  opened registration term.
+  frozen pins give no exemption from summer opt-in. An assumed failure is an attempt of the plan,
+  so it requires a legal, opened registration term like any attempt (HA).
 
 ### 1.3 Offering (H8)
 

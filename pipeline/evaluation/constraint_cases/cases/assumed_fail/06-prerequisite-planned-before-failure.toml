@@ -1,0 +1,17 @@
+rules = ["assumed_fail", "prerequisite"]
+claim = "A prerequisite planned before the assumed failure satisfies it; the retake comes after the failure."
+base  = "two-chain"
+
+[instance]
+prereq       = [["B", "A"]]
+assumed_fail = { B = "262" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 6, attempts = { B = 2 } }
+because = """
+A must be credited before the failed B in 262, so A is in 261; B passes on attempt 2, after 262.
+"""
+
+[solve.without]
+assumed_fail = { graduation = "262", S2 = 6 }

@@ -57,10 +57,15 @@ class EngineModes:
 
     def _draft(self, plan: dict[str, str]) -> str:
         idx = {self.cal.code(i): i for i in range(1, self.ctx["n"] + 1)}
+        outside = sorted({s for s in plan.values() if s not in idx})
+        if outside:   # the calendar ends at the deadline: a course placed later cannot be represented
+            raise ValueError(f"the draft cannot be checked: terms {outside} are outside the engine's calendar "
+                             f"({self.cal.code(1)}-{self.cal.code(self.ctx['n'])})")
         return " ".join(f'draft("{c}",{idx[s]}).' for c, s in plan.items())
 
-    def repairs(self, k: int = 10, draft: dict[str, str] | None = None) -> list[frozenset]:
-        return [self._keys(r) for r, _ in self.planner.repairs(k, self._draft(draft or {}))]
+    def repairs(self, k: int = 10, draft: dict[str, str] | None = None,
+                time_limit: float | None = None) -> list[frozenset]:
+        return [self._keys(r) for r, _ in self.planner.repairs(k, self._draft(draft or {}), time_limit)]
 
     def explanations(self, k: int = 10) -> list[frozenset]:
         return [self._keys(m) for m in self.planner.explanations(k)]

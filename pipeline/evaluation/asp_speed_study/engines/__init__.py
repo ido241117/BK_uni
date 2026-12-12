@@ -97,8 +97,8 @@ PATCHES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {
          "in(E, ok_through(C, J)) :-\n"
          "    need_upto(C, _), in(E, ok_by(J)), E != C.\n"
          "sum(ok_through(C, J), c, geq, Min) :-\n"
-         "    need_upto(C, Min), placed(C, J).\n",
-         ":- need_upto(C, Min), placed(C, J),\n"
+         "    need_upto(C, Min), in(C, attempted(J)).\n",
+         ":- need_upto(C, Min), in(C, attempted(J)),\n"
          "   not Min <= #sum{ Cr, E : in(E, ok_by(J)), E != C, map(c, E, Cr) }.\n"),
     ]),
     "sums": ("D4: term and plan credits as direct aggregates, without enumerating every value", [
@@ -185,11 +185,12 @@ OPT_EDITS: dict[str, tuple[str, list[tuple[str, str]]]] = {
          "used_t(S) :- take(_,S).\nused_t(S) :- fixed(_,S).\n"
          "last_t(T) :- T = #max{ S : used_t(S) }, used_t(_).\n"
          "#minimize{ T@P : last_t(T), goal(s1,P) }."),
+        # S11 underload (the overload term ``excess`` is a plain sum in both versions and stays)
         ("short(S,V) :- plan(S), type(S,Ty), formal_min(Ty,M), V = 1..M, late(S+1),\n"
-         "              #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } <= M - V.\n"
-         "#minimize{ 1@P,S,V : short(S,V), goal(s11,P) }.",
+         "              #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) } <= M - V.",
          "deficit(S,M-L) :- plan(S), type(S,Ty), formal_min(Ty,M), late(S+1),\n"
-         "                  L = #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }, L < M.\n"
+         "                  L = #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }, L < M."),
+        ("#minimize{ 1@P,S,V : short(S,V), goal(s11,P) }.",
          "#minimize{ D@P,S : deficit(S,D), goal(s11,P) }."),
     ]),
     "sym": ("O5 removed: no symmetry breaking between interchangeable electives", [

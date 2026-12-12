@@ -44,9 +44,12 @@ hist(E, E)        :- taken(E, _), in(E, m).
 hist(rt(E, K), E) :- taken(rt(E, K), _).
 base(X, E)        :- hist(X, E).
 
-% rt(E,N) is the next (not yet recorded) attempt object of course E:
-% after N recorded attempts, the next one is attempt N+1 = rt(E,N).
-retake_no(E, N) :- hist(_, E), N = #count{ X : hist(X, E) }.
+% rt(E,N) is the next attempt object of course E: after N earlier attempts
+% (recorded, or fixed by an assumed failure in student.lp), the next one is
+% attempt N+1 = rt(E,N).
+prior(X, E) :- hist(X, E).
+prior(X, E) :- fixed_att(X, E, _).
+retake_no(E, N) :- prior(_, E), N = #count{ X : prior(X, E) }.
 
 % ---------- grade --------------------------------------------------------
 % Score -> band: the band whose lowest score is the largest one <= V.

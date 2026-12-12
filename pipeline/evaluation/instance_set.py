@@ -1,7 +1,7 @@
 """Instance set of the solver benchmark (docs/Solver benchmark plan.md, sections 3-4): build, freeze, load.
 
     cd pipeline
-    python -m evaluation.instance_set build            # -> evaluation/frozen/instance_set.json (~15 min)
+    python -m evaluation.instance_set build            # -> evaluation/frozen/instance_set.json (~35 min: 2037 s on 2026-12-10)
 
     from evaluation.instance_set import load, instances, benchmark, family
     for inst in load():                    # every frozen instance, fixtures rebuilt and hash-checked

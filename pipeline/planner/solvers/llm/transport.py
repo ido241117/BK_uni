@@ -26,6 +26,10 @@ from pathlib import Path
 
 # Qwen3 thinking-mode settings from the model card (docs/minimal-comparison-plan.md section 0).
 SAMPLING = {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "min_p": 0.0, "max_tokens": 16384}
+# Qwen3 non-thinking settings from the model card; the chat template is told enable_thinking=false
+# (llama-server --jinja), so no <think> block is generated. Used for the local CPU run.
+SAMPLING_NO_THINK = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "max_tokens": 4096,
+                     "chat_template_kwargs": {"enable_thinking": False}}
 
 
 def prompt_sha256(prompt: str) -> str:
@@ -82,7 +86,8 @@ class ReplayTransport:
 
 
 class LlamaServerTransport:
-    """llama.cpp ``llama-server`` started with ``--jinja`` (Qwen3 chat template, thinking on).
+    """llama.cpp ``llama-server`` started with ``--jinja`` (Qwen3 chat template; thinking on unless
+    ``sampling`` is ``SAMPLING_NO_THINK``).
     ``retries`` covers connection and server errors only, never a bad answer."""
 
     def __init__(self, url: str, sampling: dict | None = None, timeout: float = 3600.0, retries: int = 2):
@@ -101,7 +106,8 @@ class LlamaServerTransport:
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
             except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as e:
-                last = f"attempt {attempt + 1}: {e!r}"
+                reply = e.read()[:300].decode("utf-8", "replace") if isinstance(e, urllib.error.HTTPError) else ""
+                last = f"attempt {attempt + 1}: {e!r}" + (f" {reply}" if reply else "")
                 time.sleep(min(30, 5 * (attempt + 1)))
                 continue
             seconds = time.perf_counter() - t0

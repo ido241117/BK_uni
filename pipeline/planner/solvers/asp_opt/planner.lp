@@ -68,7 +68,9 @@ open_for(C,S) :- gen, plannable(C), plan(S), not closed(S).
 open_for(C,S) :- gen, plannable(C), pin(C,S), frozen(S), not skip(S), not closed_summer(S).
 too_early(C,S) :- plannable(C), plan(S), not_before(C,J), S < J.
 afail_early(C,S) :- plannable(C), plan(S), afail(C,F), S <= F.  % retaken after the failure
-cell0(C,S) :- open_for(C,S), offered(C,S), not too_early(C,S), not afail_early(C,S).
+% slot0(C,S): a term an attempt of C may use; the assumed failure must lie in one too (below)
+slot0(C,S) :- open_for(C,S), offered(C,S), not too_early(C,S).
+cell0(C,S) :- slot0(C,S), not afail_early(C,S).
 cell0(C,S) :- rep, plannable(C), plan(S), offered(C,S), not too_early(C,S).
 % earliest term: every prerequisite clause has an option credited before S,
 % every corequisite clause one credited by S (loads and milestones ignored,
@@ -101,45 +103,42 @@ done(C) :- planned(C).
 by(C,S) :- take(C,S), open_c(C).
 by(C,S) :- by(C,S-1), plan(S).
 
+% ---------- attempts --------------------------------------------------------------
+% att(C,S): C has an attempt in term S, planned (take) or the assumed failure (fixed: load, no
+% credits). The rules on an attempt below range over att, so they bind both alike.
+fixed(C,S) :- afail(C,S), plan(S).
+att(C,S) :- take(C,S).
+att(C,S) :- fixed(C,S).
+:- gen, fixed(C,S), not slot0(C,S).       % generate: the cells hold the rules pruned into them
+
 % ---------- temporal rules ----------------------------------------------------
-pre_ok(C,K,S) :- pre(C,K,A), rec(A), cell(C,S).
-pre_ok(C,K,S) :- pre(C,K,A), by(A,S-1), cell(C,S).
-co_ok(C,K,S)  :- co(C,K,A), rec(A), cell(C,S).
-co_ok(C,K,S)  :- co(C,K,A), by(A,S), cell(C,S).
-viol(m3,(C,K),S) :- take(C,S), pre(C,K,_), not pre_ok(C,K,S).
-viol(m4,(C,K),S) :- take(C,S), co(C,K,_),  not co_ok(C,K,S).
-viol(m2,C,S) :- take(C,S), need_before(C,Q), rec_cr(H),
+pre_ok(C,K,S) :- pre(C,K,A), rec(A), att(C,S).
+pre_ok(C,K,S) :- pre(C,K,A), by(A,S-1), att(C,S).
+co_ok(C,K,S)  :- co(C,K,A), rec(A), att(C,S).
+co_ok(C,K,S)  :- co(C,K,A), by(A,S), att(C,S).
+viol(m3,(C,K),S) :- att(C,S), pre(C,K,_), not pre_ok(C,K,S).
+viol(m4,(C,K),S) :- att(C,S), co(C,K,_),  not co_ok(C,K,S).
+viol(m2,C,S) :- att(C,S), need_before(C,Q), rec_cr(H),
                 #sum{ Cr,D : by(D,S-1), credits(D,Cr) } < Q - H.
 own_rec(C,X) :- rec(C), credits(C,X).                    % C itself never counts for C
 own_rec(C,0) :- open_c(C).
-viol(m2,C,S) :- take(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
+viol(m2,C,S) :- att(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
                 #sum{ Cr,D : by(D,S), D != C, credits(D,Cr) } < Q - H + X.
 % rules generate prunes into the cells (O1)
-viol(m1,C,S)   :- full, take(C,S), not offered(C,S).
-viol(nb,C,S)   :- full, take(C,S), too_early(C,S).
-viol(skip,S,0) :- nogen, take(C,S), skip(S).
-viol(skip,S,0) :- nogen, take(C,S), type(S,summer), not allow_summer(S).
+viol(m1,C,S)   :- nogen, att(C,S), not offered(C,S).
+viol(nb,C,S)   :- nogen, att(C,S), too_early(C,S).
+viol(skip,S,0) :- nogen, att(C,S), skip(S).
+viol(skip,S,0) :- nogen, att(C,S), type(S,summer), not allow_summer(S).
 frozen_pin(C,S) :- pin(C,S), frozen(S).
-viol(frz,S,0)  :- nogen, take(C,S), frozen(S), not pin(C,S).
+viol(frz,S,0)  :- nogen, att(C,S), frozen(S), not pin(C,S).
 viol(afl,C,S)  :- nogen, take(C,S), afail_early(C,S).
 viol(p4,C,S)   :- nogen, take(C,S), rec(C), not rtk(C).
 % student decisions
-viol(pin,(C,S),0) :- pin(C,S), not take(C,S).
+viol(pin,(C,S),0) :- pin(C,S), not att(C,S).    % a pin in the failure's term is that attempt
 viol(rtk,C,0)     :- must_retake(C), not planned(C).
 
 % ---------- loads ---------------------------------------------------------------
-% fixed load: attempts that are not variables (an assumed failure); load, no credits.
-% Generation requires a legal registration term. In no-generate modes a closed fixed attempt
-% remains visible as a request violation; repair may still relax its soft request decisions.
-blocked_fixed(C,S) :- afail(C,S), plan(S), skip(S).
-blocked_fixed(C,S) :- afail(C,S), closed_summer(S).
-blocked_fixed(C,S) :- afail(C,S), plan(S), frozen(S), not pin(C,S).
-fixed(C,S) :- afail(C,S), plan(S), gen, not blocked_fixed(C,S).
-fixed(C,S) :- afail(C,S), plan(S), nogen.
-:- gen, blocked_fixed(_,_).
-viol(skip,S,0) :- nogen, fixed(C,S), skip(S).
-viol(skip,S,0) :- nogen, fixed(C,S), closed_summer(S).
-viol(frz,S,0) :- nogen, fixed(C,S), frozen(S), not pin(C,S).
+% fixed load: attempts that are not variables (an assumed failure, att above); load, no credits.
 usable(S) :- open_for(_,S).
 usable(S) :- nogen, plan(S).
 usable(S) :- fixed(_,S).

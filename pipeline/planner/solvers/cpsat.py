@@ -134,8 +134,20 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
     # --- Sprint 11 (22/11) -------------------------------------------------
     # W1 (23/11): mon gia dinh rot o ky f: lan hoc do tinh TC cua ky f nhung KHONG dat; phai hoc lai sau f.
     fails = {c: index[s] for c, s in assumed_fails(scenario).items() if s in index and c in taken}
-    pins = {c: index[s] for c, s in pinned(scenario).items()
-            if s in index and c in taken and fails.get(c) != index[s]}
+    pins = {c: index[s] for c, s in pinned(scenario).items() if s in index and c in taken}
+
+    # HA: the assumed failure of c in f is an attempt of the plan, fixed in f (load, no credits).
+    # Every rule on an attempt is stated once, over ``attempt``: the planned attempt x[c, i] plus
+    # the fixed one, so it binds the failed attempt as it binds a planned one.
+    def attempt(c: str, i: int):
+        return x[c, i] + (1 if fails.get(c) == i else 0)
+
+    def on_attempt(constraint, c: str, i: int) -> None:
+        """``constraint`` holds whenever c has an attempt in term i."""
+        if fails.get(c) == i:
+            model.add(constraint)
+        else:
+            model.add(constraint).only_enforce_if(x[c, i])
 
     def done(c: str):
         return 1 if c in passed else taken[c] if c in taken else 0
@@ -222,10 +234,10 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
             continue
         if kind == "prerequisite":  # r phai dat o ky truoc
             for i in sems:
-                model.add(x[c, i] <= before(r, i))
+                model.add(attempt(c, i) <= before(r, i))
         elif kind == "corequisite":  # r dat truoc hoac hoc cung ky
             for i in sems:
-                model.add(x[c, i] <= before(r, i, inclusive=True))
+                model.add(attempt(c, i) <= before(r, i, inclusive=True))
         elif kind == "recommended":  # S6: pha khi c hoc ma r chua hoc o ky truoc
             broken = model.new_bool_var(f"kn_{c}_{r}")
             for i in sems:
@@ -239,40 +251,29 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
     for rec in blocked:
         key = (rec["course_code"], index.get(rec["semester_code"]))
         if key in x:
-            model.add(x[key] == 0)
+            model.add(attempt(*key) == 0)
     for c, f in fails.items():  # hoc lai phai sau ky rot
         for i in sems:
             if i <= f:
                 model.add(x[c, i] == 0)
     for item in scenario.get("locked", []):
         key = (item["course_code"], index[item["semester_code"]])
-        if fails.get(key[0]) == key[1]:
-            continue  # ghim dung ky gia dinh rot: lan hoc do la lan rot, da tinh o ``fails``
         if key in x:
-            model.add(x[key] == 1)
+            model.add(attempt(*key) == 1)  # a lock in the term of an assumed failure is that attempt
         else:
             model.add_bool_or([])  # a pinned course that cannot be planned: no plan
     if scenario.get("graduate_by"):
         deadline = index[scenario["graduate_by"]]
-        for (c, i), var in x.items():
+        for c, i in x:
             if i > deadline:
-                model.add(var == 0)
+                model.add(attempt(c, i) == 0)
     # Nghi ky (Q13) va khoa ky (Q15): mon khong ghim thi khong xep vao.
     skipped = {index[s] for s in scenario.get("skip_semesters", []) if s in index}
     frozen = {index[s] for s in scenario.get("frozen_semesters", []) if s in index}
-    for (c, i), var in x.items():
+    for c, i in x:
         # HS skipped terms are always empty, including pinned courses; HF frozen terms admit only pins.
         if i in skipped or (i in frozen and pins.get(c) != i):
-            model.add(var == 0)
-    locked_at = {(item["course_code"], index[item["semester_code"]]) for item in scenario.get("locked", [])}
-    opted = set(scenario.get("summer_opt_in") or [])
-    invalid_fixed = any(
-        i in skipped or (i in frozen and (c, i) not in locked_at)
-        or (is_summer(semesters[i - 1]) and semesters[i - 1] not in opted)
-        for c, i in fails.items()
-    )
-    if invalid_fixed:
-        model.add_bool_or([])  # an assumed failed attempt also needs a legal registration term
+            model.add(attempt(c, i) == 0)
 
     # --- Tin chi moi ky ---------------------------------------------------
     # A pinned passed course is a requested retake (facts.with_pinned_retakes), so it is in ``improve``.
@@ -290,23 +291,23 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
     thresholds = year_thresholds(fixture)
     if level_enabled(fixture):
         cohort = fixture["curriculum"]["cohort"]
-        for (c, i), var in x.items():
+        for c, i in x:
             level = course_level(c)
             if level is None:
                 continue
             year = required_year(level)
             if thresholds:  # Q6: nam hoc theo TC tich luy (QD 285 Dieu 24)
                 if year >= 2:
-                    model.add(acc_before(i) >= thresholds[min(year - 2, len(thresholds) - 1)]).only_enforce_if(var)
+                    on_attempt(acc_before(i) >= thresholds[min(year - 2, len(thresholds) - 1)], c, i)
             elif semester_year(semesters[i - 1], cohort) < year:
-                model.add(var == 0)
+                model.add(attempt(c, i) == 0)
 
     # Offering applies to all three term types. Summer opt-in is independent, including internships.
-    for (c, i), var in x.items():
+    for c, i in x:
         semester = semesters[i - 1]
         if not is_offered(fixture, scenario, c, semester) \
                 or (is_summer(semester) and not summer_allowed(fixture, scenario, c, semester)):
-            model.add(var == 0)
+            model.add(attempt(c, i) == 0)
 
     # --- Graduation courses (QD 285 art. 15.5): credits through the course's own term ----------
     # Counted as the ASP engine and the validator do (docs/PLANNER-PARITY.md): credits before
@@ -315,10 +316,11 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
         if g not in taken:
             continue
         for i in sems:
-            # the course's own credits never count (they are in base_acc when g is a passed retake)
+            # the course's own credits never count (they are in base_acc when g is a passed retake;
+            # a failed attempt of g adds none: it is in no_credit)
             own = credits[g] if g in improve else credits[g] * x[g, i]
             through = acc_before(i) + load[i] - no_credit[i] - own
-            model.add(through >= need_credits).only_enforce_if(x[g, i])
+            on_attempt(through >= need_credits, g, i)
     used = {i: model.new_bool_var(f"used_{i}") for i in sems}
     targets = {index[s]: v for s, v in (scenario.get("semester_targets") or {}).items() if s in index}
     # ``caps`` la mien HUU HAN cho bien muc tieu, khong phai luat cua truong. Khi sinh vien
@@ -470,6 +472,9 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
             break
         solver.parameters.max_time_in_seconds = max(remaining, 0.0)
         code = solver.solve(model, Clock())
+        details["last_stage"] = {"stage": k, "status": solver.status_name(code),   # why the search stopped
+                                 "limit_s": round(solver.parameters.max_time_in_seconds, 3),
+                                 "wall_s": round(solver.wall_time, 3)}
         if code == cp_model.INFEASIBLE:
             if k:   # the earlier stages' optimum satisfies every bound added since
                 raise RuntimeError(f"cp-sat: stage {k} infeasible after a feasible stage")
@@ -482,6 +487,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
                 break
             res = make_result(fixture, scenario, "cp-sat", "TIMEOUT", None, previous_plan)
             res["timing"] = {"first_plan_s": None, "best_plan_s": None, "proof_s": None}
+            res["solver_details"] = details
             return res
         solution = list(solver.response_proto.solution)
         takes = [(c, i) for (c, i), var in x.items() if solver.value(var)]

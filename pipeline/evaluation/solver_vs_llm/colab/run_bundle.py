@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from transport import SAMPLING, LlamaServerTransport, prompt_sha256  # noqa: E402
+from transport import SAMPLING, SAMPLING_NO_THINK, LlamaServerTransport, prompt_sha256  # noqa: E402
 
 
 def done_trials(out: Path) -> set[str]:
@@ -43,7 +43,14 @@ def main(argv=None) -> None:
                     help="smoke: the first pilot trial; pilot: the pilot trials (dev prompts only)")
     ap.add_argument("--workers", type=int, default=1, help="parallel requests; match llama-server --parallel")
     ap.add_argument("--manifest", help="run manifest (model, llama.cpp commit, GPU) written once into --out")
+    ap.add_argument("--timeout", type=float, default=3600.0, help="seconds per request (a CPU run needs more)")
+    ap.add_argument("--no-think", action="store_true", help="Qwen3 non-thinking mode and its sampling settings")
+    ap.add_argument("--max-tokens", type=int, help="override the sampling preset's max_tokens")
+    ap.add_argument("--max-replicate", type=int, help="run only replicates 0..N (the repeat subset's extra seeds)")
     a = ap.parse_args(argv)
+    sampling = dict(SAMPLING_NO_THINK if a.no_think else SAMPLING)
+    if a.max_tokens:
+        sampling["max_tokens"] = a.max_tokens
 
     rows = [json.loads(x) for x in Path(a.prompts).read_text(encoding="utf-8").splitlines() if x.strip()]
     for r in rows:
@@ -52,6 +59,8 @@ def main(argv=None) -> None:
     if a.only != "all":
         rows = [r for r in rows if r.get("pilot")]
         rows = rows[:1] if a.only == "smoke" else rows
+    if a.max_replicate is not None:
+        rows = [r for r in rows if r["replicate"] <= a.max_replicate]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     done = done_trials(out)
@@ -59,11 +68,11 @@ def main(argv=None) -> None:
     lock = threading.Lock()
     with lock, out.open("a", encoding="utf-8") as f:
         f.write(json.dumps({"run": {"started": time.strftime("%Y-%m-%d %H:%M:%S"), "prompts": Path(a.prompts).name,
-                                    "only": a.only, "workers": a.workers, "sampling": SAMPLING,
+                                    "only": a.only, "max_replicate": a.max_replicate, "workers": a.workers, "sampling": sampling,
                                     "manifest": json.loads(Path(a.manifest).read_text(encoding="utf-8")) if a.manifest else None}})
                 + "\n")
     print(f"{len(rows)} trials, {len(rows) - len(todo)} already done, {len(todo)} to run", flush=True)
-    transport = LlamaServerTransport(a.url)
+    transport = LlamaServerTransport(a.url, sampling, timeout=a.timeout)
     t0 = time.perf_counter()
 
     def one(r):
