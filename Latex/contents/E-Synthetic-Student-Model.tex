@@ -1,0 +1,102 @@
+\section{Synthetic Student Modeling, Verification, and Validation}
+\label{app:synthetic-students}
+
+Only five per-term records of real KHMT 2023 students are available to this project. The solver benchmark therefore uses records constructed with the \texttt{pipeline/synthetic} generator. Synthetic records are a testing instrument, not a fitted dataset, and parameters are assumptions rather than estimates. The subsequent 127-instance benchmark construction is described elsewhere in the research branch; this appendix documents the records behind it using Overview, Design concepts, and Details (ODD)~\cite{Grimm2020ODD}, together with Sargent's distinction between conceptual correctness, implementation verification, and operational validation~\cite{Sargent2013VV}.
+
+\subsection{Purpose and Types of Evidence}
+\label{app:syn-purpose}
+
+The generator has two purposes with different evidence requirements:
+\begin{itemize}
+  \item \textbf{Solver test inputs (U1).} Records must be legal, varied, and cover realistic planning situations. Correctness and coverage justify their use in solver tests, but not claims about actual student behaviour.
+  \item \textbf{Cohort illustration (U2).} Under the stated score and behaviour assumptions, records can illustrate how a solver's objective affects graduation time, load, tuition, and simulated grades. Such results are conditional illustrations, not forecasts.
+\end{itemize}
+A record describes only history: passed and failed courses, attempts, warnings, graduation, or withdrawal. It does not decide future requests. Pins, skipped semesters, deadlines, load restrictions, and infeasibility cases are added later by the benchmark builder and labelled by construction, so a solver does not see a request that was silently embedded during simulation.
+
+The intended qualitative patterns are: every registration legal; main-semester loads near 13--22 credits; graduation spread across several durations, with a minority failing courses or receiving warnings; and plausible prerequisite and retake sequences. Face-validity review by curriculum experts is proposed but has not been completed, so it is not claimed here.
+
+\subsection{The Agent-Based Model}
+\label{app:syn-odd-model}
+
+\paragraph{Entities, traits, and time.}
+The entities are a student and the curriculum's courses. One time step is one main semester or summer, up to 12 main semesters. A course has credits, a difficulty draw, level, relations, and allowed offering terms. A student's traits are drawn independently once at entry:
+\begin{itemize}
+  \item Ability $\theta\sim N(0,1)$.
+  \item One of the five specializations, or no declared major with probability $1/6$.
+  \item A preferred maximum load, normally 18 with standard deviation 1.5, rounded and clipped to 14--22.
+  \item Summer use with probability $1/2$ and, for a summer user, 2--6 credits per summer.
+  \item One to three tagged interests, preferred courses depending on the declared specialization, and taste noise for course ranking.
+  \item English status: met at entry with probability $1/2$; otherwise met later with probability $1/2$. English courses after the requirement is met become transfer credit rather than grades.
+\end{itemize}
+Dynamic state holds the latest attempts, pending failures, the best attempt per course, accumulated credits, GPA and CPA, calendar year, credit-based year level, warning streak, and shocks from failed courses or warnings.
+
+\paragraph{Registration process.}
+Students do not interact with each other, and no solver runs inside the generator. In each semester the process is:
+\begin{enumerate}
+  \item Apply English transfer credit if the requirement is now met.
+  \item Select legal still-needed courses, blocking courses first, up to the agent's maximum load. Main semester 1 is fixed by the university; later semesters rank courses by dependency depth and student preferences. Optional drops depend on the risk of failure and on earlier failures or warnings.
+  \item Grade every selected course using the score model below. Update attempts, best grades, accumulated credits, and graduation status.
+  \item On main semesters, update GPA/CPA and issue academic warnings or withdrawal as required. An empty main-semester registration ends the record, as does a third consecutive warning or study beyond the horizon.
+\end{enumerate}
+The agent's summer records are separate from the solver's future offering and opt-in decisions. The generator has no seat restrictions and no timetable clashes.
+
+\paragraph{Score and retake model.}
+For student $s$, course $c$, calendar year since enrollment $y$, attempt number $a$, and term load $L$, the score is
+\[
+  \operatorname{clip}_{[0,10]}\!\left(
+  \mu+\alpha(\theta_s-b_c)+\beta_y(y-1)+\beta_r\,\mathbf{1}_{a>1}
+  -\beta_L\max(0,L-18)+\varepsilon
+  \right),
+\]
+where $b_c=\sigma_b z_c$ has one draw per course and $\varepsilon\sim N(0,\sigma^2)$ is score noise. Base parameters are
+\begin{center}
+\small
+\begin{tabular}{@{}llllll@{}}
+\toprule
+$\mu$ & $\alpha$ & $\sigma_b$ & $\sigma$ & $\beta_y$ & $\beta_L$ \\
+\midrule
+6.3 & 1.2 & 0.5 & 1.2 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The retake effect is $\beta_r=0.5$ and graduation projects have target mean 8.0 and a pass boundary of 5.5 instead of the ordinary boundary of 4.0. The best completed attempt gives the official grade; a failed attempt counts before the eventual best attempt succeeds. At base, term load and calendar year have no effect on grade. That is an explicit assumption, not an observation.
+
+\subsection{Validation Checks}
+\label{app:syn-verification}
+
+Table~\ref{tab:synthetic-vv} summarizes the checks. Independent validation is used for legality; deterministic reruns are used for implementation reproducibility; qualitative review is used only where operational validity could be judged without real cohort data. No claimed fit or inferential validity is made from the five real records.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Sargent category} & \textbf{Question} & \textbf{Method and evidence} \\
+\midrule
+Data validity & Do curriculum, relations, offers, and official plan agree? & The transcribed official plan is compared against curriculum sources. \\
+Conceptual validity & Are the simulated rules institutionally correct and other assumptions explicit? & Regulation-based rules are distinguished from behavioural and simplification assumptions. \\
+Code verification & Does the implementation do what the model specifies? & 75 unit tests and an independent validator over every generated registration; deterministic reruns give identical records. \\
+Extreme and trace checks & Does the simulation behave sensibly at limits and can it be inspected? & Very low ability never graduates, very high ability finishes normally, restrictive loads delay or prevent completion, and no-summer students never take summers. Individual traces are inspectable with \texttt{python -m synthetic.show}. \\
+Operational coverage & Do records cover situations the solvers need? & Factor coverage covers progress, failed courses, transfer credit, specialization, deadlines, loads, interests, and infeasibility causes; constraint/mode cases cover additional requests. \\
+Operational plausibility & Do records resemble real student records? & Comparison against five actual transcripts is descriptive only, not a statistical fit. Face-validity review is proposed but not yet performed. \\
+\bottomrule
+\end{tabularx}
+\caption{Verification and validation of the synthetic-student generator.}
+\label{tab:synthetic-vv}
+\end{table}
+
+\subsection{Pool, Coverage, and Example}
+\label{app:syn-pool}
+
+The solver benchmark uses \textbf{pool \texttt{main}: 200 students, seed 1}. Of those, 160 graduate and 40 withdraw; 61\% finish within eight main semesters. Of 8,038 graded first attempts, 7.3\% fail, and 29.5\% of students are warned at least once. The 101 summer users study an average of 2.82 summers. A companion \texttt{main-nosummer} pool applies the no-summer variant, yielding 156 graduates, and records additional evaluation families constructed by cutting histories after $k$ completed main semesters.
+
+Before cases are selected, every registration in every record is validated against the regulations, and rerunning produces identical histories. Cases are chosen by named record factors or by documented requests and infeasibility causes, frozen before comparison, and rebuilt from the stored state before scoring. This checks the input pipeline without allowing solver performance to influence the examples.
+
+For a trajectory-level check, one recorded example has ability $\theta=-0.64$, prefers 15--18 credits, studies 5 credits per summer, and completes the English requirement before enrolment. Its transcript contains failed and repeated courses, summer prerequisites, free-elective placeholders, and a capstone attempt before eventual graduation with 128 credits. It demonstrates retakes, transfer credits, deferral, and an individual history that can be inspected rather than accepted as a generic synthetic average.
+
+\subsection{Limitations and Permitted Claims}
+\label{app:syn-limitations}
+
+No parameter is fitted to data. The five real records shape two agent choices (recommended-course ordering and main-semester placement), so they are not an independent check of those choices. On a descriptive comparison, the three scored real transcripts have mean first-attempt score 8.33 with no failures, whereas the synthetic pool has mean 6.56 and 7.3\% failures. Real load values largely lie within the synthetic middle range, but the score gap rules out realistic failure-rate estimates. There are also no seat limits, improvement retakes, discipline scenarios, or officially modelled leave, and only one curriculum and one cohort are represented.
+
+Synthetic inputs therefore support legality, coverage, implementation reproducibility, and solver comparison under an explicit scenario. They do not justify student-behaviour claims, failure-rate estimates, or an assertion that a solver's plan is better for real students. Any cohort-level interpretation must retain the following assumptions: load and year have no grade penalty at base, the agent knows its own failure risk, future planned attempts are scored once and assumed to pass, and free electives are placeholders. These restrictions belong beside the benchmark results, not merely in appendix text.

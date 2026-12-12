@@ -28,7 +28,7 @@ University course planning involves \textbf{complex institutional constraints} a
 
 \paragraph{Two parts of this work.} Following the two motivations above, this work has a core and a system built around it:
 \begin{itemize}
-    \item \textbf{The core: the degree-planning problem.} We analyse the problem, formalize HCMUT's regulations, and formulate degree planning as a constraint satisfaction problem (CSP). We solve it with two solvers, CP-SAT and ASP, and explain infeasible requests in terms of the rules they violate. Generating, checking and explaining degree plans are the core features of PODS.
+    \item \textbf{The core: the degree-planning problem.} We formalize HCMUT's regulations as a constraint satisfaction problem (CSP), implement it independently as an OR-Tools CP-SAT model and as a clingo ASP encoding, and explain infeasible requests in terms of named rule families. Generating, checking, repairing and explaining degree plans are the core features of PODS.
     \item \textbf{The system: PODS around the core.} A web application imports curricula and the student's myBK progress, runs the core features on them, and lets students keep and compare their plans.
 \end{itemize}
 The problem statement, objectives, scope and significance below are organised along these two parts.
@@ -136,7 +136,7 @@ In Vietnam, dedicated academic planning and advising platforms remain scarce. Mo
 
 \paragraph{HCMUT's myBK portal.}
 \label{subsubsec:rw-mybk}
-One such registration portal is myBK, the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; students can also export the report as an Excel file. Its registration checks apply the institutional rules summarized in Section~\ref{subsec:hcmut-regulations}. To the best of our knowledge, however, myBK does not produce a multi-semester degree plan. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how those rules constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective G2. Section~\ref{subsec:hcmut-regulations} distinguishes its \emph{knowledge blocks} from the course groups of the curriculum document.
+One such registration portal is myBK, the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; PODS imports this progress from the PDF report or supported pasted text rather than asking students to reconstruct it manually. Its registration checks apply the institutional rules summarized in Section~\ref{subsec:hcmut-regulations}. To the best of our knowledge, however, myBK does not produce a multi-semester degree plan. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how those rules constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective G2. Section~\ref{subsec:hcmut-regulations} distinguishes its \emph{knowledge blocks} from the course groups of the curriculum document.
 
 % ---------------------------------------------------------------------
 \paragraph{Remarks.}
@@ -144,7 +144,7 @@ PODS builds directly on three of the works reviewed above.
 \begin{itemize}
     \item \textbf{Regulation representation.} We extend the formal, set-based representation of study regulations by Hahn et al.~\cite{Hahn2024}. It keeps their separation between the general regulation and the facts of a particular program, and adds retakes, grades and counted attempts, flexible semester types and offerings, tuition, structured planning inputs, and a planning strategy kept apart from the regulation.
     \item \textbf{Planning as a mixed-initiative CSP.} We extend the mixed-initiative CSP view of Wu and Havens~\cite{Wu2005}. The student's record and requests are additional constraints on the regulation model, and the solver either completes the plan or reports that no plan exists.
-    \item \textbf{Solver comparison.} The same CSP is solved by two solvers, which we compare. The first adapts the CP-SAT program that Skaggs~\cite{Skaggs2025} developed for the PERCEPOLIS project, with requirements taken from our representation instead of from an AND/OR requirement tree. The second is our own encoding in Answer Set Programming, the paradigm Hahn et al.\ used for their regulation model~\cite{Hahn2024}.
+    \item \textbf{Solver comparison.} One shared formulation is solved independently as a CP-SAT model, adapted from the PERCEPOLIS work of Skaggs~\cite{Skaggs2025} with our set-based constraints instead of its AND/OR requirement tree, and as our ASP encoding on clingo, the paradigm used by Hahn et al.~\cite{Hahn2024}. Legacy and optimized ASP variants are compared in the ablation study.
 \end{itemize}
 In addition, Section~\ref{subsec:cs-curricular-analytics} analyses the course-prerequisite network of the 2023 HCMUT Computer Science curriculum with the graph measures of Stavrinides and Zuev~\cite{Stavrinides2023}, and infeasible requests are explained in terms of the rules they violate (objective G4). Existing systems show that automatic planning on top of a degree audit is practical, but they rely on proprietary encodings and SIS integration that are not available at HCMUT.
 
@@ -173,8 +173,8 @@ The overall objective is to analyse and solve the degree-planning problem for HC
 These objectives concern the core problem. Their common aim is \emph{adaptability}: a representation and a formulation that hold beyond one curriculum and one solver. % TODO: check the wording with the team.
 \begin{itemize}
     \item \textbf{R1 -- Representation.} Extend the formal representation of study regulations by Hahn et al.~\cite{Hahn2024} so that any institution can instantiate it with its own rules, and instantiate it for the HCMUT Computer Science curriculum.
-    \item \textbf{R2 -- Formulation.} Formulate degree planning on this representation as a solver-independent CSP, proven to describe exactly the admissible study plans, linear in 0--1 variables, and serving the generate, check, repair and explain modes.
-    \item \textbf{R3 -- Solvers and evaluation.} Implement the formulation with two solvers, CP-SAT and ASP, verify both against an independent validator and hand-made cases, and compare them in solving time and plan quality on real and synthetic data.
+    \item \textbf{R2 -- Formulation.} Formulate degree planning on this representation as a solver-independent 0--1 CSP that precisely captures admissible study plans and serves generate, check, repair, and explain modes. The native ASP implementation supports all four; the CP-SAT model generates plans and is paired with an explicit, separately evaluated repair heuristic rather than presented as a complete MUS/MCS implementation.
+    \item \textbf{R3 -- Solvers and evaluation.} Implement the formulation with independent CP-SAT and ASP encodings, verify against an independent validator and hand-made cases, and compare optimality, time, plan quality, goal agreement, and infeasibility diagnoses on normalized HCMUT data and documented synthetic records. The generator's assumptions, verification, and validation are part of the evidence, not an implicit model of the student population.
     \item \textbf{R4 -- Explanations.} Explain the results, in particular infeasible requests, in terms of the rules they violate, and suggest which student decisions to change.
 \end{itemize}
 
@@ -183,14 +183,14 @@ The specific objectives of the system are the goals G1--G4 below, one for each p
 
 \begin{itemize}
     \item \textbf{G1 -- A correct and complete rule base.} Maintain, for every curriculum, the courses, course groups, course relations, credit limits, offering history and graduation conditions. Verified by the database constraints (NFR-1.3) and the validated curriculum import (UC10).
-    \item \textbf{G2 -- The actual progress of each student.} Know where each student stands, preferably from the official source (the myBK Excel file) rather than by manual entry. Verified by UC03 and the import tests.
+    \item \textbf{G2 -- The actual progress of each student.} Know where each student stands, using the official myBK progress report (PDF or supported text import) rather than manual reconstruction. Verified by UC03 and the import tests.
     \item \textbf{G3 -- A feasible degree plan.} Generate a degree plan from the next semester to graduation that follows the student's preferences, and let the student save several plans and compare them. Verified by UC07 and UC08.
     \item \textbf{G4 -- Explainable results.} Explain why a course is placed in a semester, which preferences are met, why no degree plan exists, which and how many rules block it and how to fix it, which courses are still locked and what they are missing; every reason refers to a specific rule. Verified by UC09 and UC07a.
 \end{itemize}
 
 
 \paragraph{Evaluation objectives}
-This phase evaluates only what can actually be measured without real users, in two parts. For the core (R3), the solvers are checked constraint by constraint and compared in solving time and plan quality; this is reported together with the solvers. For the system, we evaluate the correctness of the rules at the data level, the correctness of the risky parts of the system, the speed of ordinary operations, and the bounds on solving time and concurrency. Section~\ref{sec:evaluation} details what is measured and how.
+This phase evaluates what can actually be measured without real users, in three parts. First, solver verification covers known-answer constraints and modes, realistic frozen benchmarks, goal agreement, and the distinct native ASP and CP-SAT explanation methods. Second, system evaluation covers data-level rules, risky application paths, ordinary-operation latency, timeouts, and concurrency. Third, an LLM comparison uses the same independent validator and frozen exact-solver preflight. Its five development prompts and 29 of 130 held-out answers are partial evidence only, not a representative success rate. Section~\ref{sec:evaluation} gives the records, measurements, and limitations of each evaluation.
 
 User satisfaction and the perceived clarity of explanations are \textbf{not} evaluated in this phase, because the system has no real users yet; a user study is part of the plan for the next phase (Section~\ref{sec:next-phase}).
 
@@ -203,8 +203,8 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
 \begin{itemize}
     \item \textbf{Functions:} two flows. Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate degree plans, and save and compare them.
     \item \textbf{Users:} Guests, Students and Admins.
-    \item \textbf{Data:} HCMUT curricula and course outlines, imported from files in a standard format; academic progress from the myBK Excel file.
-    \item \textbf{Technology:} a web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student.
+    \item \textbf{Data:} HCMUT curricula and course outlines imported in supported formats, plus academic progress from myBK PDF reports or supported pasted text.
+    \item \textbf{Technology:} a web application with a versioned solver contract. PODS currently uses CP-SAT in the Student interface; CP-SAT and native ASP are compared independently through the same normalized input and shared result schema, with additional ASP engine diagnostics where available.
     \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses and semesters as variables, curriculum rules and student requests as constraints, and student preferences as objectives.
     \item \textbf{Solver evaluation:} solving time, scalability across curriculum sizes on real and synthetic data, rule compliance and feasibility of degree plans, and cross-solver agreement.
     \item \textbf{Explanations:} rule- and preference-grounded explanations, including violation counts, conflicts and search-relevant diagnostics where applicable.
@@ -259,11 +259,13 @@ This phase delivers a complete design and a demonstration system small enough to
 \subsection{Report Structure}
 \label{subsec:report-structure}
 
-% TODO: rewrite when the chapter outline is agreed with the team (proposed: 1 Introduction, 2 Background, 3 Related Work, 4 System Analysis, 5 System Design, 6 Solver, 7 Implementation, 8 Evaluation, 9 Conclusion and Next-phase Plan, Appendix): Background, Related Work, Evaluation and Conclusion are not written yet.
-The rest of this report is organized as follows:
+The report begins with the motivation, related work, problem statement, objectives, scope, and significance of PODS. After this shared foundation, it follows a software-system path and a planning-problem path, which meet in the evaluation:
 \begin{itemize}
-    \item \textbf{Section~\ref{sec:hcmut} --- Domain Analysis:} HCMUT academic and registration regulations, the structure and curricular analytics of the 2023 Computer Science curriculum, and the implications for both the system and the planning problem.
-    \item \textbf{Section~\ref{sec:sys-analysis} --- System Analysis:} stakeholders, actors, use cases, functional and non-functional requirements, and the activity and sequence diagrams.
-    \item \textbf{Section~\ref{sec:sys-design} --- System Design:} the architecture and the reasoning behind each design decision, the database design and the user-interface design.
-    \item \textbf{Section~\ref{sec:implementation} --- Implementation:} technology choices, source code structure, key implementation points, testing, and configuration.
+    \item \textbf{Section~\ref{sec:hcmut} --- Domain Analysis:} HCMUT academic and registration regulations, the 2023 Computer Science curriculum and its course-prerequisite network, and the rules that shape both PODS and the planning model.
+    \item \textbf{Sections~\ref{sec:sys-analysis}--\ref{sec:implementation} --- Software-system path:} stakeholder and system requirements, architecture, database and user-interface design, followed by implementation decisions, testing, and configuration.
+    \item \textbf{Section~\ref{sec:degree-planning-model} --- Planning-problem path:} formal study-regulation representation, the 0--1 CSP formulation, ASP and CP-SAT encodings, and rule-grounded explanation and repair, ending with a discussion of modeling choices and extensions.
+    \item \textbf{Section~\ref{sec:evaluation} --- Evaluation:} constraint and mode verification, solver benchmarks, goal agreement, explanation and repair evaluation, plan-quality comparisons on a synthetic cohort, a partial held-out LLM comparison with exact-solver preflight, and PODS software-system verification and performance. Synthetic records are evaluated as test instruments with explicit assumptions rather than presented as real-user evidence.
+    \item \textbf{Sections~\ref{sec:conclusion} and~\ref{sec:next-phase} --- Conclusion and Next Phase:} the main findings of this phase and the priorities for continuing work.
 \end{itemize}
+
+Six appendices provide supporting detail without interrupting either reading path. Appendix~A defines the database tables; Appendix~B records the original study-regulation formulation and its extensions; Appendix~C supplies the HCMUT instance constants, specialization lists, course relations, and grading map; Appendix~D presents the full side-by-side encoding comparison and the ASP ablation study; Appendix~E documents the synthetic-student generator, its verification and validation, and the assumptions behind its permitted claims; and Appendix~F reproduces a complete LLM evaluation prompt so readers can inspect the exact inputs used in the comparison.

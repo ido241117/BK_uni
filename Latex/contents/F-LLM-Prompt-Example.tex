@@ -1,0 +1,10 @@
+\section{Example LLM Evaluation Prompt}
+\label{app:llm-prompt-example}
+
+This appendix preserves the complete wording of the \texttt{v2} prompt used for held-out case \texttt{s102-k3}. Line breaks are inserted only for page width, with no prompt token changed. It is the concrete counterpart to the evaluation protocol in Section~\ref{sec:llm-evaluation}. The student studies no summer, has failed \texttt{SP1007}, and must graduate by term 252. The program rules and group C elective list were generated from the same structured record used for the solvers, and the template, not the historical dialog, controlled the prompt.
+
+The JSON instruction at the end requires a full semester-coded answer, not a course-level recommendation or a claim that a group is unavailable. The program rules also describe group credit bounds, though the Goal sentence asks for course counts as well as credits. This is the prompt-specific mismatch discussed in Section~\ref{sec:llm-evaluation}.
+
+{\scriptsize
+\verbatiminput{appendix-assets/llm-s102-k3.txt}
+}
