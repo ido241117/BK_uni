@@ -1,0 +1,59 @@
+\begin{tikzpicture}[
+  >=Stealth, font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, text width=2.5cm, minimum height=9mm, inner sep=3pt},
+  actor/.style={box, text width=1.9cm, fill=yellow!10},
+  inp/.style={box, fill=gray!8},
+  enc/.style={box, fill=blue!8},
+  core/.style={box, fill=blue!15},
+  res/.style={box, text width=2.2cm, fill=green!8},
+  lbl/.style={font=\scriptsize\itshape, fill=white, inner sep=1.5pt}]
+% actors
+\node[actor] (student) at (0.3, 2.1) {\textbf{Student}};
+\node[actor] (auth)    at (0.3,-1.6)  {\textbf{Student or authority}};
+% typed inputs
+\node[inp] (rec) at (3.3, 3.4)  {\textbf{Student record}\\ passed, failed, enrolled};
+\node[inp] (stu) at (3.3, 0.8)  {\textbf{Student input}\\ requests $R_s$, preferences};
+\node[inp] (exo) at (3.3,-1.8)  {\textbf{Exogenous input}\\ $\Omega$, $R_x$};
+\node[inp, dashed] (oos) at (3.3,-4.8) {\textbf{Outside the plan}\\ warnings only};
+\node[lbl, anchor=south] at (rec.north) {typed in};
+% planner internals
+\node[enc, minimum height=7.6cm] (iface) at (7.2, 0.7) {\textbf{Input interface}\\[2pt] form of the record, requests and overrides};
+\node[enc] (reg)   at (7.2,-3.7)  {\textbf{Regulation}\\ program rules};
+\node[enc] (strat) at (7.2,-5.6)  {\textbf{Planner strategy}\\ (P1)--(P4), objectives};
+\node[core, minimum height=7.6cm] (csp) at (10.2, 0.7) {\textbf{Planning CSP}\\[2pt] hard constraints\\ soft families\\ objectives};
+\node[core] (mode) at (10.2,-4.5) {\textbf{Modes}\\ generate, check,\\ repair, explain};
+% planner frame
+\begin{scope}[on background layer]
+\node[draw, thick, rounded corners=4pt, fill=blue!3, inner sep=7pt,
+      fit=(iface)(reg)(strat)(csp)(mode)] (planner) {};
+\end{scope}
+\node[anchor=south, font=\footnotesize\bfseries] at (planner.north) {Planner (encoded once per program)};
+\node[actor, fill=orange!10] (eng) at (8.7,-8.1) {\textbf{Rule engineer}};
+% results
+\node[res] (plan) at (13.9, 3.3)  {\textbf{Plan}};
+\node[res] (viol) at (13.9, 1.5)  {\textbf{Violations}\\ of a draft};
+\node[res] (fix)  at (13.9,-0.3)  {\textbf{Repairs},\\ \textbf{explanations}};
+\node[res, fill=orange!12] (warn) at (13.9,-2.1) {\textbf{Warnings}};
+\node[lbl, anchor=south] at (plan.north) {returned to the student};
+% who types what
+\draw[->] (student.east) -- (rec.west);
+\draw[->] (student.east) -- (stu.west);
+\draw[->] (auth.east) -- (exo.west);
+% into the planner
+\draw[->] (rec.east) -- (iface.west |- rec.east);
+\draw[->] (stu.east) -- (iface.west |- stu.east);
+\draw[->] (exo.east) -- (iface.west |- exo.east);
+\draw[->, dashed] (oos.east) -- node[lbl, above, pos=0.25, font=\tiny\itshape] {or encoded} (reg.west);
+\draw[->, dashed] (oos.north) -- node[lbl, left, font=\tiny\itshape] {or entered} (exo.south);
+\draw[->] (iface.east) -- (csp.west);
+\draw[->] (reg.east) -- (csp.south west);
+\draw[->] (strat.east) -- (mode.south west);
+\draw[->] (csp) -- (mode);
+% engineer encodes
+\draw[->, thick] (eng) -- node[lbl, right=2pt] {encodes rules, strategy, and interface} (planner.south -| eng);
+% results
+\draw[->] (mode.east) -- (plan.west);
+\draw[->] (mode.east) -- (viol.west);
+\draw[->] (mode.east) -- (fix.west);
+\draw[->] (mode.east) -- (warn.west);
+\end{tikzpicture}
