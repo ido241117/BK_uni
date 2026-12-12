@@ -1,6 +1,6 @@
 # Numbers of eval_figures.py (generated, do not edit)
 
-## Constraint cases by rule family (`constraint_cases/results/report.md`)
+## Constraint cases by constraint family (`constraint_cases/results/report.md`)
 
 family, cases, check, solve, rows, brute-force rows, passed rows
 assumed_fail, 7, 3, 4, 11, 8, 11

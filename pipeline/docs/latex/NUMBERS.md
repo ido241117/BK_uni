@@ -77,6 +77,7 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m pytest planner/tests evaluation/tests` | stdout | not measured |
 | `python -m evaluation.solver_vs_llm.build --pool main` | `evaluation/solver_vs_llm/frozen/testset.json`, `review.md` | not measured |
 | `python docs/latex/figures.py` | `docs/latex/figures/*.pdf`, `docs/latex/figures/numbers.md` | not measured |
+| `python -m evaluation.solver_comparison.explain_compare run` + `report` | `evaluation/solver_comparison/results/explain_compare.jsonl`, `explain_compare.md` (report printed to stdout) | run of 2026-12-13, 4 workers: first mode-case pilot 2.6 s (`time`); family-C pilot of 2 inputs 2 min 7 s (`time`); the 18 remaining family-C inputs not measured |
 | `python docs/latex/eval_figures.py` | `docs/latex/figures/tab_constraint_families.tex`, `fig_mutation.pdf`, `tab_instance_families.tex`, `fig_instances.pdf`, `eval_numbers.md` (all printed to stdout) | not measured |
 | `python -m evaluation.benchmark.describe` | stdout | not measured |
 | `python -m evaluation.constraint_cases.run_cases` | `evaluation/constraint_cases/results/report.md` | not measured |
@@ -175,13 +176,17 @@ All values: `python -m profiling.facts` (`facts.md`), from `instances/hcmut/`.
 | Example: two explanations, two repairs (mode case 9) | input, report | `evaluation/mode_cases/cases/09-two-independent-conflicts.toml`; checked for the planner and the reference by `python -m pytest evaluation/tests/test_modes_cases.py` |
 | $k$ one to three | text | a design choice, not a measurement |
 
-## Section 5 (Encoding in ASP), up to "Making the Encoding Fast"
+## Section 3 (Encoding the Constraints), up to "Making the Encoding Fast"
+
+Rewritten 2026-12-13 as a constraint-by-constraint comparison of the legacy ASP engine, the ASP planner and the CP-SAT model; the listings are abridged from `planner/solvers/asp/core/*.lp`, `planner/solvers/asp_opt/planner.lp` and `planner/solvers/cpsat.py`.
 
 | Number in the text | Kind | Source |
 |---|---|---|
 | tuition in thousandths of a million VND | input | `instances/hcmut/policy/tuition.json`: `"precision": 3` |
 | soft credit targets remain requests; they never raise explicit student hard caps | code | `planner/model/facts.py`, `planner/solvers/asp_opt/adapter.py`, `planner/solvers/cpsat.py` |
 | priorities `1@20`, `1@21` in the listing | code | `planner/solvers/asp_opt/planner.lp` |
+| H11: HCMUT uses the thresholds 28, 56 and 84 | input | `instances/hcmut/policy/regulation.json`: `"year_credit_thresholds": [28, 56, 84]` |
+| frozen term stated in the legacy core since 2026-12-12; the legacy adapter passes neither frozen terms nor assumed failures | code | `planner/solvers/asp/adapter.py`, comment above `CAPABILITIES` |
 
 ## Section 4.3.1 (ASP ablation study): old, patched and new encodings
 
@@ -347,3 +352,18 @@ Section 5.2, what the results show ("Speed is about proofs", 2026-12-11):
 
 
 **Removed 2026-12-11 (user):** every measurement from runs before the new instance set: F1's 9 to 3, the explain-mode timings of F2, F3, F5 and Table "Explain" (KHMT student), the S8-bound timing, "all 141 runs", and the Explain Speed evaluation subsection. The ablation stays, labelled old run.
+
+## Explanation and repair (Section 3.4 method; Section 4.3.4; Section 5.2)
+
+Added 2026-12-13. Source: `python -m evaluation.solver_comparison.explain_compare report` -> `explain_compare.md`.
+
+| Number in the text | Kind | Source |
+|---|---|---|
+| 30 s per CP-SAT call; first three unopened summers; three groups of school constraints | code | `planner/cli.py`: `--time-limit` default 30.0, `summers[:3]` in `_knobs`, `_blocking_rules` |
+| 3 answers per mode, 60 s per mode, 5 s per explain check; 50 on mode cases; 4 inputs at a time | code | `explain_compare.py`: `K`, `MODE_LIMIT`, `CHECK_LIMIT`, `CASE_K`, `WORKERS` |
+| 4 mode cases without a plan (05, 07, 08, 09); 20 inputs of family C | report | `explain_compare.md`, tables "Mode cases" and "Family C" |
+| mode cases: ASP exact in 4; heuristic 3 fixes, all reference repairs, 3 of 5 reference repairs; misses 09 two-pin repair and 07 retake | report | `explain_compare.md`, "Mode cases" table and Totals line |
+| Table "explain-c": 4/4/8/8 causes; heuristic 4/4/4/4 = 16 of 24; ASP 0 (no family)/1/8/8 = 17 of 20 | report | `explain_compare.md`, "Causes named, by cause" and Totals line |
+| ASP repair on 1 input; complete on 10, 9 with no repair; 10 at the limit; 7 of the 8 pin and load inputs at the limit | report | `explain_compare.md`, Totals line; per-input column "ASP complete" (C05, C07, C08, C13-C16 False) |
+| heuristic: fix on 16; 2 to 16 calls; median 14.4 s, max 179.8 s; ASP median 63.1 s, max 85.2 s; fallback named no group on any input | report | `explain_compare.md`, Totals and Median lines; column "CP-SAT blocking" all 0 |
+

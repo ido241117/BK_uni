@@ -8,7 +8,7 @@ Inputs: evaluation/constraint_cases/results/report.md and mutation.md (written b
 ``python -m evaluation.constraint_cases.run_cases`` and ``python -m evaluation.constraint_cases.mutation``),
 evaluation/frozen/instance_set.json (``python -m evaluation.instance_set build``).
 
-Outputs in docs/latex/figures/: tab_constraint_families.tex (rows of the table "Constraint cases by rule
+Outputs in docs/latex/figures/: tab_constraint_families.tex (rows of the table "Constraint cases by constraint
 family"), fig_mutation.pdf, tab_instance_families.tex (rows of the table "Benchmark instances"),
 fig_instances.pdf, and eval_numbers.md (the printed numbers).
 """
@@ -50,7 +50,7 @@ def table_rows(path: Path, header: str) -> list[list[str]]:
 
 
 def constraint_families() -> tuple[list[tuple], list[str]]:
-    """Per rule family: cases, check, solve, rows, brute-force rows, passed rows."""
+    """Per constraint family: cases, check, solve, rows, brute-force rows, passed rows."""
     fam = collections.OrderedDict()
     current = None
     for c in table_rows(CASES / "report.md", "| Case |"):
@@ -69,10 +69,10 @@ def constraint_families() -> tuple[list[tuple], list[str]]:
     tex = [f"\\texttt{{{n.replace('_', '\\_')}}} & {a} & {b} & {c} & {d} & {e} & {g}\\\\" for n, a, b, c, d, e, g in rows]
     tex += ["\\midrule", "all & " + " & ".join(str(x) for x in tot) + "\\\\"]
     tex = ["\\begin{tabular}{@{}lrrrrrr@{}}", "\\toprule",
-           "\\textbf{Rule family} & \\textbf{Cases} & \\textbf{Check} & \\textbf{Solve} & \\textbf{Rows} & "
+           "\\textbf{Constraint family} & \\textbf{Cases} & \\textbf{Check} & \\textbf{Solve} & \\textbf{Rows} & "
            "\\textbf{Brute force} & \\textbf{Passed}\\\\", "\\midrule"] + tex + ["\\bottomrule", "\\end{tabular}"]
     (OUT / "tab_constraint_families.tex").write_text("\n".join(tex) + "\n", encoding="utf-8")
-    lines = ["## Constraint cases by rule family (`constraint_cases/results/report.md`)", "",
+    lines = ["## Constraint cases by constraint family (`constraint_cases/results/report.md`)", "",
              "family, cases, check, solve, rows, brute-force rows, passed rows"]
     lines += [", ".join(str(x) for x in r) for r in rows] + ["all, " + ", ".join(str(x) for x in tot),
                                                              f"families: {len(rows)}", ""]
@@ -91,7 +91,9 @@ def mutation() -> list[str]:
     ax.set_xlabel("constraint-case rows that fail on the broken encoding (of 168)")
     ax.grid(axis="y", visible=False)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in GROUP_COLOR.values()]
-    ax.legend(handles, GROUP_COLOR.keys(), loc="lower right", title="broken rule", title_fontsize=7.5)
+    # the groups of mutation.md, named with the report's term ("constraint", not "rule")
+    labels = [g.replace("rule", "constraint") for g in GROUP_COLOR]
+    ax.legend(handles, labels, loc="lower right", title="broken constraint", title_fontsize=7.5)
     save(fig, "fig_mutation.pdf")
     caught = sum(1 for d in data if d[2] > 0)
     lines = ["## Mutation check (`constraint_cases/results/mutation.md`)", "",
