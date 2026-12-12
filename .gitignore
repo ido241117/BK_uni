@@ -25,6 +25,10 @@ Thumbs.db
 .editorconfig
 .gitattributes
 
+# Huong dan AI chi tren may ca nhan
+/CLAUDE.md
+/AGENTS.md
+
 # Dữ liệu JSON sinh ra cho scripts backend
 /Backend/scripts/**/*.json
 
