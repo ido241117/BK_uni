@@ -77,6 +77,7 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m pytest planner/tests evaluation/tests` | stdout | not measured |
 | `python -m evaluation.solver_vs_llm.build --pool main` | `evaluation/solver_vs_llm/frozen/testset.json`, `review.md` | not measured |
 | `python docs/latex/figures.py` | `docs/latex/figures/*.pdf`, `docs/latex/figures/numbers.md` | not measured |
+| `python docs/latex/eval_figures.py` | `docs/latex/figures/tab_constraint_families.tex`, `fig_mutation.pdf`, `tab_instance_families.tex`, `fig_instances.pdf`, `eval_numbers.md` (all printed to stdout) | not measured |
 | `python -m evaluation.benchmark.describe` | stdout | not measured |
 | `python -m evaluation.constraint_cases.run_cases` | `evaluation/constraint_cases/results/report.md` | not measured |
 | `python -m evaluation.constraint_cases.mutation` | `evaluation/constraint_cases/results/mutation.md` | not measured |
@@ -182,7 +183,9 @@ All values: `python -m profiling.facts` (`facts.md`), from `instances/hcmut/`.
 | soft credit targets remain requests; they never raise explicit student hard caps | code | `planner/model/facts.py`, `planner/solvers/asp_opt/adapter.py`, `planner/solvers/cpsat.py` |
 | priorities `1@20`, `1@21` in the listing | code | `planner/solvers/asp_opt/planner.lp` |
 
-## Section 5.4.1 (Ablation)
+## Section 4.3.1 (ASP ablation study): old, patched and new encodings
+
+Moved 2026-12-13 from Section 3.4 ("Making the Encoding Fast"), which now holds only the design; the rows are unchanged.
 
 **2026-12-11 (user): ablation not rerun.** The rows below are the old run of 2026-12-04 on the deleted benchmark, labelled "old run" in the text and caption; 5 640 runs = 47 x 20 versions x 2 goal sets x 3 seeds (`ablation.py`, `VARIANTS`, `GOAL_SETS`, `SEEDS`), about 12 h at 30 s / 4 workers worst case.
 
@@ -204,7 +207,9 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | up to three runs of difference in reached | report | `ablation.md`, "Derived figures" (18 to 21) |
 | new: 47k atoms, 76k rules against 51k and 93k; S1 0.70 against 0.61 s; 18 against 21; S2 9 against 17; with elective classes 21 and 12 | report | `ablation.md`, both goal tables |
 
-## Section 5.4.2 (The Optimized Encoding)
+## Section 4.3.1 (ASP ablation study): ingredients of the optimized ASP encoding
+
+Measurements moved 2026-12-13 from Section 3.4.1, which keeps O1-O6, the lower bound and the lemmas.
 
 | Number in the text | Kind | Source |
 |---|---|---|
@@ -215,7 +220,9 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | 50 to 33, 16 to 11; 41, 39; 12 runs, 4 instances; same 50 | report | `versus_cpsat.md` Summary |
 | planner 33 every seed, includes all 16; 4 not CP-SAT, 7 CP-SAT not planner | report | `versus_cpsat.md` "Planner on the same instances" |
 
-## Section 5.4.3 (From the Optimized Encoding to the Planner)
+## Section 3.4.2 (From the Optimized Encoding to the Planner) and Section 4.3.1 (results: planner fixes)
+
+The F1, S6-guard and "33 of 47" measurements moved 2026-12-13 to Section 4.3.1; the paragraph "Speed with every goal" was removed from the report (its numbers are those of Section 4.3.3, goal-agreement check; its last sentence moved there). The "Speed with every goal" row below no longer appears in the text.
 
 **Speed with every goal (2026-12-11):** 28 of 112, 0.30 s, 67, 41, 40; 3 of 24, legacy 7 from `all_goals.md` "Derived figures (part 1)" and part 2 "Proven".
 
@@ -264,7 +271,9 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | binomial sd 0.021 at 0.85 with 300 students; pool 0.80 about 2 sd below | text | $\sqrt{0.85\cdot0.15/300}=0.0206$; $(0.852-0.80)/0.024=2.2$ |
 | example student 97 (theta -0.64, CNPM, 15-18, 5 credits, interest, transfers, the table, 8 main semesters and 4 summers, 128 credits, CPA 2.02, no warning, 123.5 M VND) | report | `python -m synthetic.show 97` (table: `--latex`), run 2026-12-10 |
 
-## Section 7 (Evaluation)
+## Section 4 (Evaluation and Results): introduction, shared tools and methods
+
+Restructured 2026-12-13: the former Sections "Evaluation" and "Evaluation Results" are one section with three methods (4.2 correctness cases, 4.3 solver comparison, 4.4 cohort evaluation), each with its method and results; the Explain speed row of Table "Methods" was dropped (its measurements were removed 2026-12-11).
 
 | Number in the text | Kind | Source |
 |---|---|---|
@@ -282,7 +291,7 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | LLM trials (2026-12-13): Qwen3-8B Q4_K_M, llama.cpp b12977 CUDA, Tesla T4, every layer on the GPU (`-ngl 99`), two requests at once; temperature 0.6, top-p 0.95, top-k 20, min-p 0, 16 384 tokens; 10 development cases; 60 + 10 + 30 x 2 = 130; 10 per tier; 95 % Wilson | code / report | header line (`run`: `sampling`, `manifest`: `model_file`, `llama_cpp_commit`, `gpu`, `parallel`, `server_flags`) of `evaluation/solver_vs_llm/results/llm/pilot.jsonl`; `planner/solvers/llm/transport.py` (`SAMPLING`); `llm_trials.py`; `score_llm.py` (`wilson`) |
 | CP-SAT one goal at a time since 2026-12-10 | code | `planner/solvers/cpsat.py` (`solve_cpsat` docstring, stage loop) |
 
-## Section 8 (Evaluation Results)
+## Section 4 (Evaluation and Results): results of each method
 
 | Number in the text | Kind | Source |
 |---|---|---|
@@ -290,11 +299,16 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | 27 versions, no row fails; 17 + 7 versions 168/168, 3 new versions 148 + 20 n/a (2026-12-12 23:21) | report | `asp_speed_study/results/version_grid.md`, header and "Every solver" table |
 | mutation check (run of 2026-12-12 23:08, 168 rows): 18 mutants, 16, 15, 3, 1, 1-10, one case, five elective cases, four differences, one free-elective case, six request rules, 1-7 rows | report | `constraint_cases/results/mutation.md` |
 | validator gaps (frozen terms, assumed failures, condition courses, summer offering) | text | listed in the sentence |
-| ten mode cases; three errors found by the mode tests | text | the ten cases and the three errors are listed in Sections 7.3 and 8.1 |
+| ten mode cases; three errors found by the mode tests | text | the ten cases and the three errors are listed in Section 4.2 (method and results) |
+| Table "Constraint cases by rule family" (19 families; per family cases, check, solve, rows, brute-force rows, passed rows; totals 119, 61, 58, 168, 107, 168); sentence: 61 check rows, 107 solved rows all confirmed by brute force | report | `python docs/latex/eval_figures.py` (stdout and `figures/eval_numbers.md`, "Constraint cases by rule family"; read from `constraint_cases/results/report.md`, run 2026-12-12 23:06) |
+| Figure "Mutation" and sentence: 18 mutants, 15 or 16 rows for the core rules, 1 to 10 for the other 16 | report | `python docs/latex/eval_figures.py` ("Mutation check": per-mutant rows failed; from `mutation.md`, run 2026-12-12 23:08) |
+| Table "Q2 parts": 7 realistic instances (old run), family A 47, 127, 24 x 5, 70 + 10 | report | as the rows of the ablation (`ablation.md`), the instance set, `all_goals.md` and the test set below |
+| Appendix B: Table "Benchmark instances" (per family: instances, k = 1..7, construction counts) and Figure "Instances"; 5 or 6 per cell of A; four students in D; 127 | report | `python docs/latex/eval_figures.py` ("Benchmark instances"; from `evaluation/frozen/instance_set.json`) |
+| Appendix B text: 2 037 s, 36 redraws, versions, ~10^61 | report | as the instance-set row of Section 4 (methods) above |
 | tests 2026-12-10: 953 passed, 11 skipped (`planner/tests evaluation/tests`); 94 passed (`synthetic/tests`, `test_plan_quality.py`) | report | `python -m pytest planner/tests evaluation/tests -q`; `python -m pytest synthetic/tests evaluation/tests/test_plan_quality.py -q` (stdout) |
 | benchmark results (2026-12-11): Table "Bench" (per family/config/solver: proven runs, median, PAR-2 from the generate table; proven by 300 s, best known, open from Table 1); 9 of 582 runs no plan, 5 instances; 0 contradictions; 0.35-0.58 vs 2.8-11.3 s; 44-46 of 47, 30 of 30; 47/46 vs 44/46 best known; 36 vs 43 seeds; D 6/12, 3/12, 6-12, D4 12; 6 open pairs; depth 8, 21, 92, 93; single goal 47, 47, 0.42, 0.46 / 47, 44, 7.48, 6.12; modes: check 6 of 6 correct, 4 not checkable (F09 20 courses); explain 4+4+4 complete, deadline 2, cap 1; repair 9 of 12 no-set proven, 3 cut, 1 of 8 found, 7 cut | report | `python -m evaluation.solver_comparison.benchmark report` -> `benchmark.md` ("generate", "single" tables, Table 1, "Open in both solvers", Table 3, Table 4, figures `fig_cactus.pdf`, `fig_variants.pdf`); 582 = 2 x 3 x 97; F09 trace in plan §14 |
 | LLM results (Colab run 2026-12-12, scored 2026-12-13): Table "LLM" (per case: summers, tokens, seconds, outcome, violations 9 and 6); 5 pilot answers, all stopped and parsed, 3 infeasibility claims, 2 invalid plans, 0 valid, 0 alarms; tokens 2 489-14 026, median 11 436; seconds 117-954, median 734, total 3 266; smoke on s066-k5: 14 797 tokens, 4 violations, same seed 174441949 as the pilot trial; the three claim reasons quoted; s093-k5 summer, 12 credits; held-out file: header only, 0 answers | report | `python -m evaluation.solver_vs_llm.score_llm results/llm/pilot.jsonl` (stdout: `Trials scored`, `Alarms`, `Median completion tokens`, `total seconds`, per-trial table with `Summer`, `Outcome`, `Tokens`, `Seconds`, `Violations`, `Claim reason`); same with `results/llm/smoke.jsonl`; seed: `seed` field of the trial lines of `smoke.jsonl` and `pilot.jsonl`; held-out: `score_llm results/llm/heldout.jsonl` prints an empty per-trial table; summer mark wording: `planner/solvers/llm/prompt.py` (`render_v2`) |
-| threats (2026-12-11): 127 instances; 6 pairs open after 300 s; four runs, 4 cores; seed spread median 0.09 s (ASP), 0.45 s (CP-SAT), max 16.5 s; CP-SAT unproven runs end -4.0 to +9.5 s around the limit, 7 more than 0.5 s early; ASP within +0.4 s; 0 contradictions; 4 of 10 F drafts not checkable (3 after the deadline, 1 other specialization) | report | `python -m evaluation.solver_comparison.benchmark report` -> `benchmark.md`: "Timing noise", "Open in both solvers after 300 s", "Contradictions", Table 4 (check); the reasons for F04/F08/F10 (calendar) and F09 (specialization) are the error messages in the modes table and the trace of 2026-12-11 (plan §14) |
+| Section 5.2, limitations of the benchmark (former threats paragraph, 2026-12-11): 127 instances; 6 pairs open after 300 s; four runs, 4 cores; seed spread median 0.09 s (ASP), 0.45 s (CP-SAT), max 16.5 s; CP-SAT unproven runs end -4.0 to +9.5 s around the limit, 7 more than 0.5 s early; ASP within +0.4 s; 0 contradictions; 4 of 10 F drafts not checkable (3 after the deadline, 1 other specialization) | report | `python -m evaluation.solver_comparison.benchmark report` -> `benchmark.md`: "Timing noise", "Open in both solvers after 300 s", "Contradictions", Table 4 (check); the reasons for F04/F08/F10 (calendar) and F09 (specialization) are the error messages in the modes table and the trace of 2026-12-11 (plan §14) |
 | Table "All goals" and the bullets (2026-12-11): per-variant counts; 16 previous-plan instances; 26 both proven, all equal; 41, 40; A33-s035-k5 S1 3 vs 9; 1 gap (unrepresentable); 30 runs on 8 instances at the limit, 0 before; 14 planner better, mostly S11/S1; 28 of 112, 0.30 s, 16; 67 | report | `python -m evaluation.solver_comparison.all_goals run` then `report` -> `all_goals.md` (variant table, "Derived figures (part 1)", A33 row of the instance table); instances per timeout from `all_goals_runs.json` |
 | pin check: no run to check (2026-12-11) | report | `python -m evaluation.solver_comparison.all_goals pin` -> `all_goals_pins.md` |
 | part 2 (2026-12-11): 10 or 12 goals; 3 of 24 both proven, equal; legacy proves 4 of the other 21, planner 0; better 15, equal 4, worse 2 (A05-s056-k1, A07-s197-k2) | report | `all_goals.md`, "Derived figures (part 2)" and its instance table; goal counts from the orders in `all_goals_runs.json` |
@@ -314,13 +328,22 @@ Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `repor
 | C graduation 7: 105, 8: 85, 9: 10 | report | `figures/numbers.md`, "solver graduation semester" of condition C |
 | about 15 times (0.083/0.0058 = 14.3, 0.093/0.0058 = 16.0); A median main semester 24 credits | text, report | ratio; `figures/numbers.md`, "Solver plan loads (condition A)" |
 | Figure "Conditions" | report | `figures/cohort_conditions.pdf`, `figures/cohort_conditions_paired.pdf` (`python docs/latex/figures.py`) |
-| discussion item 4: 0.78, 0.47, 4 to 7 M VND, about 0.4, below about 0.09 (B, C), 0.006 (A) | report | Table "Conditions" |
+| Section 5.3, what the results show (former discussion item 4): 0.78, 0.47, 4 to 7 M VND, about 0.4, below about 0.09 (B, C), 0.006 (A) | report | Table "Conditions" |
 
-## Discussion ("Speed is about proofs", 2026-12-11)
+## Section 5 (Discussion, Limitations and Future Work)
+
+Section 5.2, what the results show ("Speed is about proofs", 2026-12-11):
 
 | Number in the text | Kind | Source |
 |---|---|---|
 | CP-SAT 36, planner 33 in every seed, optimized 16; 30 of 33 runs | report | `versus_cpsat.md` Summary and "Planner on the same instances"; 33 = 11 instances CP-SAT does not prove x 3 seeds (`versus_cpsat_runs.json`) |
+| Section 5.1 limitations: at most five courses and eight terms; 18 errors | input, report | `evaluation/constraint_cases/cases/*/*.toml`; `constraint_cases/results/mutation.md` (18 mutants) |
+| Section 5.2 limitations of the ablation study: old run 2026-12-04, 7 instances, 5 640 runs, about 12 h | report | as Section 4.3.1 (`ablation.md`; 5 640 = 47 x 20 x 2 x 3, estimate of 12 h from the ablation header note above) |
+| Section 5.1: all 168 rows pass on all three solvers (run of 2026-12-12) | report | `constraint_cases/results/report.md`: "Rows with a failure on any solver: 0", "Every solver" table 168/168 (as the Section 4 results row); replaced the historical 160-row sentence 2026-12-13 |
+| Section 5.2 limitations of the LLM trials: five development answers, no held-out trial | report | `python -m evaluation.solver_vs_llm.score_llm results/llm/pilot.jsonl` (`Trials scored: 5`); `results/llm/heldout.jsonl` (header only) |
+| Section 5.3 limitations: five real records | report | `anchors.md` (as in Appendix A) |
+| Section 5.4 future work: 130 held-out trials | code | `evaluation/solver_vs_llm/llm_trials.py` (`trials`) |
+| Section 5.2, what the results show: benchmark 0.35-0.58 s vs 2.8-11.3 s; 44 to 46 of 47; no further ASP proof in the rerun; no contradiction | report | `solver_comparison/results/benchmark.md` (as the benchmark results row of Section 4) |
 
 
 **Removed 2026-12-11 (user):** every measurement from runs before the new instance set: F1's 9 to 3, the explain-mode timings of F2, F3, F5 and Table "Explain" (KHMT student), the S8-bound timing, "all 141 runs", and the Explain Speed evaluation subsection. The ablation stays, labelled old run.
