@@ -211,7 +211,7 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
     \item \textbf{Users:} Guests, Students and Admins.
     \item \textbf{Data:} HCMUT curricula and course outlines, imported from files in a standard format; academic progress from the myBK Excel file.
     \item \textbf{Technology:} a web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student.
-    \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses and semesters as variables, curriculum rules and student requests as constraints, and student preferences as objectives (Section~\ref{sec:formulation}).
+    \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses and semesters as variables, curriculum rules and student requests as constraints, and student preferences as objectives.
     \item \textbf{Solver evaluation:} solving time, scalability across curriculum sizes on real and synthetic data, rule compliance and feasibility of degree plans, and cross-solver agreement.
     \item \textbf{Explanations:} rule- and preference-grounded explanations, including violation counts, conflicts and search-relevant diagnostics where applicable.
 \end{itemize}
@@ -269,6 +269,6 @@ This phase delivers a complete design and a demonstration system small enough to
 The rest of this report is organized as follows:
 \begin{itemize}
     \item \textbf{Section~\ref{sec:sys-analysis} --- System Analysis:} stakeholders, actors, use cases, functional and non-functional requirements, and the activity and sequence diagrams.
-    \item \textbf{Section~\ref{sec:sys-design} --- System Design:} the architecture and the reasoning behind each design decision, the database design and the user-interface design. Sections~\ref{sec:formulation} and~\ref{sec:encoding} present the problem formulation and its two encodings, CP-SAT and ASP.
+    \item \textbf{Section~\ref{sec:sys-design} --- System Design:} the architecture and the reasoning behind each design decision, the database design and the user-interface design.
     \item \textbf{Section~\ref{sec:implementation} --- Implementation:} technology choices, source code structure, key implementation points, testing, and configuration.
 \end{itemize}
