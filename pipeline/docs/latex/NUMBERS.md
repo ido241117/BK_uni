@@ -57,6 +57,7 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 |---|---|---|
 | `python -m profiling.facts` | `profiling/reports/hcmut/facts.md` | not measured |
 | `python docs/latex/examples.py` | stdout | not measured |
+| `python docs/latex/cpn.py` | stdout; `docs/latex/figures/cpn.tex` | not measured |
 | `python -m synthetic.run --pool main --n 200 --seed 1 --workers 4` | `synthetic/data/main/` (pool `main`) | not measured |
 | `python -m synthetic.summary --pool main` | `synthetic/data/main/summary.md` | not measured |
 | `python -m synthetic.anchors --pool main` | `synthetic/data/main/anchors.md` | not measured |
@@ -142,6 +143,20 @@ All values: `python -m profiling.facts` (`facts.md`), from `instances/hcmut/`.
 | summer 243: 1084 courses, 719 only there; every other summer at most 243 | input | `offerings.md`, "The largest summer" and "Courses offered per term" |
 | window 2024-25 and 2025-26 (241-243, 251-253); review of CO3335 to {1,2} (window {1,3}) | input | `instances/importers/hcmut/offerings.py` (`YEARS`), `instances/hcmut/offering-reviews.json` |
 | KHMT: 96 entries, 84 every type, 6 restricted (CO3129, CO3153: 2; CO3133, CO3135: 2/3; SA4001: 1; CO3335: 1/2), 6 assumed (CO3131, CO3139, CO3151 + 3 of H16); 10 projects never in summer | input | `offerings.md`, "Offering input of CS-2023-KHMT" |
+| CPN (Section "Structural Analysis"): 96 courses, 32 relations: 18 recommended, 14 hard (11 prerequisite, 2 prior, 1 corequisite) | report | `python docs/latex/cpn.py`, lines "courses 96; relations 32" and "hard relations 14" |
+| 56 of 96 courses (58%) without a relation; 33 of the 44 specialized electives | report | `cpn.py`, line "isolated courses" |
+| 40 related courses in 11 weakly connected components; largest has 10 | report | `cpn.py`, lines "related courses" and "largest component" |
+| Caltech: largest component 57% of courses, 97% of links | text | cited: Stavrinides and Zuev (2023), Section II (436 of 771 nodes, 747 of 772 links) |
+| 5 strata (political-theory chain to SP1037); 4 strata with hard relations only (English 1 to 4); every other hard chain spans at most 2 | report | `cpn.py`, lines "strata (all)", "strata (hard)", "hard components by depth" ({2: 5, 4: 1}) |
+| CO1027 out-degree 5 (2 recommended, 3 hard: CO3005, CO3015, CO3135); CO2013 4, all recommended; hard: CO1027 3, CO2003 2 | report | `cpn.py`, lines "out-degree (all, top 3)" and "out-degree (hard, top 3)" |
+| on a path between two others: CO2003, CO3001, LA1005, LA1007, SP1033, SP1035, SP1039; hard: LA1005, LA1007 | report | `cpn.py`, lines "courses on a directed path between two others" |
+| no relation crosses faculties | report | `cpn.py`, line "relations crossing faculties" (0) |
+| only elective-to-elective path CO3061 -> CO3133; hard predecessors of electives all compulsory; electives of $b_{3,4}$ have 3 credits | report | `cpn.py`, lines "directed paths between two specialized electives", "hard predecessors of electives", "credits of G4 courses" |
+| (R5) compulsory credits: 53 of level 1, 28 of level 2, 18 of level 3-4; 56 with an IM1xxx course of $b_{3,5}$; 47 with IM3001 | report | `cpn.py`, lines "compulsory (G1) credits", "G5 course levels" |
+| (R5) 44 credits of level 3 or 4 = 18 compulsory + 1 ($b_{3,2}$) + 1 ($b_{3,3}$) + 15 ($b_{3,4}$) + 9 ($c$); total 128 | report | `cpn.py`, lines "G2/G3/G4 course levels" (all level 3-4), "G6 (free) min_credits 9", "sum of lower bounds: 128". The text states the condition: the 9 credits of $c$ count at level 3-4 only if taken there, since $c$ has no fixed courses (scope any) |
+| (R5) $25<28$, $50<56$; with 8 English credits $28\le 33$, $56\le 58$ | report | `cpn.py`, lines "H8 thresholds", "before semester 2", "with transfer" |
+| (R8) CO3089 on 4 major lists, CO3049 and CO3051 on 3; 6 of 8 IPCV courses on the AI list; 15 credits = 5 courses; every major course is a 3-credit course of $b_{3,4}$ | report | `cpn.py`, lines "on three or more lists", "IPCV and AI", the per-major lines ("all in G4: True; credits [3]") |
+| Figure `fig:hcmut-cpn` (CPN, 11 components side by side, and the 56 courses without a relation by group: 8, 33, 15) | report | `cpn.py` writes `docs/latex/figures/cpn.tex` |
 
 ## Section 4 (Planning as a CSP)
 
