@@ -1,6 +1,6 @@
-# BK Uni Backend
+# PODS Backend
 
-Backend NestJS, TypeORM và PostgreSQL. Cấu trúc và cách đặt tên dựa trên dự án MOVE; nghiệp vụ tài khoản và dữ liệu học tập được điều chỉnh theo BK Uni.
+Backend NestJS, TypeORM và PostgreSQL. Cấu trúc và cách đặt tên dựa trên dự án MOVE; nghiệp vụ tài khoản và dữ liệu học tập được điều chỉnh theo PODS.
 
 Tài liệu bàn giao API cho frontend: [API-FRONTEND.md](./API-FRONTEND.md).
 Luồng tạo một chương trình đào tạo hoàn chỉnh qua API: [TAO-CHUONG-TRINH-DAO-TAO.md](./TAO-CHUONG-TRINH-DAO-TAO.md).
@@ -61,7 +61,7 @@ API có giới hạn tốc độ theo IP (120 request/phút; đăng nhập và �
 - Dùng `@AdminOnly()` cho route giới hạn vai trò Admin, `@SignedIn()` cho route cần phiên đăng nhập. Route `/me` luôn giới hạn ở tài khoản hiện tại.
 - Lỗi ràng buộc PostgreSQL được dịch sang mã HTTP phù hợp qua `src/common/database/postgres-error.ts`: trùng lặp → `409`, khóa ngoại không tồn tại → `400`.
 - Schema được quản lý bằng migration, `synchronize` luôn tắt. Khi thêm entity, đăng ký trong module và `src/database/entities.ts`, tạo migration tương ứng. Không sửa migration đã triển khai.
-- `common` chỉ chứa các thành phần đang dùng hoặc có hợp đồng rõ ràng. Các tính năng MOVE không thuộc BK Uni như OTP, OAuth, logging request dạng cURL và audit log chưa được sao chép.
+- `common` chỉ chứa các thành phần đang dùng hoặc có hợp đồng rõ ràng. Các tính năng MOVE không thuộc PODS như OTP, OAuth, logging request dạng cURL và audit log chưa được sao chép.
 
 ## Mô hình dữ liệu học tập
 

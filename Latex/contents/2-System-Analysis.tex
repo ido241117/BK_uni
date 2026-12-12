@@ -2,7 +2,7 @@
 \section{System Analysis}
 \label{sec:sys-analysis}
 
-This section analyses BK Uni as a software system: who has a stake in it, who uses it, what it must do and how well. It starts from an overview of the system, then identifies the stakeholders and actors, states the functional and non-functional requirements, and models the behaviour with use case, activity and sequence diagrams.
+This section analyses PODS as a software system: who has a stake in it, who uses it, what it must do and how well. It starts from an overview of the system, then identifies the stakeholders and actors, states the functional and non-functional requirements, and models the behaviour with use case, activity and sequence diagrams.
 
 The roadmap solver is a component inside the system; its formulation and encodings are presented in Sections~\ref{sec:formulation} and~\ref{sec:encoding}. This section only relies on its data contract: the system prepares the input of the solver, receives its result and presents that result to the user.
 
@@ -14,7 +14,7 @@ Requirements and design decisions in this section are traced to the goals G1--G4
 
 This subsection describes the system as a whole, before the stakeholders, actors and requirements. Its functional areas are the origin of the functional requirement groups FR-1 to FR-5 (Section~\ref{subsec:fr}).
 
-\textbf{What the system is.} BK Uni is a web application that helps HCMUT Students plan their studies from the next semester to graduation, based on the rules of their curriculum, and explains every result. The system keeps a \emph{rule base} for every curriculum: courses, knowledge blocks, elective groups, course relations, credit limits per semester, graduation conditions and offering history. From this rule base and the \emph{academic progress} of a Student, it generates a roadmap semester by semester that:
+\textbf{What the system is.} PODS is a web application that helps HCMUT Students plan their studies from the next semester to graduation, based on the rules of their curriculum, and explains every result. The system keeps a \emph{rule base} for every curriculum: courses, knowledge blocks, elective groups, course relations, credit limits per semester, graduation conditions and offering history. From this rule base and the \emph{academic progress} of a Student, it generates a roadmap semester by semester that:
 \begin{itemize}
     \item satisfies every rule of the curriculum;
     \item follows the Student's preferences as far as possible;
@@ -84,7 +84,7 @@ What the system does not do is listed in the scope of the project (Section~\ref{
 \subsection{Stakeholders}
 \label{subsec:stakeholders}
 
-A stakeholder is a person or organization that is affected by the system or has an interest in its results, whether or not they use it directly. Table~\ref{tab:stakeholders} summarizes the stakeholders of BK Uni.
+A stakeholder is a person or organization that is affected by the system or has an interest in its results, whether or not they use it directly. Table~\ref{tab:stakeholders} summarizes the stakeholders of PODS.
 
 \begin{longtable}{|P{0.22\textwidth}|P{0.26\textwidth}|P{0.42\textwidth}|}
 \caption{Stakeholder summary}\label{tab:stakeholders}\\
@@ -145,7 +145,7 @@ The Office of Academic Affairs owns the official data: curricula, course outline
 \subsection{Actors \& Roles}
 \label{subsec:actors}
 
-An actor is a person or external system that interacts directly with the system. A role defines the data and permissions available to an actor. BK Uni has three actors, whose access is summarized in Table~\ref{tab:actor-access}.
+An actor is a person or external system that interacts directly with the system. A role defines the data and permissions available to an actor. PODS has three actors, whose access is summarized in Table~\ref{tab:actor-access}.
 
 \begin{longtable}{|P{0.18\textwidth}|P{0.34\textwidth}|P{0.38\textwidth}|}
 \caption{Access of each actor}\label{tab:actor-access}\\
@@ -433,7 +433,7 @@ Table~\ref{tab:uc-list} lists the use cases of the system.
 
 \begingroup\small
 \begin{longtable}{|P{0.08\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|>{\raggedright\arraybackslash}P{0.16\textwidth}|P{0.40\textwidth}|}
-\caption{Use cases of BK Uni}\label{tab:uc-list}\\
+\caption{Use cases of PODS}\label{tab:uc-list}\\
 \hline
 \textbf{ID} & \textbf{Use case} & \textbf{Actor} & \textbf{Description} \\
 \hline
@@ -476,7 +476,7 @@ UC12 & Import Course Outlines & Admin & Load course outlines from one file in a 
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.75\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/1-uc-overview.pdf}
-    \caption{Use case overview of BK Uni}
+    \caption{Use case overview of PODS}
     \label{fig:uc-overview}
 \end{figure}
 The overview shows the three actors and the goal-level use cases. Apart from signing in and out, Students and Admins share no use case.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Tao mot chuong trinh dao tao HOAN CHINH qua HTTP API cua BK Uni, dung thu tu phu thuoc.
+ * Tao mot chuong trinh dao tao HOAN CHINH qua HTTP API cua PODS, dung thu tu phu thuoc.
  *
  * Vi sao can script: API khong co endpoint "tao ca chuong trinh trong mot request". Moi manh du
  * lieu la mot endpoint rieng va co khoa ngoai, nen thu tu goi bat buoc la:
@@ -883,7 +883,7 @@ async function verify(api, curriculumId, plan, courseIds) {
 /* ----------------------------------- main ---------------------------------- */
 
 async function main() {
-  log(`BK Uni - tao chuong trinh dao tao qua API`);
+  log(`PODS - tao chuong trinh dao tao qua API`);
   log(`  API    : ${config.baseUrl}`);
   log(`  Origin : ${config.origin}`);
   const files = config.dataDir

@@ -1,5 +1,5 @@
 /*
- * Design token của BK Uni — nguồn duy nhất cho màu/khoảng cách/bo góc.
+ * Design token của PODS — nguồn duy nhất cho màu/khoảng cách/bo góc.
  * Giá trị phải khớp `config/theme` để antd và CSS không lệch nhau.
  * Đổi brand: chỉ sửa `--brand*` (+ BRAND trong config/theme).
  */

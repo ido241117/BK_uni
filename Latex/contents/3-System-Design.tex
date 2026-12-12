@@ -1,12 +1,12 @@
 \section{System Design}
 \label{sec:sys-design}
 
-Building on the requirements and behavioural models identified in Section~\ref{sec:sys-analysis}, this section presents the proposed design of BK Uni and explains how each design decision addresses the needs of its stakeholders. It covers the system architecture, the database design and the user-interface design. Together, they form a clear specification for implementing a system that is correct with respect to curriculum rules, maintainable as curricula change, and able to explain its results to Students.
+Building on the requirements and behavioural models identified in Section~\ref{sec:sys-analysis}, this section presents the proposed design of PODS and explains how each design decision addresses the needs of its stakeholders. It covers the system architecture, the database design and the user-interface design. Together, they form a clear specification for implementing a system that is correct with respect to curriculum rules, maintainable as curricula change, and able to explain its results to Students.
 
 \subsection{Architecture Designs}
 \label{subsec:architecture-design}
 
-This section explains \emph{why} BK Uni has its current architecture. Following Richards and Ford~\cite{richards-ford}, the characteristics that matter most are identified first, the architectural style is chosen against them, and the remaining design decisions are then made within that style.
+This section explains \emph{why} PODS has its current architecture. Following Richards and Ford~\cite{richards-ford}, the characteristics that matter most are identified first, the architectural style is chosen against them, and the remaining design decisions are then made within that style.
 
 \subsubsection{Context and Architecture Characteristics}
 \label{subsubsec:architecture-context}
@@ -16,7 +16,7 @@ The system combines two kinds of work that behave very differently (Table~\ref{t
 
 \begingroup\small
 \begin{longtable}{|P{0.20\textwidth}|P{0.36\textwidth}|P{0.34\textwidth}|}
-\caption{The two kinds of work in BK Uni}\label{tab:arch-context}\\
+\caption{The two kinds of work in PODS}\label{tab:arch-context}\\
 \hline
  & \textbf{Data management} & \textbf{Roadmap solving} \\
 \hline
@@ -135,7 +135,7 @@ Microservices (one service and one database per business area) & $-$ & + & $-$ &
 \endgroup
 
 \paragraph{Conclusion}
-BK Uni adopts a \textbf{modular monolith} (internally layered as controller, service and data access) \textbf{plus one separate solver service that is stateless and never touches the database}.
+PODS adopts a \textbf{modular monolith} (internally layered as controller, service and data access) \textbf{plus one separate solver service that is stateless and never touches the database}.
 \begin{itemize}
     \item Data management stays in one unit, which keeps transactions and a single data owner (C1) and one place for user authorization (C3). The Backend is the only component connected to the database and the only caller of the solver service.
     \item The system is split at exactly one point, where the characteristics change: the solver. The solver service gives independent deployment (C2) and resource isolation (C5). It keeps no state, receives no personal data and holds no database credentials; if it stops, only roadmap generation (UC07) is affected.
@@ -186,12 +186,12 @@ D10 & Authorization & \textbf{Two fixed roles}; configurable permission tables &
 \label{subsubsec:architecture-logical}
 \label{subsubsec:architecture-physical}
 
-Figure~\ref{fig:system-architecture} shows the overall architecture of BK Uni.
+Figure~\ref{fig:system-architecture} shows the overall architecture of PODS.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{image/architecture/arch-overview.pdf}
-    \caption{Overall architecture of BK Uni}
+    \caption{Overall architecture of PODS}
     \label{fig:system-architecture}
 \end{figure}
 
@@ -701,7 +701,7 @@ The type, nullability, default, keys and meaning of every column are given in Ap
 \subsection{Class Diagram}
 \label{subsec:class-diagram}
 
-The class diagrams present the classes of BK Uni and their associations in UML notation, independently of the database schema. Like the ERD, they are split into two diagrams.
+The class diagrams present the classes of PODS and their associations in UML notation, independently of the database schema. Like the ERD, they are split into two diagrams.
 
 \begin{itemize}
     \item \textbf{Reference data} (Figure~\ref{fig:class-reference}): a \emph{Curriculum} owns its specializations, knowledge blocks, elective groups and curriculum courses; a \emph{Curriculum course} places a catalogue \emph{Course} in the curriculum with its recommended term, and a \emph{Course relation} links two curriculum courses of the same curriculum. Each \emph{Course} has its offering history and its \emph{Course outline} versions. This data is imported by the Admin (UC10--UC12) and read by everyone.
@@ -737,14 +737,14 @@ Data types and enumerations are drawn in green. Constraints that cannot be expre
 \label{subsec:ui-design}
 % TODO: rewrite according to the new design (progress import from Excel instead of PDF; no regulation page; no interest tags).
 
-The final part of the System Design presents the user interface (UI) of BK Uni. As an academic planning assistant for students of Ho Chi Minh City University of Technology, the interface is designed with a strong focus on clarity and on keeping the data that students care about---their curriculum, their course statuses and their progress towards graduation---always one click away. Every student page shares the same layout: a sidebar on the left that groups the functions under \emph{Học tập} (Studying) and \emph{Tài khoản} (Account), a header bar showing the signed-in account, a light/dark theme switch and a sign-out button, and a content area where each page starts with a title, a short explanation of what the page is based on, and its main actions.
+The final part of the System Design presents the user interface (UI) of PODS. As an academic planning assistant for students of Ho Chi Minh City University of Technology, the interface is designed with a strong focus on clarity and on keeping the data that students care about---their curriculum, their course statuses and their progress towards graduation---always one click away. Every student page shares the same layout: a sidebar on the left that groups the functions under \emph{Học tập} (Studying) and \emph{Tài khoản} (Account), a header bar showing the signed-in account, a light/dark theme switch and a sign-out button, and a content area where each page starts with a title, a short explanation of what the page is based on, and its main actions.
 
 At the same time, the UI must stay faithful to the official sources used at the university. Course outlines imported from myBK are shown with the same structure as the original documents, including their version and source, and every figure computed by the system, such as remaining credits or the projected graduation semester, is accompanied by a note explaining how it was derived. In this way, students can trust the information and check it against the university's regulations before registering for courses. The screenshots in this section were captured from the running system using a demo account of a fourth-year Computer Science student (curriculum \texttt{CS-2023-KHMT}, admission year 2023, currently in semester 261); the name and student number shown in the screenshots are placeholders. The left navigation bar, which lists the student pages (Courses \& Plan, Curriculum, Course Recommendations, Study Analytics, Course Tree and Personal Profile), is cropped out of the screenshots.
 
 \subsubsection{Flow Summary}
 \label{subsubsec:ui-flow}
 
-To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-flow}, showing how a student navigates through BK Uni from signing in to finalizing a study plan. A new student first creates an account on the Register Page and then signs in on the Login Page, after which the system opens the Course List Page. If no progress has been recorded yet, the student either imports the progress report from myBK, from which the system also recognizes the student's curriculum, or selects a curriculum on the Personal Profile Page and declares the course statuses by hand; in both cases the statuses can be adjusted later. The student checks the curriculum and its details on the Curriculum Page, reviews grades and credits on the Study Analytics Page and the prerequisite chains on the Course Tree Page, and opens the Course Detail Page whenever more information about a course is needed. The student then builds the study plan on the Course Recommendation Page: they adjust the scenario, solve, edit the planned semesters on the roadmap board, and save and compare plans, repeating this loop until the plan is finalized.
+To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-flow}, showing how a student navigates through PODS from signing in to finalizing a study plan. A new student first creates an account on the Register Page and then signs in on the Login Page, after which the system opens the Course List Page. If no progress has been recorded yet, the student either imports the progress report from myBK, from which the system also recognizes the student's curriculum, or selects a curriculum on the Personal Profile Page and declares the course statuses by hand; in both cases the statuses can be adjusted later. The student checks the curriculum and its details on the Curriculum Page, reviews grades and credits on the Study Analytics Page and the prerequisite chains on the Course Tree Page, and opens the Course Detail Page whenever more information about a course is needed. The student then builds the study plan on the Course Recommendation Page: they adjust the scenario, solve, edit the planned semesters on the roadmap board, and save and compare plans, repeating this loop until the plan is finalized.
 
 \begin{figure}[H]
     \centering
@@ -791,7 +791,7 @@ To summarize the normal user flow, we present the diagram in Figure~\ref{fig:ui-
         \draw[arr] (fin.east) -- node[lbl, pos=0.12] {No} ($(fin.east -| detail.east)+(0.8,0)$) |- ([yshift=2mm]rec.east);
     \end{tikzpicture}%
     }
-    \caption{UI flow of a student in BK Uni}
+    \caption{UI flow of a student in PODS}
     \label{fig:ui-flow}
 \end{figure}
 

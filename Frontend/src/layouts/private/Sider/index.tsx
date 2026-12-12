@@ -35,11 +35,11 @@ export const AppSider = ({ collapsed, onToggle }: { collapsed: boolean; onToggle
 
     return (
         <>
-            <Link to="/" className="app-brand" aria-label="BK Uni - trang chủ">
+            <Link to="/" className="app-brand" aria-label="PODS - trang chủ">
                 <span className="app-brand-mark">bk</span>
                 {!collapsed && (
                     <span className="app-brand-text">
-                        <strong>BK Uni</strong>
+                        <strong>PODS</strong>
                         <small>Hành trình học tập</small>
                     </span>
                 )}

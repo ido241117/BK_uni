@@ -8,7 +8,7 @@ export interface BaseRecord {
     updated_by: string | null;
 }
 
-/** Kiểu bao ngoài của mọi response từ backend BK Uni. */
+/** Kiểu bao ngoài của mọi response từ backend PODS. */
 export interface ApiResult<T> {
     error: boolean;
     data: T;

@@ -1,4 +1,4 @@
-# Tài liệu BK Uni: tính năng "Gợi ý học phần"
+# Tài liệu PODS: tính năng "Gợi ý học phần"
 
 Đọc file này trước. Cập nhật lần cuối: **28/11/2026**.
 

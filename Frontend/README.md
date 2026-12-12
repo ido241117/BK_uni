@@ -1,6 +1,6 @@
-# BK Uni Frontend
+# PODS Frontend
 
-Frontend React 19 + TypeScript + Vite cho đồ án BK Uni. Kiến trúc 5 tầng (types/utils → config → stores/contexts → hooks → components) bám theo mẫu MOVE-Admin nhưng rút gọn: **style lấy từ design token + theme antd, không viết lại CSS cho từng trạng thái**.
+Frontend React 19 + TypeScript + Vite cho đồ án PODS. Kiến trúc 5 tầng (types/utils → config → stores/contexts → hooks → components) bám theo mẫu MOVE-Admin nhưng rút gọn: **style lấy từ design token + theme antd, không viết lại CSS cho từng trạng thái**.
 
 ## Chạy dự án
 

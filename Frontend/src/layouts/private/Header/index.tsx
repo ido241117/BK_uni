@@ -24,7 +24,7 @@ export const AppHeader = ({ showBrand = false }: AppHeaderProps) => {
     return (
         <header className="app-topbar">
             {showBrand && (
-                <Link to="/" className="app-brand" aria-label="BK Uni - trang chủ">
+                <Link to="/" className="app-brand" aria-label="PODS - trang chủ">
                     <span className="app-brand-mark">bk</span>
                 </Link>
             )}

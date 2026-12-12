@@ -26,7 +26,7 @@ const RegisterPage = () => {
         <>
             <span className="auth-eyebrow">Tài khoản sinh viên</span>
             <h2>Tạo tài khoản</h2>
-            <p>Đăng ký bằng email và mật khẩu để bắt đầu sử dụng BK Uni.</p>
+            <p>Đăng ký bằng email và mật khẩu để bắt đầu sử dụng PODS.</p>
 
             <Form<RegisterForm>
                 layout="vertical"

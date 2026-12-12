@@ -1,4 +1,4 @@
-# BK Uni
+# PODS
 
 Hệ thống hỗ trợ sinh viên theo dõi chương trình đào tạo, kế hoạch học tập và gợi ý lộ trình học.
 

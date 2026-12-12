@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export const APP_NAME = 'BK Uni';
+export const APP_NAME = 'PODS';
 
 /** Cập nhật tiêu đề tab; `PageHeader` gọi hook này tự động. */
 export function useDocumentTitle(title?: string) {

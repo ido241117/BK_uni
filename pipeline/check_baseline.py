@@ -461,7 +461,7 @@ def check_database() -> None:
 
 
 def main() -> None:
-    print("== Kiểm tra mốc bối cảnh BK Uni ==\n")
+    print("== Kiểm tra mốc bối cảnh PODS ==\n")
     check_files()
     check_sensitive()
     check_plan_phase()

@@ -11,8 +11,8 @@ async function bootstrap(): Promise<void> {
   const origins = config.getOrThrow<string>('CORS_ORIGINS').split(',').map((value) => value.trim());
   setupApp(app, origins);
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('BK Uni API')
-    .setDescription('Tài liệu API BK Uni')
+    .setTitle('PODS API')
+    .setDescription('Tài liệu API PODS')
     .setVersion('1.0')
     .addCookieAuth('accessToken')
     .build();
