@@ -15,7 +15,7 @@ Recommendation systems supporting academic advising encompass various types of r
     \item \textbf{Next-semester course recommendation:} Recommending courses for a student's upcoming semester based on their current academic status and course eligibility.
     \item \textbf{Semester-by-semester course planning:} Generating a multi-semester course plan that guides a student from their current academic status towards graduation. This broader planning task encompasses next-semester course recommendation as its immediate component.
 \end{itemize}
-For terminological consistency, unless explicitly stated otherwise, the terms \emph{course recommendation}, \emph{course planning}, and \emph{degree planning} in this report refer to the latter concept: semester-by-semester course planning towards graduation.
+For terminological consistency, unless explicitly stated otherwise, the terms \emph{course recommendation}, \emph{course planning}, and \emph{degree planning} in this report refer to the latter concept: semester-by-semester course planning towards graduation. Its output is a \emph{degree plan}, which assigns every course the student still needs to a semester, from the next semester to graduation; the courses of its first semester are the recommendation for the coming registration. A \emph{solver} (or \emph{planner}) is one encoding of the planning problem together with the engine that runs it: our CP-SAT program on OR-Tools, or our ASP encoding on clingo. The curriculum terms used throughout, such as course groups and knowledge blocks, are defined in Section~\ref{sec:hcmut}. % TODO: replace sec:hcmut with the label of the HCMUT regulations and curriculum section.
 
 \paragraph{Motivation: Building a support system and analyzing the planning problem}
 Developing an \emph{explainable rule-based course registration recommendation system} requires addressing two closely coupled sides of the same problem:
@@ -25,6 +25,13 @@ Developing an \emph{explainable rule-based course registration recommendation sy
 \end{itemize}
 % Shortened
 University course planning involves \textbf{complex institutional constraints} arising from curriculum requirements, semester credit limits, and course dependencies. At the same time, \textbf{individual student preferences}---such as preferred workloads, graduation timelines, and course priorities---introduce additional restrictions. Together, these factors make generating a feasible semester-by-semester study plan a non-trivial planning problem. To address these challenges, we introduce \textbf{PODS (Planning Optimized Degree-path System)}, an explainable, rule-based system designed to support students in exploring and generating semester-by-semester course plans towards graduation.
+
+\paragraph{Two parts of this work.} Following the two motivations above, this work has a core and a system built around it:
+\begin{itemize}
+    \item \textbf{The core: the degree-planning problem.} We analyse the problem, formalize HCMUT's regulations, and formulate degree planning as a constraint satisfaction problem (CSP). We solve it with two solvers, CP-SAT and ASP, and explain infeasible requests in terms of the rules they violate. Generating, checking and explaining degree plans are the core features of PODS.
+    \item \textbf{The system: PODS around the core.} A web application imports curricula and the student's myBK progress, runs the core features on them, and lets students keep and compare their plans.
+\end{itemize}
+The problem statement, objectives, scope and significance below are organised along these two parts.
 
 % =====================================================================
 
@@ -48,13 +55,13 @@ A constraint-based planner needs two things: a \emph{representation} of the stud
 
 \paragraph{Representing study regulations.}
 
-\textbf{Requirement trees from degree audit.} Degree-audit systems represent a program as nested requirements over course lists. PeopleSoft configures course lists, requirements and requirement groups in three layers~\cite{OraclePSAA}, and Degree Works writes requirement blocks in the Scribe rule language~\cite{DegreeWorksScribe}. In research, CPAS expresses degree requirements in propositional logic with extensions, and leaves requirements that need human judgement as free text to be approved by an advisor~\cite{Rusak2009CPAS}. Parameswaran et al.~\cite{Parameswaran2011} formalized increasingly expressive requirement models (for example, ``take $k$ of these $n$ courses'' with no course counted twice) and showed that some of them are inherently expensive to check. Skaggs~\cite{Skaggs2025} translates the PeopleSoft and uAchieve formats into one AND/OR graph of requirements over enrollable courses, which a constraint solver can then use. Its CP-SAT encoding is the starting point for our solver, although we do not use the requirement tree itself (see the remarks at the end of this subsection).
+\textbf{Requirement trees from degree audit.} Degree-audit systems represent a program as nested requirements over course lists. PeopleSoft configures course lists, requirements and requirement groups in three layers~\cite{OraclePSAA}, and Degree Works writes requirement blocks in the Scribe rule language~\cite{DegreeWorksScribe}. In research, CPAS expresses degree requirements in propositional logic with extensions, and leaves requirements that need human judgement as free text to be approved by an advisor~\cite{Rusak2009CPAS}. Parameswaran et al.~\cite{Parameswaran2011} formalized increasingly expressive requirement models (for example, ``take $k$ of these $n$ courses'' with no course counted twice) and showed that some of them are inherently expensive to check. Skaggs~\cite{Skaggs2025} translates the PeopleSoft and uAchieve formats into one AND/OR graph of requirements over enrollable courses, which a constraint solver can then use. We adapt its CP-SAT program as one of the two solvers we compare, although we do not use the requirement tree itself (see the remarks at the end of this subsection).
 
 \textbf{Logic programs.} Hahn et al.~\cite{Hahn2024} give a formal account of study regulations at the University of Potsdam and encode them in Answer Set Programming (ASP). A study plan is a sequence of semesters, each a set of modules, and a regulation specifies modules, module groups with credit bounds, the semester type in which each module is offered, and global and temporal constraints. The general regulation is one ASP program and each study program is given as facts, which separates regulation knowledge from reasoning. Their case study is a single master's program, and prerequisites, preferences and explanations are left to future work. The AIStudyBuddy project~\cite{Wagner2023AIStudyBuddy} also models study programs in ASP, combined with the Event Calculus, to plan, check a plan's conformance and give feedback on violations; recommended (rather than required) course orders are modeled as \emph{defaults} that hold unless the student plans otherwise. Rule bases in Prolog are another option, used in early expert systems~\cite{AlAhmar2011,Daramola2014} and, more recently, in the Aurora advisor, where a Prolog engine checks prerequisites and credit limits before a language model explains the result~\cite{QuincosoLugones2026Aurora}. Yeung~\cite{Yeung2006} instead expressed MIT degree requirements in XML and planned by translating them into relational logic and solving for satisfiability.
 
 \textbf{Ontologies.} A third line represents regulations as ontologies. Hackelbusch~\cite{Hackelbusch2006} proposed an ontology for examination regulations and academic programs, motivated by their legal wording, frequent changes and the co-existence of several valid versions. The EDUC8 ontology~\cite{Iatrellis2019EDUC8} models learning pathways together with a set of semantic rules, applied to a Computer Science program. Ontologies are good at describing and sharing curriculum knowledge, but they still need a rule engine or solver to generate plans.
 
-\textbf{The regulations to be represented.} At HCMUT the rules come in layers: the national credit-system regulation, Circular 08/2021/\allowbreak TT-BGDĐT~\cite{TT082021}; the university's academic regulation, Decision 2933/\allowbreak QĐ-ĐHBK~\cite{HCMUT2933}, amended in 2026~\cite{HCMUT1260,HCMUT2749}; the curriculum of each intake~\cite{HCMUTCS2023}; and the registration rules and ``standards'' on the myBK BKSI pages~\cite{BKSI82,BKSI80}. Compared with the Potsdam regulations, they add credit bounds per semester, year-level gating by accumulated credits, percentage thresholds for the internship, project and thesis, and non-course standards such as English. This makes the representation task (objective G1) closer to a combination of degree-audit requirement trees and the declarative regulation models above than to either one alone.
+\textbf{The regulations to be represented.} At HCMUT the rules come in layers: the national credit-system regulation, Circular 08/2021/\allowbreak TT-BGDĐT~\cite{TT082021}; the university's academic regulation, consolidated as document 285/\allowbreak ĐHBK-ĐT~\cite{HCMUT285} and amended by Decision 1260/\allowbreak QĐ-ĐHBK~\cite{HCMUT1260}; the curriculum of each intake~\cite{HCMUTCS2023}; and the registration rules and ``standards'' on the myBK BKSI pages~\cite{BKSI82,BKSI80}. Compared with the Potsdam regulations, they add credit bounds per semester, year-level gating by accumulated credits, percentage thresholds for the internship, project and thesis, and non-course standards such as English. This makes the representation task (objective G1) closer to a combination of degree-audit requirement trees and the declarative regulation models above than to either one alone.
 
 \paragraph{Modeling and solving the planning problem.}
 
@@ -86,7 +93,7 @@ Graphs and search & \cite{Heileman2018CA,Stavrinides2023,Li2016CourseNavigator,A
 \end{tabularx}
 \end{table}
 
-\textbf{Explanation and repair.} When a student's wishes, added to the regulations, leave no solution, the CSP is \emph{over-constrained}, and the planner should say why. Constraint programming has standard notions for this~\cite{Rossi2006,Liffiton2008}. A \emph{minimal unsatisfiable subset} (MUS) is a set of constraints that conflict and is minimal with that property; it answers ``which rules conflict?''. A \emph{minimal correction set} (MCS) is a minimal set of constraints whose removal restores feasibility; it answers ``what must I give up?''. QuickXplain~\cite{Junker2004} computes one preferred explanation, FastDiag~\cite{Felfernig2012FastDiag} and its parallel version FastDiagP~\cite{Le2023FastDiagP} compute a preferred diagnosis directly, and MARCO~\cite{Liffiton2016MARCO} enumerates MUSes and MCSes together. These algorithms come from configuration and verification. In course planning, Hahn et al.\ list explainability as future work~\cite{Hahn2024}, and TRACE-cs uses a logic encoding to answer contrastive ``why'' questions about course schedules~\cite{Vasileiou2025TRACEkr}. This project builds its explanations (objective G4) on MUS/MCS computation. Integrating QuickXplain and FastDiagP is future work. These algorithms return \emph{subset}-minimal sets, so reporting the \emph{smallest number} of violated rules requires an additional cardinality-minimal search.
+\textbf{Explanation and repair.} When a student's wishes, added to the regulations, leave no solution, the CSP is \emph{over-constrained}, and the planner should say why. Constraint programming has standard notions for this~\cite{Rossi2006,Liffiton2008}. A \emph{minimal unsatisfiable subset} (MUS) is a set of constraints that conflict and is minimal with that property; it answers ``which rules conflict?''. A \emph{minimal correction set} (MCS) is a minimal set of constraints whose removal restores feasibility; it answers ``what must I give up?''. QuickXplain~\cite{Junker2004} computes one preferred explanation, FastDiag~\cite{Felfernig2012FastDiag} and its parallel version FastDiagP~\cite{Le2023FastDiagP} compute a preferred diagnosis directly, and MARCO~\cite{Liffiton2016MARCO} enumerates MUSes and MCSes together. These algorithms come from configuration and verification. In course planning, Hahn et al.\ list explainability as future work~\cite{Hahn2024}, and TRACE-cs uses a logic encoding to answer contrastive ``why'' questions about course schedules~\cite{Vasileiou2025TRACEkr}. These notions are one way to meet objective G4, whose aim is to explain a result in terms of the rules it violates; heuristic explanation and repair are another. Note that these algorithms return \emph{subset}-minimal sets, so reporting the \emph{smallest number} of violated rules requires an additional cardinality-minimal search.
 
 % ---------------------------------------------------------------------
 \subsubsection{Existing Degree-Audit and Planning Systems}
@@ -135,30 +142,30 @@ One such registration portal is myBK, the academic portal of HCMUT. In terms of 
     \item \textbf{Year-level standards:} year-2 courses require at least 28 accumulated credits, and year-3 and year-4 courses at least 56~\cite{BKSI80}.
     \item \textbf{Capstone thresholds:} in standard programs, the internship requires 65\% of program credits, the project 70\% and the thesis 82.5\%. The thesis also requires a GPA of at least 2.0 and the English standard~\cite{BKSI80}.
 \end{itemize}
-The portal checks these standards when a student registers. To the best of our knowledge, however, myBK does not plan a multi-semester roadmap until graduation. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how the rules above constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective G2.
+The portal checks these standards when a student registers. To the best of our knowledge, however, myBK does not produce a multi-semester degree plan. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how the rules above constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective G2. Note that myBK groups courses into \emph{knowledge blocks} for progress tracking, which differ from the course groups of the curriculum document (Section~\ref{sec:hcmut}).
 
 % ---------------------------------------------------------------------
 \paragraph{Remarks.}
 PODS builds directly on three of the works reviewed above.
 \begin{itemize}
-    \item \textbf{Regulation representation.} We extend the formal, set-based representation of study regulations by Hahn et al.~\cite{Hahn2024}. It keeps their separation between the general regulation and the facts of a particular program. It adds what HCMUT's regulations require: course relations, per-semester credit bounds, year-level and capstone thresholds, and non-course requirements.
+    \item \textbf{Regulation representation.} We extend the formal, set-based representation of study regulations by Hahn et al.~\cite{Hahn2024}. It keeps their separation between the general regulation and the facts of a particular program, and adds retakes, grades and counted attempts, flexible semester types and offerings, tuition, structured planning inputs, and a planning strategy kept apart from the regulation.
     \item \textbf{Planning as a mixed-initiative CSP.} We extend the mixed-initiative CSP view of Wu and Havens~\cite{Wu2005}. The student's record and requests are additional constraints on the regulation model, and the solver either completes the plan or reports that no plan exists.
-    \item \textbf{Solver comparison.} The same CSP is solved by two solvers, which we compare. The first adapts the CP-SAT program that Skaggs developed for the PERCEPOLIS project, with requirements taken from our representation instead of from an AND/OR requirement tree. The second is our own encoding in Answer Set Programming, the paradigm Hahn et al. used for their regulation model.
+    \item \textbf{Solver comparison.} The same CSP is solved by two solvers, which we compare. The first adapts the CP-SAT program that Skaggs~\cite{Skaggs2025} developed for the PERCEPOLIS project, with requirements taken from our representation instead of from an AND/OR requirement tree. The second is our own encoding in Answer Set Programming, the paradigm Hahn et al.\ used for their regulation model~\cite{Hahn2024}.
 \end{itemize}
-In addition, the course-prerequisite network of the HCMUT Computer Science curriculum is analysed with the graph measures of Stavrinides and Zuev~\cite{Stavrinides2023}, and the explanation of infeasible requests (objective G4) builds on MUS/MCS computation~\cite{Liffiton2008,Liffiton2016MARCO}. Existing systems show that automatic planning on top of a degree audit is practical, but they rely on proprietary encodings and SIS integration that are not available at HCMUT.
+In addition, the course-prerequisite network of the HCMUT Computer Science curriculum is analysed with the graph measures of Stavrinides and Zuev~\cite{Stavrinides2023}, and infeasible requests are explained in terms of the rules they violate (objective G4). Existing systems show that automatic planning on top of a degree audit is practical, but they rely on proprietary encodings and SIS integration that are not available at HCMUT.
 
 
 \subsection{Problem Statement}
-\label{subsec:problem-statement}
+\label{subsec:problem}
 
-This project addresses four problems. Each of them leads to exactly one objective in Section~\ref{subsec:objectives}.
+This project addresses four problems. Problems 1 and 2 concern the data that any planner depends on, and problems 3 and 4 concern the degree-planning problem itself. Each of them leads to exactly one system objective in Section~\ref{subsec:objectives}.
 
 \begin{enumerate}
-    \item \textbf{Curriculum rules are scattered and varied.} Knowledge blocks, elective groups, specializations, course relations and graduation conditions are spread over several documents, and they change with every intake and every program. Students can hardly check by themselves whether they satisfy the rules, and a recommendation tool built on wrong data gives wrong advice that nobody notices. This leads to objective G1.
+    \item \textbf{Curriculum rules are scattered and varied.} Course groups, specializations, course relations and graduation conditions are spread over several documents, and they change with every intake and every program. Students can hardly check by themselves whether they satisfy the rules, and a recommendation tool built on wrong data gives wrong advice that nobody notices. This leads to objective G1.
     \item \textbf{The academic progress of a student lives in myBK.} Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. Yet any recommendation is only right if the system knows where the student actually stands. This leads to objective G2.
     % TODO: agree on the wording of item 3 with the team (it describes the solver's problem).
-    \item \textbf{Planning to graduation is a combinatorial problem.} Finding a roadmap from the next semester to graduation that satisfies every rule and every preference requires exploring a very large number of combinations. Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. This leads to objective G3.
-    \item \textbf{Existing tools do not explain their answers.} They answer ``allowed'' or ``not allowed'' without saying why; when a preference cannot be met, the student does not know which rule blocks it or what to change. Students therefore cannot trust or act on the result and have to ask someone else. This leads to objective G4.
+    \item \textbf{Planning to graduation is a combinatorial problem.} Finding a degree plan from the next semester to graduation that satisfies every rule and every preference requires exploring a very large number of combinations. Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. This leads to objective G3.
+    \item \textbf{Existing tools do not explain their answers.} Registration portals and degree audits answer ``allowed'' or ``not allowed'' without saying why; when a preference cannot be met, the student does not know which rule blocks it or what to change. Students therefore cannot trust or act on the result and have to ask someone else. This leads to objective G4.
 \end{enumerate}
 
 In short, what is missing is a decision-support system that is \textbf{compliant with the regulations, based on the student's actual progress, and explainable in terms of which and how many rules are violated}, helping students choose courses and plan their way to graduation.
@@ -166,25 +173,30 @@ In short, what is missing is a decision-support system that is \textbf{compliant
 \subsection{Objectives}
 \label{subsec:objectives}
 
-The overall objective is to design and implement an regulation-compliant, rule-based course registration recommendation system that helps HCMUT students plan a roadmap from the next semester to graduation, compliant with the regulations and following their own preferences.
+The overall objective is to analyse and solve the degree-planning problem for HCMUT, and to build PODS, a rule-based course registration recommendation system around it, which helps students obtain a degree plan from the next semester to graduation that complies with the regulations and follows their own preferences.
 
-\paragraph{System objectives}
-The specific objectives of the system are the goals G1--G4 below, one for each problem of Section~\ref{subsec:problem}. The requirements and design decisions of Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} are traced to them.
-
+\paragraph{Research objectives}
+These objectives concern the core problem. Their common aim is \emph{adaptability}: a representation and a formulation that hold beyond one curriculum and one solver. % TODO: check the wording with the team.
 \begin{itemize}
-    \item \textbf{G1 -- A correct and complete rule base.} Maintain, for every curriculum, the courses, knowledge blocks, elective groups, course relations, credit limits, offering history and graduation conditions. Verified by the database constraints (NFR-1.3) and the validated curriculum import (UC10).
-    \item \textbf{G2 -- The actual progress of each student.} Know where each student stands, preferably from the official source (the myBK Excel file) rather than by manual entry. Verified by UC03 and the import tests.
-    \item \textbf{G3 -- A feasible roadmap to graduation.} Recommend a roadmap from the next semester to graduation that follows the student's preferences, and let the student keep and compare roadmaps as plans. Verified by UC07 and UC08.
-    \item \textbf{G4 -- Explainable results.} Explain why a course is placed in a semester, which preferences are met, why no roadmap exists and how to fix it, which courses are still locked and what they are missing; every reason refers to a specific rule. Verified by UC09 and UC07a.
+    \item \textbf{R1 -- Representation.} Extend the formal representation of study regulations by Hahn et al.~\cite{Hahn2024} so that any institution can instantiate it with its own rules, and instantiate it for the HCMUT Computer Science curriculum.
+    \item \textbf{R2 -- Formulation.} Formulate degree planning on this representation as a solver-independent CSP, proven to describe exactly the admissible study plans, linear in 0--1 variables, and serving the generate, check, repair and explain modes.
+    \item \textbf{R3 -- Solvers and evaluation.} Implement the formulation with two solvers, CP-SAT and ASP, verify both against an independent validator and hand-made cases, and compare them in solving time and plan quality on real and synthetic data.
+    \item \textbf{R4 -- Explanations.} Explain the results, in particular infeasible requests, in terms of the rules they violate, and suggest which student decisions to change.
 \end{itemize}
 
-% TODO: research objectives, written by the team. Suggested points:
-%   - formalize the HCMUT training regulations as a constraint satisfaction problem (CSP);
-%   - implement it in two ways (CP-SAT, ASP) with the same input and output;
-%   - compare the two approaches on real and synthetic data.
+\paragraph{System objectives}
+The specific objectives of the system are the goals G1--G4 below, one for each problem of Section~\ref{subsec:problem}. G3 and G4 deliver the results of R1--R4 to students, while G1 and G2 provide the data they need. The requirements and design decisions of Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} are traced to them.
+
+\begin{itemize}
+    \item \textbf{G1 -- A correct and complete rule base.} Maintain, for every curriculum, the courses, course groups, course relations, credit limits, offering history and graduation conditions. Verified by the database constraints (NFR-1.3) and the validated curriculum import (UC10).
+    \item \textbf{G2 -- The actual progress of each student.} Know where each student stands, preferably from the official source (the myBK Excel file) rather than by manual entry. Verified by UC03 and the import tests.
+    \item \textbf{G3 -- A feasible degree plan.} Generate a degree plan from the next semester to graduation that follows the student's preferences, and let the student save several plans and compare them. Verified by UC07 and UC08.
+    \item \textbf{G4 -- Explainable results.} Explain why a course is placed in a semester, which preferences are met, why no degree plan exists, which and how many rules block it and how to fix it, which courses are still locked and what they are missing; every reason refers to a specific rule. Verified by UC09 and UC07a.
+\end{itemize}
+
 
 \paragraph{Evaluation objectives}
-This phase evaluates only what can actually be measured without real users: the correctness of the rules at the data level, the correctness of the risky parts of the system, the speed of ordinary operations, and the bounds on solving time and concurrency. Section~\ref{sec:evaluation} details what is measured and how. The evaluation of the solving methods themselves (quality of the roadmaps, solving time, comparison of CP-SAT and ASP) is reported together with the solvers.
+This phase evaluates only what can actually be measured without real users, in two parts. For the core (R3), the solvers are checked constraint by constraint and compared in solving time and plan quality; this is reported together with the solvers. For the system, we evaluate the correctness of the rules at the data level, the correctness of the risky parts of the system, the speed of ordinary operations, and the bounds on solving time and concurrency. Section~\ref{sec:evaluation} details what is measured and how.
 
 User satisfaction and the perceived clarity of explanations are \textbf{not} evaluated in this phase, because the system has no real users yet; a user study is part of the plan for the next phase (Section~\ref{sec:next-phase}).
 
@@ -195,12 +207,12 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
 
 \paragraph{In scope}
 \begin{itemize}
-    \item \textbf{Functions:} two flows. Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate roadmaps, and keep and compare plans.
+    \item \textbf{Functions:} two flows. Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate degree plans, and save and compare them.
     \item \textbf{Users:} Guests, Students and Admins.
     \item \textbf{Data:} HCMUT curricula and course outlines, imported from files in a standard format; academic progress from the myBK Excel file.
     \item \textbf{Technology:} a web application; two solvers (CP-SAT, ASP) with the same input and output, chosen by the Student.
-    \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses, semesters, curriculum rules as constraints and student preferences as objectives (Section~\ref{sec:formulation}).
-    \item \textbf{Solver evaluation:} solving time, scalability across curriculum sizes on real and synthetic data, rule compliance and feasibility of roadmaps, and cross-solver agreement.
+    \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses and semesters as variables, curriculum rules and student requests as constraints, and student preferences as objectives (Section~\ref{sec:formulation}).
+    \item \textbf{Solver evaluation:} solving time, scalability across curriculum sizes on real and synthetic data, rule compliance and feasibility of degree plans, and cross-solver agreement.
     \item \textbf{Explanations:} rule- and preference-grounded explanations, including violation counts, conflicts and search-relevant diagnostics where applicable.
 \end{itemize}
 
@@ -218,33 +230,37 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
 \paragraph{What ``explainable'' means}
 \begin{itemize}
     \item \textbf{For whom:} the Student, not the developers of the solvers.
-    \item \textbf{What is explained:} why a course is placed in a semester; whether each preference is met, partly met or not met; why no roadmap exists, which settings cause the conflict and how to fix them (UC07a); why a course cannot be taken yet and what it is missing (UC05).
+    \item \textbf{What is explained:} why a course is placed in a semester; whether each preference is met, partly met or not met; why no degree plan exists, which settings cause the conflict and how to fix them (UC07a); why a course cannot be taken yet and what it is missing (UC05).
     \item \textbf{With what:} every reason refers to an object that can be looked up in the reference data (a course relation, a block requirement, a credit limit) or in the Student's scenario. A reason that cannot be traced is still shown, but marked as such (UC09).
-    \item \textbf{Not included:} why the solver chose this roadmap rather than another equally good one, or how the solver searches.
+    \item \textbf{Not included:} why the solver chose this degree plan rather than another equally good one, or how the solver searches.
 \end{itemize}
 
 \paragraph{This phase and the next}
 % TODO: Change later after finishing all content of the report
-This phase delivers a complete design and a demonstration system small enough to be explained part by part, verified with automated tests and the real curriculum data. Opening the system to real students, collecting usage data, running a user study, and adding timetabling or advisors once the data and the needs exist, are left to the next phase.
+This phase delivers a complete design and a demonstration system small enough to be explained part by part, verified with automated tests and the real curriculum data. The next phase continues both parts of the work:
+\begin{itemize}
+    \item \textbf{System.} Opening the system to real students, collecting usage data, running a user study, and adding timetabling or advisors once the data and the needs exist.
+    \item \textbf{Research.} Testing the adaptability of the representation and the formulation on more than one curriculum; adding further solvers, such as ILP or MaxSAT solvers, which the linear formulation admits; improving the evaluation data, by calibrating the synthetic students or, when real records become available, evaluating on them; and improving the quality and speed of explanations and repairs, for example with preferred explanations or direct diagnosis~\cite{Junker2004,Felfernig2012FastDiag,Le2023FastDiagP}.
+\end{itemize}
 
 \subsection{Significance}
 \label{subsec:significance}
 
+\paragraph{Scientific significance}
+% TODO: check the wording with the team.
+\begin{itemize}
+    \item \textbf{An adaptable representation of study regulations.} The set-based model of Hahn et al.~\cite{Hahn2024} is extended with retakes, grades, counted attempts and GPA, flexible semester types and offerings, tuition, and structured planning inputs, and the regulation is kept apart from the planner's own strategy. The extension fixes only the mathematical structure, while every institutional rule is written by the instance; it is illustrated on a Potsdam master's program and instantiated for the HCMUT Computer Science curriculum.
+    \item \textbf{A solver-independent formulation.} The CSP derived from this representation describes exactly the admissible study plans, and every constraint is linear in 0--1 variables. The same formulation is therefore a 0--1 integer linear program and a pseudo-Boolean problem, and can be given to constraint programming, SAT, ILP or ASP solvers; one model serves the generate, check, repair and explain modes.
+    \item \textbf{Two solving paradigms on the same formulation.} CP-SAT and ASP are compared on the same problem and data, with every plan checked by an independent validator. The study of the ASP encoding shows that its proofs are limited by sums of credits against bounds and by symmetry between interchangeable electives, not by grounding size.
+    \item \textbf{Explanations in terms of regulations.} Results are explained by the rules they involve: when no degree plan exists, the result names the conflicting rules and the student decisions that could be changed.
+\end{itemize}
+
 \paragraph{Practical significance}
 \begin{itemize}
-    \item \textbf{For students:} they see what they are missing directly from their own myBK progress report, without entering it by hand; they get a feasible roadmap to graduation that follows their preferences, and can try many scenarios without any effect on their data (NFR-4.2); when a preference cannot be met, they understand why and know what to change.
+    \item \textbf{For students:} they see what they are missing directly from their own myBK progress report, without entering it by hand; they get a feasible degree plan that follows their preferences, and can try many scenarios without any effect on their data (NFR-4.2); when a preference cannot be met, they understand why and know what to change.
     \item \textbf{For the people who maintain the data:} curricula are imported in batches and checked before anything is written, so an erroneous file writes nothing; inconsistencies, such as a course relation in an outline that differs from the curriculum, are detected at import time.
     \item \textbf{For the university:} the results are advisory only and replace neither myBK nor academic advising, but they are expected to reduce repeated questions such as ``can I take this course yet?''. This expectation will be measured in the next phase (Section~\ref{sec:next-phase}).
 \end{itemize}
-
-\paragraph{Scientific significance}
-
-% TODO: scientific significance, written by the team. Suggested points:
-%   - formalizing a real set of training regulations (layered blocks, elective groups, graduation conditions) as a CSP;
-%   - comparing two solving approaches (CP-SAT, ASP) on the same problem and the same data contract;
-%   - explaining results in terms of regulations: placement reasons, minimal conflicts when no roadmap exists.
-%   Possible software contribution: an architecture that separates the solvers behind a versioned data contract,
-%   so that solvers can be replaced and compared on the same real data without changing the rest of the system.
 
 \subsection{Report Structure}
 \label{subsec:report-structure}
@@ -253,6 +269,6 @@ This phase delivers a complete design and a demonstration system small enough to
 The rest of this report is organized as follows:
 \begin{itemize}
     \item \textbf{Section~\ref{sec:sys-analysis} --- System Analysis:} stakeholders, actors, use cases, functional and non-functional requirements, and the activity and sequence diagrams.
-    \item \textbf{Section~\ref{sec:sys-design} --- System Design:} the architecture and the reasoning behind each design decision, the database design and the user-interface design. Sections~\ref{sec:formulation} and~\ref{sec:encoding} present the problem formulation and the ASP encoding of the solver.
+    \item \textbf{Section~\ref{sec:sys-design} --- System Design:} the architecture and the reasoning behind each design decision, the database design and the user-interface design. Sections~\ref{sec:formulation} and~\ref{sec:encoding} present the problem formulation and its two encodings, CP-SAT and ASP.
     \item \textbf{Section~\ref{sec:implementation} --- Implementation:} technology choices, source code structure, key implementation points, testing, and configuration.
 \end{itemize}
