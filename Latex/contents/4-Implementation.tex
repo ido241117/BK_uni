@@ -9,7 +9,7 @@ This section describes how the design of Section~\ref{sec:sys-design} is impleme
 Each technology was chosen against the three driving characteristics of the architecture (data integrity, independent evolution of the solver, protection of personal data), plus the operational complexity. Table~\ref{tab:impl-stack} summarizes the result.
 
 \begingroup\small
-\begin{longtable}{|p{0.20\textwidth}|p{0.70\textwidth}|}
+\begin{longtable}{|P{0.20\textwidth}|P{0.70\textwidth}|}
 \caption{Technology stack}\label{tab:impl-stack}\\
 \hline
 \textbf{Tier} & \textbf{Main technologies} \\
@@ -38,7 +38,7 @@ Testing & Jest, Supertest, pg-mem (Backend); pytest (solver service) \\
 \paragraph{Application type}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -55,7 +55,7 @@ Server-rendered templates in the Backend & Every drag-and-drop on the roadmap bo
 \paragraph{Framework and libraries}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -75,7 +75,7 @@ The remaining libraries are \textbf{TanStack Query}, which holds server data (ca
 \label{subsubsec:impl-backend-tech}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -96,7 +96,7 @@ Node.js suits the Backend's workload of short operations that mostly wait for th
 \paragraph{Database access}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -114,7 +114,7 @@ Plain SQL (\texttt{pg} library) & Full control, but mapping, transactions and mi
 \label{subsubsec:impl-database-tech}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -136,7 +136,7 @@ MongoDB & No foreign keys: every link between curricula, blocks, groups and cour
 \paragraph{Framework}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -159,7 +159,9 @@ gRPC (\texttt{grpcio}) & Strict types and fast, but needs protobuf tooling at bo
 \subsection{Source Code Structure}
 \label{subsec:impl-structure}
 
-The source code consists of three independent projects: \texttt{Backend/} (NestJS), \texttt{Frontend/} (React) and \texttt{SolverService/} (FastAPI). The solver code itself is maintained and delivered separately and is not part of this section; \texttt{SolverService/} only loads and calls it.
+\begingroup\raggedright
+The source code consists of three independent projects: \texttt{Backend/} (NestJS), \texttt{Frontend/} (React) and \texttt{SolverService/} (FastAPI). The solver code itself is maintained and delivered separately and is not part of this section; \texttt{SolverService/} only loads and calls it.\par
+\endgroup
 
 \subsubsection{Backend: from Logical Components to Modules}
 \label{subsubsec:impl-modules}
@@ -167,7 +169,7 @@ The source code consists of three independent projects: \texttt{Backend/} (NestJ
 The architecture divides the Backend into six logical components according to \textbf{the data each one owns}. Each component is one NestJS module, and each table is written by exactly one module (Table~\ref{tab:impl-modules}).
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.40\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.15\textwidth}|>{\raggedright\arraybackslash}P{0.15\textwidth}|>{\raggedright\arraybackslash}P{0.40\textwidth}|>{\raggedright\arraybackslash}P{0.18\textwidth}|}
 \caption{Backend modules and the tables they own}\label{tab:impl-modules}\\
 \hline
 \textbf{Component} & \textbf{Module} & \textbf{Owned tables} & \textbf{Use cases} \\
@@ -204,7 +206,7 @@ Admin accounts cannot be registered through the user interface (FR-1.5); the ope
 Modules call each other through NestJS dependency injection, within the same process and not over HTTP. Each module exports only the services that other modules need. Table~\ref{tab:impl-dependencies} lists the dependencies.
 
 \begingroup\small
-\begin{longtable}{|p{0.16\textwidth}|p{0.24\textwidth}|p{0.50\textwidth}|}
+\begin{longtable}{|P{0.16\textwidth}|P{0.24\textwidth}|P{0.50\textwidth}|}
 \caption{Dependencies between Backend modules}\label{tab:impl-dependencies}\\
 \hline
 \textbf{Module} & \textbf{Depends on} & \textbf{Purpose} \\
@@ -237,7 +239,7 @@ Only the module that owns a table writes to it. Another module that needs to cha
 \paragraph{Rule 2: reads may query directly, read only}
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -265,7 +267,7 @@ The Frontend source is organized as follows:
 \end{itemize}
 
 \begingroup\small
-\begin{longtable}{|p{0.14\textwidth}|p{0.56\textwidth}|p{0.20\textwidth}|}
+\begin{longtable}{|P{0.14\textwidth}|P{0.56\textwidth}|P{0.20\textwidth}|}
 \caption{Pages by role}\label{tab:impl-pages}\\
 \hline
 \textbf{Role} & \textbf{Page} & \textbf{Use cases} \\
@@ -314,7 +316,7 @@ The solver service is organized as follows:
 \end{itemize}
 
 \begingroup\small
-\begin{longtable}{|p{0.22\textwidth}|p{0.68\textwidth}|}
+\begin{longtable}{|P{0.22\textwidth}|P{0.68\textwidth}|}
 \caption{Endpoints of the solver service}\label{tab:impl-solver-endpoints}\\
 \hline
 \textbf{Endpoint} & \textbf{Purpose} \\
@@ -374,7 +376,7 @@ The two fixed roles are stored in \texttt{users.role}. Admin APIs carry a decora
 The first question is what to count requests by.
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.60\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.60\textwidth}|}
 \hline
 \textbf{Option} & \textbf{Assessment} \\
 \hline
@@ -389,7 +391,7 @@ By IP address (the library default) & Students on the university network usually
 Limits are set \textbf{per API group}, because the groups differ in cost and risk (Table~\ref{tab:impl-rate-limits}).
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.14\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.14\textwidth}|>{\raggedright\arraybackslash}P{0.27\textwidth}|>{\raggedright\arraybackslash}P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|}
 \caption{Rate limits per API group}\label{tab:impl-rate-limits}\\
 \hline
 \textbf{Group} & \textbf{APIs} & \textbf{Key} & \textbf{Limit} & \textbf{Protects against} \\
@@ -432,7 +434,9 @@ The file is uploaded with the request and kept \textbf{in memory}, never written
 The header row is compared with the column list of the myBK template. A missing or unknown column causes a rejection that names the column. \textbf{The student number column is discarded as soon as it is read} and never enters any later structure (NFR-3.4).
 
 \paragraph{Reading rows}
-Each row becomes a tuple (course code, credits, grade, passed or not, block code). Two special grades exist in myBK: \texttt{12} means passed and \texttt{21} means exempted; both are recorded as passed, without a grade. The block code (for example \texttt{DIEUKIEN\_TOTNGHIEP}) is only used to cross-check against the block derived from the curriculum and is not stored.
+\begingroup\raggedright
+Each row becomes a tuple (course code, credits, grade, passed or not, block code). Two special grades exist in myBK: \texttt{12} means passed and \texttt{21} means exempted; both are recorded as passed, without a grade. The block code (for example \texttt{DIEUKIEN\_TOTNGHIEP}) is only used to cross-check against the block derived from the curriculum and is not stored.\par
+\endgroup
 
 \paragraph{Two requests}
 Following the sequence diagram of progress import:
@@ -488,7 +492,7 @@ The Backend calls \texttt{POST /v1/solve} of the solver service. The body contai
 Every answer is mapped to one of the outcomes of UC07 (Table~\ref{tab:impl-solver-results}).
 
 \begingroup\small
-\begin{longtable}{|p{0.40\textwidth}|p{0.50\textwidth}|}
+\begin{longtable}{|P{0.40\textwidth}|P{0.50\textwidth}|}
 \caption{Mapping answers of the solver service to UC07 outcomes}\label{tab:impl-solver-results}\\
 \hline
 \textbf{Answer of the solver service} & \textbf{Returned to the Frontend} \\
@@ -538,7 +542,7 @@ NFR-6.3 requires automated tests for the parts that can be \textbf{wrong without
 \end{itemize}
 
 \begingroup\small
-\begin{longtable}{|p{0.18\textwidth}|p{0.52\textwidth}|p{0.20\textwidth}|}
+\begin{longtable}{|P{0.18\textwidth}|P{0.52\textwidth}|P{0.20\textwidth}|}
 \caption{Main test scenarios}\label{tab:impl-tests}\\
 \hline
 \textbf{Area} & \textbf{Scenarios} & \textbf{Verifies} \\
@@ -574,7 +578,7 @@ The Backend tests need no Python. The test that calls a real solver service skip
 \textbf{Solver service tests.} The solver service has its own suite (pytest, run with \texttt{pytest} in \texttt{SolverService/}). The tests use a \textbf{fake solver} that can answer at once, sleep for a long time, or crash, so they do not need the real solvers (Table~\ref{tab:impl-solver-tests}).
 
 \begingroup\small
-\begin{longtable}{|p{0.66\textwidth}|p{0.24\textwidth}|}
+\begin{longtable}{|P{0.66\textwidth}|P{0.24\textwidth}|}
 \caption{Solver service test scenarios}\label{tab:impl-solver-tests}\\
 \hline
 \textbf{Scenario} & \textbf{Verifies} \\
@@ -613,7 +617,7 @@ pg-mem does not support every PostgreSQL feature, notably domains, \texttt{GENER
 The Backend reads its configuration from environment variables (a \texttt{.env} file, with a template in \texttt{.env.example}). At start-up it \textbf{validates the whole configuration} and stops immediately if anything is missing or invalid, instead of running with dangerous defaults (Table~\ref{tab:impl-env}).
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.34\textwidth}|p{0.26\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.34\textwidth}|P{0.26\textwidth}|}
 \caption{Backend environment variables}\label{tab:impl-env}\\
 \hline
 \textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
@@ -647,7 +651,7 @@ The Backend reads its configuration from environment variables (a \texttt{.env} 
 The \textbf{solver service} reads its own configuration (a \texttt{.env} file in \texttt{SolverService/}) and also validates it at start-up (Table~\ref{tab:impl-env-solver}).
 
 \begingroup\small
-\begin{longtable}{|p{0.30\textwidth}|p{0.34\textwidth}|p{0.26\textwidth}|}
+\begin{longtable}{|P{0.30\textwidth}|P{0.34\textwidth}|P{0.26\textwidth}|}
 \caption{Solver service environment variables}\label{tab:impl-env-solver}\\
 \hline
 \textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\

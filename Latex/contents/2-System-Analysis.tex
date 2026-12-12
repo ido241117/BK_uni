@@ -25,7 +25,7 @@ A roadmap is only a recommendation. Official course registration still takes pla
 \textbf{Two main flows.} Table~\ref{tab:main-flows} summarizes the two flows of the system.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.10\textwidth}|p{0.63\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.17\textwidth}|>{\raggedright\arraybackslash}P{0.10\textwidth}|P{0.63\textwidth}|}
 \caption{Main flows of the system}\label{tab:main-flows}\\
 \hline
 \textbf{Flow} & \textbf{Actor} & \textbf{What happens} \\
@@ -47,7 +47,7 @@ Flow 1 supplies the data that flow 2 uses. The two flows only meet at the refere
 \textbf{Functional areas.} Table~\ref{tab:functional-areas} lists the functional areas of the system and the requirement group that specifies each of them.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.21\textwidth}|p{0.43\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.08\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.21\textwidth}|P{0.43\textwidth}|>{\raggedright\arraybackslash}P{0.15\textwidth}|>{\raggedright\arraybackslash}P{0.08\textwidth}|}
 \caption{Functional areas of the system}\label{tab:functional-areas}\\
 \hline
 \textbf{Area} & \textbf{What the system does} & \textbf{Users} & \textbf{Req.} \\
@@ -86,7 +86,7 @@ What the system does not do is listed in the scope of the project (Section~\ref{
 
 A stakeholder is a person or organization that is affected by the system or has an interest in its results, whether or not they use it directly. Table~\ref{tab:stakeholders} summarizes the stakeholders of BK Uni.
 
-\begin{longtable}{|p{0.22\textwidth}|p{0.26\textwidth}|p{0.42\textwidth}|}
+\begin{longtable}{|P{0.22\textwidth}|P{0.26\textwidth}|P{0.42\textwidth}|}
 \caption{Stakeholder summary}\label{tab:stakeholders}\\
 \hline
 \textbf{Stakeholder} & \textbf{Involvement} & \textbf{Primary concern} \\
@@ -147,7 +147,7 @@ The Office of Academic Affairs owns the official data: curricula, course outline
 
 An actor is a person or external system that interacts directly with the system. A role defines the data and permissions available to an actor. BK Uni has three actors, whose access is summarized in Table~\ref{tab:actor-access}.
 
-\begin{longtable}{|p{0.18\textwidth}|p{0.34\textwidth}|p{0.38\textwidth}|}
+\begin{longtable}{|P{0.18\textwidth}|P{0.34\textwidth}|P{0.38\textwidth}|}
 \caption{Access of each actor}\label{tab:actor-access}\\
 \hline
 \textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
@@ -199,7 +199,7 @@ Functional requirements state \emph{what} the system does; how well it does it i
 The column \textbf{Priority} follows the MoSCoW method (Table~\ref{tab:fr-priority}). It states how important a requirement is, not whether it has already been implemented.
 
 \begingroup\small
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \caption{Priority levels of functional requirements}\label{tab:fr-priority}\\
 \hline
 \textbf{Level} & \textbf{Meaning} \\
@@ -225,7 +225,7 @@ Could & An additional convenience, done when time allows; a candidate for the ne
 
 \subsubsection{FR-1. Accounts and Access}
 \begingroup\small
-\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
 FR-1.1 & Guest & The system allows users to create an account with an email address and a password; a new account has the Student role. & Must \\
@@ -237,7 +237,7 @@ FR-1.2 & Guest, Student, Admin & The system allows users to sign in and sign out
 
 \subsubsection{FR-2. Student Profiles and Academic Progress}
 \begingroup\small
-\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
 FR-2.1 & Student & A Student creates and updates their academic profile: the curriculum (selected by faculty, major and cohort among the curricula that have data), the specialization and the current semester. & Must \\
@@ -263,7 +263,7 @@ FR-2.9 & Student & A Student views the course relations of a curriculum as a gra
 
 \subsubsection{FR-3. Admin Course and Curriculum Management}
 \begingroup\small
-\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
 FR-3.1 & Admin & An Admin views and edits the general information of a curriculum, including the credit limits per semester. & Must \\
@@ -287,7 +287,7 @@ FR-3.8 & Admin & An Admin imports course outlines from a file in a standard form
 
 \subsubsection{FR-4. Course Recommendations}
 \begingroup\small
-\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
 FR-4.1 & Student & On request, the system generates a roadmap from the next semester to graduation that satisfies every rule of the curriculum and the settings the Student has fixed, with the reason each course is placed in its semester. & Must \\
@@ -309,7 +309,7 @@ FR-4.7 & Student & The Student's settings are saved to the account and restored 
 
 \subsubsection{FR-5. Student Personal Plans}
 \begingroup\small
-\begin{longtable}{|p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|p{0.53\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
 FR-5.1 & Student & A Student saves a roadmap as a named plan, reopens it and deletes it. & Must \\
@@ -339,7 +339,7 @@ Non-functional requirements state how well the system must do its job, not what 
 \hline}
 
 \subsubsection{NFR-1. Correctness and Consistency of the Rule Base}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-1.1 & Each rule must be stored in only one place. If another source, such as a course outline, states a rule differently, the system must report the conflict instead of treating it as a second source. \\
@@ -353,7 +353,7 @@ NFR-1.4 & Changing the data of one curriculum must not affect any other curricul
 \end{longtable}
 
 \subsubsection{NFR-2. Explainability and Transparency}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-2.1 & Every explanation must refer to something the Student can look up, such as a course, a knowledge block, a credit limit or one of their own preferences, and not to the internal workings of the solver. \\
@@ -363,7 +363,7 @@ NFR-2.2 & Every result must state the data and the assumptions it is based on. \
 \end{longtable}
 
 \subsubsection{NFR-3. Security and Privacy}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-3.1 & The system must authenticate users before allowing access to private functions or data; authorization must be checked on the server for every request. \\
@@ -377,7 +377,7 @@ NFR-3.4 & The system must only collect and store the personal data its functions
 \end{longtable}
 
 \subsubsection{NFR-4. Integrity of Personal Data}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-4.1 & Operations that write several records must be atomic: either all changes are saved or none are. \\
@@ -387,7 +387,7 @@ NFR-4.2 & Generating a roadmap must not change any stored data. \\
 \end{longtable}
 
 \subsubsection{NFR-5. Performance and Resource Limits}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-5.1 & Common operations, such as viewing progress, browsing and saving changes, must respond without noticeable delay on the real data. \\
@@ -401,7 +401,7 @@ NFR-5.4 & The number of solving runs in progress at the same time must be limite
 \end{longtable}
 
 \subsubsection{NFR-6. Maintainability}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-6.1 & The solver must be connected to the rest of the system only through a versioned data contract, so that it can be changed or replaced without changing the database or the user interface. \\
@@ -413,7 +413,7 @@ NFR-6.3 & Critical parts of the system, such as authorization, progress import a
 \end{longtable}
 
 \subsubsection{NFR-7. Usability}
-\begin{longtable}{|p{0.12\textwidth}|p{0.78\textwidth}|}
+\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
 \nfrhead
 \endhead
 NFR-7.1 & The user interface must be in Vietnamese and use the same terms as myBK. \\
@@ -432,7 +432,7 @@ NFR-7.2 & Every screen must clearly show when data is loading, when there is no 
 Table~\ref{tab:uc-list} lists the use cases of the system.
 
 \begingroup\small
-\begin{longtable}{|p{0.08\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.16\textwidth}|p{0.40\textwidth}|}
+\begin{longtable}{|P{0.08\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|>{\raggedright\arraybackslash}P{0.16\textwidth}|P{0.40\textwidth}|}
 \caption{Use cases of BK Uni}\label{tab:uc-list}\\
 \hline
 \textbf{ID} & \textbf{Use case} & \textbf{Actor} & \textbf{Description} \\
@@ -545,7 +545,7 @@ This section describes each use case.
 
 \subsubsection{UC01a --- Register Account}
 \label{uc:01a}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Register Account \\
 \hline
@@ -569,7 +569,7 @@ This section describes each use case.
 
 \subsubsection{UC01b --- Sign In}
 \label{uc:01b}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Sign In \\
 \hline
@@ -593,7 +593,7 @@ This section describes each use case.
 
 \subsubsection{UC01c --- Sign Out}
 \label{uc:01c}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Sign Out \\
 \hline
@@ -617,7 +617,7 @@ This section describes each use case.
 
 \subsubsection{UC02 --- Set Up Academic Profile}
 \label{uc:02}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Set Up Academic Profile \\
 \hline
@@ -641,7 +641,7 @@ This section describes each use case.
 
 \subsubsection{UC03 --- Import Progress from myBK}
 \label{uc:03}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Import Progress from myBK \\
 \hline
@@ -665,7 +665,7 @@ This section describes each use case.
 
 \subsubsection{UC04 --- Adjust Academic Progress}
 \label{uc:04}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Adjust Academic Progress \\
 \hline
@@ -689,7 +689,7 @@ This section describes each use case.
 
 \subsubsection{UC05 --- View Academic Progress}
 \label{uc:05}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & View Academic Progress \\
 \hline
@@ -713,7 +713,7 @@ This section describes each use case.
 
 \subsubsection{UC06 --- Browse Curricula and Courses}
 \label{uc:06}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Browse Curricula and Courses \\
 \hline
@@ -737,7 +737,7 @@ This section describes each use case.
 
 \subsubsection{UC07 --- Generate Recommended Roadmap}
 \label{uc:07}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Generate Recommended Roadmap \\
 \hline
@@ -761,7 +761,7 @@ This section describes each use case.
 
 \subsubsection{UC07a --- Handle Infeasible Scenario}
 \label{uc:07a}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Handle Infeasible Scenario \\
 \hline
@@ -785,7 +785,7 @@ This section describes each use case.
 
 \subsubsection{UC08 --- Manage Personal Plans}
 \label{uc:08}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Manage Personal Plans \\
 \hline
@@ -809,7 +809,7 @@ This section describes each use case.
 
 \subsubsection{UC09 --- Explain Results}
 \label{uc:09}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Explain Results \\
 \hline
@@ -833,7 +833,7 @@ This section describes each use case.
 
 \subsubsection{UC10 --- Import Curriculum}
 \label{uc:10}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Import Curriculum \\
 \hline
@@ -857,7 +857,7 @@ This section describes each use case.
 
 \subsubsection{UC11 --- Edit Reference Data}
 \label{uc:11}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Edit Reference Data \\
 \hline
@@ -881,7 +881,7 @@ This section describes each use case.
 
 \subsubsection{UC12 --- Import Course Outlines}
 \label{uc:12}
-\begin{longtable}{|p{0.21\textwidth}|p{0.71\textwidth}|}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Import Course Outlines \\
 \hline

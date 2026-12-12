@@ -1,3 +1,4 @@
+% Software
 @standard{iso42010,
   title        = {{ISO/IEC/IEEE} 42010:2011 -- Systems and software engineering -- Architecture description},
   organization = {International Organization for Standardization},
@@ -36,4 +37,762 @@
   title     = {Fundamentals of Software Architecture: An Engineering Approach},
   publisher = {O'Reilly Media},
   year      = {2020}
+}
+
+% =====================================================================
+% Related Works & Existing System
+% Metadata checked against Crossref / arXiv / publisher or repository
+% pages during the literature research (Dec. 2026) unless a comment says
+% otherwise. Comments starting with "TODO" mark unverified fields.
+% Vietnamese titles keep their diacritics; compile with XeLaTeX/LuaLaTeX or
+% pdfLaTeX with Vietnamese (T5) font support.
+% =====================================================================
+
+% ---------------------------------------------------------------------
+% Systematic reviews
+% ---------------------------------------------------------------------
+@article{Iatrellis2017AAS,
+  author  = {Iatrellis, Omiros and Kameas, Achilles and Fitsilis, Panos},
+  title   = {Academic Advising Systems: A Systematic Literature Review of Empirical Evidence},
+  journal = {Education Sciences},
+  year    = {2017},
+  volume  = {7},
+  number  = {4},
+  pages   = {90},
+  doi     = {10.3390/educsci7040090}
+}
+
+@article{daSilva2023ERS,
+  author  = {da Silva, Felipe Leite and Slodkowski, Bruna Kin and da Silva, Ketia Kellen Ara{\'u}jo and Cazella, S{\'i}lvio C{\'e}sar},
+  title   = {A systematic literature review on educational recommender systems for teaching and learning: research trends, limitations and opportunities},
+  journal = {Education and Information Technologies},
+  year    = {2023},
+  volume  = {28},
+  number  = {3},
+  pages   = {3289--3328},
+  doi     = {10.1007/s10639-022-11341-9},
+  note    = {Published online Sep. 14, 2022}
+}
+
+@article{Algarni2023CourseSel,
+  author  = {Algarni, Shrooq and Sheldon, Frederick},
+  title   = {Systematic Review of Recommendation Systems for Course Selection},
+  journal = {Machine Learning and Knowledge Extraction},
+  year    = {2023},
+  volume  = {5},
+  number  = {2},
+  pages   = {560--596},
+  doi     = {10.3390/make5020033}
+}
+
+@article{Alloug2026Lifecycle,
+  author  = {Alloug, Ilyas and Daoudi, Mohamed and Oumaira, Ilham},
+  title   = {{AI}-Based Academic Advising Across the Student Lifecycle: A Systematic Literature Review},
+  journal = {Information},
+  year    = {2026},
+  volume  = {17},
+  number  = {4},
+  pages   = {335},
+  doi     = {10.3390/info17040335}
+}
+
+% ---------------------------------------------------------------------
+% Collaborative filtering
+% ---------------------------------------------------------------------
+@inproceedings{OMahony2007,
+  author    = {O'Mahony, Michael P. and Smyth, Barry},
+  title     = {A recommender system for on-line course enrolment: an initial study},
+  booktitle = {Proceedings of the 2007 ACM Conference on Recommender Systems (RecSys '07)},
+  publisher = {ACM},
+  year      = {2007},
+  pages     = {133--136},
+  doi       = {10.1145/1297231.1297254}
+}
+
+@article{Deshpande2004,
+  author  = {Deshpande, Mukund and Karypis, George},
+  title   = {Item-based top-{N} recommendation algorithms},
+  journal = {ACM Transactions on Information Systems},
+  year    = {2004},
+  volume  = {22},
+  number  = {1},
+  pages   = {143--177},
+  doi     = {10.1145/963770.963776}
+}
+
+@inproceedings{Bercovitz2009CourseRank,
+  author    = {Bercovitz, Benjamin and Kaliszan, Filip and Koutrika, Georgia and Liou, Henry and Mohammadi Zadeh, Zahra and Garcia-Molina, Hector},
+  title     = {{CourseRank}: a social system for course planning},
+  booktitle = {Proceedings of the 2009 ACM SIGMOD International Conference on Management of Data},
+  year      = {2009},
+  pages     = {1107--1110},
+  doi       = {10.1145/1559845.1559994}
+}
+
+% ---------------------------------------------------------------------
+% Content-based / NLP
+% ---------------------------------------------------------------------
+@article{Vo2022NLP,
+  author  = {Vo, Nhi N. Y. and Vu, Quang T. and Vu, Nam H. and Vu, Tu A. and Mach, Bang D. and Xu, Guandong},
+  title   = {Domain-specific {NLP} system to support learning path and curriculum design at tech universities},
+  journal = {Computers and Education: Artificial Intelligence},
+  year    = {2022},
+  volume  = {3},
+  pages   = {100042},
+  doi     = {10.1016/j.caeai.2021.100042}
+}
+
+@article{Polyzou2016,
+  author  = {Polyzou, Agoritsa and Karypis, George},
+  title   = {Grade prediction with models specific to students and courses},
+  journal = {International Journal of Data Science and Analytics},
+  year    = {2016},
+  volume  = {2},
+  number  = {3--4},
+  pages   = {159--171},
+  doi     = {10.1007/s41060-016-0024-z}
+}
+
+% TODO Sweeney2016: volume/issue inferred from the JEDM URL slug; pages unverified.
+@article{Sweeney2016,
+  author  = {Sweeney, Mack and Rangwala, Huzefa and Lester, Jaime and Johri, Aditya},
+  title   = {Next-Term Student Performance Prediction: A Recommender Systems Approach},
+  journal = {Journal of Educational Data Mining},
+  year    = {2016},
+  volume  = {8},
+  number  = {1},
+  doi     = {10.5281/zenodo.3554603},
+  note    = {arXiv:1604.01840}
+}
+
+@article{Morsy2019GradeAware,
+  author  = {Morsy, Sara and Karypis, George},
+  title   = {Will this Course Increase or Decrease Your {GPA}? Towards Grade-aware Course Recommendation},
+  journal = {Journal of Educational Data Mining},
+  year    = {2019},
+  volume  = {11},
+  number  = {2},
+  pages   = {20--46},
+  doi     = {10.5281/zenodo.3554677}
+}
+
+@inproceedings{ThanhNhan2016KSE,
+  author    = {Huynh-Ly, Thanh-Nhan and Nguyen, Huu-Hoa and Thai-Nghe, Nguyen},
+  title     = {Methods for building course recommendation systems},
+  booktitle = {2016 Eighth International Conference on Knowledge and Systems Engineering (KSE)},
+  year      = {2016},
+  pages     = {163--168},
+  doi       = {10.1109/KSE.2016.7758047}
+}
+
+@article{Nguyen2021LearningOutcome,
+  author  = {Nguyen, Viet Anh and Nguyen, Hoa-Huy and Nguyen, Duc-Loc and Le, Minh-Duc},
+  title   = {A course recommendation model for students based on learning outcome},
+  journal = {Education and Information Technologies},
+  year    = {2021},
+  volume  = {26},
+  pages   = {5389--5415},
+  doi     = {10.1007/s10639-021-10524-0}
+}
+
+% TODO Dien2020DeepCourse: metadata from the Can Tho University author page,
+% which lists inconsistent editor data. Verify on SpringerLink; the booktitle
+% (likely FDSE 2020, CCIS vol. 1306) and the DOI are NOT confirmed.
+@inproceedings{Dien2020DeepCourse,
+  author    = {Dien, Tran Thanh and Thai-Nghe, Nguyen and Sang, Luu Hoai and Hai, Nguyen Thanh},
+  title     = {Course Recommendation with Deep Learning Approach},
+  booktitle = {Communications in Computer and Information Science},
+  publisher = {Springer},
+  year      = {2020},
+  pages     = {63--77}
+}
+
+% TODO Tran2023GCN: DOI 10.1007/978-3-031-36819-6_20 appeared in search but is
+% not confirmed, so it is omitted. Verify before submission.
+@inproceedings{Tran2023GCN,
+  author    = {Tran, An Cong and Tran, Duc Thien and Thai-Nghe, Nguyen and Dien, Tran Thanh and Nguyen, Hai Thanh},
+  title     = {Course Recommendation Based on Graph Convolutional Neural Network},
+  booktitle = {Advances and Trends in Artificial Intelligence. Theory and Applications (IEA/AIE 2023)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {13925},
+  publisher = {Springer},
+  year      = {2023},
+  pages     = {235--240}
+}
+
+% ---------------------------------------------------------------------
+% Knowledge- / constraint-based
+% ---------------------------------------------------------------------
+@article{Daramola2014,
+  author  = {Daramola, Olawande and Emebo, Onyeka and Afolabi, Ibukun and Ayo, Charles},
+  title   = {Implementation of an Intelligent Course Advisory Expert System},
+  journal = {International Journal of Advanced Research in Artificial Intelligence},
+  year    = {2014},
+  volume  = {3},
+  number  = {5},
+  doi     = {10.14569/IJARAI.2014.030502}
+}
+
+% Crossref lists the author as "Ayman, M"; this is the IJACSA special issue.
+% TODO AlAhmar2011: pages 100-105 come from the team notes, not verified on Crossref.
+@article{AlAhmar2011,
+  author  = {Al Ahmar, M. Ayman},
+  title   = {A Prototype Student Advising Expert System Supported with an Object-Oriented Database},
+  journal = {International Journal of Advanced Computer Science and Applications, Special Issue on Artificial Intelligence},
+  year    = {2011},
+  volume  = {1},
+  number  = {3},
+  pages   = {100--105},
+  doi     = {10.14569/SpecialIssue.2011.010316}
+}
+
+% TODO Parameswaran2011: article number 20 not shown by Crossref (pages 1-33).
+@article{Parameswaran2011,
+  author  = {Parameswaran, Aditya G. and Venetis, Petros and Garcia-Molina, Hector},
+  title   = {Recommendation Systems with Complex Constraints: A Course Recommendation Perspective},
+  journal = {ACM Transactions on Information Systems},
+  year    = {2011},
+  month   = dec,
+  volume  = {29},
+  number  = {4},
+  pages   = {20:1--20:33},
+  doi     = {10.1145/2037661.2037665}
+}
+
+% Note: DOI ends in .002 (not .007, which is a different paper).
+@article{Mohamed2015,
+  author  = {Mohamed, Abdallah},
+  title   = {A decision support model for long-term course planning},
+  journal = {Decision Support Systems},
+  year    = {2015},
+  volume  = {74},
+  pages   = {33--45},
+  doi     = {10.1016/j.dss.2015.03.002}
+}
+
+% TODO Wu2005: LNCS 3501 is in the LNAI subseries (unverified).
+@inproceedings{Wu2005,
+  author    = {Wu, Kun and Havens, William S.},
+  title     = {Modelling an Academic Curriculum Plan as a Mixed-Initiative Constraint Satisfaction Problem},
+  booktitle = {Advances in Artificial Intelligence: 18th Conference of the Canadian Society for Computational Studies of Intelligence, Canadian AI 2005},
+  editor    = {K{\'e}gl, Bal{\'a}zs and Lapalme, Guy},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {3501},
+  pages     = {79--90},
+  publisher = {Springer},
+  address   = {Berlin, Heidelberg},
+  year      = {2005},
+  doi       = {10.1007/11424918_10}
+}
+
+@article{Atalla2023,
+  author  = {Atalla, Shadi and Daradkeh, Mohammad and Gawanmeh, Amjad and Khalil, Hatim and Mansoor, Wathiq and Miniaoui, Sami and Himeur, Yassine},
+  title   = {An Intelligent Recommendation System for Automating Academic Advising Based on Curriculum Analysis and Performance Modeling},
+  journal = {Mathematics},
+  year    = {2023},
+  volume  = {11},
+  number  = {5},
+  pages   = {1098},
+  doi     = {10.3390/math11051098}
+}
+
+@article{Xu2016,
+  author  = {Xu, Jie and Xing, Tianwei and van der Schaar, Mihaela},
+  title   = {Personalized Course Sequence Recommendations},
+  journal = {IEEE Transactions on Signal Processing},
+  year    = {2016},
+  volume  = {64},
+  number  = {20},
+  pages   = {5340--5352},
+  doi     = {10.1109/TSP.2016.2595495}
+}
+
+% Author order follows arXiv / the published PDF (Crossref lists Schaub second).
+@article{Hahn2024,
+  author        = {Hahn, Susana and Martens, Cedric and Nemes, Amade and Otunuya, Henry and Romero, Javier and Schaub, Torsten and Schellhorn, Sebastian},
+  title         = {Reasoning About Study Regulations in Answer Set Programming},
+  journal       = {Theory and Practice of Logic Programming},
+  year          = {2024},
+  volume        = {24},
+  number        = {4},
+  pages         = {790--804},
+  doi           = {10.1017/S1471068424000383},
+  eprint        = {2408.04528},
+  archivePrefix = {arXiv}
+}
+
+% TODO Skaggs2025: address "Rolla, MO" is the standard campus location (unverified).
+@mastersthesis{Skaggs2025,
+  author  = {Skaggs, Mitchell Lee},
+  title   = {Constraint Programming for Optimized Degree Paths},
+  school  = {Missouri University of Science and Technology},
+  address = {Rolla, MO, USA},
+  type    = {{M.S.} thesis},
+  year    = {2025},
+  note    = {Thesis T 12547},
+  url     = {https://scholarsmine.mst.edu/masters_theses/8259}
+}
+
+% TODO Stavrinides2023: issue number 1 unverified (article 19 in vol. 8).
+@article{Stavrinides2023,
+  author        = {Stavrinides, Pavlos and Zuev, Konstantin M.},
+  title         = {Course-Prerequisite Networks for Analyzing and Understanding Academic Curricula},
+  journal       = {Applied Network Science},
+  year          = {2023},
+  volume        = {8},
+  number        = {1},
+  pages         = {19},
+  doi           = {10.1007/s41109-023-00543-w},
+  eprint        = {2210.01269},
+  archivePrefix = {arXiv}
+}
+
+% ---------------------------------------------------------------------
+% LLM-based and neuro-symbolic advising
+% ---------------------------------------------------------------------
+@misc{Mi2025SmartCourse,
+  author        = {Mi, Yixuan and Yu, Yiduo and Zhao, Yiyi},
+  title         = {{SmartCourse}: A Contextual {AI}-Powered Course Advising System for Undergraduates},
+  year          = {2025},
+  eprint        = {2507.22946},
+  archivePrefix = {arXiv},
+  howpublished  = {arXiv preprint arXiv:2507.22946}
+}
+
+@misc{Jiang2025AdvisorX,
+  author        = {Jiang, Wendan and Wang, Shiyuan and Eltigani, Hiba and Haroon, Rukhshan and Bin Faisal, Abdullah and Dogar, Fahad},
+  title         = {{AdvisorX}: A Human-in-the-Loop {AI}-Powered Chatbot to Support Academic Advising in Higher Education},
+  year          = {2025},
+  eprint        = {2511.05706},
+  archivePrefix = {arXiv},
+  howpublished  = {arXiv preprint arXiv:2511.05706}
+}
+
+@inproceedings{Vasileiou2025TRACEkr,
+  author    = {Vasileiou, Stylianos Loukas and Yeoh, William},
+  title     = {{TRACE-cs}: A Hybrid Logic--{LLM} System for Explainable Course Scheduling},
+  booktitle = {Proceedings of the 22nd International Conference on Principles of Knowledge Representation and Reasoning (KR 2025)},
+  year      = {2025},
+  pages     = {653--658},
+  doi       = {10.24963/kr.2025/63}
+}
+
+@inproceedings{QuincosoLugones2026Aurora,
+  author    = {Quincoso Lugones, Lorena Amanda and Kverne, Christopher Lukas and Bhimani, Nityam Sharadkumar and Oliveira, Ana Carolina and Polyzou, Agoritsa and Lisetti, Christine and Bhimani, Janki},
+  title     = {Aurora: Neuro-Symbolic {AI} Driven Advising Agent},
+  booktitle = {Proceedings of the 41st ACM/SIGAPP Symposium on Applied Computing (SAC '26)},
+  year      = {2026},
+  pages     = {22--29},
+  doi       = {10.1145/3748522.3779850}
+}
+
+% ---------------------------------------------------------------------
+% Constraint programming, explanation and repair
+% ---------------------------------------------------------------------
+% TODO Rossi2006: series name/volume (Foundations of AI, vol. 2) not confirmed on a fetched page.
+@book{Rossi2006,
+  editor    = {Rossi, Francesca and van Beek, Peter and Walsh, Toby},
+  title     = {Handbook of Constraint Programming},
+  series    = {Foundations of Artificial Intelligence},
+  volume    = {2},
+  publisher = {Elsevier},
+  address   = {Amsterdam},
+  year      = {2006},
+  isbn      = {978-0-444-52726-4}
+}
+
+% Published online Sep. 13, 2007; volume 40 is the 2008 volume.
+@article{Liffiton2008,
+  author  = {Liffiton, Mark H. and Sakallah, Karem A.},
+  title   = {Algorithms for Computing Minimal Unsatisfiable Subsets of Constraints},
+  journal = {Journal of Automated Reasoning},
+  year    = {2008},
+  volume  = {40},
+  number  = {1},
+  pages   = {1--33},
+  doi     = {10.1007/s10817-007-9084-z}
+}
+
+% TODO Junker2004: address (San Jose, CA) not verified on a fetched page.
+@inproceedings{Junker2004,
+  author    = {Junker, Ulrich},
+  title     = {{QUICKXPLAIN}: Preferred Explanations and Relaxations for Over-Constrained Problems},
+  booktitle = {Proceedings of the Nineteenth National Conference on Artificial Intelligence (AAAI-04)},
+  pages     = {167--172},
+  publisher = {AAAI Press},
+  address   = {San Jose, CA, USA},
+  year      = {2004}
+}
+
+% TODO Felfernig2012FastDiag: third author's first name "Christoph" from general knowledge (Crossref: "C.").
+@article{Felfernig2012FastDiag,
+  author  = {Felfernig, Alexander and Schubert, Monika and Zehentner, Christoph},
+  title   = {An Efficient Diagnosis Algorithm for Inconsistent Constraint Sets},
+  journal = {Artificial Intelligence for Engineering Design, Analysis and Manufacturing},
+  year    = {2012},
+  volume  = {26},
+  number  = {1},
+  pages   = {53--62},
+  doi     = {10.1017/S0890060411000011}
+}
+
+% TODO Le2023FastDiagP: page numbers in AAAI-23 vol. 37 no. 5 not fetched.
+@inproceedings{Le2023FastDiagP,
+  author        = {Le, Viet-Man and Vidal Silva, Cristian and Felfernig, Alexander and Benavides, David and Galindo, Jos{\'e} and Tran, Thi Ngoc Trang},
+  title         = {{FastDiagP}: An Algorithm for Parallelized Direct Diagnosis},
+  booktitle     = {Proceedings of the 37th AAAI Conference on Artificial Intelligence (AAAI-23)},
+  year          = {2023},
+  volume        = {37},
+  doi           = {10.1609/aaai.v37i5.25792},
+  eprint        = {2305.06951},
+  archivePrefix = {arXiv}
+}
+
+@article{Liffiton2016MARCO,
+  author  = {Liffiton, Mark H. and Previti, Alessandro and Malik, Ammar and Marques-Silva, Joao},
+  title   = {Fast, Flexible {MUS} Enumeration},
+  journal = {Constraints},
+  year    = {2016},
+  volume  = {21},
+  number  = {2},
+  pages   = {223--250},
+  doi     = {10.1007/s10601-015-9183-0}
+}
+
+% ---------------------------------------------------------------------
+% Simulation validity and synthetic data
+% ---------------------------------------------------------------------
+% Crossref metadata for this DOI has a wrong container title and pages
+% "27-48"; pages 37-48 are taken from the WSC PDF.
+@misc{TT082021,
+  author       = {{Bộ Giáo dục và Đào tạo}},
+  title        = {{Thông tư 08/2021/TT-BGDĐT ban hành Quy chế đào tạo trình độ đại học}},
+  year         = {2021},
+  howpublished = {\url{https://thuvienphapluat.vn/van-ban/Giao-duc/Thong-tu-08-2021-TT-BGDDT-Quy-che-dao-tao-trinh-do-dai-hoc-470013.aspx}},
+  note         = {[English: Ministry of Education and Training, Circular 08/2021/TT-BGDDT promulgating the Regulation on undergraduate education]. Issued Mar. 18, 2021; effective May 3, 2021. Accessed: Dec. 12, 2026}
+}
+
+% TODO HCMUT2933: exact Vietnamese title assumed from the amending decision's
+% wording ("Quy định về học vụ và đào tạo bậc đại học"); add an official URL.
+@misc{HCMUT2933,
+  author       = {{Trường Đại học Bách khoa -- ĐHQG-HCM}},
+  title        = {{Quyết định số 2933/QĐ-ĐHBK ban hành Quy định về học vụ và đào tạo bậc đại học}},
+  year         = {2021},
+  note         = {[English: HCMUT Decision No. 2933/QD-DHBK promulgating the Regulation on Academic Affairs and Undergraduate Training]. Dated Sep. 10, 2021}
+}
+
+% TODO HCMUT1260: exact title not verified (assumed to follow the same
+% "sửa đổi, bổ sung" pattern); add an official URL.
+@misc{HCMUT1260,
+  author       = {{Trường Đại học Bách khoa -- ĐHQG-HCM}},
+  title        = {{Quyết định số 1260/QĐ-ĐHBK sửa đổi, bổ sung một số điều của Quy định về học vụ và đào tạo bậc đại học}},
+  year         = {2026},
+  note         = {[English: HCMUT Decision No. 1260/QD-DHBK amending and supplementing certain articles of the Regulation on Academic Affairs and Undergraduate Training (Decision 2933/QD-DHBK)]. Dated Mar. 16, 2026}
+}
+
+% TODO HCMUT2749: the decision number is blank on the fetched copy; "2749" is
+% inferred from the file name. Signed May 27-28, 2026.
+@misc{HCMUT2749,
+  author       = {{Trường Đại học Bách khoa -- ĐHQG-HCM}},
+  title        = {{Quyết định sửa đổi, bổ sung một số điều của Quy định về học vụ và đào tạo bậc đại học}},
+  year         = {2026},
+  howpublished = {\url{https://fme.hcmut.edu.vn/wp-content/uploads/2026/05/2026.05.27_2749_QD-DHBK_QD-dieu-chinh_Hvu-DH_-2933_2026_PL1_lan-2_27-5-2026.signed.pdf}},
+  note         = {[English: Decision amending and supplementing certain articles of the Regulation on Academic Affairs and Undergraduate Training; replaces Appendix 1 on foreign-language standards]. May 2026. Accessed: Dec. 12, 2026}
+}
+
+% TODO HCMUTCS2023: the curriculum document was not retrieved during the
+% research; fill in the exact title and the official URL/source used by the team.
+@misc{HCMUTCS2023,
+  author       = {{Trường Đại học Bách khoa -- ĐHQG-HCM}},
+  title        = {{Chương trình đào tạo ngành Khoa học Máy tính, khóa tuyển sinh 2023}},
+  year         = {2023},
+  note         = {[English: Undergraduate curriculum of the Computer Science program, 2023 intake]}
+}
+
+@misc{BKSI82,
+  author       = {{Trường Đại học Bách khoa -- ĐHQG-HCM}},
+  title        = {{Đăng ký môn học -- Quy định -- Hướng dẫn chung}},
+  howpublished = {myBK BKSI, article 82. \url{https://mybk.hcmut.edu.vn/bksi/vi/article/82}},
+  note         = {[English: Course registration -- Regulations -- General guidance]. No publication date shown. Accessed: Dec. 9, 2026}
+}
+
+@misc{BKSI80,
+  author       = {{Trường Đại học Bách khoa -- ĐHQG-HCM}},
+  title        = {{Bảng tổng hợp quy định các chuẩn}},
+  howpublished = {myBK BKSI, article 80. \url{https://mybk.hcmut.edu.vn/bksi/vi/article/80}},
+  note         = {[English: Summary table of the standards regulations]. Applies from semester 1 of 2026--2027. Accessed: Dec. 9, 2026}
+}
+
+% ---------------------------------------------------------------------
+% Existing systems -- international (web pages; vendor claims)
+% ---------------------------------------------------------------------
+@misc{OraclePSAA,
+  author       = {{Oracle}},
+  title        = {Understanding Academic Advisement Concepts},
+  howpublished = {PeopleSoft Campus Solutions 9.2 PeopleBooks. \url{https://docs.oracle.com/cd/G11181_01/cs92pbr35/eng/cs/lsaa/UnderstandingAcademicAdvisementConcepts-ab7f49.html}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{CollegeSourceuAchieve,
+  author       = {{CollegeSource, Inc.}},
+  title        = {{uAchieve}: Degree Audit, Planner and Schedule Builder},
+  howpublished = {\url{https://collegesource.com/uachieve}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{WorkdayAdvising,
+  author       = {{Workday, Inc.}},
+  title        = {Workday Student: Academic Advising and Planning},
+  howpublished = {\url{https://workday.com/en-us/products/student/advising.html}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{DegreeWorksScribe,
+  author       = {{Ellucian}},
+  title        = {Degree Works Scribe Language User Guide, Release 5.0.1},
+  howpublished = {Hosted by Thomas Jefferson University. \url{https://banadmin.jefferson.edu/Banner_Docs/OtherDocs/Degree_Works_Scribe_Language_User_Guide_5.0.1.pdf}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{EllucianSmartPlan,
+  author       = {{Ellucian}},
+  title        = {Smart Plan: Taking ``what if'' to ``let's go''},
+  howpublished = {Ellucian blog, Feb. 3, 2025. \url{https://www.ellucian.com/blog/smart-plan-taking-what-if-lets-go}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{VCUSmartPlan,
+  author       = {{Virginia Commonwealth University, Office of the University Registrar}},
+  title        = {Smart Plan},
+  howpublished = {\url{https://registrar.vcu.edu/graduation/smart-plan}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+% TODO HighPointPR2019: press-release title reconstructed from the URL slug; check the exact headline.
+@misc{HighPointPR2019,
+  author       = {{HighPoint Technology Solutions}},
+  title        = {{HighPoint} Technology Solutions Releases Degree Planner to Higher Education Design Partners},
+  howpublished = {PR Newswire, Feb. 5, 2019. \url{https://www.prnewswire.com/news-releases/highpoint-technology-solutions-releases-degree-planner-to-higher-education-design-partners-300789826.html}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{PittDegreePlanner,
+  author       = {{University of Pittsburgh Information Technology}},
+  title        = {Degree Planner: Your {GPS} to Graduation},
+  howpublished = {Jan. 10, 2024. \url{https://www.technology.pitt.edu/node/6555}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{Stellic,
+  author       = {{Stellic}},
+  title        = {Stellic: Degree Audit, Planning and Advising Platform},
+  howpublished = {\url{https://www.stellic.com/}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{EABNavigate,
+  author       = {{EAB}},
+  title        = {Navigate360 {AI}},
+  howpublished = {\url{https://eab.com/navigate360-ai/}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{CivitasPlanning,
+  author       = {{Civitas Learning}},
+  title        = {Academic Planning Overview},
+  howpublished = {Product sheet, Jan. 2025. \url{https://www.civitaslearning.com/wp-content/uploads/2025/01/Academic-Planning-Overview.pdf}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+@misc{AskOski,
+  author       = {{UC Berkeley Computational Approaches to Human Learning Lab}},
+  title        = {{AskOski}},
+  howpublished = {\url{https://cms.askoski.berkeley.edu}},
+  note         = {Accessed: Dec. 12, 2026}
+}
+
+% ---------------------------------------------------------------------
+% Existing systems -- Vietnam
+% ---------------------------------------------------------------------
+@misc{UEHAdvisor,
+  author       = {{Trường Đại học Kinh tế TP. Hồ Chí Minh (UEH), Phòng Chăm sóc và Hỗ trợ người học}},
+  title        = {{UEH chính thức ra mắt nền tảng Cố vấn học tập: UEH Advisor Platform}},
+  howpublished = {Aug. 4, 2023. \url{https://dsa.ueh.edu.vn/tin-tuc/ueh-chinh-thuc-ra-mat-nen-tang-co-van-hoc-tap-ueh-advisor-platform/}},
+  note         = {[English: UEH officially launches the Academic Advising Platform: UEH Advisor Platform]. Accessed: Dec. 12, 2026}
+}
+
+@misc{CMCAssistant,
+  author       = {{Giáo dục Việt Nam}},
+  title        = {{Trường Đại học CMC tiên phong triển khai Trợ lý Đào tạo AI}},
+  howpublished = {Jan. 16, 2025. \url{https://giaoduc.net.vn/truong-dai-hoc-cmc-tien-phong-trien-khai-tro-ly-dao-tao-ai-post248624.gd}},
+  note         = {[English: CMC University pioneers the deployment of an AI Training Assistant]. Accessed: Dec. 12, 2026}
+}
+
+@misc{HCMIUEdusoft,
+  author       = {{Trường Đại học Quốc tế -- ĐHQG-HCM}},
+  title        = {{Hướng dẫn đăng ký môn học trên Edusoft Web}},
+  howpublished = {\url{https://edusoftweb.hcmiu.edu.vn/Upload/HUONG\%20DAN\%20DANG\%20KY\%20MON\%20PHYSICALTRAINING2_K2016.pdf}},
+  note         = {[English: International University (VNU-HCM), guide to course registration on Edusoft Web]. Accessed: Dec. 12, 2026}
+}
+
+% ==========================================
+@inproceedings{Rusak2009CPAS,
+  author    = {Rusak, Tal and Barnes, Chris and Russ, G. Scott and Kam, Vincent and Gries, David},
+  title     = {{CPAS}: On the Structure and Usability of a Course-Planning and Audit System},
+  booktitle = {Proceedings of the 2009 ASEE Annual Conference \& Exposition},
+  address   = {Austin, Texas},
+  pages     = {14.376.1--14.376.18},
+  year      = {2009},
+  doi       = {10.18260/1-2--5866}
+}
+
+@inproceedings{Wagner2023AIStudyBuddy,
+  author    = {Wagner, Miriam and Helal, Hayyan and Roepke, Rene and Judel, Sven and Doveren, Jens and Goerzen, Sergej and Soudmand, Pouya and Lakemeyer, Gerhard and Schroeder, Ulrik and van der Aalst, Wil M. P.},
+  title     = {A Combined Approach of Process Mining and Rule-Based {AI} for Study Planning and Monitoring in Higher Education},
+  booktitle = {Process Mining Workshops (ICPM 2022)},
+  series    = {Lecture Notes in Business Information Processing},
+  publisher = {Springer},
+  pages     = {513--525},
+  year      = {2023},
+  doi       = {10.1007/978-3-031-27815-0_37}
+}
+% TODO: LNBIP volume number (468?) not verified.
+
+@mastersthesis{Yeung2006,
+  author = {Yeung, Vincent Shu Hang},
+  title  = {Declarative Configuration Applied to Course Scheduling},
+  school = {Massachusetts Institute of Technology, Department of Electrical Engineering and Computer Science},
+  type   = {M.Eng. thesis},
+  year   = {2006},
+  url    = {https://dspace.mit.edu/handle/1721.1/37081}
+}
+% TODO: handle URL above not verified; the record was found via dspace.mit.edu entity 102f118d-863b-41ca-8edd-b387cf85d0a5.
+
+@article{Hackelbusch2006,
+  author  = {Hackelbusch, Richard},
+  title   = {Ontological Representation of Academic Programs},
+  journal = {International Journal of Emerging Technologies in Learning (iJET)},
+  volume  = {1},
+  number  = {3},
+  year    = {2006},
+  doi     = {10.3991/ijet.v1i3.62}
+}
+
+@article{Iatrellis2019EDUC8,
+  author  = {Iatrellis, Omiros and Kameas, Achilles and Fitsilis, Panos},
+  title   = {{EDUC8} Ontology: Semantic Modeling of Multi-Facet Learning Pathways},
+  journal = {Education and Information Technologies},
+  volume  = {24},
+  number  = {4},
+  pages   = {2371--2390},
+  year    = {2019},
+  doi     = {10.1007/s10639-019-09877-4}
+}
+
+@article{Bowman2021,
+  author  = {Bowman, R. Alan},
+  title   = {Developing Optimal Student Plans of Study},
+  journal = {INFORMS Journal on Applied Analytics},
+  volume  = {51},
+  number  = {6},
+  pages   = {409--421},
+  year    = {2021},
+  doi     = {10.1287/inte.2021.1083}
+}
+
+@article{ShakhsiNiaei2020,
+  author  = {Shakhsi-Niaei, Majid and Abuei-Mehrizi, Hossein},
+  title   = {An Optimization-Based Decision Support System for Students' Personalized Long-Term Course Planning},
+  journal = {Computer Applications in Engineering Education},
+  volume  = {28},
+  number  = {5},
+  pages   = {1247--1264},
+  year    = {2020},
+  doi     = {10.1002/cae.22299}
+}
+
+@article{Christou2024,
+  author  = {Christou, Ioannis T. and Vagianou, Evgenia and Vardoulias, George},
+  title   = {Planning Courses for Student Success at the {American College of Greece}},
+  journal = {INFORMS Journal on Applied Analytics},
+  volume  = {54},
+  number  = {4},
+  pages   = {365--379},
+  year    = {2024},
+  doi     = {10.1287/inte.2022.0083}
+}
+
+@inproceedings{Slim2025EDM,
+  author    = {Slim, Ahmad and Abdallah, Chaouki and Allen, Elisha and Hickman, Michael and Slim, Ameer},
+  title     = {An Efficient Linearized Optimization Framework for Designing Balanced and Efficient Degree Plans},
+  booktitle = {Proceedings of the 18th International Conference on Educational Data Mining (EDM 2025)},
+  pages     = {55--65},
+  year      = {2025},
+  doi       = {10.5281/zenodo.15870189}
+}
+
+@article{Esmaili2026GradPlanner,
+  author  = {Esmaili, Molud and Charkhgard, Hadi and Christensen, Ken},
+  title   = {{GradPlanner}: A Deployed Multi-Objective Optimization-Based Decision Support Tool for Student Degree Planning and Timely Graduation},
+  journal = {INFORMS Journal on Applied Analytics},
+  year    = {2026},
+  note    = {Published online 25 Sept. 2026},
+  doi     = {10.1287/inte.2026.0325}
+}
+
+@article{Baldazo2024,
+  author  = {Rosas Baldazo, J. Pablo and R{\'i}os-Sol{\'i}s, Yasm{\'i}n {\'A}. and S{\'a}nchez Nigenda, Romeo},
+  title   = {Scheduling Personalized Study Plans Considering the Stress Factor},
+  journal = {Interactive Learning Environments},
+  volume  = {32},
+  number  = {7},
+  pages   = {3855--3874},
+  year    = {2024},
+  doi     = {10.1080/10494820.2023.2191260}
+}
+
+@inproceedings{Castro2001BACP,
+  author    = {Castro, Carlos and Manzano, Sebasti{\'a}n},
+  title     = {Variable and Value Ordering When Solving Balanced Academic Curriculum Problems},
+  booktitle = {Proceedings of the 6th Workshop of the ERCIM Working Group on Constraints},
+  year      = {2001},
+  note      = {arXiv:cs/0110007}
+}
+
+@inproceedings{Hnich2002BACP,
+  author    = {Hnich, Brahim and K{\i}z{\i}ltan, Zeynep and Walsh, Toby},
+  title     = {Modelling a Balanced Academic Curriculum Problem},
+  booktitle = {Proceedings of the 4th International Workshop on Integration of AI and OR Techniques in Constraint Programming for Combinatorial Optimisation Problems (CP-AI-OR 2002)},
+  pages     = {121--131},
+  year      = {2002}
+}
+
+@article{Chiarandini2012BACP,
+  author  = {Chiarandini, Marco and Di Gaspero, Luca and Gualandi, Stefano and Schaerf, Andrea},
+  title   = {The Balanced Academic Curriculum Problem Revisited},
+  journal = {Journal of Heuristics},
+  volume  = {18},
+  number  = {1},
+  pages   = {119--148},
+  year    = {2012},
+  doi     = {10.1007/s10732-011-9158-2}
+}
+
+@misc{Heileman2018CA,
+  author = {Heileman, Gregory L. and Abdallah, Chaouki T. and Slim, Ahmad and Hickman, Michael},
+  title  = {Curricular Analytics: A Framework for Quantifying the Impact of Curricular Reforms and Pedagogical Innovations},
+  year   = {2018},
+  eprint = {1811.09676},
+  archivePrefix = {arXiv},
+  note   = {arXiv:1811.09676}
+}
+
+@inproceedings{Li2016CourseNavigator,
+  author    = {Li, Zhan and Papaemmanouil, Olga and Koutrika, Georgia},
+  title     = {{CourseNavigator}: Interactive Learning Path Exploration},
+  booktitle = {Proceedings of the Third International Workshop on Exploratory Search in Databases and the Web (ExploreDB '16)},
+  pages     = {6--11},
+  publisher = {ACM},
+  year      = {2016},
+  doi       = {10.1145/2948674.2948676}
 }

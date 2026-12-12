@@ -27,7 +27,7 @@
 %\usepackage{geometry}
 %\usepackage{fancyhdr}
 %\usepackage{tocloft}
-%\usepackage{enumitem}
+\usepackage{enumitem}
 \usepackage{xltabular}
 %\usepackage{multirow}
 \usepackage{caption}
@@ -46,6 +46,7 @@
 %\usepackage{indentfirst}
 \usepackage{booktabs}
 \usepackage{lib}
+\setlist{before=\raggedright} % Tránh giãn khoảng trắng trong danh sách hẹp
 \input{contents/usecase/style}
 \usepackage{xurl}
 %\usepackage{longtable}
@@ -68,10 +69,10 @@
 \setcounter{secnumdepth}{5}
 \setcounter{tocdepth}{3}
 
-% No hyphenation (avail-able): whole words wrap, text stays justified.
+% Default hyphenation gives TeX valid breakpoints in narrow table cells and justified text.
 % emergencystretch allows extra stretch so lines do not overflow the margin.
-\hyphenpenalty=10000
-\exhyphenpenalty=10000
+\hyphenpenalty=50
+\exhyphenpenalty=50
 \setlength{\emergencystretch}{3em}
 \tolerance=2000
 \makeatletter

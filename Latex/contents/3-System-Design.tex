@@ -15,7 +15,7 @@ This section explains \emph{why} BK Uni has its current architecture. Following 
 The system combines two kinds of work that behave very differently (Table~\ref{tab:arch-context}).
 
 \begingroup\small
-\begin{longtable}{|p{0.20\textwidth}|p{0.36\textwidth}|p{0.34\textwidth}|}
+\begin{longtable}{|P{0.20\textwidth}|P{0.36\textwidth}|P{0.34\textwidth}|}
 \caption{The two kinds of work in BK Uni}\label{tab:arch-context}\\
 \hline
  & \textbf{Data management} & \textbf{Roadmap solving} \\
@@ -45,7 +45,7 @@ The project has \textbf{two solvers that share one input and one output format}:
 Table~\ref{tab:arch-characteristics} lists the architecture characteristics that were considered and their priority.
 
 \begingroup\small
-\begin{longtable}{|p{0.36\textwidth}|p{0.30\textwidth}|p{0.24\textwidth}|}
+\begin{longtable}{|P{0.36\textwidth}|P{0.30\textwidth}|P{0.24\textwidth}|}
 \caption{Architecture characteristics considered}\label{tab:arch-characteristics}\\
 \hline
 \textbf{Characteristic} & \textbf{Source} & \textbf{Priority} \\
@@ -87,7 +87,7 @@ Performance is not a driving characteristic: ordinary operations are fast with a
 Architectural styles are commonly divided into \emph{monolithic} styles, deployed as a single unit, and \emph{distributed} styles, whose components are deployed separately and communicate over a network~\cite{richards-ford}. Four common styles were evaluated against five criteria derived from the architecture characteristics (Table~\ref{tab:arch-criteria}).
 
 \begingroup\small
-\begin{longtable}{|p{0.08\textwidth}|p{0.58\textwidth}|p{0.24\textwidth}|}
+\begin{longtable}{|P{0.08\textwidth}|P{0.58\textwidth}|P{0.24\textwidth}|}
 \caption{Criteria for choosing the architectural style}\label{tab:arch-criteria}\\
 \hline
 \textbf{Code} & \textbf{Criterion} & \textbf{Derived from} \\
@@ -113,7 +113,7 @@ C5 & Bounding concurrent solving runs and keeping solving from competing with th
 In Table~\ref{tab:arch-styles}, \textbf{+} means the criterion is met well, \textbf{$\sim$} means it can be met only partly or with extra effort, and \textbf{$-$} means it is not met.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.20\textwidth}|c|c|c|c|c|>{\raggedright\arraybackslash}p{0.40\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.20\textwidth}|c|c|c|c|c|>{\raggedright\arraybackslash}P{0.40\textwidth}|}
 \caption{Evaluation of candidate architectural styles}\label{tab:arch-styles}\\
 \hline
 \textbf{Style} & \textbf{C1} & \textbf{C2} & \textbf{C3} & \textbf{C4} & \textbf{C5} & \textbf{Remarks} \\
@@ -149,7 +149,7 @@ BK Uni adopts a \textbf{modular monolith} (internally layered as controller, ser
 Table~\ref{tab:arch-decisions} summarizes the design decisions made within this style; the chosen option is shown in bold.
 
 \begingroup\small
-\begin{longtable}{|p{0.05\textwidth}|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.39\textwidth}|}
+\begin{longtable}{|P{0.05\textwidth}|>{\raggedright\arraybackslash}P{0.17\textwidth}|>{\raggedright\arraybackslash}P{0.27\textwidth}|>{\raggedright\arraybackslash}P{0.39\textwidth}|}
 \caption{Architecture design decisions}\label{tab:arch-decisions}\\
 \hline
 \textbf{ID} & \textbf{Decision} & \textbf{Options considered} & \textbf{Choice and reason} \\
@@ -222,7 +222,7 @@ The design is presented at the three levels of database design: the \textbf{conc
 Table~\ref{tab:db-mapping} maps each business concept to the corresponding entity of the ERD.
 
 \begingroup\small
-\begin{longtable}{|p{0.26\textwidth}|p{0.30\textwidth}|p{0.34\textwidth}|}
+\begin{longtable}{|P{0.26\textwidth}|P{0.30\textwidth}|P{0.34\textwidth}|}
 \caption{Mapping from business concepts to ERD entities}\label{tab:db-mapping}\\
 \hline
 \textbf{Concept} & \textbf{ERD entity} & \textbf{Notes} \\
@@ -321,7 +321,7 @@ The ERD is split into two diagrams: reference data (Figure~\ref{fig:erd-referenc
 Tables~\ref{tab:db-rel-reference} and~\ref{tab:db-rel-student} read together with the two ERDs. The column ``Used in'' names the use cases that need each relationship.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.07\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.22\textwidth}|>{\raggedright\arraybackslash}P{0.22\textwidth}|>{\raggedright\arraybackslash}P{0.07\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \caption{Relationships of the reference data ERD}\label{tab:db-rel-reference}\\
 \hline
 \textbf{Relationship} & \textbf{Between} & \textbf{Ratio} & \textbf{Meaning} & \textbf{Used in} \\
@@ -357,7 +357,7 @@ MENTIONS & COURSE\_\allowbreak{}OUTLINE -- COURSE & M\,:\,N & Course relations s
 \endgroup
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.07\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|>{\raggedright\arraybackslash}p{0.11\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.22\textwidth}|>{\raggedright\arraybackslash}P{0.22\textwidth}|>{\raggedright\arraybackslash}P{0.07\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \caption{Relationships of the student data ERD}\label{tab:db-rel-student}\\
 \hline
 \textbf{Relationship} & \textbf{Between} & \textbf{Ratio} & \textbf{Meaning} & \textbf{Used in} \\
@@ -401,7 +401,7 @@ WANTS & SCENARIO -- COURSE & M\,:\,N & Course the Student wants to take & UC07 \
 The ERDs are mapped to relations with the steps of Elmasri and Navathe. Table~\ref{tab:db-er-mapping} shows where each step applies and where the design deliberately departs from it.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.04\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.28\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.04\textwidth}|>{\raggedright\arraybackslash}P{0.22\textwidth}|>{\raggedright\arraybackslash}P{0.28\textwidth}|>{\raggedright\arraybackslash}P{0.34\textwidth}|}
 \caption{Mapping steps from the ERD to the relational schema}\label{tab:db-er-mapping}\\
 \hline
 \textbf{Step} & \textbf{Rule} & \textbf{Applied to} & \textbf{Departure and reason} \\
@@ -436,7 +436,7 @@ The ERDs are mapped to relations with the steps of Elmasri and Navathe. Table~\r
 Table~\ref{tab:db-schema} gives the resulting relational schema: 22 relations with 99 attributes in total. Primary key attributes are \underline{underlined}; other candidate keys and foreign keys are listed separately. The type and constraints of every column are given in Appendix~\ref{app:data-dictionary}. One relation, \texttt{auth\_\allowbreak{}sessions}, has no entity in the ERD: it holds server-side sign-in sessions (Decision D9), and no use case reads a session as business data.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.37\textwidth}|>{\raggedright\arraybackslash}p{0.28\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.25\textwidth}|>{\raggedright\arraybackslash}P{0.37\textwidth}|>{\raggedright\arraybackslash}P{0.28\textwidth}|}
 \caption{Relational schema}\label{tab:db-schema}\\
 \hline
 \textbf{Relation} & \textbf{Attributes} & \textbf{Foreign keys; other keys} \\
@@ -508,7 +508,7 @@ The target is \textbf{Boyce--Codd normal form}: in every relation, the left-hand
 Table~\ref{tab:db-denormalization} lists the places that are \textbf{deliberately} not fully normalized.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.17\textwidth}|>{\raggedright\arraybackslash}P{0.17\textwidth}|>{\raggedright\arraybackslash}P{0.32\textwidth}|>{\raggedright\arraybackslash}P{0.22\textwidth}|}
 \caption{Deliberate departures from normalization}\label{tab:db-denormalization}\\
 \hline
 \textbf{Where} & \textbf{Dependency} & \textbf{Why it is kept} & \textbf{Risk and safeguard} \\
@@ -538,7 +538,7 @@ The database management system is PostgreSQL; the reasons for choosing it are gi
 \paragraph{Data types}
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.17\textwidth}|>{\raggedright\arraybackslash}P{0.25\textwidth}|>{\raggedright\arraybackslash}P{0.46\textwidth}|}
 \caption{Data type decisions}\label{tab:db-types}\\
 \hline
 \textbf{Decision} & \textbf{Options considered} & \textbf{Decision and rationale} \\
@@ -569,7 +569,7 @@ Scores & \texttt{real}; \textbf{\texttt{numeric(4,2)}} & \textbf{numeric}: exact
 PostgreSQL creates an index for every primary key and \texttt{UNIQUE} constraint (33 indexes; 41 in total including the 8 in Table~\ref{tab:db-indexes}). The main access paths go either by \textbf{curriculum} or by \textbf{Student}, and they are already covered by these indexes because the leading column of the composite keys is \texttt{curriculum\_id} or \texttt{user\_id}. Table~\ref{tab:db-indexes} lists the indexes created explicitly and their purpose.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.56\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.32\textwidth}|>{\raggedright\arraybackslash}P{0.56\textwidth}|}
 \caption{Indexes created explicitly}\label{tab:db-indexes}\\
 \hline
 \textbf{Index on} & \textbf{Purpose} \\
@@ -601,7 +601,7 @@ PostgreSQL creates an index for every primary key and \texttt{UNIQUE} constraint
 Table~\ref{tab:db-query-timing} reports measurements with \texttt{EXPLAIN ANALYZE} on the real reference data for one curriculum, on a development machine. The last two indexes of Table~\ref{tab:db-indexes} were added after the measurement showed a full scan of 12,228 rows for a reverse lookup used by the course detail page and by curriculum re-imports.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.12\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.38\textwidth}|>{\raggedright\arraybackslash}P{0.38\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|}
 \caption{Query plans and timings on real data}\label{tab:db-query-timing}\\
 \hline
 \textbf{Query} & \textbf{Access path} & \textbf{Time} \\
@@ -664,7 +664,7 @@ Course results have no column stating which elective group a course counts towar
 Table~\ref{tab:db-size} shows the size of the largest tables on the development database, with all reference data loaded and no Student yet.
 
 \begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}p{0.40\textwidth}|>{\raggedleft\arraybackslash}p{0.18\textwidth}|>{\raggedleft\arraybackslash}p{0.26\textwidth}|}
+\begin{longtable}{|>{\raggedright\arraybackslash}P{0.40\textwidth}|>{\raggedleft\arraybackslash}P{0.18\textwidth}|>{\raggedleft\arraybackslash}P{0.26\textwidth}|}
 \caption{Table sizes with the full reference data}\label{tab:db-size}\\
 \hline
 \textbf{Table} & \textbf{Rows} & \textbf{Size (with indexes)} \\

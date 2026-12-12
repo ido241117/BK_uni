@@ -2,12 +2,20 @@
 \label{sec:intro}
 
 \subsection{Context \& Motivation}
-\label{subsec:motivation}
+\label{subsec:context-and-motivation}
 
-\paragraph{A credit-based system shifts the burden of decision to students}
-Vietnamese universities, including Ho Chi Minh City University of Technology (HCMUT), run a credit-based training system. Every semester, students choose their own courses from a program curriculum, within the limits set by the relations between courses, the credit load allowed per semester and the semesters in which courses are offered.
+\paragraph{A credit-based system shifts the burden of decision to students.}
+Most Vietnamese universities, including Ho Chi Minh City University of Technology (HCMUT), run a credit-based training system. Every semester, students choose their own courses from a program curriculum, within the limits set by the relations between courses, the credit load allowed per semester and the semesters in which courses are offered.
 
 This flexibility is valuable, but it leaves students to decide, every semester, which courses to take, in what order and how many credits to carry. Poor choices have consequences that last several semesters: missing a prerequisite of a course that is offered only once a year, falling behind the curriculum's study plan, or graduating late. Course registration is therefore not a single transaction but a planning problem that recurs every semester, connecting a short-term choice (the courses of the next semester) with a long-term goal (graduating on time).
+
+\paragraph{Terminology clarification.}
+Recommendation systems supporting academic advising encompass various types of recommendations, among which course recommendation is the primary subject of this report. Within this category, we distinguish between two levels of recommendation:
+\begin{itemize}
+    \item \textbf{Next-semester course recommendation:} Recommending courses for a student's upcoming semester based on their current academic status and course eligibility.
+    \item \textbf{Semester-by-semester course planning:} Generating a multi-semester course plan that guides a student from their current academic status towards graduation. This broader planning task encompasses next-semester course recommendation as its immediate component.
+\end{itemize}
+For terminological consistency, unless explicitly stated otherwise, the terms \emph{course recommendation}, \emph{course planning}, and \emph{degree planning} in this report refer to the latter concept: semester-by-semester course planning towards graduation.
 
 \paragraph{Motivation: Building a support system and analyzing the planning problem}
 Developing an \emph{explainable rule-based course registration recommendation system} requires addressing two closely coupled sides of the same problem:
@@ -15,43 +23,133 @@ Developing an \emph{explainable rule-based course registration recommendation sy
     \item \textbf{Motivation for a decision-support system.} Students need practical software support that starts from their actual academic progress, checks curriculum rules consistently, lets them explore ``what-if'' plans safely, and explains recommendations clearly instead of leaving them to piece together rules, spreadsheets, and sample study plans by hand.
     \item \textbf{Motivation for analyzing degree planning.} A registration recommender is only as sound as its grasp of multi-semester degree planning. Even within a single curriculum, the challenge comes from interacting constraints and student preferences---where choices in one term reshape what remains feasible later---rather than raw catalogue size alone.
 \end{itemize}
+% Shortened
+University course planning involves \textbf{complex institutional constraints} arising from curriculum requirements, semester credit limits, and course dependencies. At the same time, \textbf{individual student preferences}---such as preferred workloads, graduation timelines, and course priorities---introduce additional restrictions. Together, these factors make generating a feasible semester-by-semester study plan a non-trivial planning problem. To address these challenges, we introduce \textbf{PODS (Planning Optimized Degree-path System)}, an explainable, rule-based system designed to support students in exploring and generating semester-by-semester course plans towards graduation.
 
-Institutional rules couple terms through several mechanisms:
+% =====================================================================
+
+\subsection{Related Works and Existing Systems}
+\label{subsec:related}
+
+Although this report focuses on degree planning, as clarified in Section~\ref{subsec:context-and-motivation}, work relevant to course recommendation is published under several neighbouring terms. Besides degree planning itself, two of them are closest to our problem. \emph{Academic advising} is the guidance that universities give students about their studies, in which selecting courses and planning towards graduation are central tasks; much of the course recommendation literature is framed as academic advising systems. One example is the systematic review of academic advising systems by Iatrellis et al.~\cite{Iatrellis2017AAS}, in which selecting courses is the most frequently studied objective. A \emph{degree audit} checks a student's record, or a proposed plan, against the requirements of a program, without constructing a plan itself; it is the core of most commercial planning tools~\cite{OraclePSAA,DegreeWorksScribe}. We therefore review academic advising systems and the approaches they use (Section~\ref{subsec:rw-approaches}), then the constraint-based degree planning literature this project builds on, including how degree-audit requirements are represented (Section~\ref{subsec:rw-constraint}), and finally existing degree-audit and planning systems internationally, in Vietnam and at HCMUT (Section~\ref{subsec:rw-systems}).
+% ---------------------------------------------------------------------
+\subsubsection{Academic Advising Systems and Course Recommendation}
+\label{subsec:rw-approaches}
+
+Four systematic reviews of academic advising and course recommendation systems cover 2008 to 2025~\cite{Iatrellis2017AAS,daSilva2023ERS,Algarni2023CourseSel,Alloug2026Lifecycle}. In course recommendation the ``user'' is a student and the ``item'' is a course, and the approaches differ in where knowledge about a good recommendation comes from. \textbf{Collaborative filtering} recommends what similar students took or rated highly~\cite{OMahony2007,Deshpande2004,Bercovitz2009CourseRank}. \textbf{Content-based and NLP methods} match course descriptions or learning outcomes to a student's interests~\cite{Vo2022NLP}. \textbf{Prediction-based methods} rank courses by predicted grades or outcomes~\cite{Polyzou2016,Sweeney2016,Morsy2019GradeAware}; in Vietnam, the Can Tho University group applied such methods to real grade data~\cite{ThanhNhan2016KSE,Dien2020DeepCourse}. \textbf{Knowledge- and constraint-based methods} encode curriculum rules explicitly, from early expert systems~\cite{AlAhmar2011,Daramola2014} to optimization and constraint models of multi-semester plans (Section~\ref{subsec:rw-constraint}). Most recently, \textbf{large language models} have been used as advisors~\cite{Mi2025SmartCourse,Jiang2025AdvisorX}, and hybrid systems place a logic engine underneath the language model so that rules are actually enforced~\cite{Vasileiou2025TRACEkr,QuincosoLugones2026Aurora}.
+
+The reviews agree on two points relevant here. The data-driven families dominate recent work: collaborative filtering and machine-learning approaches account for 26 of the 35 studies reviewed by Algarni and Sheldon~\cite{Algarni2023CourseSel}. But these families need large historical datasets, suffer from cold start, and have no notion of a rule, so they can recommend a course whose prerequisites are unmet~\cite{Iatrellis2017AAS,Algarni2023CourseSel}. Second, evaluation is mostly offline and accuracy-centred; 81.5\% of the studies reviewed by Alloug et al.\ were evaluated only offline~\cite{Alloug2026Lifecycle}. Rule-based systems, in contrast, produce output that is valid by construction with respect to the encoded rules, at the price of knowledge engineering and maintenance~\cite{Iatrellis2017AAS}. Because historical student records at HCMUT are not available to this project, and because a recommendation that violates the regulations is worse than none, this project follows the constraint-based direction.
+
+% ---------------------------------------------------------------------
+\subsubsection{Constraint-Based Degree Planning}
+\label{subsec:rw-constraint}
+
+A constraint-based planner needs two things: a \emph{representation} of the study regulations and the student's situation, and a \emph{model} of the planning problem that a solver can handle. Useful search keywords for this literature are \emph{degree planning}, \emph{course planning} and \emph{long-term course planning}, \emph{plan of study}, \emph{degree audit}, \emph{study regulations}, \emph{examination regulations}, \emph{balanced academic curriculum problem} and \emph{curricular analytics}.
+
+\paragraph{Representing study regulations.}
+
+\textbf{Requirement trees from degree audit.} Degree-audit systems represent a program as nested requirements over course lists. PeopleSoft configures course lists, requirements and requirement groups in three layers~\cite{OraclePSAA}, and Degree Works writes requirement blocks in the Scribe rule language~\cite{DegreeWorksScribe}. In research, CPAS expresses degree requirements in propositional logic with extensions, and leaves requirements that need human judgement as free text to be approved by an advisor~\cite{Rusak2009CPAS}. Parameswaran et al.~\cite{Parameswaran2011} formalized increasingly expressive requirement models (for example, ``take $k$ of these $n$ courses'' with no course counted twice) and showed that some of them are inherently expensive to check. Skaggs~\cite{Skaggs2025} translates the PeopleSoft and uAchieve formats into one AND/OR graph of requirements over enrollable courses, which a constraint solver can then use. Its CP-SAT encoding is the starting point for our solver, although we do not use the requirement tree itself (see the remarks at the end of this subsection).
+
+\textbf{Logic programs.} Hahn et al.~\cite{Hahn2024} give a formal account of study regulations at the University of Potsdam and encode them in Answer Set Programming (ASP). A study plan is a sequence of semesters, each a set of modules, and a regulation specifies modules, module groups with credit bounds, the semester type in which each module is offered, and global and temporal constraints. The general regulation is one ASP program and each study program is given as facts, which separates regulation knowledge from reasoning. Their case study is a single master's program, and prerequisites, preferences and explanations are left to future work. The AIStudyBuddy project~\cite{Wagner2023AIStudyBuddy} also models study programs in ASP, combined with the Event Calculus, to plan, check a plan's conformance and give feedback on violations; recommended (rather than required) course orders are modeled as \emph{defaults} that hold unless the student plans otherwise. Rule bases in Prolog are another option, used in early expert systems~\cite{AlAhmar2011,Daramola2014} and, more recently, in the Aurora advisor, where a Prolog engine checks prerequisites and credit limits before a language model explains the result~\cite{QuincosoLugones2026Aurora}. Yeung~\cite{Yeung2006} instead expressed MIT degree requirements in XML and planned by translating them into relational logic and solving for satisfiability.
+
+\textbf{Ontologies.} A third line represents regulations as ontologies. Hackelbusch~\cite{Hackelbusch2006} proposed an ontology for examination regulations and academic programs, motivated by their legal wording, frequent changes and the co-existence of several valid versions. The EDUC8 ontology~\cite{Iatrellis2019EDUC8} models learning pathways together with a set of semantic rules, applied to a Computer Science program. Ontologies are good at describing and sharing curriculum knowledge, but they still need a rule engine or solver to generate plans.
+
+\textbf{The regulations to be represented.} At HCMUT the rules come in layers: the national credit-system regulation, Circular 08/2021/\allowbreak TT-BGDĐT~\cite{TT082021}; the university's academic regulation, Decision 2933/\allowbreak QĐ-ĐHBK~\cite{HCMUT2933}, amended in 2026~\cite{HCMUT1260,HCMUT2749}; the curriculum of each intake~\cite{HCMUTCS2023}; and the registration rules and ``standards'' on the myBK BKSI pages~\cite{BKSI82,BKSI80}. Compared with the Potsdam regulations, they add credit bounds per semester, year-level gating by accumulated credits, percentage thresholds for the internship, project and thesis, and non-course standards such as English. This makes the representation task (objective G1) closer to a combination of degree-audit requirement trees and the declarative regulation models above than to either one alone.
+
+\paragraph{Modeling and solving the planning problem.}
+
+\textbf{Integer linear programming (ILP).} Long-term course planning has often been modeled as an integer program. Mohamed~\cite{Mohamed2015} built an interactive, optimization-based decision support approach for long-term course planning. % TODO: confirm from the full text that the model is an ILP (IDiSC+ in LINGO, per Skaggs's summary).
+Bowman~\cite{Bowman2021} combined integer programming and simulation to build plans of study for a graduate program whose students vary in starting term, pace and delivery mode. Shakhsi-Niaei and Abuei-Mehrizi~\cite{ShakhsiNiaei2020} optimize plans under student preferences such as the maximum credits per semester, course difficulty, graduation semester and elective priorities. Christou et al.~\cite{Christou2024} formulate the personalized student course plan problem at the American College of Greece as a mixed-integer linear program (MILP) whose constraints guarantee valid plans, with objectives including fastest completion, balanced difficulty and expected GPA; it solves in under 10 seconds, against more than an hour of manual advising per student. Slim et al.~\cite{Slim2025EDM} use a two-stage MILP that first selects courses to satisfy requirements with low curricular complexity and then assigns them to semesters under prerequisite and corequisite constraints. GradPlanner~\cite{Esmaili2026GradPlanner}, deployed for five programs at the University of South Florida, uses a staged MILP that first enforces feasibility and minimum load, then minimizes time to graduation, then balances similarity to the reference plan against difficulty. Baldazo et al.~\cite{Baldazo2024} schedule study activities with models of student stress and learning effects, and need a metaheuristic for real-size instances. ILP is mature and gives provable optima for linear objectives, but logical requirements such as AND/OR trees and ``$k$ of $n$'' groups must be linearized by hand.
+
+\textbf{Constraint programming (CSP/CP).} On the curriculum-design side, the \emph{balanced academic curriculum problem} (BACP) assigns courses to periods so that prerequisites and per-period load limits hold and the load is balanced~\cite{Castro2001BACP}. It is CSPLib problem 30. Hnich et al.~\cite{Hnich2002BACP} compared CP and ILP models of it, and Chiarandini et al.~\cite{Chiarandini2012BACP} generalized it to several curricula, with real instances from Udine that proved intractable for ILP solvers and were solved by local search. BACP plans for a curriculum, not for an individual student, but its constraints (prerequisites, load bounds) are the same as those of a personal plan. For individual students, Wu and Havens~\cite{Wu2005} modeled the curriculum plan as a \emph{mixed-initiative} CSP, in which the student and the solver build the plan together. % TODO: the chapter was not read; check its details before expanding.
+Skaggs~\cite{Skaggs2025} solves the AND/OR requirement model with the CP-SAT solver, encoding prerequisites by shifting variables one semester back, adding corequisites and credit limits, and optimizing a weighted objective of time to degree, total credits and difficulty; it found optimal plans for real programs at Missouri S\&T within a target of 20 seconds. Logical requirements and global constraints are native in CP, which is why this project models the HCMUT plan as a CSP.
+
+\textbf{Graphs and search.} Curricula are naturally graphs, with courses as nodes and prerequisites as edges. Curricular analytics measures the structural complexity of such graphs, for example how many courses a failed course blocks or delays~\cite{Heileman2018CA}, and course-prerequisite networks have been analysed with centrality and topological stratification~\cite{Stavrinides2023}. These are descriptive tools that identify bottleneck courses and earliest-possible semesters, and they do not plan. For planning, CourseNavigator~\cite{Li2016CourseNavigator} enumerates candidate learning paths by graph search, with early detection of dead ends. The search space grows quickly: Skaggs reports that it checked more than 50 million paths for 38 courses~\cite{Skaggs2025}. Atalla et al.~\cite{Atalla2023} combine graph-based curriculum analysis with performance modeling to build study plans. Xu et al.~\cite{Xu2016} use a forward-search, backward-induction algorithm to find course sequences that minimize time to graduation under prerequisites and course availability, and then learn from student data with multi-armed bandits. That second step needs historical data.
+
+Table~\ref{tab:rw-modeling} summarizes these modeling families.
+
+\begin{table}[htbp]
+\centering
+\caption{Modeling families for degree and course planning.}
+\label{tab:rw-modeling}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Family} & \textbf{Representative works} & \textbf{Strengths} & \textbf{Limitations} \\
+\midrule
+Logic programs (ASP, Prolog, relational logic) & \cite{Hahn2024,Wagner2023AIStudyBuddy,QuincosoLugones2026Aurora,Yeung2006} & Close to the wording of regulations; knowledge separated from reasoning & Optimization and explanation often left out; small case studies \\
+ILP / MILP & \cite{Mohamed2015,Bowman2021,ShakhsiNiaei2020,Christou2024,Slim2025EDM,Esmaili2026GradPlanner} & Mature solvers; provable optima; deployed cases & Logical requirements must be linearized by hand \\
+CSP / CP & \cite{Castro2001BACP,Hnich2002BACP,Chiarandini2012BACP,Wu2005,Skaggs2025} & AND/OR and global constraints are native; supports interactive (mixed-initiative) planning & Performance depends on the model and search strategy \\
+Graphs and search & \cite{Heileman2018CA,Stavrinides2023,Li2016CourseNavigator,Atalla2023,Xu2016} & Intuitive; good for analysing curriculum structure & Enumeration explodes; rich requirements are hard to express \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Explanation and repair.} When a student's wishes, added to the regulations, leave no solution, the CSP is \emph{over-constrained}, and the planner should say why. Constraint programming has standard notions for this~\cite{Rossi2006,Liffiton2008}. A \emph{minimal unsatisfiable subset} (MUS) is a set of constraints that conflict and is minimal with that property; it answers ``which rules conflict?''. A \emph{minimal correction set} (MCS) is a minimal set of constraints whose removal restores feasibility; it answers ``what must I give up?''. QuickXplain~\cite{Junker2004} computes one preferred explanation, FastDiag~\cite{Felfernig2012FastDiag} and its parallel version FastDiagP~\cite{Le2023FastDiagP} compute a preferred diagnosis directly, and MARCO~\cite{Liffiton2016MARCO} enumerates MUSes and MCSes together. These algorithms come from configuration and verification. In course planning, Hahn et al.\ list explainability as future work~\cite{Hahn2024}, and TRACE-cs uses a logic encoding to answer contrastive ``why'' questions about course schedules~\cite{Vasileiou2025TRACEkr}. This project builds its explanations (objective G4) on MUS/MCS computation. Integrating QuickXplain and FastDiagP is future work. These algorithms return \emph{subset}-minimal sets, so reporting the \emph{smallest number} of violated rules requires an additional cardinality-minimal search.
+
+% ---------------------------------------------------------------------
+\subsubsection{Existing Degree-Audit and Planning Systems}
+\label{subsec:rw-systems}
+
+\paragraph{International systems.}
+Commercial academic planning is built around \textbf{degree-audit engines} that check a student's record against encoded requirements, with planning tools on top. The descriptions below are based on vendor documentation, and no vendor publishes its planning algorithm.
+
 \begin{itemize}
-    \item \textbf{Diverse curriculum requirements.} Curricula combine required courses, knowledge blocks, specialization sub-groups, elective rules (such as ``choose $N$ courses'' or ``choose $N$ credits''), and non-course graduation requirements (such as foreign-language certificates, national defence education, and physical education). Choosing courses for one requirement narrows what remains eligible for others alongside credit rules.
-    \item \textbf{Semester credit limits.} Minimum and maximum credit bounds per term link semesters together; credits not earned on time cannot always be shifted later when caps and year restrictions apply.
-    \item \textbf{Course dependencies.} Prerequisite and corequisite relations (including relaxed/concurrent ordering) constrain when courses can be taken across semesters.
+    \item \textbf{Oracle PeopleSoft Campus Solutions (Academic Advisement):} the advising module of Oracle's student information system (SIS). Requirements are configured on setup pages as course lists, requirements and requirement groups, and an advisement engine evaluates each student's record against the groups that apply~\cite{OraclePSAA}. The HighPoint Degree Planner add-on uses this audit to generate and update student plans, for example at the University of Pittsburgh~\cite{HighPointPR2019,PittDegreePlanner}.
+    \item \textbf{uAchieve:} a degree audit and planning suite by CollegeSource, Inc. Its Planner \emph{validates} plans that students and staff build against audit data, and its Schedule Builder generates section combinations for a single term~\cite{CollegeSourceuAchieve}.
+    \item \textbf{Workday Student:} a cloud SIS with academic requirements, eligibility rules and real-time academic progress. Students build paths to graduation and see the effect of their choices; automatic plan generation is not mentioned in the public materials~\cite{WorkdayAdvising}.
+    \item \textbf{Ellucian Degree Works and Smart Plan:} Degree Works audits and validates plans against requirements written in the Scribe language by trained registrar staff~\cite{DegreeWorksScribe}. The separate Ellucian Smart Plan product automatically generates a draft plan from these requirements, course rotations and student preferences~\cite{EllucianSmartPlan}. At Virginia Commonwealth University it recommends courses rather than sections and does not judge whether one term's mix of courses is appropriate~\cite{VCUSmartPlan}.
 \end{itemize}
 
-At the same time, \textbf{personal student preferences}---such as preferred credit loads, target graduation timing, summer terms, taking a term off, or prioritizing specific courses early---further restrict feasible plans and can make an otherwise valid schedule infeasible.
-% KQ - Sửa lại vì:
-% 1. Số lượng môn học và chương trình nhiều không phải là vấn đề, vấn đề là số môn học trong một chương trình.
-% 2. Phần Curricula have several layers thì không hẳn, nó đa dạng và tùm lum, chứ không phải có nhiều lớp
-% 3. Course relation không có nhiều loại - chủ yếu đều quy về tiên quyết và song hành, và song hành là tiên quyết nhưng relaxed hơn. Anw, nói chung course relation không phải "of several kinds".
-% 4. Phần course offer, đừng data dump trong mục giới thiệu.
-% 5. Tách biệt giữa motivation cho 1 software và cho 1 problem analysis (formulation, solver comparison, etc)
+Other platforms include Stellic (audit, planner and pathways)~\cite{Stellic}, EAB Navigate360 (an advising platform that consumes audit data)~\cite{EABNavigate}, Civitas Learning (single-term schedule generation with prerequisite alerts)~\cite{CivitasPlanning}, and the research systems CourseRank~\cite{Bercovitz2009CourseRank} and AskOski~\cite{AskOski}. Table~\ref{tab:rw-commercial} compares the main products. Automatic multi-term planning exists commercially, but its methods are not disclosed. The feedback these tools give is item-level, such as an audit's ``still needed'' list or a missing-prerequisite alert; their public documentation does not show explanations of which combination of rules makes a request impossible. All of them require each program to be encoded in a proprietary format tied to a particular SIS.
 
-\subsection{Market Overview of Existing Systems}
-\label{subsec:existing-systems}
+\begin{table}[htbp]
+\centering
+\caption{Commercial academic-planning systems, based on public documentation (accessed December 2026).}
+\label{tab:rw-commercial}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System} & \textbf{Generates multi-term plan} & \textbf{Validates plan} & \textbf{Rule encoding} \\
+\midrule
+PeopleSoft Academic Advisement~\cite{OraclePSAA} & Not documented (pre-defined program guides) & Yes (audit) & Setup pages: course lists, requirements, groups \\
+HighPoint Degree Planner~\cite{HighPointPR2019,PittDegreePlanner} & Yes (method not disclosed) & Via PeopleSoft & Inherited from PeopleSoft \\
+uAchieve~\cite{CollegeSourceuAchieve} & No (single-term schedules only) & Yes & uAchieve encodings \\
+Workday Student~\cite{WorkdayAdvising} & Not mentioned & Yes & Requirements and eligibility rules \\
+Ellucian Degree Works~\cite{DegreeWorksScribe} & Templates; plans built by users & Yes (audit) & Scribe language \\
+Ellucian Smart Plan~\cite{EllucianSmartPlan,VCUSmartPlan} & Yes, draft plan (method not disclosed) & Via Degree Works & From Degree Works, plus course rotations \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-% TODO: move this subsection into the Related Work chapter (written by the team) once that chapter exists, and add the comparison table with BK Uni.
-% KQ - Cái này không phải related work lắm, để đây được rồi.
+\paragraph{Systems in Vietnam.}
+In Vietnam, dedicated academic planning and advising platforms remain scarce. Most universities run training-management and registration portals, such as the Edusoft Web portal at International University (VNU-HCM)~\cite{HCMIUEdusoft}. These check registration requests but do not plan ahead. The \textbf{UEH Advisor Platform}, launched in August 2023 by the University of Economics Ho Chi Minh City~\cite{UEHAdvisor}, supports the advising process: advisor contacts, announcements, timetables, students' GPA and status, chat and evaluation of advising. It does not generate study plans, and it serves only UEH. Since 2024, AI chatbots have appeared. CMC University's AI Training Assistant answers questions about regulations, schedules and registration from the university's knowledge base and is reported to help students build study plans~\cite{CMCAssistant}. No formal checking of those plans against the regulations is described. Vietnamese research on course recommendation has been mostly data-driven~\cite{ThanhNhan2016KSE,Dien2020DeepCourse,Tran2023GCN,Nguyen2021LearningOutcome}.
+
+\paragraph{HCMUT's myBK portal.}
+\label{subsubsec:rw-mybk}
+One such registration portal is myBK, the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; students can also export the report as an Excel file. Registration is governed by rules published on the portal's BKSI pages~\cite{BKSI82,BKSI80}:
 \begin{itemize}
-    \item \textbf{Oracle PeopleSoft Campus Solutions (Academic Advisement Module):} Developed by Oracle, this is an enterprise Student Information System (SIS/ERP) powered by a deterministic rule engine (SQR / PL-SQL) requiring high manual IT setup. In academic advising, it handles degree auditing, academic standing tracking, prerequisite validation, enrollment hold management, and course transfer articulation.
-    \item \textbf{uAchieve:} Developed by CollegeNET, this is a dedicated degree audit and academic planning suite driven by a deterministic rule engine (encoding-based requirement solver) requiring high manual administrative configuration. In academic advising, it handles degree auditing, multi-term degree planning, ``What-If'' major analysis, transfer credit articulation, and exception tracking.
-    \item \textbf{Workday Student:} Developed by Workday, this is a cloud enterprise ERP and student platform utilizing a configurable business process and rule engine with low-to-medium manual setup. In academic advising, it handles degree auditing, degree planning, course eligibility verification, academic progress tracking, and advisor approval workflows.
-    \item \textbf{Ellucian Degree Works:} Developed by Ellucian, this is a comprehensive academic advising and degree audit solution powered by a multi-stage rule engine (Scribe parser/auditor) requiring high manual maintenance by institutional scribers. In academic advising, it handles degree auditing, degree planning, prerequisite audits, ``What-If'' major analysis, and student-advisor substitution tracking.
+    \item \textbf{Minimum load:} students must reach the minimum credit load each main semester or be suspended for a semester~\cite{BKSI82}.
+    \item \textbf{Year-level standards:} year-2 courses require at least 28 accumulated credits, and year-3 and year-4 courses at least 56~\cite{BKSI80}.
+    \item \textbf{Capstone thresholds:} in standard programs, the internship requires 65\% of program credits, the project 70\% and the thesis 82.5\%. The thesis also requires a GPA of at least 2.0 and the English standard~\cite{BKSI80}.
 \end{itemize}
+The portal checks these standards when a student registers. To the best of our knowledge, however, myBK does not plan a multi-semester roadmap until graduation. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how the rules above constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective G2.
 
-% TODO: add the citation for the UEF Advisor Platform.
-In Vietnam, dedicated academic planning and advising platforms remain scarce. To the best of our knowledge, the main exception is the \textbf{UEF Advisor Platform}, developed at the University of Economics and Finance (UEF). However, it is built for UEF's own curricula, regulations and data, and is not available to other institutions. Most Vietnamese universities therefore still rely on registration portals that only validate choices, together with manual advising, leaving a clear gap for a platform that can be adapted to different programs and that explains its recommendations. 
-
-% Di chuyển phần nói về myBK vô đây
-One of such portal is myBK --- the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; students can also export the report as an Excel file. To the best of our knowledge, however, myBK does not plan a multi-semester roadmap until graduation: students build such a plan themselves from the curriculum, the progress report and the sample study plan.
+% ---------------------------------------------------------------------
+\paragraph{Remarks.}
+PODS builds directly on three of the works reviewed above.
+\begin{itemize}
+    \item \textbf{Regulation representation.} We extend the formal, set-based representation of study regulations by Hahn et al.~\cite{Hahn2024}. It keeps their separation between the general regulation and the facts of a particular program. It adds what HCMUT's regulations require: course relations, per-semester credit bounds, year-level and capstone thresholds, and non-course requirements.
+    \item \textbf{Planning as a mixed-initiative CSP.} We extend the mixed-initiative CSP view of Wu and Havens~\cite{Wu2005}. The student's record and requests are additional constraints on the regulation model, and the solver either completes the plan or reports that no plan exists.
+    \item \textbf{Solver comparison.} The same CSP is solved by two solvers, which we compare. The first adapts the CP-SAT program that Skaggs developed for the PERCEPOLIS project, with requirements taken from our representation instead of from an AND/OR requirement tree. The second is our own encoding in Answer Set Programming, the paradigm Hahn et al. used for their regulation model.
+\end{itemize}
+In addition, the course-prerequisite network of the HCMUT Computer Science curriculum is analysed with the graph measures of Stavrinides and Zuev~\cite{Stavrinides2023}, and the explanation of infeasible requests (objective G4) builds on MUS/MCS computation~\cite{Liffiton2008,Liffiton2016MARCO}. Existing systems show that automatic planning on top of a degree audit is practical, but they rely on proprietary encodings and SIS integration that are not available at HCMUT.
 
 
 \subsection{Problem Statement}
-\label{subsec:problem}
+\label{subsec:problem-statement}
 
 This project addresses four problems. Each of them leads to exactly one objective in Section~\ref{subsec:objectives}.
 
@@ -126,6 +224,7 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
 \end{itemize}
 
 \paragraph{This phase and the next}
+% TODO: Change later after finishing all content of the report
 This phase delivers a complete design and a demonstration system small enough to be explained part by part, verified with automated tests and the real curriculum data. Opening the system to real students, collecting usage data, running a user study, and adding timetabling or advisors once the data and the needs exist, are left to the next phase.
 
 \subsection{Significance}
