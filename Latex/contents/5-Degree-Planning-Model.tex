@@ -1,0 +1,199 @@
+\providecommand{\pass}{\text{pass}}
+\providecommand{\fail}{\text{fail}}
+\providecommand{\pend}{\text{pending}}
+\providecommand{\Plans}{\mathcal{P}}
+\providecommand{\Offer}{\mathit{Offer}}
+\providecommand{\GPA}{\mathit{GPA}}
+\providecommand{\GP}{\mathit{GP}}
+\providecommand{\Rd}{\mathit{Rd}}
+\providecommand{\fee}{\mathit{fee}}
+\providecommand{\Pass}{\mathit{Pass}}
+\providecommand{\Pend}{\mathit{Pend}}
+\providecommand{\pl}{\pi}
+\providecommand{\st}{\mathit{st}}
+\providecommand{\gp}{\mathit{gp}}
+\providecommand{\cnt}{\mathit{cnt}}
+
+\section{Degree Planning Model and Solvers}
+\label{sec:degree-planning-model}
+
+This section presents the planning core as a self-contained problem-and-solver block. It first states the knowledge representation of study regulations, then turns that representation into a 0--1 constraint satisfaction problem, and finally presents the CP-SAT and ASP encodings and their rule-grounded explanations. The software architecture that hosts these solvers is described separately in Sections~\ref{sec:sys-design} and~\ref{sec:implementation}; the institutional rules instantiated here are established in Section~\ref{sec:hcmut}.
+
+\subsection{Knowledge Representation of Study Regulations}
+\label{subsec:regulation-representation}
+
+The planning model separates \emph{what makes a plan legal} from \emph{how a legal plan is found}. A study regulation defines the admissible plans once per program; a solver only searches that space. This separation keeps the regulation independent of OR-Tools or \texttt{clingo}, allows a curriculum to change without changing solver code, and lets the same model support plan generation, validation, repair, and explanation.
+
+The representation extends the eight-tuple model of Hahn et al.~\cite{Hahn2024}. Appendix~\ref{app:orig-regulation} states the original formulation, and Appendix~\ref{app:extension} records the six points at which this report extends it. This subsection gives the resulting representation in full: the regulation, the graded plans it admits, and the student-specific inputs.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Layer} & \textbf{What it contains} \\
+\midrule
+Regulation & Program-wide rules: groups and credit bounds, offerings, prerequisites and corequisites, milestones, attempt rules, GPA, duration, and tuition. \\
+Exogenous input & Authority-supplied overrides for one student or term, such as an offering change or a registration cap. \\
+Student input & Hard requests and soft preferences: skipped or opened semesters, pinned or banned courses, load limits, a deadline, a budget, a specialization, and retake requests. \\
+Planning strategy & Planner-owned restrictions and objectives, such as scheduling one future attempt per course or preferring an early graduation. A strategy may remove or rank legal plans, but cannot make an illegal plan legal. \\
+\bottomrule
+\end{tabularx}
+\caption{The four layers of the planning model. Moving a rule between layers changes who may revise it, not merely how it is encoded.}
+\label{tab:regulation-layers}
+\end{table}
+
+\subsubsection{Formal Regulation}
+\label{subsubsec:formal-regulation}
+
+\paragraph{Basic domains.}
+Let $M$ be the set of modules and $\{1,\dots,n\}$ the semesters of a plan. Let
+\[
+  X=M\times\mathbb{N}_{>0}
+\]
+be the set of attempts, where $(m,k)$ is the $k$-th attempt of module $m$. Let $V=V_o\cup V_s$ be a set of grades, with $V_o\cap V_s=\emptyset$; $V_o$ contains ordered marks and $V_s$ contains special marks, including $\bot$ for an attempt not yet graded. The attempt statuses are $\{\pass,\fail,\pend\}$.
+
+\paragraph{Extended tuple.}
+An extended study regulation is a tuple
+\[
+  \mathcal{R}=(\mathcal{M},\mathcal{V},\mathcal{F},R_g,R_t),
+\]
+organized into a module structure, a grading scheme, a tuition scheme, and two constraint families.
+
+\begin{itemize}
+  \item The \emph{module structure} is
+  \[
+    \mathcal{M}=(M,G,c,l,u,\tau,\Offer),
+  \]
+  where $G\subseteq 2^M$ distinguishes module groups; $c:M\to\mathbb{Q}_{\ge0}$ assigns credits; $l,u:G\rightharpoonup\mathbb{Q}_{\ge0}$ give partial group bounds, with an undefined side imposing no limit; $\tau:\{1,\dots,n\}\to T$ assigns each semester a type from a set $T$ such as $\{\text{regular},\text{summer}\}$; and $\Offer:\{1,\dots,n\}\times M\to\{\mathit{true},\mathit{false}\}$ states whether a module is offered in a semester.
+  \item The \emph{grading scheme} is
+  \[
+    \mathcal{V}=(V,\le,\st,\GP,\Rd,\cnt,\GPA),
+  \]
+  where $\le$ is a total order on $V_o$; $\st:V\to\{\pass,\fail,\pend\}$ satisfies $\st(\bot)=\pend$ and is upward closed on passing marks; $\GP=\{\gp_1,\dots,\gp_p\}$ contains grade-point functions $\gp_j:V_o\to\mathbb{Q}$; $\Rd=\{r_1,\dots,r_q\}$ contains rounding functions $r_j:D_j\to\mathbb{Q}$; $\cnt$ is defined below; and $\GPA=\{\GPA_1,\dots,\GPA_s\}$ contains GPA functions.
+  \item The \emph{tuition scheme} is $\mathcal{F}=(\fee_i)_{i=1}^{n}$, where $\fee_i:2^X\to\mathbb{Q}_{\ge0}$ gives the fee of semester $i$ from its attempts.
+  \item $R_g\subseteq 2^{\Plans}$ and $R_t\subseteq 2^{\Plans}$ are global and temporal constraints over graded plans. Membership in a constraint is the extensional meaning of satisfying it. Appendix~\ref{app:constraint-examples} gives representative constraint instances, and Appendix~\ref{app:constraint-forms} gives the full vocabulary.
+\end{itemize}
+
+\subsubsection{Graded Plans}
+\label{subsubsec:graded-plans}
+
+A \emph{plan} of length $n$ is a sequence $(A_i)_{i=1}^{n}$ with $A_i\subseteq X$. A \emph{graded plan} is a pair
+\[
+  \pl=((A_i)_{i=1}^{n},g),
+\]
+where $g:\bigcup_{i=1}^{n}A_i\to V$ assigns a grade to every attempt. Let $\Plans$ be the set of all graded plans of length $n$, and write
+\[
+  A=\bigcup_{i=1}^{n}A_i,\qquad
+  A_{<i}=\bigcup_{j=1}^{i-1}A_j,\qquad
+  A_{\le i}=\bigcup_{j=1}^{i}A_j,\qquad
+  A(m)=\{(m,k)\in A\}.
+\]
+Attempts in current or future semesters are ungraded, so $g(m,k)=\bot$.
+
+\paragraph{Counted attempt.}
+For a module with $A(m)\neq\emptyset$, the counted-attempt function selects one attempt,
+\[
+  \cnt(m)\in A(m).
+\]
+Common policies are
+\[
+  \cnt(m)=(m,k)\ \text{with}\ k=\max\{k'\mid(m,k')\in A(m)\}
+\]
+for the last attempt, or an attempt with maximal grade for the best attempt. The choice determines the official grade $g(\cnt(m))$, its status, and whether $c(m)$ is earned.
+
+\paragraph{Passed, pending, and available modules.}
+Define
+\[
+  \Pass=\{m\in M\mid A(m)\neq\emptyset,\ \st(g(\cnt(m)))=\pass\},
+\]
+\[
+  \Pend=\{m\in M\mid A(m)\neq\emptyset,\ \st(g(\cnt(m)))=\pend\},
+\]
+and $S=\Pass\cup\Pend$. Thus $S$ contains modules already passed or expected to pass through a pending attempt. For rules evaluated at semester $i$, define
+\[
+  S_{<i}=\{m\mid\exists(m,k)\in A_{<i},\ \st(g(m,k))\neq\fail\},
+\]
+\[
+  S_{\le i}=\{m\mid\exists(m,k)\in A_{\le i},\ \st(g(m,k))\neq\fail\}.
+\]
+Final-transcript rules use $\Pass$; forward rules use $S$ or the temporal sets.
+
+\paragraph{GPA.}
+For $\gp_j\in\GP$ and $r_j\in\Rd$, the credit-weighted GPA is
+\[
+  \GPA_j\pl
+  =r_j\!\left(
+    \frac{\sum_{m\in Y}c(m)\,\gp_j(g(\cnt(m)))}
+         {\sum_{m\in Y}c(m)}
+  \right),
+\]
+where $Y=\{m\in M\mid A(m)\neq\emptyset,\ g(\cnt(m))\in V_o\}$. A semester GPA restricts $Y$ to attempts in that semester.
+
+\paragraph{Study plan.}
+A graded plan $\pl\in\Plans$ is a \emph{study plan} for $\mathcal{R}$ when
+\[
+  \pl\in\bigcap_{r\in R_g\cup R_t}r.
+\]
+
+\subsubsection{Planning Inputs and Strategy}
+\label{subsubsec:planning-inputs}
+
+A regulation is fixed for a program, while a concrete planning problem combines it with a student record and additional inputs.
+
+\paragraph{Student record.}
+A record is a graded plan $((A_i)_{i=1}^{t},g_t)$ covering semesters $1,\dots,t$, with current-term attempts possibly ungraded. A plan completes the record when its first $t$ attempt sets equal $A_1,\dots,A_t$, its grades agree with $g_t$ on $A_{\le t}$, and every later attempt has grade $\bot$.
+
+\paragraph{Exogenous input.}
+An exogenous input $\mathcal{X}=(\Omega,R_x)$ contains pointwise function overrides $\Omega$ and extra constraints $R_x$. The override $f\oplus f_x$ replaces a value of $f$ where $f_x$ is defined. For example, an authority can override $\Offer$ for a named semester or impose a load cap after an academic warning.
+
+\paragraph{Student constraints.}
+A set $R_s\subseteq2^{\Plans}$ contains hard student requests: skipping a semester, opening a summer, pinning or banning a module, personal load limits, a graduation deadline, a budget, or a retake request. Preferences do not restrict $\Plans$; they become objectives.
+
+\paragraph{Study plan for an input.}
+Let $\mathcal{R}^{\Omega}$ be the regulation with its functions overridden by $\Omega$. A graded plan $\pl$ is a study plan for the input when it completes the recorded plan and
+\[
+  \pl\in
+  \bigcap_{r\in R_g\cup R_t\cup R_x\cup R_s}r,
+\]
+with $R_g$ and $R_t$ read under $\mathcal{R}^{\Omega}$.
+
+\paragraph{Planning strategy.}
+A strategy is a pair
+\[
+  \Sigma=(R_p,\preceq),
+\]
+where $R_p\subseteq2^{\Plans}$ contains planner-imposed constraints and $\preceq$ is a total preorder on plans. A plan is admissible for an input and $\Sigma$ when it is a study plan and belongs to every $r\in R_p$. A planner following $\Sigma$ returns a $\preceq$-best admissible plan.
+
+The strategy layer is necessary because not every planner decision is a university rule. Scheduling at most one future attempt per course, avoiding a retake of a passed course unless requested, and stopping after graduation are planner choices. A strategy can remove and rank legal plans but cannot make an illegal plan legal. Moving a rule between the regulation and the strategy therefore changes who may revise it, not merely how it is encoded. This distinction is used throughout the solver formulation and the rule-grounded explanations.
+
+\subsubsection{HCMUT Instance}
+\label{subsubsec:hcmut-instance}
+
+For the 2023 Computer Science curriculum, the tuple is instantiated with the values established in Section~\ref{sec:hcmut}; this subsection records the formal bindings without repeating the institutional analysis. Table~\ref{tab:hcmut-formal-instance} maps each component to its HCMUT value and source.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+\textbf{Object} & \textbf{HCMUT value for CS-2023-KHMT} & \textbf{Source} \\
+\midrule
+$M,c$ & 91 credit-bearing courses; five zero-credit requirements are excluded from $M$. Free electives use generated placeholders. Credits are the curriculum values, with 128 credits in the degree. & Curriculum~\cite{HCMUTCS2023} \\
+$G,l,u$ & Four top-level blocks: compulsory 78, specialized 33, free electives 9, graduation modules 8. The specialized block contains six tracks, including a general Computer Science track. & Curriculum~\cite{HCMUTCS2023} \\
+$\tau,\Offer$ & Two regular semesters and an optional summer, in a three-part academic year. Offerings come from offering records; a free placeholder is assumed open. & Offering history; Section~\ref{sec:hcmut} \\
+$V,\st,\GP,\Rd$ & Scores on 0--10, pass at 4.00, the published letter bands and four-point mapping, with the cumulative GPA rounded to two decimals. & QĐ~285; QĐ~1260~\cite{HCMUT285,HCMUT1260} \\
+$\cnt,\GPA$ & The highest completed attempt is the official grade; GPA is credit-weighted over counted attempts. & QĐ~285~\cite{HCMUT285} \\
+$\fee$ & The published fee schedule for each semester type and load; used for reporting and for a student budget, not as an eligibility rule by default. & University fee schedule \\
+$R_g$ & 128 credits, the compulsory and elective group bounds, cumulative GPA standards, and the maximum duration. & QĐ~1260~\cite{HCMUT1260} \\
+$R_t$ & Prerequisites and corequisites, credit milestones for the capstone chain, course-level gates, load bounds, offering constraints, and retake rules. & QĐ~285; QĐ~1260; curriculum~\cite{HCMUT285,HCMUT1260,HCMUTCS2023} \\
+\bottomrule
+\end{tabularx}
+\caption{Formal bindings of the HCMUT instance. The appendix contains the relation set, group blocks, specialization counts, and grading bands.}
+\label{tab:hcmut-formal-instance}
+\end{table}
+
+Three bindings need emphasis. First, the 91 credit-bearing courses form $M$; \texttt{PE1003}, \texttt{PE1005}, \texttt{MI1003}, \texttt{SA4001}, and the English graduation condition are reporting conditions outside the course-plan variables. Second, the official curriculum records 32 course relations: 11 prerequisites, two prior-study relations, one corequisite, and 18 recommended orders. The recommendations are advisory, while prior study is treated as a directed hard relation for the structural analysis of Section~\ref{sec:hcmut}. Third, the capstone thresholds are credit milestones, not ordinary prerequisites: CO3335, CO4029, and CO4337 require 84, 90, and 106 accumulated credits respectively, and CO4337 additionally requires the internship and specialized project as prerequisites.
+
+The model remains curriculum-independent. Another program, cohort, or amendment changes the values in Table~\ref{tab:hcmut-formal-instance}, not the solver implementation. Appendix~\ref{app:hcmut-instance} collects the data used to reproduce this instantiation.

@@ -1,0 +1,117 @@
+\section{Domain Analysis --- HCMUT Regulations and CS Curricular Analytics}
+\label{sec:hcmut}
+
+This chapter establishes the institutional and curricular foundation shared by the software system and the degree-planning research. Section~\ref{subsec:hcmut-regulations} defines the HCMUT rules and terminology; Section~\ref{subsec:cs-curricular-analytics} analyses the 2023 Computer Science curriculum and its prerequisite network; and Section~\ref{sec:domain-implications} derives the consequences for PODS and the solver formulation, without repeating either the system specification or the solver mathematics.
+
+\subsection{HCMUT Academic and Registration Regulations}
+\label{subsec:hcmut-regulations}
+
+\paragraph{Sources and scope.}
+HCMUT's credit-based system operates within national undergraduate-education rules and draws on three source types. The consolidated academic regulation defines programs, courses, semesters, relations, registration, assessment, and graduation; the 2022 version must be read with later amendments, especially Decision~1260/QĐ-ĐHBK, which revised training duration, credit loads, capstone registration, and several standards in 2026~\cite{HCMUT285,HCMUT1260}. Each program's curriculum instantiates these rules with particular courses, groups, relations, and requirements. Finally, myBK publishes operational registration guidance and cohort-dependent standards~\cite{BKSI82,BKSI80}. Unless stated otherwise, this chapter assumes a standard full-time program rather than a special or dual-degree program.
+
+\paragraph{Curriculum terminology.}
+A \emph{curriculum} defines a program's learning outcomes, structure, and credit requirements; its \emph{teaching plan} recommends when courses should be taken but does not create a mandatory relation. A \emph{course group} specifies compulsory courses or a set from which students choose electives, while a \emph{knowledge block} is myBK's classification for reporting curriculum completion. The two are related but not interchangeable: a planner must know both the group requirement and the block to which a completed course counts. A \emph{specialization} further restricts or classifies electives but is not a separate curriculum in the case studied here.
+
+Course relations are coded. If course~$A$ is a \emph{prerequisite} of course~$B$, the student must accumulate~$A$ before registering for~$B$. A \emph{corequisite} allows~$A$ to be completed before~$B$ or taken with~$B$ in the same semester, although~$B$ counts only after~$A$ has been accumulated. A \emph{recommended} relation gives desirable preparation or order without prohibiting registration~\cite{HCMUT285}. The 2023 Computer Science curriculum also records \emph{prior study} (HT), which the consolidated regulation does not define. This report treats prior study as a curriculum-specific hard directed relation and recommendations as advisory.
+
+\paragraph{Registration, levels, and credit loads.}
+The academic year has two main semesters and may include a summer semester. For a standard full-time student, Decision~1260 sets a minimum of 11 and a maximum of 25 registered credits in a main semester, eight main semesters as the standard duration, and a maximum of twelve~\cite{HCMUT1260}. These are institutional rules, not planner preferences: representing a violation as a warning does not change the university rule.
+
+Course eligibility also depends on accumulated credits and course level. Level-1 courses are open to all students; level-2 courses require at least year-2 standing, and levels~3--5 require year-3 standing~\cite{HCMUT285}. The myBK standards used here operationalize these gates as 28 accumulated credits for level~2 and 56 for levels~3 and above~\cite{BKSI80}. Foreign-language, physical-education, defence-education, and other conditions can also affect standings or registration, so prerequisites alone do not determine when a course can be taken.
+
+At registration, courses still in progress count temporarily toward prerequisites and accumulated-credit thresholds; the checks are repeated after results become available~\cite{HCMUT285}. This differs from final degree completion and requires an implementation to state whether a threshold uses completed credits or completed plus in-progress credits.
+
+\paragraph{Capstone and graduation conditions.}
+Capstone modules show why degree planning needs more than a course graph. Table~\ref{tab:cs-capstone} gives the standard-program thresholds after Decision~1260 and instantiates them for the 128-credit Computer Science curriculum; because credits are integral, a percentage threshold~$p$ corresponds to $\lceil 128p\rceil$ credits. The specialized project requires the internship as a corequisite, while the capstone project requires both earlier modules as prerequisites~\cite{HCMUTCS2023}. These modules also require a cumulative GPA of at least~2.0, and CO4337 registration additionally requires completion of at least 80\% of the training program and the graduation foreign-language standard~\cite{HCMUT1260}.
+
+\begin{table}[htbp]
+\centering
+\caption{Capstone registration thresholds for the 2023 Computer Science curriculum~\cite{HCMUT1260,HCMUTCS2023}.}
+\label{tab:cs-capstone}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Module} & \textbf{Credit threshold} & \textbf{CS-2023 credits} & \textbf{Course relation} \\
+\midrule
+CO3335 --- Internship & 65\% & 84 & None within group~D \\
+CO4029 --- Specialized Project & 70\% & 90 & CO3335 corequisite \\
+CO4337 --- Capstone Project & 82.5\% & 106 & CO3335 and CO4029 prerequisites \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Capstone registration is not graduation. Degree completion additionally requires the curriculum's courses and credits, its learning outcomes, physical and defence education, student-training requirements, foreign-language and other standards, and the required cumulative GPA~\cite{HCMUT1260}. Retakes follow a separate transcript rule: when a passed course is taken again for improvement, the highest attempt is the official grade~\cite{HCMUT285}. Repeated attempts consume load, time, and possibly tuition, but they do not reduce the recorded best grade.
+
+\subsection{Curricular Analytics of the 2023 HCMUT Computer Science Curriculum}
+\label{subsec:cs-curricular-analytics}
+
+\paragraph{Curriculum profile.}
+The Computer Science curriculum for the 2023 intake was issued with Decision~4468/QĐ-ĐHBK on 1 November 2023; the copy analysed here is dated 12 June 2025~\cite{HCMUTCS2023}. It assigns 128 credits to the standard program and to each of six specialization tracks: Computer Science; Data, Security Engineering and Business Intelligence Data Engineering; Advanced Software Engineering; Cybersecurity; Applied Artificial Intelligence; and Image Processing and Computer Vision. The structure allocates 78 credits to compulsory courses, 33 to specialized subjects, 9 to free electives, and 8 to graduation modules. Physical education, defence education, student activities, and the English graduation requirement carry no credits in this total.
+
+For comparison with the application data, the CS-2023-KHMT export contains 96 entries: 91 credit-bearing courses and five zero-credit requirements, namely PE1003, PE1005, MI1003, SA4001, and the English graduation condition. The export labels that condition ENG\_GC\_600, whereas the curriculum document uses ENG\_GC. The distinction between credit-bearing courses and zero-credit requirements matters throughout the analysis: an edge involving a requirement is not an ordinary prerequisite between two taught courses.
+
+\paragraph{Course prerequisite networks.}
+Curricula are commonly analysed as \emph{course prerequisite networks} (CPNs): directed graphs whose nodes are courses and whose edges are course relations~\cite{Stavrinides2023}. Figure~\ref{fig:cpn} shows the CPN of CS-2023-KHMT, built from the 32 relations of the curriculum-database snapshot. Its 96 nodes are the 91 credit-bearing modules and the five zero-credit requirements; columns are dependency levels, not semesters, and credits appear in parentheses.
+
+Stavrinides and Zuev consider prerequisites only~\cite{Stavrinides2023}. We also separate \emph{hard} relations---prerequisites, prior study, and corequisites---from recommended orders. Corequisites are undirected for connectivity, while directed relations retain their predecessor-to-successor orientation. The analysis adapts four tools from that work: connectivity, centrality, topological stratification, and dependence between teaching units. Findings C1--C4 describe the network; C5--C9 cover rules it does not show.
+
+\begin{figure}[!htbp]
+\centering
+\resizebox{\textwidth}{!}{\input{figures/cpn.tex}}
+\caption{CPN of CS-2023-KHMT from the 32 curriculum relations. The 11 weakly connected components are placed side by side; columns are dependency levels, not semesters. Credits are in parentheses, specialized electives are shaded, and the 56 courses without a displayed relation are listed below.}
+\label{fig:cpn}
+\end{figure}
+
+\noindent\textbf{(C1) The displayed network is sparse, fragmented, and dominated by advice.}
+Of the 32 relations, 18 are recommendations and 14 are hard. Of the 96 nodes, 56 (58\%) have no displayed relation, including 33 of the 44 specialized electives. The other 40 nodes form 11 weakly connected components, the largest containing ten courses, whereas the Caltech network has one component with 57\% of courses and 97\% of links~\cite{Stavrinides2023}. CS-2023-KHMT therefore has no comparable prerequisite core: a plan can satisfy every hard edge yet still violate credit, level, group, capstone, or non-course requirements.
+
+\noindent\textbf{(C2) The network has few strata, and its hard chains are short.}
+Topological stratification repeatedly removes courses without remaining successors~\cite{Stavrinides2023}. The full network has five strata, all produced by the recommended political-theory chain SP1031~$\rightarrow \cdots \rightarrow$~SP1037. Hard relations leave four strata, attained by the English~1 to English~4 chain; every other hard chain spans at most two strata, as in CO1027~$\rightarrow$~CO3005 or CO3335/CO4029~$\rightarrow$~CO4337. The English chain can also be discharged by credit recognition~\cite{HCMUT1260}. By its hard edges alone, the curriculum fits in four terms, but this does not prove that four semesters suffice.
+
+\noindent\textbf{(C3) No single course forms a curriculum-wide bridge.}
+CO1027 (Programming Fundamentals) has the largest out-degree, five: recommendations to CO2003 and CO3001, and hard relations to CO3005, CO3015, and CO3135. CO2013 (Database Systems) follows with four, all recommendations. Hard-directed intermediaries occur mainly through CO1027 and CO2003, while CO2003, CO3001, and the middle political-theory and English courses lie on longer paths. Failing a course therefore blocks only a few successors; it does not cascade through the whole curriculum.
+
+\noindent\textbf{(C4) The displayed relations do not cross course-code prefixes.}
+No relation crosses two-letter prefixes such as CO, MT, LA, or SP; in particular, no MT-to-CO edge orders mathematics against Computer Science courses. The graph is therefore block-diagonal by prefix and imposes no cross-prefix sequence. This applies only to the displayed relations; it does not show that mathematical knowledge is pedagogically unnecessary.
+
+\noindent\textbf{(C5) Course levels, rather than graph depth, create the main credit layers.}
+The 128 credits divide into 53 level-1 compulsory credits (56 with an IM1xxx elective), 28 level-2 credits, and 44 credits at levels~3--4 (47 with IM3001)~\cite{HCMUTCS2023}. With at most 25 credits per semester and no transfer credit, $\sum_{s<2}c_s\leq25<28$ and $\sum_{s<3}c_s\leq50<56$; hence semesters~1--2 hold only level-1 courses and no level-3 course starts before semester~4. Eight transferred English credits move both bounds one semester earlier, since $28\leq25+8$ and $56\leq50+8$. These are load-respecting boundaries, not CPN strata.
+
+\noindent\textbf{(C6) Earliest graduation begins as a capacity question.}
+Without transfer credit or summer study, the maximum of 25 credits gives $\lceil128/25\rceil=6$ main semesters. The capstone chain then occupies the last two terms of a fastest plan, while soft load limits may still produce an overloaded plan with a warning. The five zero-credit requirements remain largely outside the CPN; the English graduation condition can delay graduation independently of the 128-credit course plan.
+
+\noindent\textbf{(C7) Specialized electives primarily require subset selection.}
+Apart from the recommendation CO3061~$\rightarrow$~CO3133, the 44 specialized electives are topologically equivalent. Their hard predecessors are compulsory courses: CO3001 for CO3041, CO1027 for CO3015, CO1027 and CO2003 for CO3135, and CO2003 for CO3031. All carry three credits, so the decision is to choose five of 44, plus up to three more through the nine free-elective credits, rather than to order them. This symmetry dominates the solvers' optimality proofs, although equivalence does not imply equal content or student value.
+
+\noindent\textbf{(C8) Overlapping specialization lists restrict choices without adding credits.}
+CO3089 appears on five specialization lists, and CO3049 and CO3051 each appear on four; six of the eight Image Processing and Computer Vision courses also appear in Applied Artificial Intelligence. Five shared three-credit courses can therefore satisfy both tracks~\cite{HCMUTCS2023}. Since these courses already belong to the 15-credit specialized-elective block, overlap adds no credit or semester; it only narrows the admissible choices.
+
+\noindent\textbf{(C9) Retakes affect resources, not the recorded best course grade.}
+Because the highest attempt is official, retaking a passed course cannot lower its recorded grade. A retake may complete requirements or improve the cumulative GPA, but it consumes load, time, and possibly tuition. Retake selection is therefore a resource trade-off, not another CPN ordering problem~\cite{HCMUT285}.
+
+Taken together, the CPN is necessary but insufficient. Hard course order is sparse and shallow; the demanding structure comes from credit layers, capacity, group partitions, elective subsets, capstone thresholds, and student-specific progress.
+
+\subsection{Implications for System Requirements and Planning}
+\label{sec:domain-implications}
+
+The findings have distinct consequences for the product and for the research core. For the product, they determine what data PODS must preserve and what feedback it owes students. For the research, they determine what a reusable regulation instance and a solver-independent formulation must express. Table~\ref{tab:domain-objectives} summarizes this mapping without restating the detailed requirements or constraints developed later.
+
+\begin{table}[htbp]
+\centering
+\caption{Mapping domain findings to system and research objectives.}
+\label{tab:domain-objectives}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Domain finding} & \textbf{Software-system implication} & \textbf{Planning/research implication} \\
+\midrule
+General regulations, cohort curricula, and myBK progress use different but related structures and versions. & \textbf{G1:} retain curriculum-specific rules, sources, relations, and graduation conditions; validate imported data before use. & \textbf{R1:} separate the reusable regulation representation from the facts that instantiate CS-2023-KHMT. \\
+A recommendation depends on completed courses, in-progress work, grades, transfer credit, and elective allocation. & \textbf{G2:} import and reconcile actual myBK progress with the selected curriculum instead of relying on manual reconstruction. & \textbf{R1/R2:} represent the student's record and scenario as part of the planning instance, with explicit progress semantics. \\
+Short CPN chains coexist with credit layers, capacity bounds, elective subsets, and capstone milestones (C1--C6). & \textbf{G3:} generate and compare complete semester-by-semester plans rather than independent next-course suggestions. & \textbf{R2:} formulate ordering, aggregate, threshold, and choice constraints in one solver-independent CSP. \textbf{R3:} evaluate both solvers on the real structure and controlled synthetic cases, including elective symmetry. \\
+Students need to distinguish university rules, planner policy, missing requirements, and avoidable resource costs (C5--C9). & \textbf{G4:} explain placement, locked courses, infeasibility, and warnings by reference to identifiable rules and student decisions. & \textbf{R4:} ground infeasibility explanations and repair suggestions in the responsible constraints rather than in an opaque solver verdict. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+After this shared foundation, the report follows two paths. The software-system path turns the implications into actors, requirements, architecture, data design, implementation, and system tests, beginning with Section~\ref{sec:sys-analysis}. The problem-and-solver path develops them into a regulation representation, CSP formulation, CP-SAT and ASP encodings, validation, and solver evaluation. Neither path requires the other's internal details.

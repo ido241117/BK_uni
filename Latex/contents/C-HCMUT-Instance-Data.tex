@@ -1,0 +1,136 @@
+\section{HCMUT Instance Data}
+\label{app:hcmut-instance}
+
+This appendix collects the data that instantiate the formal representation for \texttt{CS-2023-KHMT} from the curriculum and the academic regulations~\cite{HCMUTCS2023,HCMUT285,HCMUT1260}. The institutional justification and structural analysis remain in Section~\ref{sec:hcmut}. The machine-readable curriculum and the full course roster are maintained in \texttt{pipeline/planner/fixtures/khmt2023.json}; the tables below record the values used by the representation and the constraint construction.
+
+\subsection{Program Blocks and Conditions}
+\label{app:hcmut-blocks}
+
+The 128 credits are partitioned into four top-level blocks:
+\begin{center}
+\small
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Block} & \textbf{Credits} & \textbf{Role} \\
+\midrule
+Compulsory courses & 78 & Required by the curriculum \\
+Specialized subjects & 33 & Track and specialized electives \\
+Free electives & 9 & Free allocation, including approved outside courses \\
+Graduation modules & 8 & Internship, specialized project, capstone project \\
+\midrule
+Total & 128 & Degree requirement \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Five zero-credit requirements are tracked outside the course-plan variables: \texttt{PE1003}, \texttt{PE1005}, \texttt{MI1003}, \texttt{SA4001}, and the English graduation condition \texttt{ENG\_GC}. They affect readiness to graduate but are not modules in $M$ and consume no elective credit.
+
+The three graduation modules are credit milestones. Their thresholds, rounded up for the 128-credit curriculum, are:
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Module} & \textbf{Threshold} & \textbf{Credits} & \textbf{Relation} \\
+\midrule
+\texttt{CO3335} & 65\% & 84 & Internship \\
+\texttt{CO4029} & 70\% & 90 & Requires internship as corequisite \\
+\texttt{CO4337} & 82.5\% & 106 & Requires internship and specialized project \\
+\bottomrule
+\end{tabular}
+\end{center}
+CO4337 additionally requires at least 80\% of the training program and the graduation foreign-language standard.
+
+\subsection{Specialization Lists}
+\label{app:hcmut-specializations}
+
+The specialized-elective block contains 44 distinct courses. The general Computer Science track uses their union; the five named tracks use the following lists. Because the lists overlap, the counts sum to more than 44.
+\begin{center}
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Track} & \textbf{Listed courses} \\
+\midrule
+Computer Science (general) & 44 \\
+Data, Security Engineering and Business Intelligence Data Engineering & 13 \\
+Advanced Software Engineering & 9 \\
+Cybersecurity & 8 \\
+Applied Artificial Intelligence & 16 \\
+Image Processing and Computer Vision & 8 \\
+\bottomrule
+\end{tabular}
+\end{center}
+A specialization changes which specialized electives are admissible; it does not add a separate credit block.
+
+\subsection{Official Course Relations}
+\label{app:hcmut-relations}
+
+The curriculum records 32 relations: 11 prerequisites, two prior-study relations, one corequisite, and 18 recommended orders. Recommendations are advisory and do not restrict a legal plan. The complete relation set is listed in Table~\ref{tab:hcmut-relations}.
+
+\begin{longtable}{@{}lll@{}}
+\caption{Official course relations of \texttt{CS-2023-KHMT}.}\label{tab:hcmut-relations}\\
+\toprule
+\textbf{Course} & \textbf{Relation} & \textbf{Related course} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Course} & \textbf{Relation} & \textbf{Related course} \\
+\midrule
+\endhead
+\texttt{CO2001} & Prerequisite & \texttt{CO1005} \\
+\texttt{CO2003} & Recommended & \texttt{CO1007} \\
+\texttt{CO2003} & Recommended & \texttt{CO1027} \\
+\texttt{CO2007} & Recommended & \texttt{CO1005} \\
+\texttt{CO2011} & Recommended & \texttt{CO1007} \\
+\texttt{CO3001} & Recommended & \texttt{CO1027} \\
+\texttt{CO3005} & Prerequisite & \texttt{CO1027} \\
+\texttt{CO3015} & Prerequisite & \texttt{CO1027} \\
+\texttt{CO3015} & Recommended & \texttt{CO3001} \\
+\texttt{CO3021} & Recommended & \texttt{CO2013} \\
+\texttt{CO3031} & Prior study & \texttt{CO2003} \\
+\texttt{CO3033} & Recommended & \texttt{CO2013} \\
+\texttt{CO3041} & Prerequisite & \texttt{CO3001} \\
+\texttt{CO3133} & Recommended & \texttt{CO3061} \\
+\texttt{CO3135} & Prerequisite & \texttt{CO1027} \\
+\texttt{CO3135} & Prerequisite & \texttt{CO2003} \\
+\texttt{CO3137} & Recommended & \texttt{CO2017} \\
+\texttt{CO4029} & Corequisite & \texttt{CO3335} \\
+\texttt{CO4031} & Recommended & \texttt{CO2013} \\
+\texttt{CO4035} & Recommended & \texttt{CO2013} \\
+\texttt{CO4337} & Prerequisite & \texttt{CO3335} \\
+\texttt{CO4337} & Prerequisite & \texttt{CO4029} \\
+\texttt{LA1005} & Prerequisite & \texttt{LA1003} \\
+\texttt{LA1007} & Prerequisite & \texttt{LA1005} \\
+\texttt{LA1009} & Prerequisite & \texttt{LA1007} \\
+\texttt{MT1005} & Recommended & \texttt{MT1003} \\
+\texttt{MT2013} & Recommended & \texttt{MT1007} \\
+\texttt{PE1005} & Prior study & \texttt{PE1003} \\
+\texttt{SP1033} & Recommended & \texttt{SP1031} \\
+\texttt{SP1035} & Recommended & \texttt{SP1033} \\
+\texttt{SP1037} & Recommended & \texttt{SP1039} \\
+\texttt{SP1039} & Recommended & \texttt{SP1035} \\
+\bottomrule
+\end{longtable}
+
+\subsection{Grading Map}
+\label{app:hcmut-grading-map}
+
+Scores use a 0--10 scale, and passing begins at 4.00. Table~\ref{tab:hcmut-grade-map} gives the letter bands used by the four-point GPA and the official transcript.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Band} & A$+$ & A & B$+$ & B & C$+$ & C & D$+$ & D & F \\
+\midrule
+Score from & 9.50 & 8.50 & 8.00 & 7.00 & 6.50 & 5.50 & 5.00 & 4.00 & 0.00 \\
+Score to & 10.00 & 9.49 & 8.49 & 7.99 & 6.99 & 6.49 & 5.49 & 4.99 & 3.99 \\
+GPA points & 4.0 & 4.0 & 3.5 & 3.0 & 2.5 & 2.0 & 1.5 & 1.0 & 0.0 \\
+Status & Pass & Pass & Pass & Pass & Pass & Pass & Pass & Pass & Fail \\
+\bottomrule
+\end{tabular}
+\caption{Score bands and four-point mapping used for the HCMUT instance.}
+\label{tab:hcmut-grade-map}
+\end{table}
+
+The highest completed attempt gives the official grade of a course, and the cumulative GPA is the credit-weighted average of the counted attempts, rounded to two decimals. A retake therefore cannot lower the grade of a course already passed, although it still consumes a semester load and may incur tuition.
