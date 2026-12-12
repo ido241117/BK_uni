@@ -80,6 +80,12 @@
 \lstset{style=mystyle}
 
 \usepackage[lined,boxed,commentsnumbered]{algorithm2e} % Thuật toán
+% LLM prompts (Section "LLM Comparison", Appendix "LLM Prompt"): plain text, no keywords or comments
+\lstdefinelanguage{plaintext}{}
+\lstdefinestyle{prompt}{language=plaintext, basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true, breakindent=1.5em, numbers=none, frame=single, backgroundcolor=\color{white},
+  aboveskip=6pt, belowskip=6pt,
+  literate={à}{{\`a}}1 {á}{{\'a}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ọ}{{\d{o}}}1 {ự}{{\d{\uhorn}}}1 {ỳ}{{\`y}}1 {–}{{--}}1}
 
 
 \lstdefinelanguage{clingo}{
@@ -149,7 +155,7 @@ In this context, academic planning encompasses both course recommendation and de
 
 \subsection*{Current Version Overview}
 
-The report has five sections and two appendices:
+The report has five sections and three appendices:
 \begin{enumerate}
       \item \textbf{Formal Study Regulations \& HCMUT Instantiation:} a formal language for study regulations, extended for planning, and its instantiation for the Computer Science program at HCMUT.
       \item \textbf{Planning as a Constraint Satisfaction Problem:} the planning problem as a CSP, its reading as a 0--1 integer linear program, the goals, and the modes (generate, check, repair, explain).
@@ -158,15 +164,16 @@ The report has five sections and two appendices:
       \item \textbf{Discussion, Limitations and Future Work:} what the results of each question show, their limitations, and future work.
       \item \textbf{Appendix~\ref{app:synthetic}, The Synthetic Student Generator:} the generator of the evaluation's student records, described with the ODD protocol and checked with Sargent's verification and validation framework.
       \item \textbf{Appendix~\ref{app:instances}, The Benchmark Instances:} the 127 frozen instances of the solver benchmark.
+      \item \textbf{Appendix~\ref{app:llm-prompt}, LLM Prompt:} the full prompt of one held-out case of the LLM comparison.
 \end{enumerate}
 
 \noindent Changes since version 4.0:
 \begin{itemize}
       \item Evaluation and results are one section, organized by the evaluation questions Q1--Q3; discussion, limitations and future work are a separate section.
       \item Q1 results gain a table by constraint family and a figure of the mutation check.
-      \item Q2 is grouped into six named evaluations; the ASP ablation results move there from Section~\ref{sec:asp-opt}; the LLM comparison reports the pilot run on a GPU; the explanation and repair comparison is new.
+      \item Q2 is grouped into six named evaluations; the ASP ablation results move there from Section~\ref{sec:asp-opt}; the LLM comparison reports the pilot run and a partial held-out run (29 of 130 trials) on a GPU, with its setup and its prompt; the explanation and repair comparison is new.
       \item Section~\ref{sec:asp} is rewritten as a constraint-by-constraint comparison of the three encodings, with the two methods for repairs and explanations.
-      \item Appendix~\ref{app:instances} is new.
+      \item Appendices~\ref{app:instances} and~\ref{app:llm-prompt} are new.
       \item One term is used throughout for a requirement on a plan: \emph{constraint}. ``Rule'' is kept for the clauses of a regulation.
 \end{itemize}
 
@@ -1517,7 +1524,7 @@ The questions build on each other. A speed or quality comparison means little if
 \textbf{Method} & \textbf{Question} & \textbf{Data} & \textbf{Metric}\\
 \midrule
 Correctness cases: constraint cases, mode cases & Q1: does each solver give the hand answer, constraint by constraint, and are check, repair and explain right? & 119 cases, 168 rows; 10 mode cases + every plan of small instances & pass/fail per row; brute-force optimum; equal sets of violations, repairs, explanations\\
-Solver comparison: ASP ablation study, solver benchmark, goal-agreement check, explanation and repair comparison, partial-record test set and exact-solver preflight, LLM comparison & Q2: which encoding changes make ASP fast? Same optimum as CP-SAT? How fast? Modes right? Every goal defined alike? What do the two explanation methods return without a plan? How close does an LLM get to a valid, optimal plan? & ablation: 7 realistic instances (old run), family A; benchmark: 127 frozen instances (A, B, D generate; C, F modes), core and full goals, 3 seeds; goal agreement: 24 instances $\times$ 5 goal variants; explanation and repair: 4 mode cases, family C; test set: 70 cases + 10 infeasible, from pool \texttt{main}; LLM: 130 held-out trials (not yet run), 5 development cases & proven runs, best known value, PAR-2, goal depth; mode answers against labels; agreement under an independent scorer; answers against brute force and labels; valid and reference-optimal rates, infeasibility claims, Wilson intervals\\
+Solver comparison: ASP ablation study, solver benchmark, goal-agreement check, explanation and repair comparison, partial-record test set and exact-solver preflight, LLM comparison & Q2: which encoding changes make ASP fast? Same optimum as CP-SAT? How fast? Modes right? Every goal defined alike? What do the two explanation methods return without a plan? How close does an LLM get to a valid, optimal plan? & ablation: 7 realistic instances (old run), family A; benchmark: 127 frozen instances (A, B, D generate; C, F modes), core and full goals, 3 seeds; goal agreement: 24 instances $\times$ 5 goal variants; explanation and repair: 4 mode cases, family C; test set: 70 cases + 10 infeasible, from pool \texttt{main}; LLM: 130 held-out trials (29 run), 5 development cases & proven runs, best known value, PAR-2, goal depth; mode answers against labels; agreement under an independent scorer; answers against brute force and labels; valid and reference-optimal rates, infeasibility claims, Wilson intervals\\
 Cohort evaluation: conditions A, B, C; break-even scans; realism & Q3: solver plan against official plan, for students & pools \texttt{main} (conditions A, B) and \texttt{main-nosummer} (C), 200 students each & paired differences with bootstrap intervals; break-even scans\\
 \bottomrule
 \end{tabular}
@@ -1902,29 +1909,99 @@ On the 70 test and development cases, CP-SAT proves the optimum of 68 within 30\
 
 %......................................................................
 \subsubsection{LLM Comparison}\label{sec:eval-llm}
-\paragraph{Why this evaluation, and why this name.} The last evaluation asks whether a general language model could take the solver's place: given the same question in words, how often does its answer pass the validator, and how often does it reach the frozen reference optimum? It is a \emph{comparison} because every answer is judged against the exact solvers' reference answer on the same case, never on its own terms. So far only the development pilot has run, so the comparison has no held-out result yet.
+\paragraph{Why this evaluation, and why this name.} The last evaluation asks whether a general language model could take the solver's place: given the same question in words, how often does its answer pass the validator, and how often does it reach the frozen reference optimum? It is a \emph{comparison} because every answer is judged against the exact solvers' reference answer on the same case, never on its own terms. The held-out run stopped after 29 of its 130 trials, so its rates are partial.
 
 \begin{sloppypar}
 \paragraph{Method.} The comparison is deliberately minimal: one local model, one condition, the frozen test set only (\texttt{docs/minimal-comparison-plan.md}; construction and acceptance gates in \texttt{docs/llm-solver-construction-plan.md}). \textbf{How.} The LLM is a solver of the planner (\texttt{planner/solvers/llm}, registry name \texttt{llm}) with the same input as CP-SAT and the ASP planner:
 \end{sloppypar}
 \begin{itemize}
-\item \emph{Model.} Qwen3-8B, 4-bit (Q4\_K\_M GGUF), served by \texttt{llama.cpp} (build b12977, prebuilt CUDA binary) on a free Colab Tesla T4 GPU, with every layer on the GPU and two requests served at once (\texttt{evaluation/solver\_vs\_llm/colab}). Thinking is on, with temperature 0.6, top-$p$ 0.95, top-$k$ 20, min-$p$ 0 and at most 16\,384 output tokens; the setup is zero-shot, with no feedback rounds and no constrained decoding. Each results file opens with a header that records the model file's SHA256, the \texttt{llama.cpp} build, the GPU and these settings. An earlier run on the evaluation laptop's CPU with thinking off (2026-12-11) is not reported, because its result files were replaced by those of the Colab run.
-\item \emph{Prompt.} Filled from the planner input by a fixed template, so it cannot disagree with what the solvers get. The prompt stored in the frozen test set (\texttt{v1}) is reproduced byte for byte and kept for provenance. The prompt used (\texttt{v2}) also lists every term that may be planned, takes every rule value from the input, and asks for reasoning followed by one JSON answer: a plan as a map from terms to courses, or a claim that no plan exists. It is developed on the 10 development cases only and frozen, with the seeds and the scorer, before any held-out answer is generated.
+\item \emph{Model.} Qwen3-8B, 4-bit (Q4\_K\_M GGUF), served by \texttt{llama.cpp} on a free Colab Tesla T4 GPU, with thinking on (Table~\ref{tab:llm-setup}). The setup is zero-shot, with no feedback rounds and no constrained decoding. An earlier run on the evaluation laptop's CPU with thinking off (2026-12-11) is not reported, because its result files were replaced by those of the Colab run.
+\item \emph{Prompt.} Filled from the planner input by a fixed template, so it cannot disagree with what the solvers get. The prompt stored in the frozen test set (\texttt{v1}) is reproduced byte for byte and kept for provenance. The prompt used (\texttt{v2}) also lists every term that may be planned, takes every rule value from the input, and asks for reasoning followed by one JSON answer: a plan as a map from terms to courses, or a claim that no plan exists. It is developed on the 10 development cases only and frozen, with the seeds and the scorer, before any held-out answer is generated. Its parts are described below.
 \item \emph{Judging.} A strict parser accepts exactly one terminal JSON answer and repairs nothing. The validator of Section~\ref{sec:eval-validator} judges every plan, and the goal values (S11, S1, S2) are recomputed from the plan; the model's own claims are never trusted. An LLM answer is never reported as optimal or as a proof of infeasibility: \emph{reference-optimal} (the recomputed goal values equal the frozen reference) and a \emph{correct infeasibility claim} are labels of the evaluation.
 \item \emph{Trials.} Planned: one answer for each of the 60 test cases and the 10 infeasible cases, and two more answers for 30 test cases fixed in advance (10 per tier), 130 held-out trials with seeds fixed before the run; \emph{held-out} means the test and infeasible cases, whose answers are read only after the prompt is frozen. Development and pilot answers are not counted.
 \item \emph{Metrics.} Completion, parse and valid-plan rates; the reference-optimal rate; for valid plans that are not reference-optimal, the first goal that differs; correct and false infeasibility claims; violated constraints by family; agreement over the repeated answers; tokens and time per answer. Rates get 95\% Wilson intervals and are also given by tier and by summer use.
 \end{itemize}
 
+\paragraph{Setup.} Table~\ref{tab:llm-setup} lists everything that fixes how an answer is produced. The model, server build, GPU and decoding settings are read from the header that opens every results file, so each answer carries its own setup. All three runs (smoke test, pilot and held-out) used the same setup on 2026-12-12; only the prompts differ. The prompt goes to the server as a single user message, without a system message, and the server applies the model's own chat template. Each trial has a fixed seed, a hash of the prompt version, the case and the replicate, so the order of execution cannot change it. A request is retried only when the connection or the server fails, never because of its answer.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lp{0.72\linewidth}@{}}
+\toprule
+\textbf{Item} & \textbf{Setting}\\
+\midrule
+Model & Qwen3-8B (\texttt{Qwen/Qwen3-8B-GGUF}), file \texttt{Qwen3-8B-Q4\_K\_M.gguf} (4-bit), SHA256 \texttt{d98cdcbd\dots5785}\\
+Server & \texttt{llama.cpp} \texttt{llama-server}, build b12977 (commit \texttt{1579b025}), prebuilt CUDA~12.8 binary; \texttt{-{}-jinja} (the model's chat template), \texttt{-ngl 99} (every layer on the GPU), \texttt{-{}-parallel 2} (two requests at once), 20\,480 context tokens per request\\
+Hardware & one Tesla T4 GPU on a free Google Colab instance, NVIDIA driver 580.82.07\\
+Request & OpenAI-style chat completion; one user message holding the prompt, no system message; one fixed seed per trial; at most 3\,600\,s, two retries on connection or server errors only\\
+Decoding & thinking on; temperature 0.6, top-$p$ 0.95, top-$k$ 20, min-$p$ 0 (the model card's thinking settings); at most 16\,384 output tokens; zero-shot, no feedback rounds, no constrained decoding\\
+Prompt & version \texttt{v2}; 5\,500 to 7\,418 characters (median 6\,011) over the 70 held-out cases; 1\,835 to 3\,069 input tokens (median 2\,092) over the 35 answered trials, by the server's count\\
+Runs (2026-12-12) & smoke test from 18:38 (1 answer, 709\,s); pilot from 18:50 (5 answers, 3\,266\,s); held-out from 19:28 (29 answers, 13\,046\,s)\\
+\bottomrule
+\end{tabular}
+\caption{Setup of the LLM trials, from the header and the answer records of \nolinkurl{solver_vs_llm/results/llm/*.jsonl}. Run times are sums of the per-answer times. Two requests run at once, so these sums count waiting time and exceed the elapsed time, which was not recorded.}
+\label{tab:llm-setup}
+\end{table}
+
+\paragraph{Prompt.} Every prompt has the same seven parts in a fixed order (Table~\ref{tab:llm-prompt}). The rules and the goal are fixed text with values from the planner input; the course list, the groups and the student part are filled entirely from that input. The course list shows only courses of a requirement group that the student has not passed. It marks a course \texttt{summer} when a summer term may offer it, which in the example case applies to 41 of its 52 courses. Two wordings of \texttt{v2} matter for the results. First, the summer mark does not say that such a course also stays open in regular terms (Section~\ref{sec:disc-compare}). Second, the first rule still asks each elective group to ``reach its course count and credits'', although the groups are bounded by credits only and the group lines give only credits.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lp{0.53\linewidth}r@{}}
+\toprule
+\textbf{Part} & \textbf{Content} & \textbf{Lines}\\
+\midrule
+Program rules & requirements, prerequisites and corequisites, one attempt per course, school and student loads, summer terms, course levels, offerings, graduation-course milestones, free electives, group C, skipped terms & 13\\
+Named offerings & course--term pairs the student or the curriculum names as offered or not offered & 1\\
+Courses & every unpassed course of a requirement group: code, credits, \texttt{summer} mark, prerequisites (P), corequisites (C) & 52\\
+Requirement groups & required courses left; each elective group's credits, courses and maximum & 6\\
+Student & program, specialization, finished term, plannable terms, passed and failed courses, summers, skipped terms, interests, deadline & 9\\
+Goal & S11, then S1, then S2 in words; name the rule that fails if no plan exists & 2\\
+Answer format & optional reasoning, then exactly one JSON object: a plan or an infeasibility claim & 1\\
+\bottomrule
+\end{tabular}
+\caption{Parts of the \texttt{v2} prompt. \emph{Lines}: lines below the part's heading in the example prompt of \texttt{s102-k3}, shown in full in Appendix~\ref{app:llm-prompt}.}
+\label{tab:llm-prompt}
+\end{table}
+
+Appendix~\ref{app:llm-prompt} shows the full prompt of the held-out case \texttt{s102-k3}, a student who studies no summer, has failed \cs{SP1007} and must finish by term 252. Its course list contains the line \texttt{- SP1007, 2, summer}, and the model's answer claims that ``SP1007 cannot be taken as it is only offered in summer terms''. As a contrast, the student part of \texttt{s119-k3}, a student who studies in summer, reads:
+\lstinputlisting[style=prompt]{figures/llm_prompt_s119-k3_student.txt}
+Its plannable terms run from 242 to 283, and five of them are summers that the student will study.
+
 \paragraph{Results}\label{sec:res-llm}
 \begin{sloppypar}
-(\nolinkurl{solver_vs_llm/results/llm/}: \texttt{smoke.jsonl}, \texttt{pilot.jsonl} and \texttt{heldout.jsonl} of the Colab run of 2026-12-12, scored by \texttt{python -m} \nolinkurl{evaluation.solver_vs_llm.score_llm} \nolinkurl{results/llm/pilot.jsonl}, and likewise \texttt{smoke.jsonl}, into \texttt{pilot.score.md} and \texttt{smoke.score.md}.) \emph{The held-out trials have not been run.} A held-out run was started, but its file holds only the run header and no answer. There is therefore no held-out result, and Table~\ref{tab:llm} reports the development pilot only.
+(\nolinkurl{solver_vs_llm/results/llm/}: \texttt{smoke.jsonl}, \texttt{pilot.jsonl} and \texttt{heldout.jsonl} of the Colab run of 2026-12-12, scored by \texttt{python -m} \nolinkurl{evaluation.solver_vs_llm.score_llm} \nolinkurl{results/llm/heldout.jsonl}, and likewise \texttt{pilot.jsonl} and \texttt{smoke.jsonl}, into \texttt{heldout.score.md}, \texttt{pilot.score.md} and \texttt{smoke.score.md}; held-out answers added and scored on 2026-12-13.) \emph{The held-out run is partial.} It stopped after 29 of its 130 trials, as far as the available GPU time allowed. Each of the 29 trials is the single answer to one test case: 9 low-tier, 11 medium-tier and 9 high-tier cases, 12 with summer study and 17 without. The run answers the trials in the order of the trial list, which was fixed before the run, but the 29 cases were not drawn at random from the 60, so the intervals below assume that they are representative. None of the 10 infeasible cases and none of the 60 repeat answers has run; there is therefore no rate of correct infeasibility claims and no agreement over repeats. Table~\ref{tab:llm-heldout} gives the held-out rates, and Table~\ref{tab:llm} the development pilot.
+
+\paragraph{Held-out trials.} No held-out answer is a valid plan: 0 of 29, with a 95\% Wilson interval of 0 to 0.12. Consequently none is reference-optimal, and no goal can be compared with the reference. The answers fall into four outcomes. Fifteen claim that no plan exists, although every test case has one (15 of 29, interval 0.34 to 0.69). Twelve return plans that the validator rejects, with 1 to 23 messages each. One (\texttt{s180-k3}) returns a plan whose JSON breaks the answer format, and one (\texttt{s057-k1}) reaches the 16\,384-token limit; it is the only answer that does not stop by itself. The rejected plans fail in many places at once. Courses are placed in terms that do not offer them in 9 of the 12 plans, a credit milestone is missed in 7, and required courses, elective groups and free electives are left short in 5 each; 4 plans exceed the credit maximum of a capped group, which breaks the regulation. No alarm is raised.
+
+\paragraph{False infeasibility claims.} The claims repeat the pilot's misreading. All 15 claim reasons cite summers, for example ``Required course SP1007 cannot be taken as it is only offered in summer terms, which the student is not studying'' (\texttt{s102-k3}). They are also more frequent among students who study no summer: 12 of 17 (interval 0.47 to 0.87), against 3 of 12 for students who do (0.09 to 0.53). The three claims of summer students argue that the summer terms lack the credit capacity for the required courses. By tier the counts are 5 of 9 (low), 6 of 11 (medium) and 4 of 9 (high), with intervals that overlap widely.
+
+\paragraph{Time.} A held-out answer takes 1\,554 to 16\,384 tokens (median 10\,120) and 78 to 816\,s (median 465\,s; 13\,046\,s for all 29). As in the pilot, two requests share the GPU, so these times include waiting for the other request.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{@{}lrrll@{}}
+\toprule
+\textbf{Group} & \textbf{Trials} & \textbf{Stopped} & \textbf{Valid plan} & \textbf{False no-plan claim}\\
+\midrule
+All test cases & 29 & 28 & 0 [0.00, 0.12] & 15 [0.34, 0.69]\\
+Tier low & 9 & 9 & 0 [0.00, 0.30] & 5 [0.27, 0.81]\\
+Tier medium & 11 & 11 & 0 [0.00, 0.26] & 6 [0.28, 0.79]\\
+Tier high & 9 & 8 & 0 [0.00, 0.30] & 4 [0.19, 0.73]\\
+Studies in summer & 12 & 12 & 0 [0.00, 0.24] & 3 [0.09, 0.53]\\
+No summer & 17 & 16 & 0 [0.00, 0.18] & 12 [0.47, 0.87]\\
+\bottomrule
+\end{tabular}
+\caption{Qwen3-8B (Q4\_K\_M, thinking on, Colab T4, prompt \texttt{v2}) on 29 of the 130 held-out trials, one answer per test case. Counts with 95\% Wilson intervals in brackets. \emph{Stopped}: the answer ended by itself before the token limit. No valid plan is reference-optimal. The 10 infeasible cases and the repeat answers have not run.}
+\label{tab:llm-heldout}
+\end{table}
 \end{sloppypar}
 
 \paragraph{Development pilot.} The pilot gives five development cases one answer each (Table~\ref{tab:llm}). Every answer stops by itself below the 16\,384-token limit (2\,489 to 14\,026 tokens, median 11\,436), and every answer is one parseable JSON object. None of them, however, is a valid plan. Three answers claim that no plan exists, although every development case has one (the infeasible cases form a separate split); Section~\ref{sec:disc-compare} traces these claims to the prompt's wording. The other two return plans that the validator rejects with 9 and 6 messages: courses placed in terms that do not offer them, the capstone \cs{CO4337} before its prerequisites or its 106-credit milestone, courses after the student's deadline, and elective groups left short. No alarm is raised: no prompt hash differs, and no plan beats a proven reference.
 
 \paragraph{Smoke test and time.} The smoke test answered \texttt{s066-k5}, which is also a pilot case, with the same seed. Its plan still differs from the pilot's (14\,797 against 14\,026 tokens; 4 violations against 9), so in this setup the seed does not fix the answer; the cause was not checked. A pilot answer takes 117 to 954\,s (median 734\,s; 3\,266\,s for all five). Because two pilot requests share the GPU, these times include waiting for the other request.
 
-Five development answers give no estimate of a rate. They show that the pipeline (prompt, Colab server, parser, validator, scorer) works end to end with thinking on, and that no answer on these inputs is valid.
+Five development answers give no estimate of a rate; the rates are the held-out ones above. The pilot shows that the pipeline (prompt, Colab server, parser, validator, scorer) works end to end with thinking on, and that no answer on these inputs is valid.
 
 \begin{table}[ht]
 \centering\small
@@ -2092,7 +2169,7 @@ This section reads the results question by question: what each method shows, and
 \paragraph{Limitations.} The cases are small by design: a constraint case has at most five courses and eight terms, so a wrong answer points to one constraint, but constraints that interact only at realistic size are covered by Q2's agreement checks, not by a known answer. The brute-force reference reaches only these small inputs; no benchmark instance is small enough for it. The mutation check shows that the suite catches the 18 errors that were written for it, not every possible error. The validator, too, is code: the cases exposed rules it did not check (Section~\ref{sec:res-cases}), and agreement between it and the solvers is evidence, not a proof.
 
 \subsection{Solver Comparison (Q2)}\label{sec:disc-compare}
-\paragraph{What the results show.} Speed is about proofs, not plans. On the core goals and the 47 instances of family A, within 30\,s, CP-SAT proves 36, the ASP planner 33 in every seed and the optimized ASP encoding 16; every proof agrees with CP-SAT's, and where CP-SAT does not prove, the ASP plans are often better (30 of 33 runs of the optimized ASP encoding). The benchmark shows the same pattern: no two proofs contradict each other, the ASP planner's median run on families A and B with the core goals takes 0.35 to 0.58\,s against CP-SAT's 2.8 to 11.3\,s, and by the end of the 300\,s rerun CP-SAT has proven 44 to 46 of the 47 realistic instances while the ASP planner's rerun proves no further instance. With the full goal order the ASP planner finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy ASP engine has the same limitation. The LLM, by contrast, returned no valid plan on the five development cases, and the held-out trials that would give a rate have not been run.
+\paragraph{What the results show.} Speed is about proofs, not plans. On the core goals and the 47 instances of family A, within 30\,s, CP-SAT proves 36, the ASP planner 33 in every seed and the optimized ASP encoding 16; every proof agrees with CP-SAT's, and where CP-SAT does not prove, the ASP plans are often better (30 of 33 runs of the optimized ASP encoding). The benchmark shows the same pattern: no two proofs contradict each other, the ASP planner's median run on families A and B with the core goals takes 0.35 to 0.58\,s against CP-SAT's 2.8 to 11.3\,s, and by the end of the 300\,s rerun CP-SAT has proven 44 to 46 of the 47 realistic instances while the ASP planner's rerun proves no further instance. With the full goal order the ASP planner finds plans of the same quality but proves optimality on fewer instances within the limit: S8 and the weighted goals RT, LO and FEE need counting arguments that clasp does not derive, and CP-SAT's linear relaxation does. The legacy ASP engine has the same limitation. The LLM, by contrast, returned no valid plan, neither on the five development cases nor on the 29 held-out test cases run so far (0 of 29, interval up to 0.12). Even without its 15 false infeasibility claims, none of the 12 plans it returned passes the validator.
 
 \paragraph{Limitations of the ablation study.} The old, patched and new encodings were compared in an old run of 2026-12-04 on the 7 realistic instances of the deleted benchmark and not rerun on the new instance set, whose 5\,640 ablation runs would take about 12\,h. The other two ablations ran on family A only, and the run of the planner fixes does not separate which of the later changes make the planner prove more than the optimized ASP encoding.
 
@@ -2103,8 +2180,8 @@ This section reads the results question by question: what each method shows, and
 
 \paragraph{Limitations of the explanation and repair comparison.} The ground truth is small: 4 mode cases with brute force and 20 constructed inputs, one curriculum, and the generator's students, which are not calibrated against real records. On family C ``names the cause'' is a coarse score: it checks that an answer contains the cause, not that the whole answer is minimal or useful to a student. The heuristic's fixes were confirmed by CP-SAT but not checked for minimality, since a single-decision fix is minimal only within the heuristic's own list of decisions. The two methods also count differently: a timeout is ``no plan'' for the heuristic and ``incomplete'' for the planner, so the heuristic may miss a fix that a longer limit would find. Each input ran once.
 
-\paragraph{Limitations of the LLM comparison.} The LLM results come from five development answers and no held-out trial (Section~\ref{sec:res-llm}). The prompt also limits what these answers can show.
-The course list marks a course \texttt{summer} when it is \emph{also} offered in summer (the list heading reads ``summer if offered in summer''). The prompt never says that such a course stays open in regular terms, and its summer rule only states what a summer term allows (``only courses marked summer''). All three infeasibility claims give reasons that read the mark as summer-only. In \texttt{s017-k4}, for example, the reason is ``Required courses CO2007, CO3001, \dots{} are summer courses, but the student cannot take any summer courses''. Two of the three students study no summer; the third, \texttt{s093-k5}, studies in summer but argues that group C cannot be met because ``all courses are summer-only'' and its one summer term allows 12 credits. These three failures therefore measure the prompt's wording as much as the model. A held-out run with this prompt (\texttt{v2}) would carry the same bias into the rate of false infeasibility claims. A clearer wording would be a new prompt version, developed on the development cases before any held-out answer; it is proposed, not implemented.
+\paragraph{Limitations of the LLM comparison.} The LLM results come from five development answers and 29 of the 130 held-out trials (Section~\ref{sec:res-llm}). The 10 infeasible cases and the repeat answers have not run, so neither correct infeasibility claims nor agreement over repeated answers is measured, and the 29 test cases were not drawn at random from the 60. The prompt also limits what these answers can show.
+The course list marks a course \texttt{summer} when it is \emph{also} offered in summer (the list heading reads ``summer if offered in summer''). The prompt never says that such a course stays open in regular terms, and its summer rule only states what a summer term allows (``only courses marked summer''). All three infeasibility claims give reasons that read the mark as summer-only. In \texttt{s017-k4}, for example, the reason is ``Required courses CO2007, CO3001, \dots{} are summer courses, but the student cannot take any summer courses''. Two of the three students study no summer; the third, \texttt{s093-k5}, studies in summer but argues that group C cannot be met because ``all courses are summer-only'' and its one summer term allows 12 credits. These three failures therefore measure the prompt's wording as much as the model. The held-out run uses the same prompt (\texttt{v2}) and shows the same bias: all 15 of its infeasibility claims cite summers, and 12 of them come from the 17 students who study no summer. Its rate of false infeasibility claims (15 of 29) therefore also measures the wording. A clearer wording would be a new prompt version, developed on the development cases; it is proposed, not implemented. Since the held-out answers of \texttt{v2} have now been read, a new version answered on the same test cases would still be judged against the frozen references, but its prompt would no longer be designed blind to them.
 
 \subsection{Cohort Evaluation (Q3)}\label{sec:disc-cohort}
 \paragraph{What the results show.} The cohort results describe the generator, and most of the early graduation is load. In condition A the solver plans graduate about three main semesters before the official plan because the solver may fill terms to the school maximum and use every allowed summer. With the student's own load cap (condition B) the gain is 0.78 main semesters, and without summers (condition C) 0.47; tuition stays 4 to 7\,M~VND lower and expected failure about 0.4 credits lower in all three. That failure advantage needs a workload effect below about 0.09 points per credit above 18 in B and C (0.006 in A); whether real students would see it needs grades by study year and by load.
@@ -2115,7 +2192,7 @@ The course list marks a course \texttt{summer} when it is \emph{also} offered in
 Each item follows from a limitation above.
 \begin{itemize}
 \item \emph{Explanation and repair (Q2).} Combine the two methods (single decisions with CP-SAT, then the planner's explain mode); give the planner a way to relax a deadline or an offering as a decision; and add mode cases with two-decision repairs, load caps and pins to the brute-force reference.
-\item \emph{LLM comparison (Q2).} Run the 130 held-out trials, after a clearer prompt wording for the summer mark is developed on the development cases as a new prompt version; then validator feedback rounds, the check task on family F, and larger models.
+\item \emph{LLM comparison (Q2).} Complete the held-out run, including the 10 infeasible cases and the 60 repeat answers; develop a clearer prompt wording for the summer mark on the development cases as a new prompt version; then validator feedback rounds, the check task on family F, and larger models.
 \item \emph{More solvers (Q2).} A heuristic method (a genetic algorithm, local search or a greedy rule) can join through the same interface: the frozen planner input in, a plan in the JSON format out, judged by the validator and the independent scorer and reported with the LLM metrics, without proofs.
 \item \emph{A second program (Q2, Q3).} Instances from a second HCMUT program, once its curriculum is imported, would test whether the results depend on one curriculum.
 \item \emph{Real grades (Q3).} Grades by study year and by term load would estimate the workload and year effects that the break-even scans can only bound.
@@ -2489,6 +2566,12 @@ Table~\ref{tab:instances} and Figure~\ref{fig:instances} show the composition. F
 \caption{Left: family A, instances per cell of progress and open failed courses. Right: instances of each family by the main semesters finished at the cut.}
 \label{fig:instances}
 \end{figure}
+
+\FloatBarrier
+\section{LLM Prompt}\label{app:llm-prompt}
+%======================================================================
+This appendix shows the full \texttt{v2} prompt of the held-out test case \texttt{s102-k3}, exactly as the model received it in the held-out run (Section~\ref{sec:eval-llm}). The prompt is rendered again from the frozen test set by \texttt{python docs/latex/llm\_prompt.py}, which checks it against the prompt hash stored with the answer. Long lines are wrapped for print, and indented continuation lines are not part of the prompt. The program name and the group names are in Vietnamese, as in the curriculum data.
+\lstinputlisting[style=prompt]{figures/llm_prompt_s102-k3.txt}
 
 \bibliographystyle{plainnat}
 \FloatBarrier

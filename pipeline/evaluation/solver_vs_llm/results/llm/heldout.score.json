@@ -1,0 +1,1294 @@
+{
+ "summary": {
+  "trials": 29,
+  "alarms": [],
+  "primary_feasible": {
+   "completed": {
+    "k": 28,
+    "n": 29,
+    "rate": 0.9655172413793104,
+    "ci95": [
+     0.8282447796220433,
+     0.9938867857749234
+    ]
+   },
+   "parsed": {
+    "k": 28,
+    "n": 29,
+    "rate": 0.9655172413793104,
+    "ci95": [
+     0.8282447796220433,
+     0.9938867857749234
+    ]
+   },
+   "schema_ok": {
+    "k": 27,
+    "n": 29,
+    "rate": 0.9310344827586207,
+    "ci95": [
+     0.7803541969199559,
+     0.9808787340031615
+    ]
+   },
+   "valid": {
+    "k": 0,
+    "n": 29,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.11696980012918376
+    ]
+   },
+   "reference_optimal": {
+    "k": 0,
+    "n": 29,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.11696980012918376
+    ]
+   },
+   "false_claim": {
+    "k": 15,
+    "n": 29,
+    "rate": 0.5172413793103449,
+    "ci95": [
+     0.34431021760122926,
+     0.6861390996356954
+    ]
+   }
+  },
+  "by_tier": {
+   "low": {
+    "completed": {
+     "k": 9,
+     "n": 9,
+     "rate": 1.0,
+     "ci95": [
+      0.700854948272956,
+      1.0
+     ]
+    },
+    "parsed": {
+     "k": 9,
+     "n": 9,
+     "rate": 1.0,
+     "ci95": [
+      0.700854948272956,
+      1.0
+     ]
+    },
+    "schema_ok": {
+     "k": 9,
+     "n": 9,
+     "rate": 1.0,
+     "ci95": [
+      0.700854948272956,
+      1.0
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 9,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.299145051727044
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 9,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.299145051727044
+     ]
+    },
+    "false_claim": {
+     "k": 5,
+     "n": 9,
+     "rate": 0.5555555555555556,
+     "ci95": [
+      0.26665129180087416,
+      0.8112214802294544
+     ]
+    }
+   },
+   "medium": {
+    "completed": {
+     "k": 11,
+     "n": 11,
+     "rate": 1.0,
+     "ci95": [
+      0.7411670300055737,
+      1.0
+     ]
+    },
+    "parsed": {
+     "k": 11,
+     "n": 11,
+     "rate": 1.0,
+     "ci95": [
+      0.7411670300055737,
+      1.0
+     ]
+    },
+    "schema_ok": {
+     "k": 11,
+     "n": 11,
+     "rate": 1.0,
+     "ci95": [
+      0.7411670300055737,
+      1.0
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 11,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.25883296999442634
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 11,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.25883296999442634
+     ]
+    },
+    "false_claim": {
+     "k": 6,
+     "n": 11,
+     "rate": 0.5454545454545454,
+     "ci95": [
+      0.2800915357859759,
+      0.7872872851236217
+     ]
+    }
+   },
+   "high": {
+    "completed": {
+     "k": 8,
+     "n": 9,
+     "rate": 0.8888888888888888,
+     "ci95": [
+      0.565000291629209,
+      0.9801091125830901
+     ]
+    },
+    "parsed": {
+     "k": 8,
+     "n": 9,
+     "rate": 0.8888888888888888,
+     "ci95": [
+      0.565000291629209,
+      0.9801091125830901
+     ]
+    },
+    "schema_ok": {
+     "k": 7,
+     "n": 9,
+     "rate": 0.7777777777777778,
+     "ci95": [
+      0.4525889666922117,
+      0.9367748934594303
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 9,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.299145051727044
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 9,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.299145051727044
+     ]
+    },
+    "false_claim": {
+     "k": 4,
+     "n": 9,
+     "rate": 0.4444444444444444,
+     "ci95": [
+      0.18877851977054566,
+      0.7333487081991259
+     ]
+    }
+   }
+  },
+  "by_summer_use": {
+   "True": {
+    "completed": {
+     "k": 12,
+     "n": 12,
+     "rate": 1.0,
+     "ci95": [
+      0.7575059904469021,
+      1.0
+     ]
+    },
+    "parsed": {
+     "k": 12,
+     "n": 12,
+     "rate": 1.0,
+     "ci95": [
+      0.7575059904469021,
+      1.0
+     ]
+    },
+    "schema_ok": {
+     "k": 11,
+     "n": 12,
+     "rate": 0.9166666666666666,
+     "ci95": [
+      0.6461200862787544,
+      0.9851349057603305
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 12,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.2424940095530979
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 12,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.2424940095530979
+     ]
+    },
+    "false_claim": {
+     "k": 3,
+     "n": 12,
+     "rate": 0.25,
+     "ci95": [
+      0.08894166769488562,
+      0.5323053370816633
+     ]
+    }
+   },
+   "False": {
+    "completed": {
+     "k": 16,
+     "n": 17,
+     "rate": 0.9411764705882353,
+     "ci95": [
+      0.7301796914154303,
+      0.9895395991310502
+     ]
+    },
+    "parsed": {
+     "k": 16,
+     "n": 17,
+     "rate": 0.9411764705882353,
+     "ci95": [
+      0.7301796914154303,
+      0.9895395991310502
+     ]
+    },
+    "schema_ok": {
+     "k": 16,
+     "n": 17,
+     "rate": 0.9411764705882353,
+     "ci95": [
+      0.7301796914154303,
+      0.9895395991310502
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 17,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.18431813738065556
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 17,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.18431813738065556
+     ]
+    },
+    "false_claim": {
+     "k": 12,
+     "n": 17,
+     "rate": 0.7058823529411765,
+     "ci95": [
+      0.46866889751771845,
+      0.8672001047373057
+     ]
+    }
+   }
+  },
+  "infeasible": {
+   "completed": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "parsed": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "schema_ok": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "valid": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "reference_optimal": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "false_claim": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   }
+  },
+  "first_diff": {
+   "S11": 0,
+   "S1": 0,
+   "S2": 0
+  },
+  "violation_categories_primary": {
+   "offering": 9,
+   "milestone": 7,
+   "degree": 5,
+   "elective": 5,
+   "free": 5,
+   "group_max": 4,
+   "max_load": 4,
+   "prerequisite": 4,
+   "year_by_credits": 4,
+   "summer": 3,
+   "corequisite": 1
+  },
+  "repeats": {
+   "samples_per_case": 1,
+   "cases": 0,
+   "valid_mean": null,
+   "valid_any": 0,
+   "valid_all": 0,
+   "ref_opt_any": 0,
+   "ref_opt_all": 0
+  },
+  "completion_tokens_median": 10120,
+  "seconds_median": 464.863,
+  "seconds_total": 13045.8
+ },
+ "trials": [
+  {
+   "trial_id": "s102-k3#r0",
+   "case_id": "s102-k3",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 4007,
+   "seconds": 176.874,
+   "reason": "Required course SP1007 cannot be taken as it is only offered in summer terms, which the student is not studying.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    4,
+    71
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s082-k5#r0",
+   "case_id": "s082-k5",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 3665,
+   "seconds": 171.812,
+   "reason": "Required courses CO2001, CO2039, CO3001 are only offered in summer terms, which the student cannot take due to their summer study restrictions.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    7,
+    62
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s119-k3#r0",
+   "case_id": "s119-k3",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 8765,
+   "seconds": 403.585,
+   "reason": "Required summer courses cannot be scheduled within the available summer terms due to insufficient credit capacity.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    82
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s069-k7#r0",
+   "case_id": "s069-k7",
+   "split": "test",
+   "tier": "low",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 13646,
+   "seconds": 660.76,
+   "reason": null,
+   "violations": [
+    "thieu mon bat buoc SP1037"
+   ],
+   "categories": [
+    "degree"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    3,
+    36
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s009-k5#r0",
+   "case_id": "s009-k5",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 15280,
+   "seconds": 749.159,
+   "reason": null,
+   "violations": [
+    "CO4029: thieu mon song hanh CO3335 (phai dat truoc hoac hoc cung ky)",
+    "CO4337: chua dat tien quyet CO3335",
+    "CO4029: khong mo ky 253",
+    "CO3107: khong mo ky 253",
+    "CO4029: ky he 253 sinh vien chua bat",
+    "SP1039: ky he 253 sinh vien chua bat",
+    "CO3107: ky he 253 sinh vien chua bat",
+    "ELECTIVE_1: ky he 263 sinh vien chua bat",
+    "ELECTIVE_2: ky he 263 sinh vien chua bat",
+    "ELECTIVE_3: ky he 263 sinh vien chua bat",
+    "ELECTIVE_4: ky he 263 sinh vien chua bat",
+    "ELECTIVE_5: ky he 263 sinh vien chua bat",
+    "CO4337: can 106 TC tich luy den het ky hoc (khong tinh mon nay), moi co 105",
+    "ky 263: 15 TC vuot toi da 14",
+    "thieu mon bat buoc CO3335",
+    "group 'T\u1ef1 ch\u1ecdn nh\u00f3m A (h\u1ecdc k\u1ef3 5)': 2 credits taken beyond its maximum of 1"
+   ],
+   "categories": [
+    "corequisite",
+    "degree",
+    "group_max",
+    "max_load",
+    "milestone",
+    "offering",
+    "prerequisite",
+    "summer"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    49
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s169-k4#r0",
+   "case_id": "s169-k4",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 1554,
+   "seconds": 77.988,
+   "reason": "Required course SP1007 is a summer course, but the student will not study in summer terms, making it impossible to complete.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    9,
+    79
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s193-k4#r0",
+   "case_id": "s193-k4",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 11126,
+   "seconds": 522.665,
+   "reason": null,
+   "violations": [
+    "CO4337: khong mo ky 253",
+    "CO4337: can 106 TC tich luy den het ky hoc (khong tinh mon nay), moi co 100"
+   ],
+   "categories": [
+    "milestone",
+    "offering"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    4,
+    57
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s095-k4#r0",
+   "case_id": "s095-k4",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 15503,
+   "seconds": 754.31,
+   "reason": null,
+   "violations": [
+    "CO3335: khong mo ky 243",
+    "CO4337: khong mo ky 253",
+    "CO3335: can 84 TC tich luy den het ky hoc (khong tinh mon nay), moi co 64",
+    "ky 253: 65 TC vuot toi da 17"
+   ],
+   "categories": [
+    "max_load",
+    "milestone",
+    "offering"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    5,
+    67
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s122-k2#r0",
+   "case_id": "s122-k2",
+   "split": "test",
+   "tier": "high",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 12113,
+   "seconds": 612.376,
+   "reason": null,
+   "violations": [
+    "CO4337: chua dat tien quyet CO3335",
+    "CO4337: chua dat tien quyet CO4029",
+    "LA1009: chua dat tien quyet LA1007",
+    "CO3335: khong mo ky 243",
+    "CO4029: khong mo ky 243",
+    "CO4337: khong mo ky 243",
+    "CO2001: level 2 needs 28 accumulated credits before term 233, has 26",
+    "CO3001: level 3 needs 56 accumulated credits before term 233, has 26",
+    "CO4337: can 106 TC tich luy den het ky hoc (khong tinh mon nay), moi co 95",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m A (h\u1ecdc k\u1ef3 5)': 0/1 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m B (h\u1ecdc k\u1ef3 6)': 0/1 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m C (h\u1ecdc k\u1ef3 7 v\u00e0 8)': 0/15 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m D (h\u1ecdc k\u1ef3 7)': 0/3 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn t\u1ef1 do (o trong)': 9/9 TC tu chon tu do"
+   ],
+   "categories": [
+    "elective",
+    "free",
+    "milestone",
+    "offering",
+    "prerequisite",
+    "year_by_credits"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    102
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s151-k1#r0",
+   "case_id": "s151-k1",
+   "split": "test",
+   "tier": "high",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 15480,
+   "seconds": 802.739,
+   "reason": null,
+   "violations": [
+    "CO4337: chua dat tien quyet CO3335",
+    "CO4337: chua dat tien quyet CO4029",
+    "CO3335: khong mo ky 233",
+    "CO4029: khong mo ky 233",
+    "CO4337: khong mo ky 233",
+    "CO2001: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO2003: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO2007: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO2011: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO2013: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO2017: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO2039: level 2 needs 28 accumulated credits before term 232, has 22",
+    "CO3001: level 3 needs 56 accumulated credits before term 232, has 22",
+    "CO3093: level 3 needs 56 accumulated credits before term 232, has 22",
+    "MT2013: level 2 needs 28 accumulated credits before term 232, has 22",
+    "ky 232: 62 TC vuot toi da 25",
+    "ky 233: 48 TC vuot toi da 25",
+    "thieu mon bat buoc CH1003",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m A (h\u1ecdc k\u1ef3 5)': 0/1 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m B (h\u1ecdc k\u1ef3 6)': 0/1 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m C (h\u1ecdc k\u1ef3 7 v\u00e0 8) [XLA]': 0/15 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m D (h\u1ecdc k\u1ef3 7)': 0/3 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn t\u1ef1 do (o trong)': 0/9 TC tu chon tu do"
+   ],
+   "categories": [
+    "degree",
+    "elective",
+    "free",
+    "max_load",
+    "offering",
+    "prerequisite",
+    "year_by_credits"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    106
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s129-k1#r0",
+   "case_id": "s129-k1",
+   "split": "test",
+   "tier": "high",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 4803,
+   "seconds": 211.081,
+   "reason": "Required courses are all offered in summer terms, which the student cannot study due to their specified summer restrictions.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    13,
+    116
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s090-k5#r0",
+   "case_id": "s090-k5",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 4169,
+   "seconds": 197.361,
+   "reason": "Required courses SP1037 and SP1039 are summer courses, which the student cannot take as they have no summer terms planned.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    3,
+    38
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s000-k7#r0",
+   "case_id": "s000-k7",
+   "split": "test",
+   "tier": "low",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 10120,
+   "seconds": 464.863,
+   "reason": null,
+   "violations": [
+    "group 'T\u1ef1 ch\u1ecdn nh\u00f3m D (h\u1ecdc k\u1ef3 7)': 6 credits taken beyond its maximum of 3"
+   ],
+   "categories": [
+    "group_max"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    2,
+    20
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s128-k6#r0",
+   "case_id": "s128-k6",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 9454,
+   "seconds": 435.346,
+   "reason": null,
+   "violations": [
+    "CO4337: khong mo ky 253",
+    "CO3041: ky he 253 sinh vien chua bat",
+    "CO3043: ky he 253 sinh vien chua bat",
+    "CO3045: ky he 253 sinh vien chua bat",
+    "CO3049: ky he 253 sinh vien chua bat",
+    "CO4337: ky he 253 sinh vien chua bat",
+    "SP1037: ky he 253 sinh vien chua bat",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m C (h\u1ecdc k\u1ef3 7 v\u00e0 8) [TTNT]': 12/15 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn t\u1ef1 do (o trong)': 9/9 TC tu chon tu do"
+   ],
+   "categories": [
+    "elective",
+    "free",
+    "offering",
+    "summer"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    2,
+    24
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s162-k5#r0",
+   "case_id": "s162-k5",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 12864,
+   "seconds": 615.25,
+   "reason": null,
+   "violations": [
+    "CO3101: khong mo ky 253",
+    "CO3107: khong mo ky 253",
+    "SP1035: ky he 253 sinh vien chua bat",
+    "SP1037: ky he 253 sinh vien chua bat",
+    "SP1039: ky he 253 sinh vien chua bat",
+    "CO3101: ky he 253 sinh vien chua bat",
+    "CO3107: ky he 253 sinh vien chua bat",
+    "CO3057: ky he 263 sinh vien chua bat",
+    "CO3059: ky he 263 sinh vien chua bat",
+    "CO3089: ky he 263 sinh vien chua bat",
+    "CO3117: ky he 263 sinh vien chua bat",
+    "FREE_6_3: ky he 263 sinh vien chua bat"
+   ],
+   "categories": [
+    "offering",
+    "summer"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    56
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s182-k3#r0",
+   "case_id": "s182-k3",
+   "split": "test",
+   "tier": "high",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 14344,
+   "seconds": 713.015,
+   "reason": "Credit limit in summer terms (max 12 credits) cannot be met when taking required courses and electives.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    5,
+    96
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s180-k3#r0",
+   "case_id": "s180-k3",
+   "split": "test",
+   "tier": "high",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "schema_error",
+   "completion_tokens": 16029,
+   "seconds": 815.607,
+   "reason": null,
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    97
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s101-k6#r0",
+   "case_id": "s101-k6",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 4587,
+   "seconds": 254.392,
+   "reason": "Required course SP1037 is a summer course, but the student cannot study in summer terms.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    2,
+    19
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s163-k4#r0",
+   "case_id": "s163-k4",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 13871,
+   "seconds": 666.542,
+   "reason": null,
+   "violations": [
+    "CO3335: can 84 TC tich luy den het ky hoc (khong tinh mon nay), moi co 75",
+    "ky 261: 20 TC vuot toi da 16",
+    "ky 262: 24 TC vuot toi da 16",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m B (h\u1ecdc k\u1ef3 6)': 0/1 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn t\u1ef1 do (o trong)': 0/9 TC tu chon tu do"
+   ],
+   "categories": [
+    "elective",
+    "free",
+    "max_load",
+    "milestone"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    8,
+    67
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s021-k6#r0",
+   "case_id": "s021-k6",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 1576,
+   "seconds": 91.882,
+   "reason": "CO3335 is a required course that cannot be taken due to summer term restrictions.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    44
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s057-k1#r0",
+   "case_id": "s057-k1",
+   "split": "test",
+   "tier": "high",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "token_limit",
+   "completion_tokens": 16384,
+   "seconds": 809.086,
+   "reason": null,
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    9,
+    106
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s051-k5#r0",
+   "case_id": "s051-k5",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 5743,
+   "seconds": 249.006,
+   "reason": "Required courses are only offered in summer terms, which the student cannot study in.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    7,
+    64
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s035-k4#r0",
+   "case_id": "s035-k4",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 2837,
+   "seconds": 138.1,
+   "reason": "Required course CO2011 cannot be taken as it is only offered in summer terms, which the student is not studying.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    6,
+    53
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s019-k3#r0",
+   "case_id": "s019-k3",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 12385,
+   "seconds": 588.374,
+   "reason": null,
+   "violations": [
+    "CO3335: khong mo ky 243",
+    "CO4029: khong mo ky 243",
+    "CO3119: khong mo ky 243",
+    "CO3005: level 3 needs 56 accumulated credits before term 242, has 54",
+    "CO3101: level 3 needs 56 accumulated credits before term 242, has 54",
+    "CO3335: can 84 TC tich luy den het ky hoc (khong tinh mon nay), moi co 66",
+    "CO4337: can 106 TC tich luy den het ky hoc (khong tinh mon nay), moi co 77",
+    "CO4029: can 90 TC tich luy den het ky hoc (khong tinh mon nay), moi co 66",
+    "thieu mon bat buoc CO2003",
+    "thieu mon bat buoc CO2007",
+    "thieu mon bat buoc CO2011",
+    "thieu mon bat buoc CO3001",
+    "thieu mon bat buoc CO3093",
+    "thieu mon bat buoc MT2013",
+    "thieu mon bat buoc SP1033",
+    "thieu mon bat buoc SP1035",
+    "thieu mon bat buoc SP1037",
+    "thieu mon bat buoc SP1039",
+    "group 'T\u1ef1 ch\u1ecdn nh\u00f3m A (h\u1ecdc k\u1ef3 5)': 2 credits taken beyond its maximum of 1",
+    "khoi 'T\u1ef1 ch\u1ecdn nh\u00f3m B (h\u1ecdc k\u1ef3 6)': 0/1 TC",
+    "khoi 'T\u1ef1 ch\u1ecdn t\u1ef1 do (o trong)': 9/9 TC tu chon tu do"
+   ],
+   "categories": [
+    "degree",
+    "elective",
+    "free",
+    "group_max",
+    "milestone",
+    "offering",
+    "year_by_credits"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    5,
+    74
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s004-k2#r0",
+   "case_id": "s004-k2",
+   "split": "test",
+   "tier": "high",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 10343,
+   "seconds": 515.164,
+   "reason": "The required courses exceed the available credit capacity in the allowed summer terms.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    7,
+    95
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s109-k2#r0",
+   "case_id": "s109-k2",
+   "split": "test",
+   "tier": "high",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 6298,
+   "seconds": 323.11,
+   "reason": "Required course MT2013 is a summer course, but the student cannot study in summer terms as specified.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    11,
+    94
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s139-k4#r0",
+   "case_id": "s139-k4",
+   "split": "test",
+   "tier": "medium",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 2105,
+   "seconds": 118.093,
+   "reason": "The required course SP1007 is offered only in summer terms, but the student is not studying in summer terms.",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    5,
+    62
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s050-k2#r0",
+   "case_id": "s050-k2",
+   "split": "test",
+   "tier": "high",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 15731,
+   "seconds": 803.788,
+   "reason": null,
+   "violations": [
+    "CO4337: chua dat tien quyet CO4029",
+    "CO4029: khong mo ky 243",
+    "CO4337: khong mo ky 243",
+    "CO3001: level 3 needs 56 accumulated credits before term 233, has 30",
+    "CO3005: level 3 needs 56 accumulated credits before term 241, has 42",
+    "CO3335: level 3 needs 56 accumulated credits before term 241, has 42",
+    "CO3335: can 84 TC tich luy den het ky hoc (khong tinh mon nay), moi co 65",
+    "CO4337: can 106 TC tich luy den het ky hoc (khong tinh mon nay), moi co 91",
+    "thieu mon bat buoc MT1005",
+    "group 'T\u1ef1 ch\u1ecdn nh\u00f3m D (h\u1ecdc k\u1ef3 7)': 9 credits taken beyond its maximum of 3"
+   ],
+   "categories": [
+    "degree",
+    "group_max",
+    "milestone",
+    "offering",
+    "prerequisite",
+    "year_by_credits"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    5,
+    98
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  },
+  {
+   "trial_id": "s171-k7#r0",
+   "case_id": "s171-k7",
+   "split": "test",
+   "tier": "low",
+   "summer_user": false,
+   "replicate": 0,
+   "outcome": "infeasible_claim",
+   "completion_tokens": 2413,
+   "seconds": 103.468,
+   "reason": "Required course MT2013 is offered only in summer terms, but the student cannot take any summer courses as specified under 'Summers the student will study' (none).",
+   "violations": [],
+   "categories": [],
+   "valid": false,
+   "reference": [
+    0,
+    3,
+    46
+   ],
+   "false_claim": true,
+   "reference_optimal": false,
+   "alarms": []
+  }
+ ]
+}

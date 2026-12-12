@@ -1,0 +1,10 @@
+## Student
+- Program: Khoa học Máy tính (Computer Science) - khóa 2023; specialization: CNDL.
+- Current term (finished): 241.
+- Terms you may plan, in order (no other term exists): 242 243 251 252 253 261 262 263 271 272 273 281 282 283
+- Passed: CO1005 CO1007 CO1023 CO1027 CO2013 CO2017 CO2039 LA1003 LA1005 LA1007 MT1003 MT1007 PH1003 PH1007 SP1007 SP1031
+- Failed, not yet passed: none
+- Summers the student will study: 243 253 263 273 283
+- Skipped terms: none
+- Interests: none stated
+- Deadline: finish by 262
