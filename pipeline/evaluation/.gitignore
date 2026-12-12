@@ -1,3 +1,6 @@
 results/
+!solver_vs_llm/results/
+solver_vs_llm/results/*
+!solver_vs_llm/results/llm/
 cache/
 solver_vs_llm/colab/bundle/

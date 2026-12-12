@@ -92,7 +92,8 @@ def score_trial(case, rec: dict) -> dict:
         row = {"trial_id": rec["trial_id"], "case_id": case.id, "split": case.split, "tier": case.tier,
                "summer_user": case.summer_user, "replicate": rec["replicate"], "outcome": d["outcome"],
                "completion_tokens": rec["completion"].get("completion_tokens"),
-               "seconds": rec["completion"].get("seconds"), "violations": [], "categories": []}
+               "seconds": rec["completion"].get("seconds"), "reason": d.get("reason"),
+               "violations": [], "categories": []}
         cand = d.get("candidate")
         if cand is not None:                       # judged again, not copied from the adapter
             violations = validate_plan(fx, sc, cand) or d["violations"]
@@ -180,7 +181,7 @@ def summarize(rows: list[dict], cases) -> dict:
     }
 
 
-def markdown(s: dict) -> str:
+def markdown(s: dict, rows: list[dict]) -> str:
     def line(name, rs):
         cells = []
         for key in ("completed", "parsed", "valid", "reference_optimal", "correct_claim", "false_claim"):
@@ -198,6 +199,11 @@ def markdown(s: dict) -> str:
             f"Repeats: {s['repeats']}.",
             f"Median completion tokens {s['completion_tokens_median']}, median seconds {s['seconds_median']}, "
             f"total seconds {s['seconds_total']}."]
+    out += ["", "| Trial | Split | Tier | Summer | Outcome | Tokens | Seconds | Violations | Categories | Claim reason |",
+            "|---|---|---|---|---|---:|---:|---:|---|---|"]
+    out += [f"| {r['trial_id']} | {r['split']} | {r['tier']} | {r['summer_user']} | {r['outcome']} | "
+            f"{r['completion_tokens']} | {r['seconds']} | {len(r['violations'])} | {', '.join(r['categories'])} | "
+            f"{(r.get('reason') or '').replace('|', '/')} |" for r in rows]
     return "\n".join(out) + "\n"
 
 
@@ -218,7 +224,7 @@ def main(argv=None) -> None:
     stem = paths[0].with_suffix("")
     stem.with_suffix(".score.json").write_text(json.dumps({"summary": summary, "trials": rows}, indent=1),
                                                encoding="utf-8")
-    md = markdown(summary)
+    md = markdown(summary, rows)
     stem.with_suffix(".score.md").write_text(md, encoding="utf-8")
     print(md)
 

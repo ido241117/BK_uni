@@ -7,7 +7,7 @@ import pytest
 
 from evaluation.constraint_cases.case_input import to_input
 from evaluation.solver_vs_llm.restore import Case
-from evaluation.solver_vs_llm.score_llm import category, score_trial, wilson
+from evaluation.solver_vs_llm.score_llm import category, markdown, score_trial, summarize, wilson
 from planner.solvers.llm.prompt import render, render_v2
 from planner.solvers.llm.transport import Completion, prompt_sha256
 
@@ -113,6 +113,17 @@ def test_infeasible_case_labels():
 def test_invalid_plan_violations_are_recomputed_and_categorized():
     row = score_trial(tiny_case(value=[0, 0, 0]), record('{"semesters": [{"semester_code": "261", "courses": ["A", "B"]}]}'))
     assert row["outcome"] == "invalid_plan" and row["categories"] == ["prerequisite"] and not row["false_claim"]
+
+
+def test_markdown_lists_every_trial_with_its_claim_reason(monkeypatch):
+    monkeypatch.setattr("evaluation.solver_vs_llm.score_llm.repeat_subset", lambda cases: [])
+    claim = score_trial(tiny_case(value=[0, 0, 0]), record('{"infeasible": true, "reason": "A is summer | only"}'))
+    bad = score_trial(tiny_case(value=[0, 0, 0]), record('{"semesters": [{"semester_code": "261", "courses": ["A", "B"]}]}'))
+    bad["trial_id"] = "tiny#r1"
+    lines = markdown(summarize([claim, bad], []), [claim, bad]).splitlines()
+    assert "| tiny#r0 | test | low | False | infeasible_claim | None | None | 0 |  | A is summer / only |" in lines
+    row = next(x for x in lines if x.startswith("| tiny#r1 |"))
+    assert "| invalid_plan |" in row and f"| {len(bad['violations'])} | prerequisite |" in row and len(bad["violations"]) >= 1
 
 
 def test_prompt_hash_mismatch_is_an_alarm():

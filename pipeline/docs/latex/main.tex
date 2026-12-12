@@ -1371,7 +1371,7 @@ Solver benchmark & Same optimum as CP-SAT? How fast? Modes right? & 127 frozen i
 Solver comparison, all goals & Same optimum with every goal? & 24 instances $\times$ 5 goal variants & agreement under an independent scorer; rule gaps\\
 Explain speed & How fast are explanations? & one infeasible input & time and solves to $k$ explanations, re-verified\\
 Partial-record test set (solver vs LLM) & A common question set for every solver and the LLM & 70 cases + 10 infeasible, from pool \texttt{main} & kept/discarded cases, coverage; exact-solver preflight\\
-LLM trials & How close does an LLM get to a valid, optimal plan? & the test set: 70 held-out trials (not yet run); 5 development cases & valid and reference-optimal rates, infeasibility claims, Wilson intervals\\
+LLM trials & How close does an LLM get to a valid, optimal plan? & the test set: 130 held-out trials (not yet run); 5 development cases & valid and reference-optimal rates, infeasibility claims, Wilson intervals\\
 Cohort evaluation & Solver plan vs official plan, for students & pools \texttt{main} (conditions A, B) and \texttt{main-nosummer} (C), 200 students each & paired differences with bootstrap intervals; break-even scans\\
 \bottomrule
 \end{tabular}
@@ -1475,10 +1475,10 @@ Interests & none, stated (the student's tags) & set & \texttt{interests}\\
 
 \textbf{How.} The LLM is a solver of the planner (\texttt{planner/solvers/llm}, registry name \texttt{llm}) with the same input as CP-SAT and ASP:
 \begin{itemize}
-\item \emph{Model.} Qwen3-8B, 4-bit (Q4\_K\_M GGUF), served by \texttt{llama.cpp} (build b12977) on the CPU of the evaluation laptop (4 cores; \texttt{evaluation/solver\_vs\_llm/local\_run.py}). The plan was a free Colab T4 GPU with thinking on (temperature 0.6, top-$p$ 0.95, top-$k$ 20, at most 16\,384 output tokens); the Colab notebook never ran end to end, and on the CPU thinking is too slow (Section~\ref{sec:res-llm}). The runs therefore use Qwen3's non-thinking mode with the model card's settings for it: temperature 0.7, top-$p$ 0.8, top-$k$ 20, at most 4\,096 output tokens; zero-shot, no feedback rounds, no constrained decoding. The model file's SHA256, the \texttt{llama.cpp} version, the CPU, threads and settings are recorded with every run.
+\item \emph{Model.} Qwen3-8B, 4-bit (Q4\_K\_M GGUF), served by \texttt{llama.cpp} (build b12977, prebuilt CUDA binary) on a free Colab Tesla T4 GPU, with every layer on the GPU and two requests served at once (\texttt{evaluation/solver\_vs\_llm/colab}). Thinking is on, with temperature 0.6, top-$p$ 0.95, top-$k$ 20, min-$p$ 0 and at most 16\,384 output tokens; the setup is zero-shot, with no feedback rounds and no constrained decoding. Each results file opens with a header that records the model file's SHA256, the \texttt{llama.cpp} build, the GPU and these settings. An earlier run on the evaluation laptop's CPU with thinking off (2026-12-11) is not reported, because its result files were replaced by those of the Colab run.
 \item \emph{Prompt.} Filled from the planner input by a fixed template, so it cannot disagree with what the solvers get. The prompt stored in the frozen test set (\texttt{v1}) is reproduced byte for byte and kept for provenance. The prompt used (\texttt{v2}) also lists every term that may be planned, takes every rule value from the input, and asks for reasoning followed by one JSON answer: a plan as a map from terms to courses, or a claim that no plan exists. It is developed on the 10 development cases only and frozen, with the seeds and the scorer, before any held-out answer is generated.
 \item \emph{Judging.} A strict parser accepts exactly one terminal JSON answer and repairs nothing. The validator of Section~\ref{sec:eval-validator} judges every plan, and the goal values (S11, S1, S2) are recomputed from the plan; the model's own claims are never trusted. An LLM answer is never reported as optimal or as a proof of infeasibility: \emph{reference-optimal} (the recomputed goal values equal the frozen reference) and a \emph{correct infeasibility claim} are labels of the evaluation.
-\item \emph{Trials.} Planned: one answer for each of the 60 test cases and the 10 infeasible cases, and two more answers for 30 test cases fixed in advance (10 per tier), 130 held-out trials with seeds fixed before the run; for CPU time the repeated answers were dropped (70 trials). Development and pilot answers are not counted.
+\item \emph{Trials.} Planned: one answer for each of the 60 test cases and the 10 infeasible cases, and two more answers for 30 test cases fixed in advance (10 per tier), 130 held-out trials with seeds fixed before the run. Development and pilot answers are not counted.
 \item \emph{Metrics.} Completion, parse and valid-plan rates; the reference-optimal rate; for valid plans that are not reference-optimal, the first goal that differs; correct and false infeasibility claims; violated rules by family; agreement over the repeated answers; tokens and time per answer. Rates get 95\% Wilson intervals and are also given by tier and by summer use.
 \end{itemize}
 
@@ -1602,28 +1602,30 @@ On the 70 test and development cases, CP-SAT proves the optimum of 68 within 30\
 \paragraph{Exact-solver preflight} (\nolinkurl{solver_vs_llm/preflight/preflight.json}, 2026-12-10, \texttt{python -m} \nolinkurl{evaluation.solver_vs_llm.preflight}). Before any LLM answer is scored against the references, every case is rebuilt from its stored state and solved again by both solvers under the frozen settings. All 80 cases give the frozen status and goal values of both solvers, unproven plans included, and both solvers prove the 10 infeasible cases again; the frozen file is not changed. This preflight ran CP-SAT's former model. CP-SAT solving one goal at a time (\texttt{preflight\_cpsat.json}, \texttt{-{}-cpsat-only}) proves the optimum of all 70 cases with a plan within 30\,s, against 68 before, and contradicts no frozen proof. In the two cases its former model left open it proves the ASP encoding's plan optimal, the one in \texttt{s057-k1} for the first time. Its median time is higher (0.67\,s against 0.47\,s; at least 1.5 times and 0.5\,s slower on 21 of the 80 cases, faster by as much on 3), but its slowest case takes 20.9\,s, against 30.6\,s.
 
 \subsection{LLM on the Test Set}\label{sec:res-llm}
-(\nolinkurl{solver_vs_llm/results/llm/}: \texttt{smoke.jsonl}, \texttt{smoke\_nothink.jsonl}, \texttt{pilot.jsonl}, scored by \texttt{python -m evaluation.solver\_vs\_llm.score\_llm results/llm/pilot.jsonl} into \texttt{pilot.score.json}; runs of 2026-12-11.) \emph{The held-out trials have not been run}, so there is no held-out result and Table~\ref{tab:llm} reports the development pilot only. What exists:
-\begin{itemize}
-\item \emph{Thinking on is not feasible on this CPU.} On one development case the model was still reasoning after 2\,h 40\,min and 9\,928 tokens (1.05 tokens/s on average, slowing as the answer grew), and the run was stopped. At that pace 130 trials would take weeks.
-\item \emph{Speed with thinking off.} \texttt{llama-bench} on the same model reads a prompt at 9.6 tokens/s with 4 threads and 11.3 with 8, and writes at 2.5 and 2.2 tokens/s. A prompt has about 2\,300 tokens, so reading it alone takes 3 to 4 minutes; the five pilot answers took 261 to 737\,s each (402\,s on average), so the 70 held-out trials would take about 8 hours.
-\item \emph{Development pilot} (5 development cases, one answer each, thinking off; Table~\ref{tab:llm}). Every answer ends by itself and is one parseable JSON plan, but none is valid: the validator finds 13 to 80 violations per plan, among them courses placed twice, terms above the load limit, courses after the student's deadline, unmet elective groups and broken prerequisites. The model writes the JSON directly, without the reasoning the prompt allows. No answer is reference-optimal, and no alarm (a valid plan for an infeasible case, a plan better than a proven reference, a prompt hash mismatch) is raised.
-\end{itemize}
-Five development answers are no estimate of a rate; they show that the pipeline (prompt, local server, parser, validator, scorer) works end to end and that a small model without reasoning does not produce valid plans on these inputs. A held-out run, a GPU with thinking on, or a larger model are left open.
+(\nolinkurl{solver_vs_llm/results/llm/}: \texttt{smoke.jsonl}, \texttt{pilot.jsonl} and \texttt{heldout.jsonl} of the Colab run of 2026-12-12, scored by \texttt{python -m evaluation.solver\_vs\_llm.score\_llm results/llm/pilot.jsonl}, and likewise \texttt{smoke.jsonl}, into \texttt{pilot.score.md} and \texttt{smoke.score.md}.) \emph{The held-out trials have not been run.} A held-out run was started, but its file holds only the run header and no answer. There is therefore no held-out result, and Table~\ref{tab:llm} reports the development pilot only.
+
+\paragraph{Development pilot.} The pilot gives five development cases one answer each (Table~\ref{tab:llm}). Every answer stops by itself below the 16\,384-token limit (2\,489 to 14\,026 tokens, median 11\,436), and every answer is one parseable JSON object. None of them, however, is a valid plan. Three answers claim that no plan exists, although every development case has one (the infeasible cases form a separate split). The other two return plans that the validator rejects with 9 and 6 messages: courses placed in terms that do not offer them, the capstone \cs{CO4337} before its prerequisites or its 106-credit milestone, courses after the student's deadline, and elective groups left short. No alarm is raised: no prompt hash differs, and no plan beats a proven reference.
+
+\paragraph{Smoke test and time.} The smoke test answered \texttt{s066-k5}, which is also a pilot case, with the same seed. Its plan still differs from the pilot's (14\,797 against 14\,026 tokens; 4 violations against 9), so in this setup the seed does not fix the answer; the cause was not checked. A pilot answer takes 117 to 954\,s (median 734\,s; 3\,266\,s for all five). Because two pilot requests share the GPU, these times include waiting for the other request.
+
+\paragraph{Limitation: the prompt's summer mark.} The course list marks a course \texttt{summer} when it is \emph{also} offered in summer (the list heading reads ``summer if offered in summer''). The prompt never says that such a course stays open in regular terms, and its summer rule only states what a summer term allows (``only courses marked summer''). All three infeasibility claims give reasons that read the mark as summer-only. In \texttt{s017-k4}, for example, the reason is ``Required courses CO2007, CO3001, \dots{} are summer courses, but the student cannot take any summer courses''. Two of the three students study no summer; the third, \texttt{s093-k5}, studies in summer but argues that group C cannot be met because ``all courses are summer-only'' and its one summer term allows 12 credits. These three failures therefore measure the prompt's wording as much as the model. A held-out run with this prompt (\texttt{v2}) would carry the same bias into the rate of false infeasibility claims. A clearer wording would be a new prompt version, developed on the development cases before any held-out answer; it is proposed, not implemented.
+
+Five development answers give no estimate of a rate. They show that the pipeline (prompt, Colab server, parser, validator, scorer) works end to end with thinking on, and that no answer on these inputs is valid.
 
 \begin{table}[ht]
 \centering\small
-\begin{tabular}{@{}lrrrrrr@{}}
+\begin{tabular}{@{}llrrlr@{}}
 \toprule
-\textbf{Case} & \textbf{Tokens} & \textbf{Seconds} & \textbf{Ended} & \textbf{Parsed} & \textbf{Valid} & \textbf{Violations}\\
+\textbf{Case} & \textbf{Summers} & \textbf{Tokens} & \textbf{Seconds} & \textbf{Outcome} & \textbf{Violations}\\
 \midrule
-s066-k5 & 563 & 454 & yes & yes & no & 25\\
-s017-k4 & 364 & 283 & yes & yes & no & 30\\
-s103-k5 & 883 & 737 & yes & yes & no & 80\\
-s093-k5 & 394 & 275 & yes & yes & no & 27\\
-s161-k4 & 252 & 261 & yes & yes & no & 13\\
+s017-k4 & no & 2\,489 & 117 & claims no plan & --\\
+s066-k5 & yes & 14\,026 & 954 & invalid plan & 9\\
+s103-k5 & no & 11\,436 & 842 & claims no plan & --\\
+s093-k5 & yes & 8\,968 & 620 & claims no plan & --\\
+s161-k4 & yes & 12\,490 & 734 & invalid plan & 6\\
 \bottomrule
 \end{tabular}
-\caption{Qwen3-8B (Q4\_K\_M, thinking off, CPU) on the 5 pilot development cases, one answer each. \emph{Ended}: stopped by itself, not at the token limit. \emph{Violations}: validator messages on the plan. Development answers, not held-out results.}
+\caption{Qwen3-8B (Q4\_K\_M, thinking on, Colab T4, prompt \texttt{v2}) on the 5 pilot development cases, one answer each. Every answer stopped by itself and parsed. \emph{Summers}: whether the student studies in summer. \emph{Violations}: validator messages on the plan. Development answers, not held-out results.}
 \label{tab:llm}
 \end{table}
 

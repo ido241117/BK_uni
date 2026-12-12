@@ -1,0 +1,453 @@
+{
+ "summary": {
+  "trials": 1,
+  "alarms": [],
+  "primary_feasible": {
+   "completed": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "parsed": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "schema_ok": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "valid": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "reference_optimal": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "false_claim": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   }
+  },
+  "by_tier": {
+   "low": {
+    "completed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "parsed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "schema_ok": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "false_claim": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    }
+   },
+   "medium": {
+    "completed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "parsed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "schema_ok": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "false_claim": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    }
+   },
+   "high": {
+    "completed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "parsed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "schema_ok": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "false_claim": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    }
+   }
+  },
+  "by_summer_use": {
+   "True": {
+    "completed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "parsed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "schema_ok": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "false_claim": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    }
+   },
+   "False": {
+    "completed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "parsed": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "schema_ok": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "valid": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "reference_optimal": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    },
+    "false_claim": {
+     "k": 0,
+     "n": 0,
+     "rate": NaN,
+     "ci95": [
+      NaN,
+      NaN
+     ]
+    }
+   }
+  },
+  "infeasible": {
+   "completed": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "parsed": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "schema_ok": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "valid": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "reference_optimal": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   },
+   "false_claim": {
+    "k": 0,
+    "n": 0,
+    "rate": NaN,
+    "ci95": [
+     NaN,
+     NaN
+    ]
+   }
+  },
+  "first_diff": {
+   "S11": 0,
+   "S1": 0,
+   "S2": 0
+  },
+  "violation_categories_primary": {},
+  "repeats": {
+   "samples_per_case": 0,
+   "cases": 0,
+   "valid_mean": null,
+   "valid_any": 0,
+   "valid_all": 0,
+   "ref_opt_any": 0,
+   "ref_opt_all": 0
+  },
+  "completion_tokens_median": 14797,
+  "seconds_median": 709.15,
+  "seconds_total": 709.1
+ },
+ "trials": [
+  {
+   "trial_id": "s066-k5#r0",
+   "case_id": "s066-k5",
+   "split": "dev",
+   "tier": "medium",
+   "summer_user": true,
+   "replicate": 0,
+   "outcome": "invalid_plan",
+   "completion_tokens": 14797,
+   "seconds": 709.15,
+   "reason": null,
+   "violations": [
+    "CO3101: khong mo ky 263",
+    "thieu mon bat buoc CO3335",
+    "thieu mon bat buoc CO4029",
+    "thieu mon bat buoc CO4337"
+   ],
+   "categories": [
+    "degree",
+    "offering"
+   ],
+   "valid": false,
+   "reference": [
+    0,
+    4,
+    72
+   ],
+   "false_claim": false,
+   "reference_optimal": false,
+   "alarms": []
+  }
+ ]
+}
