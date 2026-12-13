@@ -34,7 +34,7 @@ GROUP_COLOR = {"core rule": "#1b4f8f", "bound O6": "#2a78d6", "retake": "#5b9be0
                "elective class": "#8db8ec", "request rule": "#b9d3f2"}
 PROGRESS = ("early", "middle", "late")
 FAILS = ("0", "1", "2+")
-FAMILY_NAME = {"A": "realistic", "B": "requests", "C": "infeasible", "D": "controlled variants", "F": "check drafts"}
+FAMILY_NAME = {"A": "unmodified cut states", "B": "requests", "C": "infeasible", "D": "controlled variants", "F": "check drafts"}
 
 
 def table_rows(path: Path, header: str) -> list[list[str]]:

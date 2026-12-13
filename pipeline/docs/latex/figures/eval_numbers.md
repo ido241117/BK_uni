@@ -50,7 +50,7 @@ failure-not-an-attempt (request rule): 2
 ## Benchmark instances (`evaluation/frozen/instance_set.json`)
 
 total: 127
-A (realistic): 47; progress early/middle/late: 17/15/15; open failed courses 0/1/2+: 16/16/15; k 1..7: 7, 10, 5, 10, 7, 6, 2
+A (unmodified cut states): 47; progress early/middle/late: 17/15/15; open failed courses 0/1/2+: 16/16/15; k 1..7: 7, 10, 5, 10, 7, 6, 2
 B (requests): 30; requests 0/1--2/3+: 10/10/10; ban 9, pin 8, deadline 8, cap 7, retake 5, skipped semester 4, closed summer 3, assumed failure 3, frozen term 3; k 1..7: 5, 6, 2, 4, 0, 8, 5
 C (infeasible): 20; deadline before minimum 4, load cap too low 4, course not offered 4, pin before prerequisite 4, two causes 4; k 1..7: 3, 4, 2, 8, 2, 1, 0
 D (controlled variants): 20; D1 4, D2 4, D4 4, D5 4, D6 4; 4 students; k 1..7: 5, 0, 0, 10, 0, 0, 5
