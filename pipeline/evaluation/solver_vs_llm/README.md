@@ -3,7 +3,7 @@
 The question set for comparing the solvers with an LLM (`docs/llm-solver-construction-plan.md`).
 Formerly `evaluation/partial_record_testset`.
 
-**Frozen data deleted on 2026-12-09.** The build of 2026-12-03 (`frozen/`, `history/`, `pilot/`, `results/`) was frozen under rules that have changed since. Nothing is frozen now: `build.py` writes a new `frozen/` when rerun.
+**Frozen.** `frozen/testset.json` was built on 2026-12-09 (seed 2026) and is not changed by any result; rerunning `build.py` would overwrite it. The earlier build of 2026-12-03 was deleted on 2026-12-09.
 
 Part B of `docs/test-case-construction-plan.md`, built from the synthetic records
 (`synthetic/`, plan-free agent). Each case is a **partial student record**: a record cut
@@ -75,30 +75,26 @@ least 35 states.
 - Horizon exact/plus1: `graduate_by` is set from the solver's graduation term and the case is solved
   again. Within-range load first (S11), then earliest graduation (S1): a deadline at or after the minimum does not change the optimum; it removes
   later-finishing plans, which an LLM must avoid.
-- Tiers: tertiles of remaining required courses (cuts 7 and 15): low 0-7 (0: only electives left),
-  medium 8-15, high 16-29.
+- Tiers: tertiles of remaining required courses (cuts 9 and 20 in the frozen build): low 0-9
+  (0: only electives left), medium 10-20, high 21-30.
   20 per tier for test, 10 for development spread over tiers, disjoint.
 - Infeasible: 10 unused kept cases, one mutation each, confirmed UNSAT by both solvers: deadline one
   term before the minimum (4), load cap too low for the deadline (3), a remaining required course not
   offered in any term up to the deadline (3).
 
-## Build of 2026-12-03, rebuilt with the plan-free agent (pool `main`, 200 students, seed 1)
+## Frozen build of 2026-12-09 (pool `main`, 200 students, seed 1)
+
+Read from `frozen/testset.json` (`settings`, `summary`, `cases`, `infeasible`, `discarded`).
 
 | Item | Result |
 |---|---|
-| Cut states | 1261 |
-| Combinations | 120: 99 kept, 21 discarded |
-| Discards | 19 "not proven", all by the optimized ASP (CP-SAT optimal); 2 with no matching state of an unused student; no disagreement, no validator rejection |
-| Split | 60 test (20 per tier), 10 dev, 10 infeasible (4 deadline, 3 load cap, 3 not offered) |
-| Pairwise coverage | Every pair of factor levels appears among the 60 test cases |
-| Solve times (kept) | CP-SAT at most 7.0 s; optimized ASP median 0.06-0.12 s per tier, at most 4.7 s |
-| Prompt | About 3.5k characters per case |
-
-**Known bias (of the 2026-12-03 build, fixed by keeping unproven cases).** All 19 proof failures are students who do not use summers. For them the only summer
-course is the internship (its summer exception), and the optimized ASP finds the optimum at once but
-cannot prove it (120 s did not help on a pilot case): its graduation-term bound apparently ignores
-an internship in a closed summer. Non-summer students are 51% of the cut states but 25 of the 70 test and
-dev cases (36%). Fix: a bound in the ASP encoding that accounts for the exception, then rebuild.
+| Cut states | 1267 |
+| Combinations | 120: 118 kept, 2 discarded (both: no matching state with an unused student) |
+| Split | 60 test (20 per tier), 10 dev (5 low, 3 medium, 2 high), 10 infeasible (4 deadline before the minimum, 3 load cap too low, 3 course not offered) |
+| Pairwise coverage | All 106 pairs of factor levels appear among the 60 test cases |
+| Solvers | ortools 9.15.6755 (CP-SAT), clingo 5.8.2 (optimized ASP); goals S11, S1, S2; 30 s |
+| Proofs (70 test and dev cases) | CP-SAT 68 (median 0.51 s over all 70), optimized ASP 32; reference from CP-SAT in 68 cases, from the ASP in 2; reference proven in 69 |
+| Prompt (`v1-frozen`) | median 5641 characters |
 
 **Not done.** B10 review: `frozen/review.md` lists the 22 records but the check is manual. The number
 of valid plans (B7, optional) is not counted.
