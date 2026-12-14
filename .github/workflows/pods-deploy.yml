@@ -7,10 +7,9 @@ on:
   push:
     branches: [deploy-pods]
     paths:
-      - "Pods/**"
-      - "pipeline/planner/**"
-      - "pipeline/evaluation/**"
-      - "pipeline/instances/**"
+      - "Pods/backend/**"
+      - "Pods/frontend/**"
+      - "Pods/data/bkuni-hoc-vu/**"
       - "Dockerfile"
       - ".dockerignore"
       - ".github/workflows/pods-deploy.yml"
@@ -38,7 +37,11 @@ jobs:
         run: |
           pip install ruff
           ruff check --select E9,F63,F7,F82 --target-version py312 \
-            Pods/backend pipeline/planner pipeline/evaluation pipeline/instances
+            Pods/backend
+      - name: Test Pods and solver over HTTP
+        run: |
+          python -m pip install -r Pods/backend/requirements-dev.txt
+          python -m pytest -q Pods/backend/tests/test_solver_http.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -46,6 +49,7 @@ jobs:
         run: for f in Pods/frontend/*.js; do node --check "$f"; done
 
   deploy:
+    if: github.ref == 'refs/heads/deploy-pods'
     needs: lint
     runs-on: ubuntu-latest
     permissions:
@@ -58,6 +62,10 @@ jobs:
           workload_identity_provider: projects/486506245629/locations/global/workloadIdentityPools/github/providers/github
           service_account: github-pods-deployer@plucky-paratext-517215-m1.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
+      - name: Check solver configuration before replacing the running website
+        run: |
+          gcloud run services describe "$SERVICE" --region "$REGION" --format=json |
+            python -c 'import json,sys; names={e["name"] for e in json.load(sys.stdin)["spec"]["template"]["spec"]["containers"][0].get("env", [])}; sys.exit(0 if {"SOLVER_API_URL","SOLVER_API_KEY"} <= names else "Configure SOLVER_API_URL and SOLVER_API_KEY on Cloud Run first")'
       - name: Build và đẩy image (tag = SHA commit)
         run: |
           gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet

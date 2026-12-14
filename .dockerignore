@@ -9,16 +9,5 @@
 Pods/data/bkuni-hoc-vu/course_outlines.json
 Pods/data/bkuni-hoc-vu/course_outline_prerequisites.json
 
-!pipeline/planner/
-!pipeline/evaluation/__init__.py
-!pipeline/evaluation/validate.py
-!pipeline/instances/__init__.py
-!pipeline/instances/loader.py
-!pipeline/instances/policy.py
-!pipeline/instances/importers/
-!pipeline/instances/hcmut/raw/relations-snapshot.json
-
-# Trong các thư mục đã mở, vẫn bỏ cache và test.
 **/__pycache__/
 **/tests/
-pipeline/planner/examples/

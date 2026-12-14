@@ -27,7 +27,7 @@ Các lệnh trên cài môi trường Python; việc tạo lại cluster Postgre
 
 ## Bộ gợi ý lộ trình
 
-Mặc định dùng bộ tham lam `backend/pods/greedy.py`, chép từ BK_uni nhánh `prod` (`Backend/src/planner/greedy/`, 10/12/2026); 547 đầu vào thử (132 CTĐT, các what-if) ra đúng như bản TS. Lõi CP-SAT (`pipeline/planner`) còn lỗi, chỉ bật khi phát triển bằng `PODS_SOLVER=cpsat`.
+Web gọi [Pods Solver](solver/README.md) qua HTTP. Chọn `PODS_SOLVER=greedy` (mặc định), `cpsat` hoặc `clingo`. Script local tự chạy solver ở cổng 8766 nếu chưa đặt `SOLVER_API_URL`. Khi dùng dịch vụ có sẵn, đặt thêm `SOLVER_API_KEY`.
 
 ## Kết nối myBK
 
@@ -39,7 +39,7 @@ Nhập tài khoản SSO và mật khẩu; Pods lấy học kỳ hiện hành t�
 
 ```powershell
 cd .\Pods\backend
-..\.venv\Scripts\python.exe -m unittest discover -s tests -q
+..\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
 Các kiểm thử web dùng nguồn giả; thử SSO thật trước đó chỉ in thống kê và không ghi điểm hay mật khẩu ra file. Xem [kết nối myBK ban đầu](docs/ket-noi-mybk-ban-dau.md) và [hợp đồng solver](docs/hop-dong-solver-ban-nhap.md).

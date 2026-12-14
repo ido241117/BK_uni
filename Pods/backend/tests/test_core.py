@@ -10,7 +10,7 @@ from pathlib import Path
 from pods import core, core_input as ci
 
 PIPELINE = Path(__file__).resolve().parents[3] / "pipeline"
-PIPELINE_PY = PIPELINE / ".venv" / "Scripts" / "python.exe"
+PIPELINE_PY = Path(sys.executable)
 KHMT = "DH_CQ_MT_KHM_2023"
 
 # Các test này kiểm lõi CP-SAT (so với planner.cli); từ 10/12 mặc định của Pods là bộ tham lam (test_greedy.py).
@@ -50,8 +50,8 @@ class CoreTest(unittest.TestCase):
 
     def test_same_result_as_planner_cli(self):
         """P1: cùng đầu vào, Pods và `python -m planner.cli` (đường backend BK_uni) ra cùng lộ trình."""
-        if not PIPELINE_PY.exists():
-            self.skipTest("không có pipeline/.venv")
+        if not (PIPELINE / "planner/cli.py").exists():
+            self.skipTest("không có pipeline tham chiếu")
         payload = self.payload({"in_progress_results": {}, "summer_opt_in": ["253"]})
         ours = core.solve(payload)
         proc = subprocess.run([str(PIPELINE_PY), "-m", "planner.cli", "--solver", "cpsat", "--time-limit", "20"],

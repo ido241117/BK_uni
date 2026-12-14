@@ -1,4 +1,4 @@
-# Pods + lõi gợi ý học phần BK_uni (pipeline/planner, CP-SAT). Build từ thư mục BK_uni:
+# Pods web
 #   docker build -t pods .
 #   docker run --rm -p 8765:8765 pods
 # Cấu hình bằng biến môi trường, xem Pods/backend/pods/settings.py.
@@ -7,7 +7,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PYTHONPATH=/app/pipeline:/app/Pods/backend \
+    PYTHONPATH=/app/Pods/backend \
     PORT=8765
 
 WORKDIR /app
@@ -16,7 +16,6 @@ COPY Pods/backend/requirements.txt /tmp/pods-requirements.txt
 # Gồm cả phụ thuộc của lõi pipeline/planner (xem requirements.txt).
 RUN pip install -r /tmp/pods-requirements.txt
 
-COPY pipeline/ /app/pipeline/
 COPY Pods/ /app/Pods/
 
 # Không chạy bằng root.

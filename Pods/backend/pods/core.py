@@ -1,42 +1,22 @@
-"""Gọi bộ gợi ý lộ trình từ Pods (G1, 05/12; bộ tham lam 10/12).
-
-Mặc định là bộ tham lam `pods/greedy.py` (chép từ BK_uni nhánh prod). `PODS_SOLVER=cpsat` dùng lõi CP-SAT
-`pipeline/planner` như trước (còn lỗi, chưa đưa người dùng thật).
-
-Luồng: tiến độ sinh viên → `core_input.load_source` + `build_planner_input` (y như backend BK_uni)
-→ `planner.cli.run` (đúng hàm backend BK_uni gọi qua `python -m planner.cli`) → kết quả JSON như web BK_uni nhận.
-"""
-from __future__ import annotations
-
-import re
-import sys
-import threading
+"""Build planner input and call the independent solver service."""
+import os
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from . import core_input as ci
-from . import greedy
 from .settings import solver_name
-
-PIPELINE = Path(__file__).resolve().parents[3] / "pipeline"
-if PIPELINE.is_dir() and str(PIPELINE) not in sys.path:
-    sys.path.insert(0, str(PIPELINE))  # local; trong Docker PYTHONPATH đã có /app/pipeline
-
-TIME_LIMIT = 20.0  # như backend BK_uni (planner.runner.ts)
-# Mỗi lượt giải có thể chạy tới 20 s CPU: giới hạn số lượt chạy cùng lúc để máy chủ nhỏ không treo.
-_SLOTS = threading.BoundedSemaphore(2)
 
 
 class CoreBusy(RuntimeError):
-    """Đã đủ lượt giải đang chạy."""
+    pass
 
 
-@lru_cache(maxsize=1)
-def _relations_snapshot() -> dict[str, Any] | None:
-    from planner.cli import DEFAULT_SNAPSHOT, load_snapshot
-    return load_snapshot(DEFAULT_SNAPSHOT) if DEFAULT_SNAPSHOT.exists() else None
+class SolverUnavailable(RuntimeError):
+    pass
 
 
 def student_courses_from_import(parsed: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -68,7 +48,7 @@ def student_courses_from_import(parsed: dict[str, Any]) -> tuple[list[dict[str, 
 
 @lru_cache(maxsize=1)
 def _program_map() -> dict[str, str]:
-    path = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-program-map.json"
+    path = Path(__file__).with_name("mybk-program-map.json")
     try:
         import json
         return json.loads(path.read_text(encoding="utf-8")).get("programs", {})
@@ -266,8 +246,15 @@ def build_input(curriculum_code: str, student_courses: list[dict[str, Any]], dto
 
 def recommended_semesters(built: dict[str, Any]) -> dict[str, str]:
     """Mã môn → kỳ theo kế hoạch giảng dạy (cùng công thức S12 của lõi), cho bảng so sánh "Kế hoạch giảng dạy"."""
-    from planner.model.facts import teaching_plan_targets
-    return teaching_plan_targets(built)
+    cohort = (built.get("curriculum") or {}).get("cohort")
+    if not isinstance(cohort, int):
+        return {}
+    out = {}
+    for cc in built["curriculum_courses"]:
+        year, term = cc.get("recommended_year"), cc.get("recommended_term")
+        if isinstance(year, int) and year >= 1 and term in (1, 2, 3):
+            out[cc["course_code"]] = f"{cohort % 100 + year - 1:02d}{term}"
+    return out
 
 
 def block_summary(built: dict[str, Any], dto: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -352,34 +339,25 @@ def search_courses(query: str, limit: int = 20) -> list[dict[str, Any]]:
     return out
 
 
-def solve(payload: dict[str, Any], time_limit: float = TIME_LIMIT, solver: str | None = None) -> dict[str, Any]:
-    """Giải một đầu vào đã ghép bằng bộ tham lam (mặc định) hoặc CP-SAT (`PODS_SOLVER=cpsat`)."""
-    if (solver or solver_name()) == "greedy":
-        # Hàm thuần, vài chục ms: không cần giới hạn lượt chạy như CP-SAT. Pods không có hồ sơ chuyên ngành mục tiêu.
-        return greedy.solve_greedy(payload)
-    return _solve_cpsat(payload, time_limit)
-
-
-def _solve_cpsat(payload: dict[str, Any], time_limit: float) -> dict[str, Any]:
-    """Lõi CP-SAT. Bận thì báo CoreBusy, không xếp hàng vô hạn."""
-    from planner.cli import run
-    from planner.model.facts import FixtureError
-    if not _SLOTS.acquire(timeout=30):
-        raise CoreBusy()
+def solve(payload: dict[str, Any], time_limit: float | None = None, solver: str | None = None) -> dict[str, Any]:
+    name = solver or solver_name()
+    url = os.getenv("SOLVER_API_URL", "http://127.0.0.1:8766").rstrip("/")
+    key = os.getenv("SOLVER_API_KEY")
+    if not key:
+        raise SolverUnavailable()
     try:
-        for _ in range(20):
-            try:
-                return run(payload, "cpsat", time_limit, _relations_snapshot())
-            except FixtureError as exc:  # như cli.main: lỗi đầu vào thành INPUT_ERROR, không thành 500
-                # Khóa kỳ (08/12) ghim cả ô ảo "Tự chọn tự do" (FREE_k_j). Sinh viên chọn thêm môn tự chọn ở kỳ khác
-                # thì lõi sinh ít ô hơn, ô đã ghim có thể không còn: bỏ ghim ô đó rồi giải lại (ô thừa vốn không cần).
-                gone = re.search(r"scenario\.locked: ma mon '(FREE_[0-9_]+)' khong ton tai", str(exc))
-                scenario = payload.get("scenario") or {}
-                if gone and scenario.get("locked"):
-                    scenario["locked"] = [x for x in scenario["locked"] if x.get("course_code") != gone.group(1)]
-                    continue
-                return {"status": "INPUT_ERROR", "solver": "cpsat", "error": str(exc), "semesters": [],
-                        "graduation_semester": None, "violations": []}
-        raise RuntimeError("Bỏ ghim ô tự chọn quá nhiều lần")
-    finally:
-        _SLOTS.release()
+        response = httpx.post(
+            f"{url}/api/v1/solve/{name}",
+            headers={"X-API-Key": key},
+            json={"input": payload, "time_limit": time_limit},
+            timeout=60,
+        )
+        if response.status_code == 429:
+            raise CoreBusy()
+        response.raise_for_status()
+        result = response.json()
+        if not isinstance(result, dict) or not result.get("status"):
+            raise SolverUnavailable()
+        return result
+    except (httpx.HTTPError, ValueError) as exc:
+        raise SolverUnavailable() from exc

@@ -7,7 +7,8 @@ import os
 import unittest
 import unittest.mock
 
-from pods import core, core_input as ci, greedy
+from pods import core, core_input as ci
+from solver import greedy
 from test_core import KHMT, fake_khmt_student
 
 

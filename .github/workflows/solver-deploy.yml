@@ -1,0 +1,66 @@
+name: Pods solver deploy
+
+on:
+  push:
+    branches: [deploy-pods]
+    paths:
+      - "Pods/solver/**"
+      - ".github/workflows/solver-deploy.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: solver-deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT_ID: plucky-paratext-517215-m1
+  REGION: asia-southeast1
+  SERVICE: pods-solver
+  IMAGE: asia-southeast1-docker.pkg.dev/plucky-paratext-517215-m1/cloud-run-source-deploy/pods-solver
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python - lỗi cú pháp, tên chưa định nghĩa
+        run: |
+          pip install ruff
+          ruff check --select E9,F63,F7,F82 --target-version py312 \
+            Pods/solver
+      - name: Test Pods and solver over HTTP
+        run: |
+          python -m pip install -r Pods/backend/requirements-dev.txt
+          python -m pytest -q Pods/backend/tests/test_solver_http.py
+
+  deploy:
+    if: github.ref == 'refs/heads/deploy-pods'
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/486506245629/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-pods-deployer@plucky-paratext-517215-m1.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build và đẩy image (tag = SHA commit)
+        run: |
+          gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+          docker build -t "${IMAGE}:${GITHUB_SHA}" Pods/solver
+          docker push "${IMAGE}:${GITHUB_SHA}"
+      - name: Deploy Cloud Run (chỉ thay image, giữ nguyên biến môi trường)
+        run: gcloud run deploy "${SERVICE}" --image "${IMAGE}:${GITHUB_SHA}" --region "${REGION}" --quiet
+      - name: Kiểm tra sống
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -fsS https://pods-solver-486506245629.asia-southeast1.run.app/api/v1/health && exit 0
+            sleep 5
+          done
+          exit 1

@@ -64,7 +64,8 @@ class AccountTest(unittest.TestCase):
         self.assertEqual((student["curriculum_code"], student["in_progress"]), (KHMT, ["CO3001"]))
         self.assertTrue(self.client.get("/api/session").json()["connected"])
         plan = self.client.post("/api/core-plan", headers=self.h, json={}).json()
-        self.assertEqual(plan["result"]["status"], "OPTIMAL")
+        self.assertEqual(plan["result"]["status"], "FEASIBLE")
+        self.assertTrue(plan["result"]["semesters"])
 
     def test_saved_view_is_shown_unchanged_after_session_ends(self):
         # 07/12: vào lại thấy y nguyên màn hình lúc vừa dán; đổi môn đang học không làm mất màn hình đã lưu.

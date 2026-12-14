@@ -9,8 +9,8 @@ Biến môi trường (để trống = chạy local như trước 05/12):
 - PODS_SSO_ENABLED: "0" để tắt đồng bộ SSO myBK (không nhận mật khẩu). Mặc định bật.
 - PODS_STORE_URL: Postgres lưu tài khoản/tiến độ/phương án (Supabase riêng của Pods, store.py). Trống thì tắt đăng nhập.
 - PODS_GOOGLE_CLIENT_ID, PODS_SESSION_SECRET: đăng nhập Google và khóa ký cookie (auth.py).
-- PODS_SOLVER: bộ gợi ý lộ trình. "greedy" (mặc định, bộ tham lam chép từ BK_uni nhánh prod, pods/greedy.py)
-  hoặc "cpsat" (lõi pipeline/planner, còn lỗi, chưa đưa người dùng thật; chỉ để so sánh khi phát triển).
+- PODS_SOLVER: greedy (mặc định), cpsat hoặc clingo.
+- SOLVER_API_URL, SOLVER_API_KEY: URL và khóa API của Pods Solver.
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def allowed_hosts() -> frozenset[str]:
     return frozenset({urlsplit(origin).netloc}) if origin else LOCAL_HOSTS
 
 
-SOLVERS = ("greedy", "cpsat")
+SOLVERS = ("greedy", "cpsat", "clingo")
 
 
 def solver_name() -> str:

@@ -735,7 +735,7 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
 
     @app.post("/api/core-plan")
     def core_plan(payload: CorePlanRequest, request: Request, response: Response) -> dict[str, Any]:
-        """G1: lộ trình từ lõi BK_uni (CP-SAT), cùng kết quả như trang Gợi ý của BK_uni."""
+        """G1: lộ trình từ dịch vụ Pods Solver, cùng kết quả như trang Gợi ý của BK_uni."""
         context = context_for(request, response)
         if context is None:
             raise HTTPException(status_code=401, detail="Hãy đưa tiến độ myBK lên trước nhé.")
@@ -750,6 +750,8 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
             raise HTTPException(status_code=422, detail=str(error)) from None
         try:
             result = core.solve(built)
+        except core.SolverUnavailable:
+            raise HTTPException(status_code=503, detail="Dịch vụ lập kế hoạch tạm thời gián đoạn.") from None
         except core.CoreBusy:
             raise HTTPException(status_code=429, detail="Máy chủ đang tính cho nhiều bạn. Thử lại sau ít giây nhé.") from None
         current = built["student"]["current_semester"]
@@ -776,8 +778,8 @@ def create_app(*, connect: Callable[..., dict[str, Any]] = login_and_read_mybk,
 
     @app.post("/api/import")
     def import_progress(payload: ImportRequest, request: Request, response: Response) -> dict[str, Any]:
-        """G2: dán trang Tiến độ myBK hoặc tải PDF, đọc bằng bộ đọc của BK_uni (pipeline/instances/importers)."""
-        from instances.importers.hcmut.mybk import MybkError, parse_bytes
+        """G2: dán trang Tiến độ myBK hoặc tải PDF, đọc bằng bộ đọc của BK_uni."""
+        from .mybk import MybkError, parse_bytes
         if (payload.text is None) == (payload.pdf_base64 is None):
             raise HTTPException(status_code=422, detail="Gửi nội dung dán hoặc file PDF, một trong hai.")
         if payload.text is not None:
