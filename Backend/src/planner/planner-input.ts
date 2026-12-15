@@ -1,9 +1,8 @@
 /**
- * Ghép đầu vào cho bộ giải Python (`pipeline/planner/cli.py`) từ dữ liệu database.
+ * Ghép đầu vào cho bộ giải Python (`Planner/cli.py`) từ dữ liệu database.
  *
  * Hàm thuần, không đọc database, để test được. Quy tắc đổi từ database sang đầu vào bộ giải
- * giống `pipeline/planner/fetch_curriculum.py` và mục 3 của
- * `docs/03-thiet-ke.md`:
+ * theo mục 3 của `docs/03-thiet-ke.md`:
  * - Môn bắt buộc = môn của chương trình không thuộc khối tự chọn gốc nào.
  * - Khối con theo chuyên ngành giữ `parent`, `specialization`; khối `any` giữ nguyên.
  * - Nhóm "Điều kiện tốt nghiệp" (cũ: "E. ...") là điều kiện tốt nghiệp (không xếp lịch); nhóm "Tốt nghiệp"

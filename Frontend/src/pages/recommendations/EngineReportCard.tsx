@@ -3,7 +3,7 @@ import type { EngineReport } from '@/types';
 
 const { Text } = Typography;
 
-/** Tên các mục tiêu của bộ giải ASP (pipeline/planner/asp/README.md). */
+/** Tên các mục tiêu của bộ giải ASP (Planner/asp/README.md). */
 const OBJECTIVE_LABEL: Record<string, string> = {
     ST: 'Lệch số TC bạn muốn',
     S11: 'Lệch mức TC tham khảo của kỳ',

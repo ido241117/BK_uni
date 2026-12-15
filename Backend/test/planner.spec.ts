@@ -42,8 +42,8 @@ const entities = [
   CourseCategory, CourseCategoryMember, CurriculumRegulation, CurriculumSpecialization, StudentProfile, StudentCourse,
   StudentProgressImport, StudentPlannerSettings,
 ];
-const PIPELINE = join(__dirname, '..', '..', 'pipeline');
-const hasPython = existsSync(join(PIPELINE, '.venv', 'Scripts', 'python.exe')) || existsSync(join(PIPELINE, '.venv', 'bin', 'python'));
+const PLANNER = join(__dirname, '..', '..', 'Planner');
+const hasPython = existsSync(join(PLANNER, '.venv', 'Scripts', 'python.exe')) || existsSync(join(PLANNER, '.venv', 'bin', 'python'));
 
 @Module({
   imports: [
@@ -91,7 +91,7 @@ describe('Planner API (POST /api/plans/solve)', () => {
 
     const repo = <T extends ObjectLiteral>(entity: new () => T) => module.get<Repository<T>>(getRepositoryToken(entity));
     await repo(User).save({ id: studentId, email: 's@example.edu', password: 'hash', role: ROLE.STUDENT });
-    // Chuong trinh bia, giong pipeline/planner/fixtures/toy.json.
+    // Chuong trinh bia, giong Planner/tests/fixtures/toy.json.
     const specs: [string, number, number | null][] = [
       ['MA101', 3, 1], ['CS101', 3, 1], ['MA102', 3, 1], ['CS102', 3, 1], ['CS201', 4, 2], ['CS202', 3, 2],
       ['MA201', 3, 2], ['CS301', 3, 2], ['CS302', 3, 2], ['CS401', 2, 3],
@@ -488,7 +488,7 @@ describe('Planner API (POST /api/plans/solve)', () => {
     expect((cpsat.warnings as string[]).some((w) => w.startsWith('Kỳ cuối 271 chỉ 8 TC'))).toBe(true);
   }, 120000);
 
-  // File myBK bia (da doc), cung dinh dang pipeline/planner/mybk.py tra ve.
+  // File myBK bia (da doc), cung dinh dang Planner/mybk.py tra ve.
   const parsedMybk = (codes: [string, number, string][]): MybkParsed => ({
     status: 'OK', format: 'xlsx', official_program_code: null, total_required: 36, total_earned: 0,
     exported_semester: '261', checks: [{ id: 'total_earned', ok: true, detail: 'x' }],

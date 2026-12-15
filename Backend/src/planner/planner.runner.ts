@@ -1,13 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { spawn } from 'child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
-import { join, resolve } from 'path';
+import { dirname, join, resolve } from 'path';
 
 /**
- * Gọi bộ giải Python qua dòng lệnh: `python -m planner.cli --solver ...`, JSON qua stdin/stdout.
+ * Gọi bộ giải Python qua dòng lệnh: `python -m Planner.cli --solver ...`, JSON qua stdin/stdout.
  *
  * Biến môi trường (đều không bắt buộc):
- * - PLANNER_DIR: thư mục `pipeline` (mặc định `../pipeline` tính từ thư mục chạy backend).
+ * - PLANNER_DIR: thư mục `Planner`, phải giữ đúng tên này (mặc định `../Planner` tính từ thư mục chạy backend).
  * - PLANNER_PYTHON: đường dẫn python (mặc định `.venv` trong PLANNER_DIR).
  * - PLANNER_TIMEOUT_MS: giới hạn thời gian (mặc định 60000).
  * - PLANNER_DUMP_DIR: nếu đặt, ghi JSON đầu vào ra thư mục này để kiểm tra tay (chỉ dùng khi phát triển).
@@ -17,7 +17,7 @@ export class PlannerRunner {
   private readonly logger = new Logger(PlannerRunner.name);
 
   get dir(): string {
-    return resolve(process.env.PLANNER_DIR ?? join(process.cwd(), '..', 'pipeline'));
+    return resolve(process.env.PLANNER_DIR ?? join(process.cwd(), '..', 'Planner'));
   }
 
   get python(): string {
@@ -30,13 +30,13 @@ export class PlannerRunner {
     const payload = JSON.stringify(input);
     this.dump(payload);
     const time = solver === 'clingo' ? '30' : '20';
-    const out = await this.runModule('planner.cli', ['--solver', solver, '--time-limit', time], Buffer.from(payload, 'utf8'));
+    const out = await this.runModule('Planner.cli', ['--solver', solver, '--time-limit', time], Buffer.from(payload, 'utf8'));
     return out ?? { status: 'TIMEOUT', solver, semesters: [], graduation_semester: null };
   }
 
   /** Đọc file tiến độ myBK (bytes qua stdin). File chỉ nằm trong bộ nhớ, không ghi ra đĩa. */
   async readMybk(file: Buffer): Promise<Record<string, unknown>> {
-    const out = await this.runModule('planner.mybk', [], file);
+    const out = await this.runModule('Planner.mybk', [], file);
     if (!out) throw new Error('Đọc file quá thời gian');
     return out;
   }
@@ -46,7 +46,7 @@ export class PlannerRunner {
     const timeout = Number(process.env.PLANNER_TIMEOUT_MS ?? 60000);
     return new Promise((resolvePromise, reject) => {
       const child = spawn(this.python, ['-m', module, ...args], {
-        cwd: this.dir, env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, windowsHide: true,
+        cwd: dirname(this.dir), env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, windowsHide: true,
       });
       const out: Buffer[] = [];
       const err: Buffer[] = [];

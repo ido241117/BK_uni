@@ -109,7 +109,7 @@ export class PlannerService {
     };
   }
 
-  /** Gọi `python -m planner.mybk`; lỗi đọc file thành HTTP 400 kèm câu tiếng Việt. */
+  /** Gọi `python -m Planner.mybk`; lỗi đọc file thành HTTP 400 kèm câu tiếng Việt. */
   private async readMybkFile(file: Buffer): Promise<Record<string, unknown>> {
     let parsed: Record<string, unknown>;
     try {
@@ -386,7 +386,7 @@ export class PlannerService {
   /** Bảng nối cũ (T20) mã myBK -> mã chương trình, file trong repo. Chỉ dự phòng khi database không có `source_code`. */
   private programMap(): Record<string, string> {
     try {
-      const raw = JSON.parse(readFileSync(join(this.runner.dir, 'planner', 'data', 'mybk-program-map.json'), 'utf8'));
+      const raw = JSON.parse(readFileSync(join(this.runner.dir, 'data', 'mybk-program-map.json'), 'utf8'));
       return (raw.programs ?? {}) as Record<string, string>;
     } catch {
       return {};

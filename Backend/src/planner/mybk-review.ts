@@ -44,7 +44,7 @@ export interface ReviewConflict {
   codes?: string[];
 }
 
-/** Khối "Môn học ngoài CTĐT" của myBK (`planner/mybk.py`, OUTSIDE_KIND). */
+/** Khối "Môn học ngoài CTĐT" của myBK (`Planner/mybk.py`, OUTSIDE_KIND). */
 const OUTSIDE = 'NGOAICTDT';
 
 /**

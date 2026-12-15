@@ -87,7 +87,7 @@ export function curriculumProgress(input: AnalyticsInput) {
   };
 }
 
-/** Thang điểm chữ QĐ 285 (giống `pipeline/planner/data/grading-policy.json`): điểm hệ 10 thấp nhất và điểm hệ 4. */
+/** Thang điểm chữ QĐ 285 (giống `Planner/data/grading-policy.json`): điểm hệ 10 thấp nhất và điểm hệ 4. */
 export const GRADE_SCALE: { letter: string; min10: number; point4: number }[] = [
   { letter: 'A+', min10: 9.5, point4: 4 },
   { letter: 'A', min10: 8.5, point4: 4 },
