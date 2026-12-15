@@ -1,0 +1,22 @@
+rules = ["free", "surplus", "locked"]
+claim = "With 5 free credits left, locked choices of 4 and 3 credits complete the block."
+base  = "two-chain"
+
+[instance]
+terms    = ["251", "252", "261", "262"]
+outside      = ["P", "F1", "F2"]
+courses      = { A = 3, B = 3, P = 4, F1 = 4, F2 = 3 }
+free         = { credits = 9, per = 3 }
+max_load     = 24
+record       = { P = "completed" }    # 9 - 4: 5 free credits are left
+free_choices = ["F1", "F2"]
+locked       = { F1 = "261", F2 = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 13 }
+because = """
+1. The student chose F1 and F2, so both are planned: 7 credits.
+2. P, F1 and F2 have 11 credits; with two of them at most 8 < 9, so all three count and no slot is added.
+3. A and B add 6 credits: 13 credits, in one term.
+"""

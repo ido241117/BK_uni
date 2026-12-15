@@ -1,0 +1,15 @@
+rules = ["free", "surplus"]
+claim = "A slot may not take more credits than are still missing in the free block."
+base  = "two-chain"
+
+[instance]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 9, per = 3 }    # FREE_2_1 .. FREE_2_3 (3 credits), FREE_2_r1 and FREE_2_r2 (1 and 2)
+max_load = 12
+
+[check]
+plan    = { 261 = ["A", "B", "FREE_2_1"], 262 = ["X", "FREE_2_2"] }
+valid   = false
+violates = ["surplus"]
+because = "After X (4) and one slot (3), 2 of the 9 credits are missing. A second 3-credit slot takes 1 credit more than that, which nobody requested."

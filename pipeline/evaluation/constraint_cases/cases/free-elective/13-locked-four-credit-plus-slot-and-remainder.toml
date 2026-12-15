@@ -1,0 +1,23 @@
+rules = ["free", "locked"]
+claim = "After a locked 4-credit outside course, 5 free credits are missing, not two 3-credit slots."
+base  = "two-chain"
+
+[instance]
+terms    = ["251", "252", "261", "262"]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 9, per = 3 }
+max_load = 9
+locked   = { X = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 15 }
+because = """
+1. X is planned (locked) and counts 4 free credits, so 9 - 4 = 5 are missing.
+2. The requirement counts credits, not courses: one full slot (3) and the 2-credit remainder slot fill the gap exactly.
+3. A, B, X and the slots are 15 credits, in two terms of at most 9.
+"""
+
+[solve.without]
+locked = { graduation = "262", S2 = 15 }   # case 12: three slots, no X, the same 9 free credits

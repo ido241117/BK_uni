@@ -1,0 +1,28 @@
+rules = ["retake", "milestone"]
+claim = "The retake of a passed graduation course needs its credit milestone again when a course of the same term that counted toward it was failed."
+base  = "two-chain"
+# Derivation: T needs 6 credits through its own term, T excluded, and courses in progress count as
+# passed. B passed (3) and A taken in the term of T (3) met that; then T was passed and A failed, so
+# only 3 credits are left. Had A been passed, the milestone would still hold at the retake.
+# Background rule, as in milestone/02: the offering makes the milestone decide the graduation term.
+
+[instance]
+courses     = { A = 3, B = 3, T = 3 }
+required    = ["A", "B", "T"]
+milestone   = { T = 0.6 }          # ceil(0.6 x 9) = 6 credits through T's term, T excluded
+record      = { A = "failed", B = "completed", T = "completed" }
+retakes     = ["T"]
+not_offered = { A = ["261"], T = ["262"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 6, attempts = { A = 2, T = 2 } }
+because = """
+1. A was failed, so it is planned again: 262, since it does not run in 261.
+2. The retake of T needs 6 credits without T: B gives 3, so A is needed by its term, so not 261.
+3. T does not run in 262, so its retake goes in 271.
+An engine that checks milestones only for courses not yet passed would finish in 262.
+"""
+
+[solve.without]
+milestone = { graduation = "262", S2 = 6 }   # the retake of T in 261, A in 262

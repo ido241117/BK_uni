@@ -1,0 +1,15 @@
+rules = ["surplus", "elective"]
+claim = "Surplus counts in the group the curriculum names, not only in free electives."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "C", credits = 3, surplus_to = ["E"], members = ["C1", "C2"] },
+             { name = "E", credits = 3, members = ["E1", "E2"] }]
+courses   = { A = 3, B = 3, C1 = 3, C2 = 3, E1 = 3, E2 = 3 }
+max_load  = 24
+record    = { C1 = "completed", C2 = "completed" }
+
+[check]
+plan    = { 261 = ["A"], 262 = ["B"] }
+valid   = true
+because = "C1 fills C; C2 is surplus of C, which E accepts, so E has its 3 credits without E1 or E2."

@@ -1,0 +1,22 @@
+rules = ["free", "locked"]
+claim = "After F2 is removed, 1 free credit is left, not a 3-credit slot."
+base  = "two-chain"
+
+[instance]
+terms    = ["251", "252", "261", "262"]
+outside      = ["P", "F1", "F2"]
+courses      = { A = 3, B = 3, P = 4, F1 = 4, F2 = 3 }
+free         = { credits = 9, per = 3 }
+max_load     = 24
+record       = { P = "completed" }    # 9 - 4: 5 free credits are left
+free_choices = ["F1"]
+locked       = { F1 = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 11 }
+because = """
+1. P and F1 give 8 of the 9 free credits: exactly 1 credit is missing.
+2. The 1-credit remainder slot fills it. F2 or a full slot would take 3 credits.
+3. F1 (4), the remainder (1), A and B (6): 11 credits, in one term.
+"""

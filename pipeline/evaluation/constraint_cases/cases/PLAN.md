@@ -86,6 +86,8 @@ Solve cases also check the attempt number of the planned courses (2 = first reta
 | 42 | solve | g, b | A retake of a passed course adds no credits toward a credit milestone | written: `retake/06-retake-not-counted-for-milestone` |
 | 43 | solve | g, b | A student who has met every requirement still gets the requested retake: the plan adds a term for it | written: `retake/07-retake-after-degree-complete` |
 | 44 | solve | g, b | A requested retake with no term left before the horizon has no valid plan (decision 2026-12-02) | written: `retake/08-retake-beyond-horizon` |
+| 116 | solve | g, b | The retake of a passed course needs its corequisite again when that corequisite was failed in the same term | written: `retake/09-retake-needs-failed-corequisite` (added 2026-12-15) |
+| 117 | solve | g, b | The retake of a passed graduation course needs its milestone again when a same-term course that counted toward it was failed | written: `retake/10-retake-needs-own-milestone` (added 2026-12-15) |
 
 ## Student requests and offering data (added 2026-12-02)
 
@@ -149,25 +151,25 @@ Coverage by constraint (H1-HM of `docs/CONSTRAINTS.md`):
 |---|---|
 | H1 one term per course | 10 |
 | H2 mandatory courses | 1, 2 |
-| H3 elective groups (credit minimum; capped groups exact) | 3, 61, 4, 101, 111, 112 |
+| H3 elective groups (credit minimum, no maximum; surplus) | 3, 61, 4, 101, 111, 112, 118–123, 127, 128, 130 |
 | H4 prerequisite | 11, 12, 13, 14 |
-| H5 corequisite | 15, 16, 17 |
+| H5 corequisite | 15, 16, 17, 91e, 116 |
 | H6 prior relation (học trước) | none on purpose: `normalize` turns it into a prerequisite, so it behaves as H4 (cases 11-14 cover it), and later cohorts no longer use it |
 | H7 load per term | 20, 62, 21, 47, 48 |
 | H8 offering | 18, 63, 19 |
 | H9 locked course (every school rule applies; a pinned passed course is a retake) | 64, 65, 66, 92, 93 |
 | H10 graduation deadline | 67, 68, 49, 50 |
 | H11 course level (cohort year; by credits) | 69, 70, 71; 26, 72 |
-| H12 graduation-course thresholds | 24, 73, 25 |
-| H13 free electives and surplus allocation | 74, 75, 76, 100–112 |
+| H12 graduation-course thresholds | 24, 73, 25, 91f, 117 |
+| H13 free electives and surplus allocation | 74, 75, 76, 100–112, 118–130 |
 | H14 summers (opt-in, history, projects, internship, reported offering) | 27, 30, 28, 51-53, 77-81 |
 | H15 specialization | 60, 82, 59 |
 | HC condition courses (every 0-credit course) | 83, 84, 113–115 |
 | HS skipped terms | 45, 85, 46 |
 | HF frozen terms | 86, 87, 88 |
-| HA assumed failure | 89, 90, 91, 91a-91d |
+| HA assumed failure | 89, 90, 91, 91a-91f |
 | HM student's minimum for a term | 96, 97, 98, 99 |
-| HR requested retakes | 37-44 |
+| HR requested retakes | 37-44, 116, 117 |
 
 Which version implements what (`solvers.ASP_UNSUPPORTED`; a case with a rule a version does not
 implement is `n/a` for it, not a failure): the optimized encoding implements every rule above (all
@@ -223,6 +225,8 @@ education (graduation requirements met outside the plan).
 | 91b | solve | g, b | An assumed failure before the course's prerequisite is credited has no valid plan | written: `assumed_fail/05-failure-before-prerequisite` (added 2026-12-12) |
 | 91c | solve | g, b | A prerequisite planned before the assumed failure satisfies it | written: `assumed_fail/06-prerequisite-planned-before-failure` (added 2026-12-12) |
 | 91d | reject | | A plan is rejected when the assumed failure comes before the course's prerequisite | written: `assumed_fail/07-failure-before-prerequisite-rejected` (added 2026-12-12) |
+| 91e | solve | g, b | A corequisite passed in the term of the assumed failure satisfies the failed attempt | written: `assumed_fail/08-corequisite-in-failed-term` (added 2026-12-15) |
+| 91f | solve | g, b | The failed attempt of a graduation course needs its milestone, and a course passed in the same term counts toward it | written: `assumed_fail/09-milestone-in-failed-term` (added 2026-12-15) |
 | 92 | solve | g, b | A pin before its prerequisite has no valid plan | written: `pins/01-pin-before-prerequisite-no-plan` |
 | 93 | solve | g, b | A pin of a passed course is a retake in that term (load, no credits, attempt 2) | written: `pins/02-pin-of-passed-course-is-retake` |
 | 96 | reject | | A term below the student's own minimum is rejected | written: `load/06-below-term-min-rejected` |
@@ -230,7 +234,7 @@ education (graduation requirements met outside the plan).
 | 98 | solve | g, b | A minimum the prerequisites cannot fill leaves no valid plan | written: `load/08-term-min-unreachable` |
 | 99 | solve | g, b | A minimum binds even in a term the plan could leave empty after graduating | written: `load/09-term-min-binds-after-last` |
 | 100 | accept | | Six 3-credit C courses reach C = 15 and fill one free slot without an extra slot | written: `free-elective/04-surplus-replaces-slot-accepted` |
-| 101 | reject | | Taking more of a capped group D (max = min = 3 credits) than its cap breaks the regulation; the extra D course is not surplus | written: `free-elective/05-capped-group-no-surplus-rejected` |
+| 101 | reject | | The surplus of a group that is not transferable does not count as a free elective | written: `free-elective/05-untransferable-surplus-not-free-rejected` |
 | 102 | accept | | A catalogue-known but unselected outside course counts as a free elective without `free_choices` | written: `free-elective/06-outside-course-accepted` |
 | 103 | reject | | Four 4-credit courses are all needed for C = 15; none also supplies free credits (16 − 15 is not real surplus) | written: `free-elective/07-one-course-one-group-rejected` |
 | 104 | reject | | Completed surplus no longer generates required future slots merely through aggregate subtraction | written: `free-elective/08-completed-surplus-still-short-rejected` |
@@ -238,25 +242,39 @@ education (graduation requirements met outside the plan).
 | 106 | accept | | A 4-credit outside course and two 3-credit slots reach a 9-credit free block (credits, not slots, are counted) | written: `free-elective/10-four-credit-and-slots-accepted` |
 | 107 | reject | | A 4-credit outside course and one 3-credit slot (7 credits) do not reach a 9-credit free block | written: `free-elective/11-four-credit-and-one-slot-rejected` |
 | 108 | solve | g, b | 9 free credits: three 3-credit slots (9) beat any set with the 4-credit course (10) on S2 | written: `free-elective/12-slots-cheaper-than-four-credit` |
-| 109 | solve | g, b | A locked 4-credit outside course plus two slots (10), not three, complete 9 free credits | written: `free-elective/13-locked-four-credit-plus-two-slots` |
-| 110 | solve | g, b | 4 free credits: the 4-credit course (4) beats two 3-credit slots (6) on S2 | written: `free-elective/14-four-credit-beats-two-slots` |
-| 111 | accept | | A capped group met exactly, free electives from slots, is accepted | written: `free-elective/15-capped-group-exact-accepted` |
-| 112 | reject | | A record already above a cap breaks the regulation: no plan is valid, and the extra passed D course does not count as a free elective | written: `free-elective/16-capped-record-over-cap-rejected` |
+| 109 | solve | g, b | A locked 4-credit outside course leaves 5 of 9 free credits: one slot and a 2-credit remainder | written: `free-elective/13-locked-four-credit-plus-slot-and-remainder` |
+| 110 | solve | g, b | 4 free credits: the 4-credit course ties with a slot and a 1-credit remainder | written: `free-elective/14-four-credit-ties-slot-and-remainder` |
+| 111 | accept | | A group met exactly, free electives from slots, is accepted | written: `free-elective/15-group-exact-accepted` |
+| 112 | accept | | A record with more courses than a group needs stays valid; the extra course is unused | written: `free-elective/16-record-surplus-unused-accepted` |
 | 113 | accept | | A 0-credit course not listed in `conditions` is still a condition course: the plan without it is accepted | written: `condition/03-unlisted-zero-credit-is-condition-accepted` |
 | 114 | reject | | A 0-credit course outside the curriculum is never planned | written: `condition/04-zero-credit-outside-rejected` |
 | 115 | reject | | A 0-credit outside course is no free-elective candidate: it fills no free credit | written: `condition/05-zero-credit-fills-no-free-credit-rejected` |
+| 118 | reject |  | A plan may not add an elective that counts in no group unless the student asked for it | written: `free-elective/17-unrequested-surplus-rejected` (added 2026-12-16) |
+| 119 | solve | g, b | Two locked courses of a 3-credit group are both planned; the surplus one replaces no free elective | written: `free-elective/18-locked-surplus-unused` (added 2026-12-16) |
+| 120 | accept |  | Surplus counts in the group the curriculum names, not only in free electives | written: `free-elective/19-surplus-to-named-group-accepted` (added 2026-12-16) |
+| 121 | solve | g, b | Surplus beyond what the destination still needs is unused | written: `free-elective/20-transfer-stops-when-destination-is-full` (added 2026-12-16) |
+| 122 | reject |  | An unused surplus course adds nothing to the accumulated credits of a milestone | written: `free-elective/21-unused-surplus-not-accumulated-rejected` (added 2026-12-16) |
+| 123 | accept |  | A surplus course that counts in another group accumulates credits | written: `free-elective/22-transferred-surplus-accumulated-accepted` (added 2026-12-16) |
+| 124 | solve | g, b | With 5 free credits left, locked choices of 4 and 3 credits complete the block | written: `free-elective/23-two-free-choices-complete-the-block` (added 2026-12-16) |
+| 125 | solve | g, b | After F2 is removed, 1 free credit is left, not a 3-credit slot | written: `free-elective/24-one-credit-left-is-one-credit` (added 2026-12-16) |
+| 126 | solve | g, b | A free choice assumed failed need not be retaken: the 1 missing credit can come from any free elective | written: `free-elective/25-failed-free-choice-leaves-one-credit` (added 2026-12-16) |
+| 127 | accept |  | A passed course the student sets to unused no longer fills its group | written: `free-elective/26-choice-unused-needs-another-course` (added 2026-12-16) |
+| 128 | accept |  | A student's choice of group is respected even where the curriculum does not transfer surplus; the report warns | written: `free-elective/27-ineligible-choice-respected` (added 2026-12-16) |
+| 129 | reject |  | A slot may not take more credits than are still missing in the free block | written: `free-elective/28-oversized-slot-rejected` (added 2026-12-16) |
+| 130 | solve | g, b | A requested course fills its group before any other: no extra elective is added to fill a light term | written: `free-elective/29-requested-course-counts-first` (added 2026-12-16) |
 
-**Free-elective allocation (reviewer testimony, confirmed 2026-12-07).** Surplus origin electives
-and known courses outside the curriculum may be allocated to free electives, at most one group per
-course. Case 100 exposes the two ASP allocation models directly, 101 and 111 show that a capped
-group (max credits = min credits, from a curriculum course maximum; team decision 2026-12-08) gives
-no surplus (more breaks the regulation), 112 that a record above the cap leaves no valid plan, 102 covers the previously unrepresented outside course, and 103 proves
-that aggregate credit subtraction cannot allocate the same course twice. Cases 106–110 let a
+**Electives and surplus (QĐ 285 Art. 20.1; team decision 2026-12-16).** A group has a credit minimum
+and no maximum. A surplus course counts in one other group that accepts it, or is unused. Case 100
+moves group C's surplus to the free block; 101 and 120 show that the destination is data; 111 and 112
+replace the former capped groups; 118, 119, 130 show that an unused elective needs a request and that
+requested courses count first; 121–123 cover a full destination and the credit milestones; 127 and
+128 the student's own choices; 124–126 and 129 that the free block counts credits, not slots. 103
+proves that aggregate credit subtraction cannot allocate the same course twice. Cases 106–110 let a
 4-credit outside course compete with 3-credit slots: the free block counts credits, not slots, and
 S2 picks whichever set has fewer credits (slots for 9 free credits, the course for 4). School loads above the
 reference are accepted with `high_credits`; checks declare required or forbidden warnings directly.
 
-**Mutation check (2026-12-12, `../results/mutation.md`).** 18 mutants, one rule broken each, all caught on 168 rows (run of 2026-12-12 23:08); the unbroken encodings fail none. The six request-rule mutants are a closed summer treated as open, frozen terms ignored, frozen terms dropping their locks, the assumed failure dropped as an attempt (no load, no rules), a retake allowed in the failed term, and the failure not counted as an attempt. The two student-minimum mutants were dropped on 2026-12-12 (the minimum now binds in every term; not checked by a mutant), and the internship-summer mutant went with `summer_course` (2026-12-07). Case 50b was added on 2026-12-12 because O6 now fires only under student caps and no earlier case caught the `S < T` form of the bound. The pinned-retake path has not been mutation-tested. `semester_targets` (goal ST) is a goal, not a hard constraint, and is not covered.
+**Mutation check (2026-12-15, `../results/mutation.md`).** 18 mutants, one rule broken each, all caught on 176 rows (run of 2026-12-15 15:39); the unbroken encodings fail none. The six request-rule mutants are a closed summer treated as open, frozen terms ignored, frozen terms dropping their locks, the assumed failure dropped as an attempt (no load, no rules), a retake allowed in the failed term, and the failure not counted as an attempt. The two student-minimum mutants were dropped on 2026-12-12 (the minimum now binds in every term; not checked by a mutant), and the internship-summer mutant went with `summer_course` (2026-12-07). Case 50b was added on 2026-12-12 because O6 now fires only under student caps and no earlier case caught the `S < T` form of the bound. The pinned-retake path has not been mutation-tested. `semester_targets` (goal ST) is a goal, not a hard constraint, and is not covered.
 
 ## Realistic tier (no hand answer)
 

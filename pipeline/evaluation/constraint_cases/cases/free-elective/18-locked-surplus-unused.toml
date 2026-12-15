@@ -1,0 +1,23 @@
+rules = ["free", "surplus", "locked"]
+claim = "Two locked courses of a 3-credit group are both planned; the surplus one replaces no free elective."
+base  = "two-chain"
+
+[instance]
+terms    = ["251", "252", "261", "262"]
+electives = [{ name = "D", credits = 3, transferable = false, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 24
+locked    = { D1 = "261", D2 = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 21 }
+because = """
+1. The student asked for D1 and D2, so both are planned: 6 credits. One fills D, the other is unused (not transferable).
+2. A, B (6 credits) and 9 free credits are still needed: 6 + 6 + 9 = 21.
+3. The 21 credits fit in one term of at most 24.
+"""
+
+[solve.without]
+locked = { graduation = "261", S2 = 18 }   # one D course only

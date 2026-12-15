@@ -1,0 +1,21 @@
+rules = ["assumed_fail", "corequisite"]
+claim = "A corequisite passed in the term of the assumed failure satisfies the failed attempt."
+base  = "two-chain"
+# Derivation: B is taken in 261, so its corequisite A is taken in 261 too (it is not in the record).
+# Only B fails, so A is passed in 261.
+
+[instance]
+coreq        = [["B", "A"]]
+assumed_fail = { B = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6, attempts = { A = 1, B = 2 } }
+because = """
+1. The failed attempt of B in 261 needs A earlier or in the same term: A goes in 261 (6 credits, at the limit).
+2. B is retaken after the failure: 262 at the earliest, with A already passed.
+An engine that reads a corequisite as a prerequisite would find no plan.
+"""
+
+[solve.without]
+assumed_fail = { graduation = "261", S2 = 6 }   # A and B in 261

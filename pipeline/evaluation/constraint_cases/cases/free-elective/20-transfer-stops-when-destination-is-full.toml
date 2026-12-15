@@ -1,0 +1,19 @@
+rules = ["free", "surplus"]
+claim = "Surplus beyond what the destination still needs is unused."
+base  = "two-chain"
+
+[instance]
+terms    = ["251", "252", "261", "262"]
+electives = [{ name = "C", credits = 3, members = ["C1", "C2", "C3"] }]
+courses   = { A = 3, B = 3, C1 = 3, C2 = 3, C3 = 3 }
+free      = { credits = 3, per = 3 }
+max_load  = 24
+record    = { C1 = "completed", C2 = "completed", C3 = "completed" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "261", S2 = 6 }
+because = """
+1. One C course fills C, a second one the 3 free credits; the third counts nowhere.
+2. Only A and B are left: 6 credits, in one term.
+"""

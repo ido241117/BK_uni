@@ -3,6 +3,7 @@ claim = "With a 9-credit free block, three 3-credit slots beat a 4-credit outsid
 base  = "two-chain"
 
 [instance]
+terms    = ["251", "252", "261", "262"]
 outside  = ["X"]
 courses  = { A = 3, B = 3, X = 4 }
 free     = { credits = 9, per = 3 }

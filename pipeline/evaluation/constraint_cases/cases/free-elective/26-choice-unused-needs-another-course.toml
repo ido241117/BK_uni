@@ -1,0 +1,17 @@
+rules = ["surplus", "elective"]
+claim = "A passed course the student sets to unused no longer fills its group."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "D", credits = 3, transferable = false, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 24
+record    = { D1 = "completed" }
+overrides = { D1 = "unused" }
+
+[check]
+plan     = { 261 = ["A", "B", "FREE_3_1", "FREE_3_2", "FREE_3_3"] }
+valid    = false
+violates = ["elective"]
+because  = "The student chose not to count D1, so D has 0 of its 3 credits and needs D2 or D3."

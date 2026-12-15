@@ -1,0 +1,24 @@
+rules = ["assumed_fail", "milestone"]
+claim = "The failed attempt of a graduation course needs its credit milestone, and a course passed in the same term counts toward it."
+base  = "two-chain"
+# Derivation: T is taken in 261, so its milestone holds in 261. B gives 3 of the 6 credits, so A is
+# taken in 261 too. Only T fails, so A is passed in 261.
+
+[instance]
+courses      = { A = 3, B = 3, T = 3 }
+required     = ["A", "B", "T"]
+milestone    = { T = 0.6 }         # ceil(0.6 x 9) = 6 credits through T's term, T excluded
+record       = { B = "completed" }
+assumed_fail = { T = "261" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 6, attempts = { A = 1, T = 2 } }
+because = """
+1. The failed attempt of T in 261 needs 6 credits without T: B gives 3, so A goes in 261 (6 credits of load, at the limit).
+2. T is retaken after the failure: 262 at the earliest, with 6 credits already passed.
+An engine that counts only the credits before the term would find no plan.
+"""
+
+[solve.without]
+assumed_fail = { graduation = "261", S2 = 6 }   # A and T in 261

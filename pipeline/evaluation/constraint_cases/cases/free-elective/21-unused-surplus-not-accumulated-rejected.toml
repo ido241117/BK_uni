@@ -1,0 +1,18 @@
+rules = ["surplus", "milestone"]
+claim = "An unused surplus course adds nothing to the accumulated credits of a milestone."
+base  = "two-chain"
+
+[instance]
+required  = ["A", "B", "T"]
+electives = [{ name = "D", credits = 3, transferable = false, members = ["D1", "D2"] }]
+courses   = { A = 3, B = 3, T = 3, D1 = 3, D2 = 3 }
+free      = { credits = 3, per = 3 }
+max_load  = 24
+milestone = { T = 0.6 }    # 9 of the 15 credits
+record    = { D1 = "completed", D2 = "completed", A = "completed" }
+
+[check]
+plan     = { 261 = ["T"], 262 = ["B", "FREE_3_1"] }
+valid    = false
+violates = ["milestone"]
+because  = "T needs 9 accumulated credits. The record has 9 credits, but D1 and D2 are surplus of each other and only one counts: A and one D are 6."

@@ -1,0 +1,23 @@
+rules = ["surplus", "elective", "min_load"]
+claim = "A requested course fills its group before any other: no extra elective is added to fill a light term."
+base  = "two-chain"
+
+[instance]
+terms     = ["251", "252", "261", "262"]
+electives = [{ name = "D", credits = 3, transferable = false, members = ["D1", "D2"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3 }
+prereq    = [["B", "A"]]
+min_load  = 6
+locked    = { D1 = "262" }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 9, S11 = 3 }
+because = """
+1. A is in 261 and B in 262, with the locked D1: 261 has 3 credits, 3 short of the school's minimum (S11 = 3).
+2. D2 in 261 would fill it, but D needs one course and D1, which the student asked for, is it.
+3. Counting D2 and calling D1 the unused course would be the same waste under another name: 12 credits for 9.
+"""
+
+[solve.without]
+locked = { graduation = "262", S2 = 9, S11 = 0 }   # the one D course is free to go in 261

@@ -1,0 +1,16 @@
+rules = ["surplus", "free"]
+claim = "A student's choice of group is respected even where the curriculum does not transfer surplus; the report warns."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "D", credits = 3, transferable = false, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 24
+record    = { D1 = "completed", D2 = "completed" }
+overrides = { D2 = "Free" }
+
+[check]
+plan    = { 261 = ["A", "B", "FREE_3_1", "FREE_3_2"] }
+valid   = true
+because = "D1 fills D. The student counts D2 as a free elective, so two slots give the other 6 free credits."

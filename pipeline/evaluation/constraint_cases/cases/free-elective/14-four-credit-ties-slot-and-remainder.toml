@@ -1,0 +1,19 @@
+rules = ["free"]
+claim = "A 4-credit free block takes exactly 4 credits, from a 4-credit course or from a slot and its remainder slot."
+base  = "two-chain"
+
+[instance]
+terms    = ["251", "252", "261", "262"]
+outside  = ["X"]
+courses  = { A = 3, B = 3, X = 4 }
+free     = { credits = 4, per = 3 }    # slots FREE_2_1 (3 credits) and FREE_2_r1, FREE_2_r2 (1 and 2 credits)
+max_load = 6
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "262", S2 = 10 }
+because = """
+1. A and B (6 credits) and 4 free credits are needed.
+2. X gives 4; so do FREE_2_1 (3) and FREE_2_r1 (1). Nothing gives 4 with fewer credits.
+3. 10 credits need two terms of at most 6.
+"""

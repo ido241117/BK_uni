@@ -1,0 +1,26 @@
+rules = ["retake", "corequisite"]
+claim = "The retake of a passed course needs its corequisite again when that corequisite was failed in the same term."
+base  = "two-chain"
+# Derivation: B needs A earlier or in the same term. B passed and A failed, so both were taken in the
+# same term. QD 285 art. 2.1 credits B only once A passes; the planner credits B at once. The expected
+# result is the same either way: the retake is an attempt, and A is still not passed.
+# Background rule, as in milestone/02: the offering makes the corequisite decide the graduation term.
+
+[instance]
+coreq       = [["B", "A"]]
+record      = { A = "failed", B = "completed" }
+retakes     = ["B"]
+not_offered = { A = ["261"], B = ["262"] }
+
+[solve]
+layers  = ["goals", "bruteforce"]
+expect  = { graduation = "271", S2 = 6, attempts = { A = 2, B = 2 } }
+because = """
+1. A was failed, so it is planned again: 262, since it does not run in 261.
+2. The retake of B needs A earlier or in the same term, so not 261.
+3. B does not run in 262, so its retake goes in 271.
+An engine that checks corequisites only for courses not yet passed would finish in 262.
+"""
+
+[solve.without]
+corequisite = { graduation = "262", S2 = 6 }   # the retake of B in 261, A in 262

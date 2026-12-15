@@ -37,7 +37,7 @@ WITHOUT = {
 # it breaks (``violates``), and every validator error must be one of theirs.
 RULE_PATTERNS = {
     "degree": r"thieu mon bat buoc", "elective": r"^khoi '.*': \d+/\d+ TC$",
-    "group_max": r"credits taken beyond its maximum of",
+    "surplus": r"counts toward no group and was not requested|more credits than are still needed",
     "free": r"TC tu chon tu do$", "prerequisite": r"chua dat tien quyet",
     "corequisite": r"thieu mon song hanh", "offering": r"khong mo ky",
     "locked": r"khong nam o ky da khoa", "skip": r"is skipped by the student",
@@ -89,9 +89,11 @@ def to_input(inst: dict) -> tuple[dict, dict]:
     electives = inst.get("electives", [])
     groups = [{"name": "Required", "kind": "required",
                "required_credits": None, "members": inst["required"]}]
-    # A capped group (``max_credits``, min = max) may not be exceeded, in the record or the plan.
+    # Surplus of a group counts in the free block unless ``transferable = false``; ``surplus_to`` names
+    # other groups instead.
     groups += [{"name": e["name"], "kind": "elective", "required_credits": e.get("credits"),
-                **({"max_credits": e["max_credits"]} if "max_credits" in e else {}),
+                **({"surplus_transferable": e["transferable"]} if "transferable" in e else {}),
+                **({"surplus_to": e["surplus_to"]} if "surplus_to" in e else {}),
                 "members": e["members"]} for e in electives]
     # Specializations: child groups of an elective group (normalize keeps the declared one's list).
     groups += [{"name": f"{s['parent']} - {s['code']}", "kind": "elective", "parent": s["parent"],
@@ -137,6 +139,10 @@ def to_input(inst: dict) -> tuple[dict, dict]:
         fixture.setdefault("graduation_courses", {})["internship"] = inst["internship"]
     if inst.get("conditions"):  # external requirements (HC), never planned
         fixture["conditions"] = list(inst["conditions"])
+    if inst.get("free_choices"):  # courses outside the curriculum typed into the free electives
+        fixture["student"]["free_choices"] = list(inst["free_choices"])
+    if inst.get("overrides"):  # the group the student chose for a course, or "unused"
+        fixture["student"]["block_overrides"] = dict(inst["overrides"])
     if "offered_terms" in inst:
         fixture["offering_history"] = {c: [str(t) for t in terms]
                                        for c, terms in inst["offered_terms"].items()}

@@ -20,7 +20,7 @@ import json
 
 from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
-from planner.model.facts import FixtureError, with_pinned_retakes
+from planner.model.facts import FixtureError, requested_courses, with_pinned_retakes
 from planner.model.normalize import normalize
 from planner.model.report import objective
 
@@ -172,6 +172,8 @@ class CpSat:
         all_locked = {**sc, "locked": [{"course_code": c, "semester_code": s} for c, s in cells]}
         would_ask = set(with_pinned_retakes(normalize(fx), all_locked).get("retakes") or []) - asked
         unasked = {(c, s) for c, s in cells if c in would_ask}
+        # The locks of the given plan are not requests of the student: an unused course stays rejected.
+        sc["_requested"] = sorted(requested_courses(normalize(fx, sc), with_pinned_retakes(normalize(fx, sc), sc)))
         sc["locked"] = sc.get("locked", []) + [{"course_code": c, "semester_code": s}
                                                for c, s in sorted(cells - own - unasked) if s not in closed]
         codes = [c["code"] for c in normalize(fx)["courses"]]

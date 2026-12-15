@@ -1,0 +1,15 @@
+rules = ["free", "surplus"]
+claim = "Credits passed beyond a group's requirement break nothing: the surplus course is recorded and unused."
+base  = "two-chain"
+
+[instance]
+electives = [{ name = "D", credits = 3, transferable = false, members = ["D1", "D2", "D3"] }]
+courses   = { A = 3, B = 3, D1 = 3, D2 = 3, D3 = 3 }
+free      = { credits = 9, per = 3 }
+max_load  = 24
+record    = { D1 = "completed", D2 = "completed" }
+
+[check]
+plan    = { 261 = ["A", "B", "FREE_3_1", "FREE_3_2", "FREE_3_3"] }
+valid   = true
+because = "An elective group has a minimum only (QD 285 art. 20.1). One D course fills D; the other is not transferable, so it counts nowhere, and the slots give the 9 free credits."

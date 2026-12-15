@@ -1,0 +1,17 @@
+rules = ["surplus", "milestone"]
+claim = "A surplus course that counts in another group accumulates credits."
+base  = "two-chain"
+
+[instance]
+required  = ["A", "B", "T"]
+electives = [{ name = "D", credits = 3, transferable = true, members = ["D1", "D2"] }]
+courses   = { A = 3, B = 3, T = 3, D1 = 3, D2 = 3 }
+free      = { credits = 3, per = 3 }
+max_load  = 24
+milestone = { T = 0.6 }    # 9 of the 15 credits
+record    = { D1 = "completed", D2 = "completed", A = "completed" }
+
+[check]
+plan    = { 261 = ["T"], 262 = ["B"] }
+valid   = true
+because = "As case 21, but D's surplus may be free: A, one D and the other D as free elective are 9 credits, and no slot is needed."

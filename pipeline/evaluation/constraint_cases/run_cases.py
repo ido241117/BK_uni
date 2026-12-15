@@ -62,7 +62,7 @@ def warning_problems(fx: dict, sc: dict, semesters: list[dict], spec: dict) -> l
     ``no_warnings = [...]`` (forbidden), so an overloaded plan cannot pass silently.
     """
     plan = {c: row["semester_code"] for row in semesters for c in row["courses"]}
-    kinds = {item["kind"] for item in warning_items(normalize(fx), sc, plan)}
+    kinds = {item["kind"] for item in warning_items(normalize(fx, sc), sc, plan)}
     out = [f"missing {kind} warning" for kind in spec.get("warnings", []) if kind not in kinds]
     out += [f"unexpected {kind} warning" for kind in spec.get("no_warnings", []) if kind in kinds]
     return out
@@ -76,7 +76,7 @@ def solve_rows(name: str, case: dict, inst: dict, expect: dict, solvers: dict) -
     bf = "not used"
     if "bruteforce" in layers:
         with study_goals():
-            best, ties, valid = optimum(normalize(fx), sc)
+            best, ties, valid = optimum(normalize(fx, sc), sc)
         bf = f"{goal_text(best)}; {ties} of {valid} valid plans tie"
     exp = expect["graduation"] + "".join(f", {g}={expect[g]}" for g in GOALS[1:] if g in expect)
     exp += "".join(f", {c} attempt {n}" for c, n in expect.get("attempts", {}).items())
@@ -100,7 +100,7 @@ def check_row(name: str, inst: dict, chk: dict, solvers: dict, rules: list[str] 
     plan = [{"semester_code": str(s), "courses": cs} for s, cs in chk["plan"].items()]
     cells = {(c, p["semester_code"]) for p in plan for c in p["courses"]}
     with study_goals():
-        errors = validate_plan(normalize(fx), sc, plan)
+        errors = validate_plan(normalize(fx, sc), sc, plan)
     val_ok = not errors
     val_problems = validator_problems(errors, chk.get("violates", []))
     verdict = {True: "accepted", False: "rejected"}
