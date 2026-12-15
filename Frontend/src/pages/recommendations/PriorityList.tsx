@@ -4,7 +4,7 @@ import { DEFAULT_PRIORITIES, PRIORITY_LABEL, type PriorityItem } from './priorit
 
 const { Text } = Typography;
 
-/** Giai đoạn 12 (M4): 3 mục bật/tắt, lên/xuống. Học phí và sở thích để sau (không hiện). */
+/** Giai đoạn 12 (M4): 3 mục bật/tắt, lên/xuống. Học phí để sau (không hiện). */
 const PriorityList = ({ items, onChange }: { items: PriorityItem[]; onChange: (next: PriorityItem[], message: string) => void }) => {
     const move = (from: number, to: number) => {
         if (to < 0 || to >= items.length) return;

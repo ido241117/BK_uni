@@ -7,7 +7,7 @@ export interface PriorityItem {
 
 /**
  * Giai đoạn 12 (12.3, W5, W12; 23/11): sinh viên chỉ thấy và sắp 3 mục; mục trên quan trọng hơn, tắt được.
- * Học phí và sở thích để sau (hiện mờ). Các mục khác của bộ giải giữ bên trong theo thứ tự cố định `HIDDEN_ORDER`.
+ * Học phí để sau (hiện mờ). Các mục khác của bộ giải giữ bên trong theo thứ tự cố định `HIDDEN_ORDER`.
  */
 export const PRIORITY_LABEL: Partial<Record<PlanPriorityId, string>> = {
     S1: 'Ra trường sớm nhất',
