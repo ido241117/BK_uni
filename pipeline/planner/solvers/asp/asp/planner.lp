@@ -6,7 +6,7 @@
 %             fewest cells of a draft to change), then the best plan
 %   explain   with driver.py: minimal sets of rule instances that no plan
 %             can satisfy together
-% Input vocabulary: planner/solvers/asp_opt/adapter.py (build_facts).
+% Input vocabulary: planner/solvers/asp/asp/adapter.py (build_facts).
 %
 % Rules are families of instances: viol(F,K,X) says instance (F,K) is
 % broken; on(F,K) says it is enforced.  generate: every violation is
@@ -321,7 +321,7 @@ s2_over(V) :- lb(B), ub(U), goal(s2,_), V = B+1..U,
               #sum{ Cr,C : planned(C), credits(C,Cr) } >= V.
 #minimize{ 1@P,V : s2_over(V), goal(s2,P) }.
 
-% ---------- the other goals (definitions of planner/solvers/cpsat.py) -------------------------
+% ---------- the other goals (definitions of planner/solvers/cp_sat/cpsat/solver.py) -------------------------
 % A term's load as thresholds: ge(S,V) iff its load (fixed attempts included) is at least V. Shared
 % by the load goals S5, S8, ST; no load value is ever materialized. search_max is only a finite
 % mathematical domain (all plannable credits plus fixed load, tightened by a student cap).
@@ -373,7 +373,7 @@ kn(C,A) :- opt, goal(s6,_), take(C,S), rcm(C,A), not rec(A), not by(A,S-1).
 % OH offering history: placements in a term part where the course has not run (adapter: oh/2).
 #minimize{ 1@P,C,S : take(C,S), oh(C,S), goal(oh,P) }.
 
-% ---------- solver-specific goals (definitions of planner/solvers/asp/core/optimize.lp) --------
+% ---------- solver-specific goals (definitions of planner/solvers/asp/asp_set/core/optimize.lp) --------
 % RT retakes: a compulsory failed course or a requested retake as early as possible; no retake of
 % a failed course that is neither.
 failed_c(C) :- hist(C,_,0), not rec(C).

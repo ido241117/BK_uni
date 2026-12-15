@@ -22,8 +22,8 @@ from planner.model.normalize import normalize
 from planner.model.report import warning_items
 
 REPORT = Path(__file__).parent / "results" / "report.md"
-# label -> adapter. "ASP" is the ASP planner (planner/solvers/asp_opt/planner.lp: generate mode
-# for solve rows, check mode for check rows), "ASP legacy" the old engine (planner/solvers/asp/core).
+# label -> adapter. "ASP" is the ASP planner (planner/solvers/asp/asp/planner.lp: generate mode
+# for solve rows, check mode for check rows), "ASP legacy" the old engine (planner/solvers/asp/asp_set/core).
 SOLVERS = {"CP-SAT": CpSat(), "ASP": Asp(), "ASP legacy": AspVersion("old")}
 
 

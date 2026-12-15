@@ -41,11 +41,11 @@ from planner.model.report import warning_items
 from planner.model.student_requests import pin_rule_breaks
 from instances.importers.hcmut.relations import load as load_snapshot
 from planner.model.result import diff
-from planner.solvers.asp_opt.adapter import solve as solve_asp_opt
-from planner.solvers.cpsat import solve_cpsat
+from planner.solvers.asp.asp.adapter import solve as solve_asp_opt
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
 from evaluation.validate import validate_plan
 
-# "clingo" is the command-line name of the ASP planner (planner/solvers/asp_opt/planner.lp).
+# "clingo" is the command-line name of the ASP planner (planner/solvers/asp/asp/planner.lp).
 SOLVERS = {"cpsat": solve_cpsat, "clingo": solve_asp_opt}
 DEFAULT_SNAPSHOT = Path(__file__).resolve().parents[1] / "instances" / "hcmut" / "raw" / "relations-snapshot.json"
 

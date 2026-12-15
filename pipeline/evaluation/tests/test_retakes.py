@@ -13,9 +13,9 @@ from evaluation.validate import validate_plan
 from planner.model.facts import FixtureError, validate_input
 from planner.model.normalize import normalize
 from planner.model.report import objective, warning_items
-from planner.solvers.asp.adapter import solve_asp
-from planner.solvers.asp_opt.adapter import solve as solve_asp_opt
-from planner.solvers.cpsat import solve_cpsat
+from planner.solvers.asp.asp_set.adapter import solve_asp
+from planner.solvers.asp.asp.adapter import solve as solve_asp_opt
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
 
 SOLVERS = {"asp": lambda fx, sc: solve_asp(fx, sc, None, 30.0, threads=1),
            "cpsat": lambda fx, sc: solve_cpsat(fx, sc, None, 30.0)}

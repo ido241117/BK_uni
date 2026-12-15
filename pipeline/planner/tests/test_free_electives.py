@@ -13,7 +13,7 @@ from evaluation.constraint_cases.solvers import Asp, AspVersion, CpSat
 from evaluation.validate import validate_plan
 from planner.model.normalize import normalize
 from planner.model.student_requests import pin_rule_breaks
-from planner.solvers.asp_opt.adapter import solve as solve_optimized
+from planner.solvers.asp.asp.adapter import solve as solve_optimized
 
 
 ENGINES = {

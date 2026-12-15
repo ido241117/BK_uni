@@ -22,5 +22,9 @@ dist/
 /pipeline/docs/latex/*.toc
 /pipeline/docs/latex/_minted*/
 
-# Local agent instructions
+# Local agent instructions and skills
 /AGENTS.md
+/.opencode/skills/frontend-slides/
+
+# Local HCMUT slide template (not tracked)
+/HCMUT_slide_template/

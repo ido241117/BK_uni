@@ -187,7 +187,7 @@ Progress = passed `satisfied_by_courses` + the student's `external_progress` amo
 `external` into the planner input (`fixture["policy"]`), together with every attempt (term,
 grade) and the external progress of the student. The solvers read nothing else, so the
 evaluation cache key (a hash of the input) covers the policy. The ASP engine compiles it with
-`planner/solvers/asp/policy.py`; the minimum graduation GPA is `grading.gpa.graduation_min`.
+`planner/solvers/asp/asp_set/policy.py`; the minimum graduation GPA is `grading.gpa.graduation_min`.
 Per-term load bounds always come from the curriculum view's `planning` (that is, from
 `policy/regulation.json`), for every solver.
 

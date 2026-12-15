@@ -17,9 +17,9 @@ Output is reduced to one common record (``common_result``) with a common status:
 | INFEASIBLE | proven: no plan exists |
 | NO_PLAN | no plan and no proof (a limit stopped the search first) |
 
-Built in: ``asp`` (the ASP planner, ``planner.solvers.asp_opt.adapter``, generate mode),
-``cpsat`` (``planner.solvers.cpsat``) and ``llm`` (``planner.solvers.llm``, a local model; generate
-only, never OPTIMAL or INFEASIBLE, see its README). The legacy ASP engine (``planner/solvers/asp``) is not
+Built in: ``asp`` (the ASP planner, ``planner.solvers.asp.asp.adapter``, generate mode),
+``cpsat`` (``planner.solvers.cp_sat.cpsat.solver``) and ``llm`` (``planner.solvers.llm``, a local model; generate
+only, never OPTIMAL or INFEASIBLE, see its README). The legacy ASP engine (``planner/solvers/asp/asp_set``) is not
 registered: it is used only to compare the ASP versions (``evaluation/``). Another
 solver plugs in with ``[solver] name = "package.module:factory"``, where ``factory()``
 returns an object with the four calls above and a ``name`` attribute. Changing a solver's
@@ -54,7 +54,7 @@ def asp_opt_fingerprint(extra_files=()) -> str:
     """Production ASP sources and external inputs, plus adapter-specific sources."""
     from instances import policy
     from planner.model import calendar, student_report
-    from planner.solvers.asp_opt import adapter
+    from planner.solvers.asp.asp import adapter
     files = (__file__, adapter.ENCODING, adapter.__file__, calendar.__file__, policy.__file__,
              student_report.__file__, student_report.ALIASES_FILE, *shared_model_files(), *extra_files)
     h = hashlib.sha256(bytes.fromhex(hash_files(files)))
@@ -67,7 +67,7 @@ def asp_opt_fingerprint(extra_files=()) -> str:
 
 
 class AspSolver:
-    """The ASP planner: ``planner.solvers.asp_opt.adapter`` (``planner.lp``, generate mode), with the
+    """The ASP planner: ``planner.solvers.asp.asp.adapter`` (``planner.lp``, generate mode), with the
     goal order of the input.
 
     [solver.asp] mode = "conflicts": 1 thread, stop after ``solve_limit`` conflicts
@@ -88,7 +88,7 @@ class AspSolver:
         return asp_opt_fingerprint()
 
     def solve(self, fx: dict, sc: dict, st: dict) -> dict:
-        from planner.solvers.asp_opt.adapter import solve
+        from planner.solvers.asp.asp.adapter import solve
         return solve(fx, sc, None, st["time_limit"], threads=st["threads"], solve_limit=st["solve_limit"])
 
     def stopped_by(self, r: dict, st: dict) -> str:
@@ -96,7 +96,7 @@ class AspSolver:
 
 
 class CpSatSolver:
-    """``planner.solvers.cpsat`` (OR-Tools CP-SAT, 1 worker). [solver.cpsat] time_limit in
+    """``planner.solvers.cp_sat.cpsat.solver`` (OR-Tools CP-SAT, 1 worker). [solver.cpsat] time_limit in
     seconds; the wall-clock limit makes unproven results machine-dependent."""
 
     name = "cpsat"
@@ -105,11 +105,11 @@ class CpSatSolver:
         return {"time_limit": float(s["time_limit"])}
 
     def fingerprint(self) -> str:
-        from planner.solvers import cpsat
+        from planner.solvers.cp_sat.cpsat import solver as cpsat
         return hash_files((cpsat.__file__, *shared_model_files()))
 
     def solve(self, fx: dict, sc: dict, st: dict) -> dict:
-        from planner.solvers.cpsat import solve_cpsat
+        from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
         return solve_cpsat(fx, sc, None, st["time_limit"])
 
     def stopped_by(self, r: dict, st: dict) -> str:

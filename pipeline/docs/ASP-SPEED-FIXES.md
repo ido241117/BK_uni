@@ -1,7 +1,7 @@
 # ASP planner: speed problems and their fixes
 
 Status 2026-12-04: implemented, not committed. Two speed problems of the ASP planner
-(`planner/solvers/asp_opt/planner.lp`, `planner/solvers/asp_opt/driver.py`), their causes, the
+(`planner/solvers/asp/asp/planner.lp`, `planner/solvers/asp/asp/driver.py`), their causes, the
 fixes, and their measurements. Citation keys refer to `docs/latex/references.bib`.
 
 All numbers were measured on this machine with one clasp thread. Explain measurements use the KHMT

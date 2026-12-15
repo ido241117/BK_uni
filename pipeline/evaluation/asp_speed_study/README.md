@@ -4,12 +4,12 @@ Which changes make an ASP encoding of the planner fast, measured on the same inp
 
 | Version | Code |
 |---|---|
-| old | `planner/solvers/asp/core/` (legacy engine, unchanged) |
+| old | `planner/solvers/asp/asp_set/core/` (legacy engine, unchanged) |
 | patched | old with patches applied as text replacements (`engines/__init__.py` PATCHES) |
 | new | `versions/engine.lp`, read through `versions/bridge.lp` |
 | optimized | `versions/optimized.lp` (part 2), read through the same bridge |
 
-Every version reads the facts of the old adapter (`planner/solvers/asp/adapter.build_program`),
+Every version reads the facts of the old adapter (`planner/solvers/asp/asp_set/adapter.build_program`),
 so they all see the same data. Study scope: the shared core rules, goals S11, S1, S2
 (`evaluation/goals.py`), with internships under the ordinary summer rules (decisions in
 `evaluation/constraint_cases/cases/PLAN.md` and the write-up in `docs/latex/main.tex`, section
@@ -34,13 +34,13 @@ the commands to regenerate it.
 
 | File | Role |
 |---|---|
-| `versions/` | the frozen new and optimized encodings and the bridge from the old adapter's facts (the production encoding grew out of `optimized.lp`: `planner/solvers/asp_opt/planner.lp`) |
+| `versions/` | the frozen new and optimized encodings and the bridge from the old adapter's facts (the production encoding grew out of `optimized.lp`: `planner/solvers/asp/asp/planner.lp`) |
 | `engines/` | runs any version on the adapter facts; the patches; the edits of new and optimized |
 | `version_grid.py` | correctness: every version on `evaluation/constraint_cases` |
-| `explain_speed.py` | explain mode of the ASP planner (`planner/solvers/asp_opt`), not of a study version |
+| `explain_speed.py` | explain mode of the ASP planner (`planner/solvers/asp/asp`), not of a study version |
 | `ablation.py` | speed: every version on the realistic tier (`evaluation/instance_set.py`, none at present), against CP-SAT |
 | `explain_edits.py` | explain mode of the ASP planner with F2, F3 or the F5 limits switched off by text edits |
-| `planner_edits.py` | two rules of the ASP planner (`planner/solvers/asp_opt/planner.lp`), each removed by a text edit: optima, proofs and time on the benchmark |
+| `planner_edits.py` | two rules of the ASP planner (`planner/solvers/asp/asp/planner.lp`), each removed by a text edit: optima, proofs and time on the benchmark |
 
 `engines/` also runs the legacy ASP for the rest of `evaluation/` (`constraint_cases/solvers.py`,
 `AspVersion("old")`) and the optimized version for the test-set filter (`solver_vs_llm/build.py`).

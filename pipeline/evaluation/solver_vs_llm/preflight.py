@@ -65,7 +65,7 @@ def solve_cpsat_only(fx: dict, sc: dict, time_limit: float) -> dict:
     from evaluation.validate import validate_plan
     from planner.model.report import objective
     from planner.model.result import plan_map
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     with study_goals():
         t0 = time.perf_counter()
         r = solve_cpsat(fx, sc, time_limit=time_limit)

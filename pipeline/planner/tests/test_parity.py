@@ -15,9 +15,9 @@ from instances.loader import load_university
 from planner.model.facts import assumptions
 from planner.model.input import INSTANCES, to_planner_fixture, university_policy
 from planner.model.result import plan_map
-from planner.solvers.asp.adapter import solve_asp
-from planner.solvers.asp.policy import compile_policy
-from planner.solvers.cpsat import solve_cpsat
+from planner.solvers.asp.asp_set.adapter import solve_asp
+from planner.solvers.asp.asp_set.policy import compile_policy
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
 
 SOLVERS = {"asp": lambda fx, sc: solve_asp(fx, sc, None, 30.0, threads=1),
            "cpsat": lambda fx, sc: solve_cpsat(fx, sc, None, 30.0)}

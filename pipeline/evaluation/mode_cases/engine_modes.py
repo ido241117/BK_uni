@@ -1,14 +1,14 @@
-"""Run the modes of planner/solvers/asp_opt/planner.lp (through its driver) on a planner input and
+"""Run the modes of planner/solvers/asp/asp/planner.lp (through its driver) on a planner input and
 translate the answers into the family keys of evaluation/mode_cases/reference.py.
 
-The facts come from the planner's own adapter (planner/solvers/asp_opt/adapter.py).
+The facts come from the planner's own adapter (planner/solvers/asp/asp/adapter.py).
 """
 from __future__ import annotations
 
 import clingo
 
-from planner.solvers.asp_opt.adapter import prepare
-from planner.solvers.asp_opt.driver import Planner
+from planner.solvers.asp.asp.adapter import prepare
+from planner.solvers.asp.asp.driver import Planner
 
 
 class EngineModes:

@@ -6,8 +6,8 @@
 Instances: family A of the frozen instance set (``instance_set.instances()``, 47 cut states without requests;
 before 2026-12-11 the deleted 47-instance benchmark). Goals S1, S2,
 S11 for every engine (engines.study_goals). One thread each: clasp --parallel-mode=1, CP-SAT
-num_workers=1 (planner/solvers/cpsat.py). TIME_LIMIT seconds per run. Engines:
-  cpsat              planner/solvers/cpsat.py, once per instance
+num_workers=1 (planner/solvers/cp_sat/cpsat/solver.py). TIME_LIMIT seconds per run. Engines:
+  cpsat              planner/solvers/cp_sat/cpsat/solver.py, once per instance
   opt                optimized.lp, seeds 1-3 (--rand-freq=0.01)
   opt:-<edit>        optimized.lp with one optimization removed (OPT_EDITS), seeds 1-3
   opt:LB+sym         both S2 ingredients removed (each alone is redundant given the other)
@@ -47,7 +47,7 @@ BASELINES = ["old", "new", "new:sym"]
 
 def _cpsat(name: str) -> dict:
     from ortools.sat.python import cp_model
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     wall = {}
     original = cp_model.CpSolver.solve
 

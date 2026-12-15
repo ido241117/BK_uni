@@ -181,15 +181,15 @@ All values: `python -m profiling.facts` (`facts.md`), from `instances/hcmut/`.
 
 ## Section 3 (Encoding the Constraints), up to "Making the Encoding Fast"
 
-Rewritten 2026-12-13 as a constraint-by-constraint comparison of the legacy ASP engine, the ASP planner and the CP-SAT model; the listings are abridged from `planner/solvers/asp/core/*.lp`, `planner/solvers/asp_opt/planner.lp` and `planner/solvers/cpsat.py`.
+Rewritten 2026-12-13 as a constraint-by-constraint comparison of the legacy ASP engine, the ASP planner and the CP-SAT model; the listings are abridged from `planner/solvers/asp/asp_set/core/*.lp`, `planner/solvers/asp/asp/planner.lp` and `planner/solvers/cp_sat/cpsat/solver.py`.
 
 | Number in the text | Kind | Source |
 |---|---|---|
 | tuition in thousandths of a million VND | input | `instances/hcmut/policy/tuition.json`: `"precision": 3` |
-| soft credit targets remain requests; they never raise explicit student hard caps | code | `planner/model/facts.py`, `planner/solvers/asp_opt/adapter.py`, `planner/solvers/cpsat.py` |
-| priorities `1@20`, `1@21` in the listing | code | `planner/solvers/asp_opt/planner.lp` |
+| soft credit targets remain requests; they never raise explicit student hard caps | code | `planner/model/facts.py`, `planner/solvers/asp/asp/adapter.py`, `planner/solvers/cp_sat/cpsat/solver.py` |
+| priorities `1@20`, `1@21` in the listing | code | `planner/solvers/asp/asp/planner.lp` |
 | H11: HCMUT uses the thresholds 28, 56 and 84 | input | `instances/hcmut/policy/regulation.json`: `"year_credit_thresholds": [28, 56, 84]` |
-| frozen term stated in the legacy core since 2026-12-12; the legacy adapter passes neither frozen terms nor assumed failures | code | `planner/solvers/asp/adapter.py`, comment above `CAPABILITIES` |
+| frozen term stated in the legacy core since 2026-12-12; the legacy adapter passes neither frozen terms nor assumed failures | code | `planner/solvers/asp/asp_set/adapter.py`, comment above `CAPABILITIES` |
 
 ## Section 4.3.1 (ASP ablation study): old, patched and new encodings
 
@@ -241,7 +241,7 @@ The F1, S6-guard and "33 of 47" measurements moved 2026-12-13 to Section 4.3.1; 
 | Number in the text | Kind | Source |
 |---|---|---|
 | F1 (2026-12-11, family A): 42 runs (14 instances) unproven with and without, same optima, ratio 1.00 | report | `planner_edits.md`, sections "Current planner" and "-F1" |
-| F5: 5 s per check, 60 s per call | code | `planner/solvers/asp_opt/driver.py`, `explanations(... check_limit=5.0, time_limit=60.0)` |
+| F5: 5 s per check, 60 s per call | code | `planner/solvers/asp/asp/driver.py`, `explanations(... check_limit=5.0, time_limit=60.0)` |
 | QuickXplain | text | no number; the code is no longer in the planner (`docs/ASP-SPEED-FIXES.md`) |
 | S6 guard: no proof changes, 0.08 against 0.15 s | report | `planner_edits.md`, section "-S6guard" |
 | 33 of the 47 instances in every seed, none of the other 14, median 0.29 s (2026-12-11, family A) | report | `planner_edits.md`, "Current planner" |
@@ -304,7 +304,7 @@ Restructured 2026-12-13: the former Sections "Evaluation" and "Evaluation Result
 | re-solve 240 s | input | `evaluation/plan_quality/config.toml` `[solver] resolve_time_limit` |
 | Table "Methods": LLM trials, 130 held-out trials | code | `evaluation/solver_vs_llm/llm_trials.py` (`trials`) |
 | LLM trials (2026-12-13): Qwen3-8B Q4_K_M, llama.cpp b12977 CUDA, Tesla T4, every layer on the GPU (`-ngl 99`), two requests at once; temperature 0.6, top-p 0.95, top-k 20, min-p 0, 16 384 tokens; 10 development cases; 60 + 10 + 30 x 2 = 130; 10 per tier; 95 % Wilson | code / report | header line (`run`: `sampling`, `manifest`: `model_file`, `llama_cpp_commit`, `gpu`, `parallel`, `server_flags`) of `evaluation/solver_vs_llm/results/llm/pilot.jsonl`; `planner/solvers/llm/transport.py` (`SAMPLING`); `llm_trials.py`; `score_llm.py` (`wilson`) |
-| CP-SAT one goal at a time since 2026-12-10 | code | `planner/solvers/cpsat.py` (`solve_cpsat` docstring, stage loop) |
+| CP-SAT one goal at a time since 2026-12-10 | code | `planner/solvers/cp_sat/cpsat/solver.py` (`solve_cpsat` docstring, stage loop) |
 
 ## Section 4 (Evaluation and Results): results of each method
 

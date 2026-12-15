@@ -7,8 +7,8 @@ their inputs. This file tracks where the solvers still differ, why, and how to c
 The rules themselves are in [CONSTRAINTS.md](CONSTRAINTS.md), the features in
 [FEATURES.md](FEATURES.md), the inputs in [USER-INPUT.md](USER-INPUT.md).
 
-Solvers today: **CP-SAT** (`planner/solvers/cpsat.py`, the one students use) and the **ASP
-engine** (`planner/solvers/asp/`). Every claim below was read from the code or measured on
+Solvers today: **CP-SAT** (`planner/solvers/cp_sat/cpsat/solver.py`, the one students use) and the **ASP
+engine** (`planner/solvers/asp/asp_set/`). Every claim below was read from the code or measured on
 2026-11-28, unless marked *reasoning*.
 
 ---
@@ -147,7 +147,7 @@ What differed before, and how it was resolved.
 | Issue | Was | Resolution |
 |---|---|---|
 | Two curriculum files for one program | `cs_2023` (ASP command) vs `CS-2023-KHMT`; 18 relations hard in one, recommended in the other | `cs_2023` merged into `CS-2023-KHMT` and deleted; recommended relations are soft prerequisites (S6) in both solvers |
-| Rule values | ASP read 14–21 credits from a hand-kept `policy.lp` | Every bound from the input; `policy.lp` replaced by `planner/solvers/asp/policy.py` (compiles grading, tuition, graduation GPA, external requirements from the JSON) |
+| Rule values | ASP read 14–21 credits from a hand-kept `policy.lp` | Every bound from the input; `policy.lp` replaced by `planner/solvers/asp/asp_set/policy.py` (compiles grading, tuition, graduation GPA, external requirements from the JSON) |
 | Regular-term minimum | Hard 14 in ASP, soft 11 (S11) in CP-SAT | Soft in both |
 | Graduation-course thresholds | CP-SAT counted strictly before the term; ASP and validator through the term | Through the course's own term, the course excluded, everywhere (also in the request report) |
 | Summer rule | ASP opened every summer to every course once any summer was opted in | Per-term opt-in, `offered_terms` and project exclusion in every solver |
@@ -172,8 +172,8 @@ What differed before, and how it was resolved.
 | File | Role |
 |---|---|
 | `planner/model/input.py`, `normalize.py`, `facts.py` | Shared input, reshaping, rules, goal order, capability check |
-| `planner/solvers/cpsat.py` | CP-SAT and its `CAPABILITIES` |
-| `planner/solvers/asp/adapter.py`, `policy.py`, `core/*.lp` | ASP engine, policy compiler, `CAPABILITIES` |
+| `planner/solvers/cp_sat/cpsat/solver.py` | CP-SAT and its `CAPABILITIES` |
+| `planner/solvers/asp/asp_set/adapter.py`, `policy.py`, `core/*.lp` | ASP engine, policy compiler, `CAPABILITIES` |
 | `planner/solvers/registry.py` | Adapters, fingerprints |
 | `evaluation/validate.py` | Referee |
 | `planner/tests/test_parity.py` | Parity tests |

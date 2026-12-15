@@ -1,7 +1,7 @@
 # Adapter engine ASP (`adapter.py`)
 
 Hướng dẫn dùng và sửa bộ giải `clingo` của planner. Lựa chọn `clingo` chạy **engine ASP**
-(`planner/solvers/asp/core/*.lp`) qua adapter `planner/solvers/asp/adapter.py`. Mô tả đầy đủ
+(`planner/solvers/asp/asp_set/core/*.lp`) qua adapter `planner/solvers/asp/asp_set/adapter.py`. Mô tả đầy đủ
 encoding (facts, luật, mục tiêu, đầu ra, chỗ khác với `docs/knowledge_representation.pdf`):
 [README.md](README.md).
 
@@ -60,7 +60,7 @@ cd pipeline
 ```
 
 ```python
-from planner.solvers.asp.adapter import build_program, solve_asp
+from planner.solvers.asp.asp_set.adapter import build_program, solve_asp
 result = solve_asp(fixture, scenario, previous_plan=None, time_limit=30.0)
 # chạy lặp lại được (pipeline synthetic): 1 luồng, dừng sau N conflict (clasp --solve-limit)
 result = solve_asp(fixture, scenario, None, 120.0, threads=1, solve_limit=20000)
@@ -97,6 +97,6 @@ ngành theo tín chỉ, học phí từng kỳ, điều kiện ngoài môn, vi p
 - **Đổi quy định của trường:** sửa file trong `instances/<trường>/policy/` (grading, tuition,
   external, regulation; instances/SCHEMA.md), chạy `pytest planner instances`. Không có bản
   quy định viết tay riêng cho ASP.
-- **Gỡ engine ASP:** xóa thư mục `planner/solvers/asp/`, `tests/test_solve_asp.py`; trong
+- **Gỡ engine ASP:** xóa thư mục `planner/solvers/asp/asp_set/`, `tests/test_solve_asp.py`; trong
   `planner/cli.py` bỏ import và mục `"clingo"` của `SOLVERS`; trong `planner/solvers/registry.py`
   bỏ adapter; trong test bỏ tham số `clingo`.

@@ -1,6 +1,6 @@
 """Bo giai thu hai: OR-Tools CP-SAT.
 
-Cung dau vao (JSON + kich ban) va cung dang dau ra voi engine ASP (``planner/solvers/asp/adapter.py``),
+Cung dau vao (JSON + kich ban) va cung dang dau ra voi engine ASP (``planner/solvers/asp/asp_set/adapter.py``),
 nhung viet doc lap: doc thang JSON, khong di qua facts hay engine ASP. Nho vay hai
 bo giai co the doi chieu cheo nhau. Chi dung chung phan kiem tra dau vao va
 cach doc kich ban (muc tin chi tung ky, thu tu uu tien) trong ``facts.py``.
@@ -246,12 +246,7 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
         # "prior" never arrives here: normalize() turns it into "prerequisite" (28/11).
 
     # --- Mo mon, khoa mon, han tot nghiep, cap do mon ---------------------
-    blocked = [r for r in fixture["offerings"]["records"] if r["status"] == "not-offered"]
-    blocked += scenario.get("not_offered", [])
-    for rec in blocked:
-        key = (rec["course_code"], index.get(rec["semester_code"]))
-        if key in x:
-            model.add(attempt(*key) == 0)
+    # Not-offered records and reports are decided by facts.is_offered (offering block below).
     for c, f in fails.items():  # hoc lai phai sau ky rot
         for i in sems:
             if i <= f:

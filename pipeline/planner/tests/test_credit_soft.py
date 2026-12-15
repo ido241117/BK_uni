@@ -7,11 +7,11 @@ from evaluation.mode_cases.reference import Instance, check, repairs
 from evaluation.validate import validate_plan
 from planner.model.facts import goal_order, preference_order
 from planner.model.report import metrics, warning_items
-from planner.solvers.asp.adapter import solve_asp
-from planner.solvers.asp_opt.adapter import prepare
-from planner.solvers.asp_opt.adapter import solve as solve_asp_opt
-from planner.solvers.asp_opt.driver import Planner
-from planner.solvers.cpsat import solve_cpsat
+from planner.solvers.asp.asp_set.adapter import solve_asp
+from planner.solvers.asp.asp.adapter import prepare
+from planner.solvers.asp.asp.adapter import solve as solve_asp_opt
+from planner.solvers.asp.asp.driver import Planner
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
 
 SOLVERS = {"cpsat": solve_cpsat, "asp": solve_asp, "asp_opt": solve_asp_opt}
 FAILURE_SOLVERS = {"cpsat": solve_cpsat, "asp_opt": solve_asp_opt}

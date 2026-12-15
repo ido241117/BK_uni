@@ -2,7 +2,7 @@
 % extension.lp : the generic planning layer on top of encoding.lp
 %
 % Curriculum-, university- and student-independent.  It turns the facts of
-%   policy facts   (grades, calendar shape, tuition, graduation; asp/policy.py)
+%   policy facts   (grades, calendar shape, tuition, graduation; asp_set/policy.py)
 %   adapter facts  (groups, credits, requisites, offering, majors, loads, ...)
 %   translate.lp   (the student's record in engine vocabulary)
 % into the semantics of an extended study regulation, expressed as far as

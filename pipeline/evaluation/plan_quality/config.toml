@@ -5,7 +5,7 @@
 # Step 3 solver (planner/solvers/registry.py): "asp" (the ASP planner, goals of the input), "cpsat",
 # or "package.module:factory" for a plugged-in adapter. Outputs of steps 3-5 go to evaluation/results/<pool>/solver-<label>/ (label defaults to the
 # name), so results of different solvers or solver versions sit side by side.
-# Default since 2026-12-02: the ASP planner (planner/solvers/asp_opt/planner.lp through
+# Default since 2026-12-02: the ASP planner (planner/solvers/asp/asp/planner.lp through
 # evaluation/plan_quality/asp_opt.py; current goals S11, S1, S2, so within-range loads precede earliest graduation).
 name = "evaluation.plan_quality.asp_opt:factory"
 label = "asp_opt"

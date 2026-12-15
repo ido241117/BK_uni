@@ -31,7 +31,7 @@ def solve(case, **kw):
     from evaluation.goals import study_goals
     from planner.model.report import objective
     from planner.model.result import plan_map
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     with study_goals():
         r = solve_cpsat(case.fixture, case.scenario, time_limit=kw.pop("time_limit", 30.0), **kw)
         value = list(objective(case.fixture, case.scenario, plan_map(r))) if r["semesters"] else None
@@ -74,7 +74,7 @@ def test_seed_is_accepted_and_keeps_the_optimum(cases):
 
 
 def test_asp_opt_and_common_result_carry_the_timing(cases):
-    from planner.solvers.asp_opt.adapter import solve as solve_asp
+    from planner.solvers.asp.asp.adapter import solve as solve_asp
     from planner.solvers.registry import common_result
     c = fast(cases, "test", 1)[0]
     r = solve_asp(c.fixture, c.scenario, time_limit=30.0)

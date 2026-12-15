@@ -21,8 +21,8 @@ from typing import Any
 from planner.model.input import load_fixture
 from planner.model.report import objective as report_objective
 from planner.model.result import plan_map
-from planner.solvers.asp.adapter import solve_asp
-from planner.solvers.cpsat import solve_cpsat
+from planner.solvers.asp.asp_set.adapter import solve_asp
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
 from evaluation.validate import validate_plan
 
 

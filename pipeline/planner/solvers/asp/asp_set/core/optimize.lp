@@ -31,7 +31,7 @@
 #minimize{ D@P,I : deficit(I, D), goal(s11, P) }.
 #minimize{ D@P,I : excess(I, D), goal(s11, P) }.
 
-% The goals below have the definitions of planner/solvers/cpsat.py.
+% The goals below have the definitions of planner/solvers/cp_sat/cpsat/solver.py.
 #defined pref_band/2.  #defined summer_band/2.  #defined internship/1.
 #defined target/2.  #defined wanted/1.  #defined prev/2.
 #defined regular_plan/1.  #defined summer_plan/1.

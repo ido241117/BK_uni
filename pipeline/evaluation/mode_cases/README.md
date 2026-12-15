@@ -1,12 +1,12 @@
 # Modes of the ASP engine: check, repair, explain
 
-Tests of the modes of `planner/solvers/asp_opt/planner.lp` (run through `planner/solvers/asp_opt/driver.py`)
+Tests of the modes of `planner/solvers/asp/asp/planner.lp` (run through `planner/solvers/asp/asp/driver.py`)
 against an independent brute-force reference.
 
 | File | Role |
 |---|---|
 | `reference.py` | For every plan of a small instance, the set of constraint families it violates. Check, repairs (minimal correction sets of the student's decisions), draft repairs and explanations (minimal unsatisfiable subsets) follow without a solver. Family names are engine.lp's; keys are readable (course, term and group codes). |
-| `engine_modes.py` | Runs the engine's modes on a planner input (facts from the planner's adapter, `planner/solvers/asp_opt/adapter.py`) and translates its answers into the reference's keys. |
+| `engine_modes.py` | Runs the engine's modes on a planner input (facts from the planner's adapter, `planner/solvers/asp/asp/adapter.py`) and translates its answers into the reference's keys. |
 | `cases/*.toml` | One claim per file with its hand answer for any of check, repair, explain, draft repair. |
 
 Tests (from `pipeline/`): `python -m pytest evaluation/tests/test_modes_reference.py evaluation/tests/test_modes_cases.py`

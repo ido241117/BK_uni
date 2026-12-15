@@ -16,8 +16,8 @@ from datetime import datetime
 from pathlib import Path
 
 from evaluation.instance_set import benchmark
-from planner.solvers.asp_opt.adapter import prepare
-from planner.solvers.asp_opt.driver import Planner
+from planner.solvers.asp.asp.adapter import prepare
+from planner.solvers.asp.asp.driver import Planner
 
 REPORT = Path(__file__).parent / "results" / "explain_speed.md"
 KS = (1, 2, 3, 5)

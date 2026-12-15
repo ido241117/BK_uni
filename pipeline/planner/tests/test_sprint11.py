@@ -11,8 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from planner.model.result import plan_map  # noqa: E402
-from planner.solvers.cpsat import solve_cpsat  # noqa: E402
-from planner.solvers.asp_opt.adapter import prepare, solve as solve_optimized  # noqa: E402
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat  # noqa: E402
+from planner.solvers.asp.asp.adapter import prepare, solve as solve_optimized  # noqa: E402
 from evaluation.constraint_cases.case_input import to_input  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
 
@@ -86,7 +86,7 @@ def test_study_optimized_encoding_uses_the_same_closed_term_rules():
 
 
 def test_check_reports_a_failed_attempt_in_a_closed_term():
-    from planner.solvers.asp_opt.driver import Planner
+    from planner.solvers.asp.asp.driver import Planner
     fx, sc = two_course_input()
     sc["assumed_fail"] = [lock("A", "261")]
     sc["skip_semesters"] = ["261"]

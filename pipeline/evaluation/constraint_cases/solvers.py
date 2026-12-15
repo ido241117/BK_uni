@@ -99,7 +99,7 @@ class AspVersion:
         return {"accepted": accepted, "status": r["status"], "plan": set(cells) if accepted else None}
 
 
-# --- ASP planner (planner/solvers/asp_opt/planner.lp, its own adapter) ---------------------------
+# --- ASP planner (planner/solvers/asp/asp/planner.lp, its own adapter) ---------------------------
 
 class Asp:
     """The ASP planner: generate mode for solve rows, check mode for check rows."""
@@ -107,7 +107,7 @@ class Asp:
     unsupported: set[str] = set()
 
     def solve(self, inst: dict, fx: dict, sc: dict) -> dict:
-        from planner.solvers.asp_opt.adapter import plan_rows, prepare, run_generate
+        from planner.solvers.asp.asp.adapter import plan_rows, prepare, run_generate
         with study_goals():
             facts, ctx = prepare(fx, sc)
             r = run_generate(facts, ctx, 30.0)
@@ -119,8 +119,8 @@ class Asp:
 
     def check(self, inst: dict, fx: dict, sc: dict, cells: set[tuple[str, str]]) -> dict:
         """Check mode on the given plan: accepted when it breaks no rule instance."""
-        from planner.solvers.asp_opt.adapter import prepare
-        from planner.solvers.asp_opt.driver import Planner
+        from planner.solvers.asp.asp.adapter import prepare
+        from planner.solvers.asp.asp.driver import Planner
         facts, ctx = prepare(fx, sc)
         index = ctx["plan_index"]
         if any(s not in index for _, s in cells):
@@ -137,12 +137,12 @@ class Asp:
 # --- CP-SAT ----------------------------------------------------------------------------------
 
 class CpSat:
-    """``planner.solvers.cpsat``, one worker."""
+    """``planner.solvers.cp_sat.cpsat.solver``, one worker."""
 
     unsupported: set[str] = set()
 
     def solve(self, inst: dict, fx: dict, sc: dict) -> dict:
-        from planner.solvers.cpsat import solve_cpsat
+        from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
         with study_goals():
             r = solve_cpsat(fx, sc, None, 30.0)
             if r["status"] not in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL"):
@@ -161,7 +161,7 @@ class CpSat:
         are only offered. CP-SAT must still place every course legally: skipped terms stay empty,
         frozen terms admit only pins, and an unopened summer stays closed. It accepts the plan only
         when a solution satisfying these rules exists."""
-        from planner.solvers.cpsat import solve_cpsat
+        from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
         future = [s for s in fx["semesters"] if s > fx["student"]["current_semester"]]
         sc = copy.deepcopy(sc)
         own = {(i["course_code"], i["semester_code"]) for i in sc.get("locked", [])}

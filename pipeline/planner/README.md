@@ -3,8 +3,8 @@
 Bản mẫu chạy được từ đầu đến cuối: đọc JSON, giải bằng một trong hai bộ giải, trả lộ trình theo kỳ, rồi kiểm tra lại bằng một validator độc lập.
 
 > **Cấu trúc hiện tại (30/11/2026):** lựa chọn `clingo` là **engine ASP**
-> (`planner/solvers/asp/`, mô tả đầy đủ ở [solvers/asp/README.md](solvers/asp/README.md), cách
-> gọi ở [solvers/asp/ADAPTER.md](solvers/asp/ADAPTER.md)). Hai bộ giải đọc cùng đầu vào và giữ
+> (`planner/solvers/asp/asp_set/`, mô tả đầy đủ ở [solvers/asp/asp_set/README.md](solvers/asp/asp_set/README.md), cách
+> gọi ở [solvers/asp/asp_set/ADAPTER.md](solvers/asp/asp_set/ADAPTER.md)). Hai bộ giải đọc cùng đầu vào và giữ
 > cùng luật: [../docs/PLANNER-PARITY.md](../docs/PLANNER-PARITY.md). Các mục 2 đến 6 dưới đây
 > giữ phần mô tả và số liệu cũ; mục 4.4 và 6 là số liệu của CP-SAT và encoding cũ.
 
@@ -16,8 +16,8 @@ sánh. Dữ liệu và quy định: `instances/` (instances/SCHEMA.md).
 ```
                                                     ┌─► solvers/cpsat.py (CP-SAT) ─────────────┐
 instances/<trường> ──► model/input.py ──► normalize ┤                                          ├─► model/result.py ──► JSON lộ trình
- (hoặc JSON của web)    (đầu vào chung)  + facts.py └─► solvers/asp/adapter.py ─► engine ASP ──┘          │
-                                                         (JSON → facts)   solvers/asp/core/*.lp           ▼
+ (hoặc JSON của web)    (đầu vào chung)  + facts.py └─► solvers/asp/asp_set/adapter.py ─► engine ASP ──┘          │
+                                                         (JSON → facts)   solvers/asp/asp_set/core/*.lp           ▼
 đầu vào gốc ───────────────────────────────────────────────────────────────────────────────► evaluation/validate.py
    (đọc lại đầu vào, không dùng code của bộ giải)                                          (danh sách vi phạm)
 ```
@@ -32,7 +32,7 @@ instances/<trường> ──► model/input.py ──► normalize ┤          
 | `model/report.py` | Tính lại giá trị các mục tiêu mềm và cảnh báo từ một lộ trình đã có |
 | `model/student_requests.py` | Bảng `requests`: mỗi yêu cầu của sinh viên được đáp ứng tới đâu |
 | `solvers/cpsat.py` | Bộ giải OR-Tools CP-SAT (mục 6) |
-| `solvers/asp/` | Engine ASP: `core/*.lp`, `adapter.py`, `policy.py` (dịch quy định trong đầu vào ra facts) |
+| `solvers/asp/asp_set/` | Engine ASP: `core/*.lp`, `adapter.py`, `policy.py` (dịch quy định trong đầu vào ra facts) |
 | `solvers/registry.py` | Danh sách bộ giải cho pipeline đánh giá, dấu vân tay cache |
 | `../evaluation/validate.py` | Kiểm tra lộ trình bằng Python thuần, cố ý không dùng chung code với bộ giải |
 | `../evaluation/run_scenarios.py` | Chạy mọi kịch bản của một file request (`--fixture`; mặc định engine ASP, `--solver cpsat`) và in kết quả |
@@ -107,7 +107,7 @@ Mỗi kịch bản là một bộ giả định đặt lên cùng một hồ sơ
 
 ### 2.6 Facts sinh ra
 
-Chỉ engine ASP dùng facts. Xem bằng `python -m evaluation.run_scenarios --fixture <requests.json> --facts base`; bảng đối chiếu từng trường đầu vào với fact: [solvers/asp/README.md](solvers/asp/README.md), mục 2.
+Chỉ engine ASP dùng facts. Xem bằng `python -m evaluation.run_scenarios --fixture <requests.json> --facts base`; bảng đối chiếu từng trường đầu vào với fact: [solvers/asp/asp_set/README.md](solvers/asp/asp_set/README.md), mục 2.
 
 ## 3. Solver và thuật toán
 
@@ -122,11 +122,11 @@ Clingo là bộ giải Answer Set Programming. Ta không viết thuật toán x�
 
 ### 3.2 Luật và mục tiêu của engine ASP
 
-Luật nằm trong `planner/solvers/asp/core/*.lp`; quy định của trường đến trong đầu vào (`fixture["policy"]`) và được `solvers/asp/policy.py` dịch ra facts. Mục tiêu bật và xếp thứ tự theo yêu cầu (`model/facts.preference_order`, cùng thứ tự với CP-SAT); `goal_order` chỉ thêm mục tiêu sửa lộ trình R1 khi có `previous_plan`. Mô tả: [solvers/asp/README.md](solvers/asp/README.md); khác biệt với CP-SAT: [../docs/core/PLANNER-PARITY.md](../docs/core/PLANNER-PARITY.md).
+Luật nằm trong `planner/solvers/asp/asp_set/core/*.lp`; quy định của trường đến trong đầu vào (`fixture["policy"]`) và được `solvers/asp/asp_set/policy.py` dịch ra facts. Mục tiêu bật và xếp thứ tự theo yêu cầu (`model/facts.preference_order`, cùng thứ tự với CP-SAT); `goal_order` chỉ thêm mục tiêu sửa lộ trình R1 khi có `previous_plan`. Mô tả: [solvers/asp/asp_set/README.md](solvers/asp/asp_set/README.md); khác biệt với CP-SAT: [../docs/core/PLANNER-PARITY.md](../docs/core/PLANNER-PARITY.md).
 
 ### 3.3 Cách chạy what-if
 
-`run_scenarios.py` giải kịch bản đầu tiên làm cơ sở, rồi giải lại từng kịch bản sau và so sánh. Cả CP-SAT và hai engine ASP đều có mục tiêu sửa lộ trình R1 (ít đổi so với `previous_plan`), tách khỏi các mục tiêu mềm thông thường. Validator dùng chung kiểm tra các luật cứng của một lộ trình đã cho. Evaluation còn kiểm tra draft chính xác bằng CP-SAT (ghim các ô đã cho và đóng các ô còn lại) hoặc ASP cũ (ghim/cấm tương tự). CLI dùng CP-SAT chẩn đoán UNSAT heuristic và gợi ý bỏ từng lựa chọn; `Planner.check` trong `solvers/asp_opt` còn trả `viol(...)` và chọn cách tính tự chọn ít vi phạm nhất, còn repair/explain tìm các tập sửa/xung đột tối thiểu.
+`run_scenarios.py` giải kịch bản đầu tiên làm cơ sở, rồi giải lại từng kịch bản sau và so sánh. Cả CP-SAT và hai engine ASP đều có mục tiêu sửa lộ trình R1 (ít đổi so với `previous_plan`), tách khỏi các mục tiêu mềm thông thường. Validator dùng chung kiểm tra các luật cứng của một lộ trình đã cho. Evaluation còn kiểm tra draft chính xác bằng CP-SAT (ghim các ô đã cho và đóng các ô còn lại) hoặc ASP cũ (ghim/cấm tương tự). CLI dùng CP-SAT chẩn đoán UNSAT heuristic và gợi ý bỏ từng lựa chọn; `Planner.check` trong `solvers/asp/asp` còn trả `viol(...)` và chọn cách tính tự chọn ít vi phạm nhất, còn repair/explain tìm các tập sửa/xung đột tối thiểu.
 
 ## 4. Đầu ra
 
@@ -161,7 +161,7 @@ Ghi ra file bằng `--json output/planner.json`. Một phần tử cho mỗi k�
 
 ### 4.3 Validator
 
-`validate.py` nhận JSON gốc, kịch bản và lộ trình, rồi tự kiểm tra lại mọi ràng buộc cứng bằng Python. Nó không import `model/facts.py`, `solvers/asp/adapter.py`, `solvers/cpsat.py` hay Clingo, nên lỗi trong adapter hoặc encoding sẽ lộ ra dưới dạng vi phạm. `violations` rỗng nghĩa là lộ trình hợp lệ.
+`validate.py` nhận JSON gốc, kịch bản và lộ trình, rồi tự kiểm tra lại mọi ràng buộc cứng bằng Python. Nó không import `model/facts.py`, `solvers/asp/asp_set/adapter.py`, `solvers/cpsat.py` hay Clingo, nên lỗi trong adapter hoặc encoding sẽ lộ ra dưới dạng vi phạm. `violations` rỗng nghĩa là lộ trình hợp lệ.
 
 Giới hạn: validator chỉ kiểm tra tính hợp lệ, không kiểm tra tối ưu. Nó và solver cùng dựa trên một cách hiểu quy chế, nên nếu cách hiểu đó sai thì cả hai sai giống nhau.
 
@@ -181,7 +181,7 @@ python -m venv .venv
 .venv/Scripts/python -m pytest planner -q
 ```
 
-Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt trong đường dẫn, nên `solvers/asp/adapter.py` đọc các file `.lp` bằng Python rồi mới đưa nội dung vào Clingo.
+Lưu ý: Clingo trên Windows không mở được file có dấu tiếng Việt trong đường dẫn, nên `solvers/asp/asp_set/adapter.py` đọc các file `.lp` bằng Python rồi mới đưa nội dung vào Clingo.
 
 ## 6. Bộ giải thứ hai: OR-Tools CP-SAT
 

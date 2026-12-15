@@ -30,12 +30,12 @@ The benchmark answers four questions:
 
 | System | Tasks | Notes |
 |---|---|---|
-| **ASP planner** (`planner/solvers/asp_opt/planner.lp`; registry name `asp`) | generate, check, repair, explain | the main system |
-| **CP-SAT** reference model (`planner/solvers/cpsat.py`) | generate, check (through locks) | solves one goal at a time since 2026-12-10 (§9, P1); optional `seed` |
+| **ASP planner** (`planner/solvers/asp/asp/planner.lp`; registry name `asp`) | generate, check, repair, explain | the main system |
+| **CP-SAT** reference model (`planner/solvers/cp_sat/cpsat/solver.py`) | generate, check (through locks) | solves one goal at a time since 2026-12-10 (§9, P1); optional `seed` |
 | **LLM** (`planner/solvers/llm/`, local Qwen3-8B Q4_K_M) | generate, infeasibility claims | frozen test set of partial records only; run on a free Colab T4 through a bundle (§7) |
 | Heuristic search | not run | future work; the interface is fixed now (§11) |
 
-The legacy ASP engine (`planner/solvers/asp`) is not part of the comparison; it is used only to compare ASP versions. The independent scorer takes its definitions of goals RT, FEE, LO and TA from it, as in the report (all-goals comparison).
+The legacy ASP engine (`planner/solvers/asp/asp_set`) is not part of the comparison; it is used only to compare ASP versions. The independent scorer takes its definitions of goals RT, FEE, LO and TA from it, as in the report (all-goals comparison).
 
 ## 3. Instance families
 
@@ -244,7 +244,7 @@ State on 2026-12-10. Every run needs a yes; each pilot is inspected and reported
 - [x] Validator (`evaluation/validate.py`) and brute force for small cases (`evaluation/constraint_cases/bruteforce.py`)
 
 **Prerequisites (§9)**
-- [x] P1: CP-SAT solves one goal at a time (2026-12-10, `planner/solvers/cpsat.py`): minimize, fix the optimum as an upper bound, hint the next stage with the whole solution; one shared time limit; `OPTIMAL` only if every stage is proven; optional `seed`. Tests (`evaluation/tests/test_cpsat_lex.py`, 5 pass): 8 frozen cases proven by the former weighted model reproduce their optimum, 3 infeasible cases stay UNSAT, a 0.05 s limit is never proven, seeds 1-3 keep the optimum. On all 80 frozen cases (2026-12-10, `preflight --cpsat-only`, 5 min): no failure; 70 of 70 feasible proven (former model 68), the 2 it left open now proven and equal to the ASP values; 10 UNSAT; median 0.67 s (former 0.47 s), max 20.9 s (former 30.6 s)
+- [x] P1: CP-SAT solves one goal at a time (2026-12-10, `planner/solvers/cp_sat/cpsat/solver.py`): minimize, fix the optimum as an upper bound, hint the next stage with the whole solution; one shared time limit; `OPTIMAL` only if every stage is proven; optional `seed`. Tests (`evaluation/tests/test_cpsat_lex.py`, 5 pass): 8 frozen cases proven by the former weighted model reproduce their optimum, 3 infeasible cases stay UNSAT, a 0.05 s limit is never proven, seeds 1-3 keep the optimum. On all 80 frozen cases (2026-12-10, `preflight --cpsat-only`, 5 min): no failure; 70 of 70 feasible proven (former model 68), the 2 it left open now proven and equal to the ASP values; 10 UNSAT; median 0.67 s (former 0.47 s), max 20.9 s (former 30.6 s)
 - [x] P2: `result["timing"]` = first-plan, best-plan and proof seconds in CP-SAT (solution callback, per stage) and the ASP planner (`on_model`); kept by `registry.common_result` (2026-12-10, tested)
 - [x] P4: generators with labels of what was injected, in `evaluation/instance_set.py` (code 2026-12-10; unit tests `evaluation/tests/test_instance_set.py`, 7 pass; each generator tried on one state, not yet built as a whole):
   - [x] family A: cut states from pool `main` by progress and open failed courses (9 cells, 5-6 each), excluding the test set's 80 states (47); 1,187 states remain

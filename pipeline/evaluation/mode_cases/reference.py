@@ -3,7 +3,7 @@
 For a small instance, every plan (each course in one future term or left out) is scored with
 the set of constraint families it violates, V(p). A family instance is a pair (family, key) with
 readable keys (course codes, term codes, group names); the families and their split into hard
-and soft are those of planner/solvers/asp_opt/planner.lp:
+and soft are those of planner/solvers/asp/asp/planner.lp:
 
     m1 (C)        offering: C in a term where it does not run (records, not_offered, summers)
     m2 (C)        credit milestone of C (graduation courses, level by accumulated credits)

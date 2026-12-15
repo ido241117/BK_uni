@@ -133,7 +133,7 @@ def construct(fx: dict, sc: dict, limit: float = CONSTRUCTION_LIMIT) -> dict:
     from evaluation.validate import validate_plan
     from planner.model.report import objective
     from planner.model.result import plan_map
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     t0 = time.perf_counter()
     with study_goals():
         r = solve_cpsat(fx, sc, time_limit=limit)

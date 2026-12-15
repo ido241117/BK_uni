@@ -268,7 +268,7 @@ and `gpa.rounding.decimals`, and derives `score_10` when score bands exist.
 | `keep_old_attempts_on_transcript` | Old attempts stay visible; no rule reads it |
 | `equivalence` | `use_course_equivalents`: replaced course codes count as the same course; no rule reads it |
 
-The ASP engine (`planner/solvers/asp/policy.py`) supports only
+The ASP engine (`planner/solvers/asp/asp_set/policy.py`) supports only
 `best_passed_else_latest_pending` and refuses other values instead of silently using
 different semantics. HCMUT has no retake grade cap and no attempt limit (the former
 `gpa_attempt_selection` and `grade_cap` fields were removed on 2026-11-30).

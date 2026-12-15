@@ -45,15 +45,15 @@ substitute one for another.
 
 | Name used in this plan | Actual code and role |
 |---|---|
-| Legacy ASP solver | `planner/solvers/asp/`; registry name `asp`, planner CLI name `clingo` |
-| CP-SAT solver | `planner/solvers/cpsat.py`; registry and CLI name `cpsat` |
-| Production optimized ASP planner | `planner/solvers/asp_opt/`; exposed to cohort evaluation through `evaluation.plan_quality.asp_opt:factory` |
+| Legacy ASP solver | `planner/solvers/asp/asp_set/`; registry name `asp`, planner CLI name `clingo` |
+| CP-SAT solver | `planner/solvers/cp_sat/cpsat/solver.py`; registry and CLI name `cpsat` |
+| Production optimized ASP planner | `planner/solvers/asp/asp/`; exposed to cohort evaluation through `evaluation.plan_quality.asp_opt:factory` |
 | Frozen reference `opt` | `evaluation/asp_speed_study/versions/optimized.lp`, run through `evaluation.asp_speed_study.engines.study_input`, `solve`, and `plan_rows` |
 | Proposed LLM solver | `planner/solvers/llm/`; proposed registry and CLI name `llm` |
 
 The partial-record builder calls `evaluation.solver_vs_llm.build.solve_both(fx, sc, time_limit)` (moved there when `evaluation/benchmark` was deleted, 2026-12-09). The frozen
 `opt` reference is the **speed-study optimized encoding**, not the production
-`planner/solvers/asp_opt/` planner. Reference verification must use the same entry point.
+`planner/solvers/asp/asp/` planner. Reference verification must use the same entry point.
 Internships have no summer placement exception on either path.
 
 The partial-record test set is also distinct from:

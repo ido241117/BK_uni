@@ -37,7 +37,7 @@ instance_set.py                 <-  asp_speed_study, solver_comparison (no insta
 asp_speed_study/engines/        <-  constraint_cases/solvers.py (legacy ASP and the study versions), solver_vs_llm/build.py
 ```
 
-The ASP planner (`planner/solvers/asp_opt/`: `planner.lp`, `adapter.py`, `driver.py`) is
+The ASP planner (`planner/solvers/asp/asp/`: `planner.lp`, `adapter.py`, `driver.py`) is
 independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `plan_quality` call it directly.
 
 ## Commands

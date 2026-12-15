@@ -6,9 +6,9 @@
 
 Unlike versus_cpsat.py (goals S11, S1, S2 only), every solver runs with the planner's own goal order
 (planner.model.facts.preference_order), and every plan is scored by an independent scorer written
-from the goal definitions: cpsat.py for the shared goals (ST, R1, S1, S2, S4-S8, S10, S11, OH),
+from the goal definitions: cp_sat/cpsat/solver.py for the shared goals (ST, R1, S1, S2, S4-S8, S10, S11, OH),
 the legacy ASP engine
-(planner/solvers/asp/core/optimize.lp) for RT, FEE, LO, TA. No solver's own cost is used.
+(planner/solvers/asp/asp_set/core/optimize.lp) for RT, FEE, LO, TA. No solver's own cost is used.
 
 Part 1, shared goals: ASP planner vs CP-SAT on INSTANCES x VARIANTS. A variant turns goals on:
   base          the instance as it is (S6, S8, S4 and, with summer opt-ins, S7, S10 are on)
@@ -199,8 +199,8 @@ def _solve(fn, fx, sc, prev, limit) -> dict:
 
 def _gap(fx, sc, prev, plan) -> list[str]:
     """Rule families of the planner that reject ``plan`` (check mode); [] if it accepts it."""
-    from planner.solvers.asp_opt.adapter import prepare
-    from planner.solvers.asp_opt.driver import Planner
+    from planner.solvers.asp.asp.adapter import prepare
+    from planner.solvers.asp.asp.driver import Planner
     facts, ctx = prepare(fx, sc, prev)
     idx = ctx["plan_index"]
     try:
@@ -211,9 +211,9 @@ def _gap(fx, sc, prev, plan) -> list[str]:
 
 
 def run() -> None:
-    from planner.solvers.asp.adapter import solve_asp
-    from planner.solvers.asp_opt.adapter import solve as solve_planner
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.asp.asp_set.adapter import solve_asp
+    from planner.solvers.asp.asp.adapter import solve as solve_planner
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     b = benchmark()
     rows = []
     started = f"{datetime.now():%Y-%m-%d %H:%M}"
@@ -312,7 +312,7 @@ def _derived_part2(p2: list[dict]) -> list[str]:
 
 def pin() -> None:
     """Lock the planner's plan into CP-SAT for the part-1 runs where it beats a proven CP-SAT optimum."""
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     data = json.loads(RUNS.read_text(encoding="utf-8"))
     targets = [r for r in data["rows"] if r["part"] == 1 and _proven(r, "cpsat")
                and verdict(r, "cpsat") == "planner better"]

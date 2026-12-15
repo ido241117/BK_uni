@@ -1028,7 +1028,7 @@ An explanation says \emph{why} there is no plan; a repair says \emph{what to giv
 Three encodings state the constraints of the planning CSP (Section~\ref{sec:csp}): the legacy ASP engine, the ASP planner and the CP-SAT model. This section compares them, one constraint at a time. Here a \emph{constraint} is any requirement that a plan must meet, whether the regulation, the curriculum or the student's request imposes it. Each constraint keeps its identifier from \texttt{docs/core/CONSTRAINTS.md}: H1--H15, and HC, HS, HF, HA, HM and HI for condition courses, skipped terms, frozen terms, assumed failures, the student's minimum load and requested retakes. ASP has its own words for the parts of a program, and two of them would compete with ``constraint''. This section therefore calls a piece of input an \emph{input atom}, a program line \texttt{h :- b.} a \emph{statement}, and a line without a head, \texttt{:- b.}, a \emph{headless statement}.
 
 \begin{sloppypar}
-The two ASP encodings run on \texttt{clingo}~\cite{clingo}. ASP fits the problem because one language offers Boolean variables (choice statements), definitions of derived quantities, linear sums (aggregates), lexicographic optimization, and assumption-based solving for minimal unsatisfiable subsets. The \emph{legacy ASP engine} (\texttt{planner/solvers/asp/core}) states every constraint with the generic set layer of Hahn et al.~\cite{hahn2024reasoning}; it is kept only to compare ASP versions. The study encodings \emph{new} (\texttt{engine.lp}, a direct reading of the CSP with switches for the modes) and \emph{optimized} (\texttt{optimized.lp}, generate mode only) were built to find out what makes ASP fast; they are frozen in \texttt{evaluation/asp\_speed\_study/versions/}. The \emph{ASP planner} (\texttt{planner/solvers/asp\_opt/planner.lp}) is their result: one encoding with the generate, check, repair and explain modes and every goal of the planner, built on the optimized encoding. Its adapter (\texttt{adapter.py}) writes the input atoms from the planner input, and its driver (\texttt{driver.py}) runs the modes. The \emph{CP-SAT model} (\texttt{planner/solvers/cpsat.py}) is the reference: it is written in Python against the OR-Tools CP-SAT solver, independently of every ASP encoding.
+The two ASP encodings run on \texttt{clingo}~\cite{clingo}. ASP fits the problem because one language offers Boolean variables (choice statements), definitions of derived quantities, linear sums (aggregates), lexicographic optimization, and assumption-based solving for minimal unsatisfiable subsets. The \emph{legacy ASP engine} (\texttt{planner/solvers/asp/asp_set/core}) states every constraint with the generic set layer of Hahn et al.~\cite{hahn2024reasoning}; it is kept only to compare ASP versions. The study encodings \emph{new} (\texttt{engine.lp}, a direct reading of the CSP with switches for the modes) and \emph{optimized} (\texttt{optimized.lp}, generate mode only) were built to find out what makes ASP fast; they are frozen in \texttt{evaluation/asp\_speed\_study/versions/}. The \emph{ASP planner} (\texttt{planner/solvers/asp/asp_set\_opt/planner.lp}) is their result: one encoding with the generate, check, repair and explain modes and every goal of the planner, built on the optimized encoding. Its adapter (\texttt{adapter.py}) writes the input atoms from the planner input, and its driver (\texttt{driver.py}) runs the modes. The \emph{CP-SAT model} (\texttt{planner/solvers/cp\_sat/cpsat/solver.py}) is the reference: it is written in Python against the OR-Tools CP-SAT solver, independently of every ASP encoding.
 \end{sloppypar}
 
 The section proceeds from the general to the specific. Section~\ref{sec:asp-map} shows how each encoding states a constraint in general and what all three share. Section~\ref{sec:asp-constraints} then goes through the constraints group by group, with the code of all three encodings side by side. Section~\ref{sec:asp-modes} describes the four modes, which only the ASP planner has. The goals (Section~\ref{sec:asp-goals}) and the methods that make the planner fast (Section~\ref{sec:asp-opt}) concern the planner alone. What each method measurably does, and the comparison of the solvers, are part of the evaluation (Sections~\ref{sec:q2-ablation} and~\ref{sec:q2-benchmark}).
@@ -1058,13 +1058,13 @@ a constraint & a set declaration, turned into headless statements & a statement 
 objectives & \texttt{\#minimize} at the priority of \texttt{goal/2} (\texttt{optimize.lp}) & \texttt{\#minimize} at the priority \texttt{P} of \texttt{goal(Id,P)} & one solve per goal, highest first, each optimum then fixed as a bound\\
 \bottomrule
 \end{tabular}
-\caption{How the three encodings state the elements of the CSP. Legacy: \texttt{planner/solvers/asp/core}; planner: \texttt{planner.lp}; CP-SAT: \texttt{cpsat.py}.}
+\caption{How the three encodings state the elements of the CSP. Legacy: \texttt{planner/solvers/asp/asp_set/core}; planner: \texttt{planner.lp}; CP-SAT: \texttt{cp\_sat/cpsat/solver.py}.}
 \label{tab:asp}
 \end{table}
 
 \paragraph{Reading the code.} An ASP statement \texttt{h :- b1,...,bn.} derives \texttt{h} when all \texttt{bi} hold; \texttt{not} is negation as failure. A choice statement \texttt{\{ a : c \} 1 :- b.} lets the solver pick at most one \texttt{a}. An aggregate \texttt{\#sum\{ Cr,C : ... \}} sums over the \emph{set} of distinct tuples, so putting the course \texttt{C} into the tuple counts each course once. A headless statement \texttt{:- b.} forbids \texttt{b}. In the CP-SAT listings, \texttt{model.add(e)} adds the linear (in)equality \texttt{e}, and \texttt{add\_bool\_or([])} adds an empty clause, which no plan satisfies. All numbers are integers: tuition in thousandths of a million VND, milestones rounded up.
 
-{\sloppy\paragraph{Input.} The planner's input atoms, written by its adapter from the planner input, are: the calendar (\texttt{type/2}, \texttt{hist\_end/1}, the constant \texttt{horizon}, \texttt{skip/1}, \texttt{allow\_summer/1}, \texttt{frozen/1}); the curriculum (\texttt{credits/2}, \texttt{compulsory/1}, \texttt{elective/1}, \texttt{in\_group/2}, \texttt{min\_credits/2}, \texttt{max\_credits/2}, \texttt{total\_req/1}, \texttt{declared/1}, \texttt{major\_min/1}, \texttt{major\_list/2}); relations (\texttt{pre/3}, \texttt{co/3}, one atom per course, clause and option); levels and milestones (\texttt{not\_before/2}, \texttt{need\_before/2}, \texttt{need\_upto/2}); offering (\texttt{offer/2}, \texttt{offer\_x/3}); loads (\texttt{formal\_max/2}, \texttt{formal\_min/2}, \texttt{load\_cap/2}, \texttt{sem\_min/2}); the record (\texttt{hist/3}, \texttt{enrolled/2}); the request (\texttt{pin/2}, \texttt{must\_retake/1}, \texttt{afail/2}); and, per goal, the atoms of Table~\ref{tab:asp-goals}. The mode is the atom \texttt{mode/1}. The legacy adapter (\texttt{planner/solvers/asp/adapter.py}) writes the same information in set form: groups as \texttt{group/1} and \texttt{in/2}, bounds and credits as \texttt{map(l|u|cap|c,\ldots)}, offering as \texttt{offered\_slot/2} and \texttt{offer\_x/3}, and the request as \texttt{pin/2}, \texttt{must\_retake/1}, \texttt{skip/1}, \texttt{allow\_summer/1}, \texttt{load\_cap/2}, \texttt{sem\_min/2} and \texttt{student\_major/1}. The CP-SAT model reads the normalized input directly in Python.\par}
+{\sloppy\paragraph{Input.} The planner's input atoms, written by its adapter from the planner input, are: the calendar (\texttt{type/2}, \texttt{hist\_end/1}, the constant \texttt{horizon}, \texttt{skip/1}, \texttt{allow\_summer/1}, \texttt{frozen/1}); the curriculum (\texttt{credits/2}, \texttt{compulsory/1}, \texttt{elective/1}, \texttt{in\_group/2}, \texttt{min\_credits/2}, \texttt{max\_credits/2}, \texttt{total\_req/1}, \texttt{declared/1}, \texttt{major\_min/1}, \texttt{major\_list/2}); relations (\texttt{pre/3}, \texttt{co/3}, one atom per course, clause and option); levels and milestones (\texttt{not\_before/2}, \texttt{need\_before/2}, \texttt{need\_upto/2}); offering (\texttt{offer/2}, \texttt{offer\_x/3}); loads (\texttt{formal\_max/2}, \texttt{formal\_min/2}, \texttt{load\_cap/2}, \texttt{sem\_min/2}); the record (\texttt{hist/3}, \texttt{enrolled/2}); the request (\texttt{pin/2}, \texttt{must\_retake/1}, \texttt{afail/2}); and, per goal, the atoms of Table~\ref{tab:asp-goals}. The mode is the atom \texttt{mode/1}. The legacy adapter (\texttt{planner/solvers/asp/asp_set/adapter.py}) writes the same information in set form: groups as \texttt{group/1} and \texttt{in/2}, bounds and credits as \texttt{map(l|u|cap|c,\ldots)}, offering as \texttt{offered\_slot/2} and \texttt{offer\_x/3}, and the request as \texttt{pin/2}, \texttt{must\_retake/1}, \texttt{skip/1}, \texttt{allow\_summer/1}, \texttt{load\_cap/2}, \texttt{sem\_min/2} and \texttt{student\_major/1}. The CP-SAT model reads the normalized input directly in Python.\par}
 
 \subsection{The Constraints One by One}\label{sec:asp-constraints}
 Table~\ref{tab:enc-overview} lists every constraint and how each encoding states it. The paragraphs after it group the constraints by what they restrict: the plan space, course relations, the terms a course may use, credit milestones, term loads, graduation requirements, and pins and assumed failures. Each paragraph gives the code of all three encodings, abridged and in the same order (legacy ASP engine, planner, CP-SAT), and ends with what differs.
@@ -1098,7 +1098,7 @@ HF & a frozen term holds pins only & \texttt{s(J)} $\subseteq$ \texttt{locked(J)
 HA & an assumed failure: load, no credit, retaken later & a fixed, failed attempt object (core only) & \texttt{fixed/2} in \texttt{att/2}; cells after it; family \texttt{afl} & $\mathrm{attempt}$ adds the failure; $x_{c,i}=0$ up to it\\
 \bottomrule
 \end{tabular}
-\caption{Every constraint in the three encodings. \emph{Family}: the \texttt{viol} family of the ASP planner. \emph{Core only}: stated in \texttt{planner/solvers/asp/core}, but the legacy adapter does not pass the request. $\mathrm{attempt}(c,i)$ is $x_{c,i}$ plus 1 in the term of an assumed failure; $\mathrm{before}(r,i]$ includes term $i$.}
+\caption{Every constraint in the three encodings. \emph{Family}: the \texttt{viol} family of the ASP planner. \emph{Core only}: stated in \texttt{planner/solvers/asp/asp_set/core}, but the legacy adapter does not pass the request. $\mathrm{attempt}(c,i)$ is $x_{c,i}$ plus 1 in the term of an assumed failure; $\mathrm{before}(r,i]$ includes term $i$.}
 \label{tab:enc-overview}
 \end{table}
 
@@ -1123,7 +1123,7 @@ viol(rtk,C,0) :- must_retake(C), not planned(C).
 viol(p4,C,S)  :- nogen, take(C,S), rec(C), not rtk(C).
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py)
+# CP-SAT model (cp_sat/cpsat/solver.py)
 open_courses = [c for c in credits if c not in passed]
 improve = sorted(c for c in retake_requests(scenario) if c in passed and c in credits)
 x = {(c, i): model.new_bool_var(f"x_{c}_{i}") for c in open_courses + improve for i in sems}
@@ -1155,7 +1155,7 @@ viol(m3,(C,K),S) :- att(C,S), pre(C,K,_), not pre_ok(C,K,S).
 viol(m4,(C,K),S) :- att(C,S), co(C,K,_),  not co_ok(C,K,S).
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py)
+# CP-SAT model (cp_sat/cpsat/solver.py)
 if c not in taken or r in passed:
     continue
 if kind == "prerequisite":
@@ -1195,7 +1195,7 @@ viol(skip,S,0) :- nogen, att(C,S), type(S,summer), not allow_summer(S). % H14
 viol(frz,S,0)  :- nogen, att(C,S), frozen(S), not pin(C,S).             % HF
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py)
+# CP-SAT model (cp_sat/cpsat/solver.py)
 for c, i in x:                                     # H8, H14
     semester = semesters[i - 1]
     if not is_offered(fixture, scenario, c, semester) \
@@ -1232,7 +1232,7 @@ viol(m2,C,S) :- att(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
                 #sum{ Cr,D : by(D,S), D != C, credits(D,Cr) } < Q - H + X.
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py)
+# CP-SAT model (cp_sat/cpsat/solver.py)
 def acc_before(i: int):
     return base_acc + sum(load[j] - no_credit[j] for j in sems if j < i)
 if thresholds:                                     # H11 by accumulated credits
@@ -1262,7 +1262,7 @@ viol(smin,S,0) :- sem_min(S,M), plan(S),
                   M > #sum{ Cr,C,t : take(C,S), credits(C,Cr) ; Cr,C,f : fixed(C,S), credits(C,Cr) }.
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py)
+# CP-SAT model (cp_sat/cpsat/solver.py)
 load = {i: sum(credits[c] * x[c, i] for c in open_courses) + improve_load[i] + fail_load[i] for i in sems}
 if hi is not None:
     model.add(load[i] <= hi)                       # H7
@@ -1302,7 +1302,7 @@ viol(gmax,G,0) :- max_credits(G,K), K < #sum{ Cr,C : in_group(G,C), done(C), cre
 viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py; the path taken on the KHMT input)
+# CP-SAT model (cp_sat/cpsat/solver.py; the path taken on the KHMT input)
 for c in group["members"]:                         # H2, every required group
     model.add(done(c) == 1)
 model.add(sum(credits[c] * done(c) for c in members) >= group["required_credits"])   # H3
@@ -1334,7 +1334,7 @@ cell0(C,S) :- slot0(C,S), not afail_early(C,S).
 viol(afl,C,S) :- nogen, take(C,S), afail_early(C,S).
 \end{lstlisting}
 \begin{lstlisting}[language=Python]
-# CP-SAT model (cpsat.py)
+# CP-SAT model (cp_sat/cpsat/solver.py)
 def attempt(c: str, i: int):                       # HA: the failure is an attempt
     return x[c, i] + (1 if fails.get(c) == i else 0)
 for c, f in fails.items():                         # retaken only after it
@@ -1395,7 +1395,7 @@ an undecided call & reported: the search is marked incomplete & counted as ``no 
 cannot give up & the deadline (the end of the calendar) and a not-offered term (offering is a hard constraint) & a requested retake (no such decision in its list)\\
 \bottomrule
 \end{tabular}
-\caption{The two methods for repairs and explanations. Code: \texttt{planner/solvers/asp\_opt/planner.lp} and \texttt{driver.py}; \texttt{planner/cli.py}, functions \texttt{\_explain\_unsat}, \texttt{\_knobs}, \texttt{\_blocking\_rules}, \texttt{\_pin\_breaks}.}
+\caption{The two methods for repairs and explanations. Code: \texttt{planner/solvers/asp/asp_set\_opt/planner.lp} and \texttt{driver.py}; \texttt{planner/cli.py}, functions \texttt{\_explain\_unsat}, \texttt{\_knobs}, \texttt{\_blocking\_rules}, \texttt{\_pin\_breaks}.}
 \label{tab:explain-methods}
 \end{table}
 
@@ -1700,7 +1700,7 @@ Figure~\ref{fig:mutation} shows the rows each broken encoding fails. Removing a 
 \subsection{Solver Comparison (Q2)}\label{sec:eval-compare}
 Q1 shows that the solvers are right on small inputs; Q2 asks how they behave on full-size ones, and how close an LLM comes to them without a solver. One evaluation cannot answer that: speed, agreement and the quality of an answer without proof need different inputs and different references. Q2 therefore has six evaluations, each answering one narrower question (Table~\ref{tab:q2-parts}). They run in order: the ablation study made the ASP encoding fast enough to compare; the solver benchmark then compares the ASP planner with CP-SAT; the goal-agreement check extends that comparison from three goals to every shared goal; the explanation and repair comparison turns to inputs without a plan, where the two methods of Section~\ref{sec:asp-explain} answer differently; the partial-record test set fixes questions that an LLM can also answer; and the LLM comparison asks them.
 
-\begin{sloppypar}\noindent\textbf{Systems.} Three ASP names recur below. The \emph{ASP planner} is the production solver (\texttt{planner/solvers/asp\_opt}). The \emph{optimized ASP encoding} is the study encoding it grew out of (\texttt{asp\_speed\_study/versions/optimized.lp}); it appears in the ablation study and solves the test set. The \emph{legacy ASP engine} is the original encoding, kept only for comparison. The ASP planner is compared with the CP-SAT reference. CP-SAT's model is written independently of every ASP encoding. Since 2026-12-10 it optimizes the goals one at a time in the goal order: it minimizes a goal, fixes the optimum as an upper bound, and starts the next goal from the plan found (a solution hint), all within one time limit; a plan is proven optimal only if every goal was.\end{sloppypar}
+\begin{sloppypar}\noindent\textbf{Systems.} Three ASP names recur below. The \emph{ASP planner} is the production solver (\texttt{planner/solvers/asp/asp_set\_opt}). The \emph{optimized ASP encoding} is the study encoding it grew out of (\texttt{asp\_speed\_study/versions/optimized.lp}); it appears in the ablation study and solves the test set. The \emph{legacy ASP engine} is the original encoding, kept only for comparison. The ASP planner is compared with the CP-SAT reference. CP-SAT's model is written independently of every ASP encoding. Since 2026-12-10 it optimizes the goals one at a time in the goal order: it minimizes a goal, fixes the optimum as an upper bound, and starts the next goal from the plan found (a solution hint), all within one time limit; a plan is proven optimal only if every goal was.\end{sloppypar}
 
 \begin{table}[ht]
 \centering\small

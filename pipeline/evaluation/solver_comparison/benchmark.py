@@ -71,7 +71,7 @@ def run_one(job: tuple) -> dict:
     with goals(config):
         if solver == "cpsat":
             from planner.model.result import plan_map
-            from planner.solvers.cpsat import solve_cpsat
+            from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
             r = solve_cpsat(fx, sc, time_limit=limit, seed=seed)
             rec["seconds"] = round(time.perf_counter() - t0, 3)
             plan = plan_map(r) if r["semesters"] else None
@@ -79,7 +79,7 @@ def run_one(job: tuple) -> dict:
             vfx = fx
             rec |= {"status": r["status"], "timing": r.get("timing"), "size": r.get("solver_details")}
         else:
-            from planner.solvers.asp_opt.adapter import plan_rows, prepare, run_generate
+            from planner.solvers.asp.asp.adapter import plan_rows, prepare, run_generate
             facts, ctx = prepare(fx, sc)
             run = run_generate(facts, ctx, limit, 1, None, seed)
             rec["seconds"] = round(time.perf_counter() - t0, 3)

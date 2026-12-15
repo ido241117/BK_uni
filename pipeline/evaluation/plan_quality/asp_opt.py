@@ -1,8 +1,8 @@
-"""The ASP planner (``planner/solvers/asp_opt/planner.lp``, generate mode) as a cohort solver.
+"""The ASP planner (``planner/solvers/asp/asp/planner.lp``, generate mode) as a cohort solver.
 
     [solver] name = "evaluation.plan_quality.asp_opt:factory"      (evaluation/plan_quality/config.toml)
 
-It runs the planner's own adapter (``planner/solvers/asp_opt/adapter.py``). Against the legacy
+It runs the planner's own adapter (``planner/solvers/asp/asp/adapter.py``). Against the legacy
 ``asp`` solver:
 
 * goals S11, S1, S2 only (no interests, preferred load, fee or summer goals), run under
@@ -31,7 +31,7 @@ class AspOptSolver:
 
     def solve(self, fx: dict, sc: dict, st: dict) -> dict:
         from evaluation.goals import study_goals
-        from planner.solvers.asp_opt.adapter import solve
+        from planner.solvers.asp.asp.adapter import solve
         with study_goals():
             return solve(fx, sc, time_limit=st["time_limit"], threads=1)
 

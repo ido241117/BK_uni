@@ -2,8 +2,8 @@
 
 Every rule the planner enforces (**hard constraints**), every preference it ranks plans by
 (**soft goals**), the assumptions behind a plan, and what it only reports. The rules are the
-planner's, not one solver's: CP-SAT (`planner/solvers/cpsat.py`) and the ASP engine
-(`planner/solvers/asp/`) implement the same list, and the validator (`evaluation/validate.py`)
+planner's, not one solver's: CP-SAT (`planner/solvers/cp_sat/cpsat/solver.py`) and the ASP engine
+(`planner/solvers/asp/asp_set/`) implement the same list, and the validator (`evaluation/validate.py`)
 re-checks the hard ones independently. Where a solver does not implement a rule, the table
 says so; the details and the plan to close each gap are in
 [PLANNER-PARITY.md](PLANNER-PARITY.md).
@@ -40,7 +40,7 @@ overridden on purpose.
 
 ## 1. Hard constraints
 
-IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is the production engine (`planner/solvers/asp`); **ASP optimized** is the ASP planner `planner/solvers/asp_opt/planner.lp` (its own adapter; since 2026-12-03 one encoding with the generate, check, repair and explain modes; before, the study's `optimized.lp`, now in `evaluation/asp_speed_study/versions/`). Each constraint has accepted and rejected hand cases and most a solve case (`evaluation/constraint_cases/cases/PLAN.md`), run on the validator, every ASP version and CP-SAT. H6 has none: it is enforced as H4, and later cohorts no longer use it.
+IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is the production engine (`planner/solvers/asp/asp_set`); **ASP optimized** is the ASP planner `planner/solvers/asp/asp/planner.lp` (its own adapter; since 2026-12-03 one encoding with the generate, check, repair and explain modes; before, the study's `optimized.lp`, now in `evaluation/asp_speed_study/versions/`). Each constraint has accepted and rejected hand cases and most a solve case (`evaluation/constraint_cases/cases/PLAN.md`), run on the validator, every ASP version and CP-SAT. H6 has none: it is enforced as H4, and later cohorts no longer use it.
 
 | ID | Constraint | Source | CP-SAT | ASP | ASP optimized | Validator |
 |---|---|---|---|---|---|---|
@@ -167,9 +167,9 @@ that term (`facts.with_pinned_retakes`; HI, Q20, 22/11).
 
 ## 2. Soft goals
 
-Goal ids are shared by every solver (`facts.py`). Definitions are those of `cpsat.py`; the ASP
+Goal ids are shared by every solver (`facts.py`). Definitions are those of `cp_sat/cpsat/solver.py`; the ASP
 engine implements the same definitions in `core/optimize.lp`, and the ASP planner
-(`planner/solvers/asp_opt/planner.lp`, since 2026-12-04) every goal of both, RT, FEE, LO and TA with the
+(`planner/solvers/asp/asp/planner.lp`, since 2026-12-04) every goal of both, RT, FEE, LO and TA with the
 legacy engine's definitions.
 
 | ID | Minimizes | Active | Reported back as | CP-SAT | ASP | ASP planner |
@@ -246,7 +246,7 @@ plan differences.
 S9 was not independent student input to repair: course availability belongs to H8 offering input.
 Its level-based summer penalty is therefore retired, not replaced by another soft goal.
 
-| Operation | CP-SAT | Legacy ASP (`solvers/asp`) | ASP planner (`solvers/asp_opt`) |
+| Operation | CP-SAT | Legacy ASP (`solvers/asp/asp_set`) | ASP planner (`solvers/asp/asp`) |
 |---|---|---|---|
 | Generate an optimized plan (`solve_cpsat`, `solve_asp`, `solve`) | ✓ | ✓ | ✓ |
 | Revise a previous plan with R1 (`previous_plan`) | ✓ | ✓ | ✓ |

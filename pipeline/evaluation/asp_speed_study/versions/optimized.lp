@@ -14,7 +14,7 @@
 % engine.lp), retakes (a failed course is planned again;
 % a requested retake, must_retake/1, is planned once more even when passed,
 % and then adds load but no credits).  Since 2026-12-02 also the request
-% rules CP-SAT has (planner/solvers/cpsat.py): a student's minimum for a
+% rules CP-SAT has (planner/solvers/cp_sat/cpsat/solver.py): a student's minimum for a
 % term (sem_min/2, in every term), frozen terms (frozen/1: only
 % pinned courses), assumed failures (afail(C,F): C is taken in F and failed,
 % its credits load F, it is retaken after F).  A pin of a passed course

@@ -1,4 +1,4 @@
-"""The ASP planner's adapter (planner/solvers/asp_opt/adapter.py) gives the same input facts as the
+"""The ASP planner's adapter (planner/solvers/asp/asp/adapter.py) gives the same input facts as the
 study's path: legacy adapter + evaluation/asp_speed_study/versions/bridge.lp + legacy translate.lp
 (+ engines.study_facts), on every constraint case.
 
@@ -18,7 +18,7 @@ from evaluation.asp_speed_study.engines import BRIDGE, OLD_CORE, study_input
 from evaluation.constraint_cases.case_input import case_name, case_paths, load, to_input
 from evaluation.goals import study_goals
 from planner.model.facts import is_offered
-from planner.solvers.asp_opt.adapter import prepare
+from planner.solvers.asp.asp.adapter import prepare
 
 VOCAB = {"hist_end": 1, "g_pass": 1, "type": 2, "skip": 1, "allow_summer": 1, "compulsory": 1, "elective": 1,
          "in_group": 2, "min_credits": 2, "max_credits": 2, "credits": 2,

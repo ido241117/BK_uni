@@ -8,7 +8,7 @@ from planner.model.input import INSTANCES
 from planner.model.normalize import normalize
 from planner.model.result import plan_map
 from planner.model.student_report import build_student_report
-from planner.solvers.asp_opt.adapter import solve
+from planner.solvers.asp.asp.adapter import solve
 
 REQUIRED = ["RQ1001", "RQ1002", "RQ2003", "RQ2004"]
 ELECTIVES = ["EL3001", "EL3002", "EL3003"]

@@ -16,14 +16,14 @@ from planner.model.facts import get_scenario, validate_input
 from planner.model.input import load_fixture
 from planner.model.normalize import normalize
 from planner.model.result import diff, plan_map
-from planner.solvers.asp.adapter import build_program, solve_asp
+from planner.solvers.asp.asp_set.adapter import build_program, solve_asp
 from evaluation.validate import validate_plan
 
 
 def run_all(fixture: dict, solver: str = "clingo") -> list[dict]:
     """Kich ban dau tien la co so; cac kich ban sau co gang giu lo trinh co so."""
     if solver == "cpsat":
-        from planner.solvers.cpsat import solve_cpsat as solve_fn
+        from planner.solvers.cp_sat.cpsat.solver import solve_cpsat as solve_fn
     else:
         solve_fn = solve_asp  # "clingo" = engine ASP
     results: list[dict] = []

@@ -1,8 +1,8 @@
 % =====================================================================
 % bridge.lp : old adapter facts -> vocabulary of the new engine (study only)
 %
-% The new engine (planner/solvers/asp_opt/engine.lp) has no adapter.  For the
-% ablation study it reads the facts of planner/solvers/asp/adapter.py through
+% The new engine (planner/solvers/asp/asp/engine.lp) has no adapter.  For the
+% ablation study it reads the facts of planner/solvers/asp/asp_set/adapter.py through
 % these rules, so old, patched and new see exactly the same data.  Every rule
 % here only reads facts: grounding evaluates it fully, it adds no search.
 % Loaded with old core/translate.lp, which turns the record (taken/2,

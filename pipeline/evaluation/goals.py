@@ -17,8 +17,8 @@ from typing import Iterator
 
 from planner.model import facts as model_facts
 from planner.model import report as model_report
-from planner.solvers import cpsat as cpsat_module
-from planner.solvers.asp import adapter as old_adapter
+from planner.solvers.cp_sat.cpsat import solver as cpsat_module
+from planner.solvers.asp.asp_set import adapter as old_adapter
 
 STUDY_GOALS = ("S11", "S1", "S2")
 

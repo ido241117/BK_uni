@@ -1,4 +1,4 @@
-"""Two rules of the ASP planner (planner/solvers/asp_opt/planner.lp), each removed by a text edit, on the
+"""Two rules of the ASP planner (planner/solvers/asp/asp/planner.lp), each removed by a text edit, on the
 benchmark: does the rule change optima, proofs or time?
 
     python -m evaluation.asp_speed_study.planner_edits run      # -> results/planner_edits_runs.json (~12 min)
@@ -30,7 +30,7 @@ import clingo
 
 from evaluation.instance_set import benchmark, instances
 from evaluation.goals import study_goals
-from planner.solvers.asp_opt.adapter import ENCODING, prepare
+from planner.solvers.asp.asp.adapter import ENCODING, prepare
 
 RESULTS = Path(__file__).parent / "results"
 RUNS = RESULTS / "planner_edits_runs.json"
@@ -147,7 +147,7 @@ def report() -> None:
     L = ["# Planner rule edits", "",
          f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/planner_edits_runs.json` (runs started "
          f"{st['started']}) by `python -m evaluation.asp_speed_study.planner_edits report`. Do not edit by hand.", "",
-         f"`planner/solvers/asp_opt/planner.lp` with one rule removed by a text edit. Goals S11, S1, S2, generate "
+         f"`planner/solvers/asp/asp/planner.lp` with one rule removed by a text edit. Goals S11, S1, S2, generate "
          f"mode, {len(names)} instances (family A, `instance_set.instances()`), seeds {', '.join(map(str, st['seeds']))} "
          f"(`--rand-freq={st['rand_freq']}`), one thread, {st['time_limit']:.0f} s per run including grounding.", "",
          "## Current planner", "",

@@ -1,11 +1,11 @@
-"""Adapter: planner input -> ASP engine (``planner/solvers/asp/core``) -> common result.
+"""Adapter: planner input -> ASP engine (``planner/solvers/asp/asp_set/core``) -> common result.
 
 The ASP engine reads the same planner input as CP-SAT (``planner.model.input``) and is held to
 the same rules (docs/PLANNER-PARITY.md): load bounds, summer rules, graduation thresholds and
 goals all come from the input and from ``planner.model.facts``, not from the engine files.
 The engine does not know JSON; the adapter holds no rules, it only translates.
 
-    from planner.solvers.asp.adapter import solve_asp
+    from planner.solvers.asp.asp_set.adapter import solve_asp
     result = solve_asp(fixture, scenario, previous_plan=None, time_limit=30.0)
 
 Same signature and result shape as ``solve_cpsat`` (``result.make_result``), plus
@@ -14,7 +14,7 @@ Same signature and result shape as ``solve_cpsat`` (``result.make_result``), plu
 Clingo program, in load order:
     core/encoding.lp  core/extension.lp  <policy facts>  <adapter facts>
     core/translate.lp  core/exogenous.lp  core/student.lp  core/optimize.lp
-The policy facts are compiled from ``fixture["policy"]`` by ``planner/solvers/asp/policy.py``.
+The policy facts are compiled from ``fixture["policy"]`` by ``planner/solvers/asp/asp_set/policy.py``.
 The vocabulary the adapter emits is listed in docs/ASP_CHANGES.md.
 """
 
@@ -60,10 +60,10 @@ from planner.model.facts import (
 from planner.model.calendar import Calendar
 from planner.model.normalize import normalize
 from planner.model.result import make_result
-from planner.solvers.asp.policy import applies, compile_policy, grade_atom
+from planner.solvers.asp.asp_set.policy import applies, compile_policy, grade_atom
 
 ASP_DIR = Path(__file__).resolve().parent
-PIPELINE = ASP_DIR.parents[2]
+PIPELINE = ASP_DIR.parents[3]
 SOURCES_BEFORE = (ASP_DIR / "core" / "encoding.lp", ASP_DIR / "core" / "extension.lp")
 SOURCES_AFTER = (ASP_DIR / "core" / "translate.lp", ASP_DIR / "core" / "exogenous.lp",
                  ASP_DIR / "core" / "student.lp", ASP_DIR / "core" / "optimize.lp")
@@ -273,7 +273,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
             out.append(f"sem_min({i}, {lo}).")
         out.append(f"summer_plan({i})." if is_summer(sem) else f"regular_plan({i}).")
 
-    # -- Goal inputs (same definitions as CP-SAT, planner/solvers/cpsat.py) -----------
+    # -- Goal inputs (same definitions as CP-SAT, planner/solvers/cp_sat/cpsat/solver.py) -----------
     band = preferred_load(fixture, scenario)
     if band:
         out.append(f"pref_band({band[0]}, {band[1]}).")  # S8
@@ -569,7 +569,7 @@ def solve_asp(
 
     result = make_result(fixture, scenario, "clingo", status, takes, previous_plan)
     result["assumptions"] += [
-        "Solver: ASP engine (planner/solvers/asp/core); rule values from the planner input",
+        "Solver: ASP engine (planner/solvers/asp/asp_set/core); rule values from the planner input",
         "Past courses without a recorded term are placed in the current term",
         goals_note(fixture, scenario, "asp", CAPABILITIES["goals"], previous_plan),
     ]

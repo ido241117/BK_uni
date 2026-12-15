@@ -17,7 +17,7 @@ import pytest
 from planner.model.facts import FixtureError
 from planner.model.input import INSTANCES, curriculum_fixture
 from planner.model.result import plan_map
-from planner.solvers.asp.adapter import Calendar, build_program, solve_asp
+from planner.solvers.asp.asp_set.adapter import Calendar, build_program, solve_asp
 from planner.model.normalize import normalize
 from evaluation.validate import validate_plan
 
@@ -263,7 +263,7 @@ def test_pass_boundary_follows_letter_bands(score, retake):
 # (3.0) in term 1, retaken in term 2 with 9.0 (A). The A counts on both scales:
 # score scale = (9.0 + 3.0 + 2.5) * 7 / 21 = 4.833 -> 4.83; GPA 4 = (4.0 + 0 + 0) / 3 = 1.333 -> 1.33.
 def test_best_passed_attempt_counts_on_both_scales(monkeypatch):
-    import planner.solvers.asp.adapter as sa
+    import planner.solvers.asp.asp_set.adapter as sa
     original = sa.build_program
 
     def with_retake(fixture, sc, previous_plan=None):
@@ -394,7 +394,7 @@ def test_condition_under_mybk_code_matches_the_file():
 # --- Tag ------------------------------------------------------------------------------------
 
 def test_tags_are_read_from_json(monkeypatch, tmp_path):
-    import planner.solvers.asp.adapter as adapter
+    import planner.solvers.asp.asp_set.adapter as adapter
 
     path = tmp_path / "tags.json"
     path.write_text(json.dumps({"tags": {"AI": ELECTIVES, "core": ["RQ1001"]}}), encoding="utf-8")
@@ -407,7 +407,7 @@ def test_tags_are_read_from_json(monkeypatch, tmp_path):
 
 def test_tags_come_from_the_students_program_family(monkeypatch, tmp_path):
     # SMALL belongs to family F1: its list is used, not another family's nor the merged fallback.
-    import planner.solvers.asp.adapter as adapter
+    import planner.solvers.asp.asp_set.adapter as adapter
 
     path = tmp_path / "tags.json"
     path.write_text(json.dumps({
@@ -428,7 +428,7 @@ def test_tags_come_from_the_students_program_family(monkeypatch, tmp_path):
 def test_interest_picks_the_elective_with_that_tag(monkeypatch, tmp_path, interest, chosen):
     # One 7-credit elective out of three is needed and nothing else tells them apart, so the
     # interest objective (taste) decides which one is planned.
-    import planner.solvers.asp.adapter as adapter
+    import planner.solvers.asp.asp_set.adapter as adapter
 
     path = tmp_path / "tags.json"
     path.write_text(json.dumps({"tags": {"AI": ["EL3002"], "web": ["EL3003"]}}), encoding="utf-8")
@@ -441,7 +441,7 @@ def test_interest_picks_the_elective_with_that_tag(monkeypatch, tmp_path, intere
 
 
 def test_interest_without_courses_in_the_program_is_warned(monkeypatch, tmp_path):
-    import planner.solvers.asp.adapter as adapter
+    import planner.solvers.asp.asp_set.adapter as adapter
 
     path = tmp_path / "tags.json"
     path.write_text(json.dumps({"tags": {"AI": ["EL3002"], "robotics": ["XX9999"]}}), encoding="utf-8")

@@ -32,9 +32,9 @@ prerequisite, so the prerequisite cases cover it, and later cohorts no longer us
   same bug engine.lp had and fixed; open, 2026-12-02).
 - **The optimized encoding covers every constraint** (all but H6): added the student's minimum for a
   term, the internship's summer exception, frozen terms, assumed failures and courses
-  reported as offered (then `planner/solvers/asp_opt/optimized.lp`, now
+  reported as offered (then `planner/solvers/asp/asp/optimized.lp`, now
   `evaluation/asp_speed_study/versions/optimized.lp`; request facts from `engines.study_facts`).
-  Since 2026-12-03 the production encoding is `planner/solvers/asp_opt/planner.lp` (all modes,
+  Since 2026-12-03 the production encoding is `planner/solvers/asp/asp/planner.lp` (all modes,
   own adapter); it passes every case row, the check rows in check mode. Each new rule was broken on purpose (8 mutants kept; the 3 absolute-pin mutants went with the
   rule on 2026-12-02): each fails a case.
   The 47 benchmark instances still solve to CP-SAT's optimum (at most 0.08 s engine time).
@@ -42,7 +42,7 @@ prerequisite, so the prerequisite cases cover it, and later cohorts no longer us
   courses reported as offered in a summer. (The `allow_conditions` flag for synthetic records is
   gone since 2026-12-03: the generator no longer registers PE and military classes.)
 - **Aligned (2026-12-08):** CP-SAT now keeps skipped terms empty, including pinned courses,
-  matching both ASP engines and the validator (`cpsat.py`). Frozen terms keep the distinct
+  matching both ASP engines and the validator (`cp_sat/cpsat/solver.py`). Frozen terms keep the distinct
   pinned-course exception. A three-engine regression test checks this behavior.
 
 **A2. Anchor students: used as the anchor check, never as generator input (2026-12-03).** The

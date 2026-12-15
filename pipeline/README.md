@@ -144,7 +144,7 @@ plan. `planner/model/input.py` is the only code that builds a case, always from
   Load bounds, summer rules and goal priorities come from the input and `facts.py`, as for
   CP-SAT. The former standalone ASP command (`cli.py`, `data.py`, `translation.py`,
   `engine.py`) was deleted on 2026-11-28.
-- **CP-SAT** (`cpsat.py`). Written independently of the ASP solver: reads the JSON
+- **CP-SAT** (`cp_sat/cpsat/solver.py`). Written independently of the ASP solver: reads the JSON
   directly, decision variables x[c, i] (course c in term i), shares only `facts.py`, so the
   two solvers can check each other.
 - **Parity.** Both solvers read the same input, enforce the same hard rules and rank plans by

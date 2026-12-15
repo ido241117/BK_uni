@@ -20,7 +20,7 @@ from planner.model.facts import FixtureError, get_scenario, is_summer  # noqa: E
 from planner.model.input import curriculum_fixture  # noqa: E402
 from planner.model.normalize import normalize  # noqa: E402
 from planner.model.result import plan_map  # noqa: E402
-from planner.solvers.cpsat import solve_cpsat  # noqa: E402
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat  # noqa: E402
 from evaluation.validate import validate_plan  # noqa: E402
 
 

@@ -6,9 +6,9 @@ import pytest
 
 from evaluation.goals import study_goals
 from planner.model.facts import is_offered, offered_types
-from planner.solvers.asp.adapter import solve_asp
-from planner.solvers.asp_opt.adapter import solve as solve_asp_opt
-from planner.solvers.cpsat import solve_cpsat
+from planner.solvers.asp.asp_set.adapter import solve_asp
+from planner.solvers.asp.asp.adapter import solve as solve_asp_opt
+from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
 
 
 def fixture(**extra):
@@ -89,6 +89,23 @@ def solve_with_pin(solver, fx, course, semester, summer_opt_in=()):
 def test_all_solvers_enforce_regular_offered_terms(solver, course, semester, status):
     fx = solver_fixture(["A", "B"], {"A": [1], "B": [2]})
     result = solve_with_pin(solver, fx, course, semester)
+    assert result["status"] == status
+
+
+@pytest.mark.parametrize("solver", SOLVERS)
+@pytest.mark.parametrize("reported,status", [
+    (False, "UNSAT"),     # the not-offered record holds
+    (True, "OPTIMAL"),    # the student's report beats the record (is_offered step 2)
+])
+def test_report_overrides_not_offered_record(solver, reported, status):
+    fx = solver_fixture(["A"], {"A": [1, 2]}, offerings={"unknown_policy": "assume-open", "records": [
+        {"course_code": "A", "semester_code": "261", "status": "not-offered"}]})
+    scenario = {"id": "offering", "in_progress_results": {},
+                "locked": [{"course_code": "A", "semester_code": "261"}]}
+    if reported:
+        scenario["offered"] = [{"course_code": "A", "semester_code": "261"}]
+    with study_goals():
+        result = SOLVERS[solver](copy.deepcopy(fx), scenario, None, 5.0)
     assert result["status"] == status
 
 

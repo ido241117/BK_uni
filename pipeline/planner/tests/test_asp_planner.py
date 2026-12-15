@@ -1,4 +1,4 @@
-"""The ASP planner (planner/solvers/asp_opt: planner.lp, adapter, driver), every mode. Answers by hand.
+"""The ASP planner (planner/solvers/asp/asp: planner.lp, adapter, driver), every mode. Answers by hand.
 
 Fixture ``small()``: 7 courses of 7 credits; required RQ1001, RQ1002, RQ2003, RQ2004 (28 credits)
 plus 7 elective credits among EL3001..EL3003; the school's reference maximum is 21 credits. Terms 251 252
@@ -12,8 +12,8 @@ import pytest
 from evaluation.constraint_cases.case_input import to_input
 from evaluation.validate import validate_plan
 from planner.model.report import metrics
-from planner.solvers.asp_opt.adapter import active_goals, plan_rows, prepare, run_generate, solve
-from planner.solvers.asp_opt.driver import Planner
+from planner.solvers.asp.asp.adapter import active_goals, plan_rows, prepare, run_generate, solve
+from planner.solvers.asp.asp.driver import Planner
 
 REQUIRED = ["RQ1001", "RQ1002", "RQ2003", "RQ2004"]
 ELECTIVES = ["EL3001", "EL3002", "EL3003"]

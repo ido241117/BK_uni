@@ -1,7 +1,7 @@
 """Driver for planner.lp: generate, check, several repairs, several explanations.
 
-    from planner.solvers.asp_opt.adapter import prepare
-    from planner.solvers.asp_opt.driver import Planner
+    from planner.solvers.asp.asp.adapter import prepare
+    from planner.solvers.asp.asp.driver import Planner
     p = Planner(*prepare(fixture, scenario))
     p.generate()                     # best plan (adapter.run_generate)
     p.check('draft("CO1007",2).')    # broken rule instances of a draft: ["viol(m3,...,2)", ...]
@@ -18,7 +18,7 @@ from typing import Any
 
 import clingo
 
-from planner.solvers.asp_opt.adapter import ground, run_generate
+from planner.solvers.asp.asp.adapter import ground, run_generate
 
 
 class Planner:

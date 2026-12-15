@@ -6,7 +6,7 @@
 
 Two methods, run on the same inputs:
 
-* ASP: the repair and explain modes of ``planner/solvers/asp_opt/planner.lp`` through
+* ASP: the repair and explain modes of ``planner/solvers/asp/asp/planner.lp`` through
   ``evaluation.mode_cases.engine_modes.EngineModes`` (repairs = minimal sets of the student's decisions
   to give up, explanations = minimal unsatisfiable sets of constraint instances), with the settings of
   ``benchmark.py run modes`` (K, MODE_LIMIT, CHECK_LIMIT).
@@ -107,7 +107,7 @@ def run_one(job: tuple[str, str]) -> dict:
     from evaluation.goals import study_goals
     from evaluation.mode_cases.engine_modes import EngineModes
     from planner import cli
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     kind, iid = job
     fx, sc, labels = _load(kind, iid)
     rec = {"kind": kind, "id": iid, "labels": labels}

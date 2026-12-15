@@ -4,7 +4,7 @@
     python -m evaluation.asp_speed_study.explain_edits report   # -> results/explain_edits.md
 
 Input: the same infeasible KHMT request as explain_speed.py (R2-khmt, graduate_by = the first planned
-regular term). Encodings (``planner/solvers/asp_opt/planner.lp`` edited as text):
+regular term). Encodings (``planner/solvers/asp/asp/planner.lp`` edited as text):
   current   as it is
   -F3       a switch for every rule instance (the key rules without the conditions F3 added)
   -F2-F3    and without the switch-aware capacity bound F2
@@ -23,8 +23,8 @@ from datetime import datetime
 from pathlib import Path
 
 from evaluation.asp_speed_study.explain_speed import planner
-from planner.solvers.asp_opt import adapter
-from planner.solvers.asp_opt.driver import Planner
+from planner.solvers.asp.asp import adapter
+from planner.solvers.asp.asp.driver import Planner
 
 RESULTS = Path(__file__).parent / "results"
 RUNS = RESULTS / "explain_edits_runs.json"

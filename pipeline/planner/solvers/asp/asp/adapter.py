@@ -1,6 +1,6 @@
 """Adapter of the ASP planner (``planner.lp``): planner input -> facts -> common result.
 
-    from planner.solvers.asp_opt.adapter import build_facts, solve
+    from planner.solvers.asp.asp.adapter import build_facts, solve
     facts, ctx = build_facts(normalize(fixture), scenario)
     result = solve(fixture, scenario, time_limit=30.0)            # generate mode
 
@@ -64,7 +64,7 @@ GOALS = ("ST", "R1", "S1", "S2", "S4", "S5", "S6", "S7", "S8", "S10", "S11", "OH
          "RT", "FEE", "LO", "TA")  # implemented
 CAPABILITIES = {"fields": frozenset(SCENARIO_FIELDS), "goals": frozenset(GOALS)}
 # course tags for goal TA (written by pipeline/tag_classifier; read as the legacy ASP adapter reads them)
-TAGS_FILE = Path(__file__).resolve().parents[3] / "instances" / "hcmut" / "course-tags.json"
+TAGS_FILE = Path(__file__).resolve().parents[4] / "instances" / "hcmut" / "course-tags.json"
 
 
 def _q(value: str) -> str:
@@ -218,7 +218,7 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
     out += [f"afail({_q(c)},{plan_index[s]})." for c, s in sorted(assumed_fails(scenario).items())
             if s in plan_index]
 
-    # -- goals (definitions of planner/solvers/cpsat.py) ----------------------------------------
+    # -- goals (definitions of planner/solvers/cp_sat/cpsat/solver.py) ----------------------------------------
     band = preferred_load(fixture, scenario)
     if band:
         out.append(f"band({band[0]},{band[1]}).")                                          # S8

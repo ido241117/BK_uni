@@ -6,7 +6,7 @@
 Settings (fixed so runs are comparable): 1 clasp thread, TIME_LIMIT seconds per run (grounding
 included), seeds SEEDS with --rand-freq=RAND_FREQ (a little randomness, so one lucky search
 path does not decide a comparison), WORKERS runs in parallel processes. Two goal settings:
-the active study goals S11, S1, S2 and the historical S1-alone ablation. CP-SAT (planner/solvers/cpsat.py, same goals)
+the active study goals S11, S1, S2 and the historical S1-alone ablation. CP-SAT (planner/solvers/cp_sat/cpsat/solver.py, same goals)
 gives the reference optimum of each instance.
 """
 from __future__ import annotations
@@ -43,7 +43,7 @@ def _value(fx, sc, rows, goals):
 
 
 def _cpsat(job):
-    from planner.solvers.cpsat import solve_cpsat
+    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
     name, gname = job
     fx, sc = instances()[name]
     goals = GOAL_SETS[gname]

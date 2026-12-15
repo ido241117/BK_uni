@@ -4,8 +4,8 @@
     facts, ctx = study_input(fixture, scenario)
     run = solve("old", facts, ctx, time_limit=60)
 
-Every version reads the facts of the old adapter (``planner/solvers/asp/adapter.build_program``):
-  old      planner/solvers/asp/core, unchanged
+Every version reads the facts of the old adapter (``planner/solvers/asp/asp_set/adapter.build_program``):
+  old      planner/solvers/asp/asp_set/core, unchanged
   patched  old with some of the patches in PATCHES (text replacements on the core files)
   new      versions/engine.lp + versions/bridge.lp (old facts -> new vocabulary)
 
@@ -25,14 +25,14 @@ import clingo
 from evaluation.goals import STUDY_GOALS, study_goals
 from planner.model.facts import validate_input, with_pinned_retakes
 from planner.model.normalize import normalize
-from planner.solvers.asp import adapter as old_adapter
+from planner.solvers.asp.asp_set import adapter as old_adapter
 
 PIPELINE = Path(__file__).resolve().parents[3]
-OLD_CORE = PIPELINE / "planner" / "solvers" / "asp" / "core"
+OLD_CORE = PIPELINE / "planner" / "solvers" / "asp" / "asp_set" / "core"
 OLD_FILES = ("encoding.lp", "extension.lp", "@facts", "translate.lp", "exogenous.lp", "student.lp",
              "optimize.lp")
 # The study's frozen versions of the new and optimized encodings (the production encoding is
-# planner/solvers/asp_opt/planner.lp, with its own adapter).
+# planner/solvers/asp/asp/planner.lp, with its own adapter).
 VERSIONS = Path(__file__).resolve().parents[1] / "versions"
 NEW_ENGINE = VERSIONS / "engine.lp"
 OPT_ENGINE = VERSIONS / "optimized.lp"
