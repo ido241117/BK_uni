@@ -30,8 +30,8 @@ def slots(fx):
     return next(g["members"] for g in normalize(fx)["course_groups"] if g.get("_free_slots"))
 
 
-def test_free_elective_needs_two_slots_when_nothing_counts():
-    assert slots(toy_with_free_elective([])) == ["FREE_3_1", "FREE_3_2"]
+def test_free_elective_is_one_unit_per_missing_credit():
+    assert slots(toy_with_free_elective([])) == [f"FREE_3_0{j}" for j in range(1, 7)]
 
 
 def test_excess_elective_counts_before_outside_courses():
@@ -44,7 +44,7 @@ def test_excess_elective_counts_before_outside_courses():
 
 def test_outside_courses_fill_rest():
     fx = toy_with_free_elective([], outside=[("XX101", 3)])
-    assert len(slots(fx)) == 1
+    assert len(slots(fx)) == 3
 
 
 def test_total_credits_includes_free_elective():
@@ -69,9 +69,9 @@ def test_in_progress_outside_course_assumed_pass_fills_free_slot():
     fx = toy_with_free_elective([])
     fx["courses"].append({"code": "XX101", "name": "XX101", "credits": 3})
     fx["student"]["student_courses"].append({"course_code": "XX101", "status": "in-progress"})
-    assert len(slots(fx)) == 2                   # khong biet ket qua -> chua tru
+    assert len(slots(fx)) == 6                   # khong biet ket qua -> chua tru
     fx["student"]["_assumed_pass"] = ["XX101"]
-    assert len(slots(fx)) == 1
+    assert len(slots(fx)) == 3
 
 
 def test_cli_marks_in_progress_pass_for_normalize():
@@ -95,7 +95,7 @@ def test_block_override_moves_outside_course_into_listed_group():
     elective = next(g for g in norm["course_groups"] if g["name"] == "Tu chon")
     assert "XX101" in elective["members"]
     assert "XX101" in {cc["course_code"] for cc in norm["curriculum_courses"]}
-    assert len(slots(fx)) == 2                   # khong con tinh vao tu chon tu do
+    assert len(slots(fx)) == 6                   # khong con tinh vao tu chon tu do
 
 
 def test_block_override_moves_curriculum_course_to_free_elective():
@@ -104,13 +104,13 @@ def test_block_override_moves_curriculum_course_to_free_elective():
     norm = normalize(fx)
     elective = next(g for g in norm["course_groups"] if g["name"] == "Tu chon")
     assert "EL301" not in elective["members"]
-    assert len(slots(fx)) == 1                   # EL301 (3 TC) tinh vao tu chon tu do
+    assert len(slots(fx)) == 3                   # EL301 (3 TC) tinh vao tu chon tu do
 
 
 def test_block_override_unknown_group_is_ignored():
     fx = toy_with_free_elective([], outside=[("XX101", 3)])
     fx["student"]["block_overrides"] = {"XX101": "Khong co"}
-    assert len(slots(fx)) == 1
+    assert len(slots(fx)) == 3
 
 
 def test_block_override_into_required_group_makes_course_required():
@@ -137,7 +137,7 @@ def _summer_plan_errors(fx, course):
 
 def test_validator_allows_free_slot_in_summer():
     fx = toy_with_free_elective([])
-    assert _summer_plan_errors(fx, "FREE_3_1") == []
+    assert _summer_plan_errors(fx, "FREE_3_01") == []
 
 
 def test_validator_summer_history_is_soft_when_offering_soft():

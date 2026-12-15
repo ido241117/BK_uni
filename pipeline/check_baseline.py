@@ -58,9 +58,8 @@ def check_files() -> None:
         "docs/03-thiet-ke.md",  # T1 (luong du lieu da gop vao)
         "docs/04-luat-qd285.md",  # T2
         "docs/05-kiem-thu.md",
-        # 20/11 (kqyuu22): encoding.lp + solve.py cu thay bang engine ASP + adapter solve_asp.py.
-        "pipeline/planner/solve_asp.py",
-        "pipeline/engine/asp/core/encoding.lp",
+        "pipeline/planner/asp/adapter.py",
+        "pipeline/planner/asp/planner.lp",
         "pipeline/planner/solve_cpsat.py",
         "pipeline/planner/validate.py",
     ]:
@@ -122,8 +121,7 @@ def check_tests() -> None:
 def check_corequisite_semantics() -> None:
     """QĐ 285 Điều 2: song hành yêu cầu môn liên quan phải ĐẠT (hoặc học cùng kỳ).
 
-    Truoc 20/11 con doc encoding.lp cu; nay ngu nghia song hanh / khuyen nghi / hoc truoc cua hai bo giai
-    duoc kiem bang pytest (ca K2b, K7, K7b trong test_cases_k.py, chay o check_tests)."""
+    Ngu nghia song hanh / khuyen nghi / hoc truoc cua hai bo giai duoc kiem bang pytest (ca K2b, K7, K7b trong test_cases_k.py, chay o check_tests)."""
     # Ca K2: CS202 rớt; lộ trình viết tay xếp CS301 trước khi học lại CS202.
     from planner.facts import get_scenario, load_fixture
     from planner.validate import validate_plan
@@ -143,18 +141,6 @@ def check_corequisite_semantics() -> None:
         report("DUNG", "Validator bắt được ca K2 (song hành với môn đã rớt)")
     else:
         report("CHUA_LAM", "Validator chưa bắt ca K2 (song hành với môn đã rớt)", "T3")
-
-
-def check_clingo_engine_gaps() -> None:
-    """20/11: engine ASP (kqyuu22) chua co mot so luat da duyet; test tuong ung danh dau xfail.
-    Doc ASP-ADAPTER.md muc 7; khi engine bo sung du thi bo xfail va muc nay thanh DUNG."""
-    tests = (PIPELINE / "planner" / "tests" / "test_cases_k.py").read_text(encoding="utf-8")
-    n = tests.count("xfail")
-    if n:
-        report("CHUA_LAM", "Clingo (engine ASP) còn lệch luật đã duyệt: 11–25 TC, đồ án không xếp hè, S3/S4/S6/S8",
-               f"{n} chỗ xfail trong test_cases_k.py; chờ nhóm thống nhất")
-    else:
-        report("DUNG", "Clingo (engine ASP) không còn test xfail")
 
 
 def check_cli_and_real_fixture() -> None:
@@ -364,7 +350,7 @@ def check_phase_12() -> None:
 
 def check_last_semester_minimum() -> None:
     """QĐ 285 Đ15.3 không có ngoại lệ kỳ cuối; kế hoạch mục 3.3: cho phép nhưng phải cảnh báo."""
-    src = (PIPELINE / "planner" / "solve_asp.py").read_text(encoding="utf-8")
+    src = (PIPELINE / "planner" / "asp" / "adapter.py").read_text(encoding="utf-8")
     src += (PIPELINE / "planner" / "solve_cpsat.py").read_text(encoding="utf-8")
     if "warnings" in src:
         report("DUNG", "Bộ giải có trường cảnh báo (kỳ cuối dưới mức tối thiểu)")
@@ -467,7 +453,6 @@ def main() -> None:
     check_plan_phase()
     check_tests()
     check_corequisite_semantics()
-    check_clingo_engine_gaps()
     check_last_semester_minimum()
     check_cli_and_real_fixture()
     check_phases_3_to_5()

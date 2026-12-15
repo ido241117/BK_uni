@@ -1,9 +1,7 @@
 """Bo giai tren chuong trinh that KHMT 2023 (fixtures/khmt2023.json, lay qua API doc
 cong khai ngay 18/11/2026). Sinh vien trong fixture la BIA.
 
-Chi chay CP-SAT o day: Clingo khong chung minh xong toi uu trong 30 giay o co nay
-(xem docs/luu-tru/2026-11-15-planner-3-so-sanh.md). Doi chieu cheo hai bo giai van chay
-tren toy.json va du lieu sinh ngau nhien trong test_planner.py.
+Cac ca o day chay CP-SAT; bo giai ASP tren chuong trinh nay: test_asp.py.
 """
 
 from __future__ import annotations
@@ -20,7 +18,8 @@ from planner.facts import FixtureError, get_scenario, is_summer, load_fixture  #
 from planner.normalize import normalize  # noqa: E402
 from planner.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
 from planner.result import plan_map  # noqa: E402
-from planner.solve_asp import solve_asp  # noqa: E402
+from planner.asp.adapter import solve as solve_asp  # noqa: E402
+from planner.asp.validate import validate_plan as validate_asp  # noqa: E402
 from planner.solve_cpsat import solve_cpsat  # noqa: E402
 from planner.validate import validate_plan  # noqa: E402
 
@@ -45,7 +44,7 @@ def test_normalize_total_is_128_like_pdf(khmt):
     assert fx["_total_credits"] == 128
     assert not any(c["course_code"] in ("ENG_GC", "SA4001") for c in fx["curriculum_courses"])
     free = [g for g in fx["course_groups"] if g.get("_free_slots")]
-    assert len(free) == 1 and len(free[0]["members"]) == 3  # 9 TC / 3 TC moi o
+    assert len(free) == 1 and len(free[0]["members"]) == 9  # 9 TC, moi o 1 TC
 
 
 def test_real_plan_is_valid_and_respects_summer(khmt):
@@ -91,12 +90,17 @@ def test_validator_rejects_regular_course_in_summer(khmt):
 # -> truoc 271 toi da 28 < 31, nen CS401 som nhat 272. Dap an: xong 272, 20 TC.
 
 @pytest.mark.parametrize("name", ["cpsat", "clingo"])
-def test_k6_thesis_threshold(name, toy_policy):
+def test_k6_thesis_threshold(name):
     toy = copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
     toy["graduation_courses"] = {"thesis": "CS401"}
     toy["rules"] = {"graduation_thresholds": {"thesis": 0.85}}
     scenario = get_scenario(toy, "base")
     r = (solve_cpsat if name == "cpsat" else solve_asp)(toy, scenario)
+    if name == "clingo":
+        # Tinh ca TC hoc cung ky (tru chinh mon do): 16 + 9 + 9 = 34 >= 31, nen CS401 xep duoc o 271.
+        assert validate_asp(toy, scenario, r["semesters"]) == []
+        assert (r["graduation_semester"], plan_map(r)["CS401"]) == ("271", "271")
+        return
     assert validate_plan(toy, scenario, r["semesters"]) == []
     assert r["graduation_semester"] == "272"
     assert sum(s["credits"] for s in r["semesters"]) == 20

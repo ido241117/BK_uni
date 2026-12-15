@@ -10,7 +10,7 @@
  *   (cũ: "D. ...") là học phần tốt nghiệp. Xem `CATEGORY_NAMES`.
  * - Môn có chữ "đồ án" trong tên không xếp vào kỳ hè (người duyệt, 19/11/2026).
  * Không đưa tên, MSSV của sinh viên vào đầu vào. Điểm từng môn và điều kiện tốt nghiệp (đều lấy từ `student_courses`)
- * có đưa vào (`student.scores`, `student.graduation_conditions`) để engine ASP tính GPA và điều kiện tốt nghiệp
+ * có đưa vào (`student.scores`, `student.graduation_conditions`) để bộ giải ASP tính GPA và điều kiện tốt nghiệp
  * (20/11/2026); CP-SAT bỏ qua hai trường này. Vì vậy PLANNER_DUMP_DIR cũng ghi điểm ra file.
  */
 import { currentSemester } from '../common/semester';
@@ -43,7 +43,7 @@ export type PlannerSource = {
 export type PlannerStudentCourse = {
   course: PlannerCourse;
   status: string;
-  /** Điểm hệ 10 và điểm chữ như myBK ghi (lấy khi nhập file); engine ASP dùng tính GPA. */
+  /** Điểm hệ 10 và điểm chữ như myBK ghi (lấy khi nhập file); bộ giải ASP dùng tính GPA. */
   score?: string | null;
   letter_grade?: string | null;
   /** 24/11: đã từng đạt. Môn này mà đang "Đang học" là học cải thiện (đã đạt, rớt vẫn giữ điểm cũ). */
@@ -59,7 +59,7 @@ const REQUIRED_GROUP_NAME = 'Bat buoc (suy ra)';
 /**
  * Mã điều kiện tốt nghiệp (không phải lớp học, không xếp vào kỳ) luôn coi là điều kiện, kể cả khi
  * chương trình không có nhóm "Điều kiện tốt nghiệp" (2/132 chương trình trên database 22/11 không có).
- * Engine ASP đổi thành external_requirement; CP-SAT bỏ khỏi lịch như mọi môn điều kiện.
+ * Cả hai bộ giải bỏ khỏi lịch; bộ giải ASP báo điều kiện nào chưa đạt.
  */
 export const GRADUATION_CONDITION_CODES = ['ENG_GC', 'ENG_GC_600', 'SA4001'];
 
@@ -186,7 +186,6 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     const code = codeOf.get(o.course_id);
     if (code) (openedByCode[code] ??= []).push(o.semester_code);
   }
-  for (const code of Object.keys(openedByCode)) openedByCode[code] = [...new Set(openedByCode[code])].sort();
   // Q9: loại kỳ (1, 2, 3 = hè) môn từng mở; bộ giải ưu tiên mềm theo đây.
   const offeringHistory: Record<string, string[]> = {};
   for (const [code, sems] of Object.entries(openedByCode)) offeringHistory[code] = [...new Set(sems.map((s) => s.slice(-1)))].sort();
@@ -222,7 +221,7 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     const name = sc.counted_block === REQUIRED_BLOCK ? REQUIRED_GROUP_NAME : groupName.get(sc.counted_block);
     if (name && allCourses.has(code) && !conditions.includes(code)) blockOverrides[code] = name;
   }
-  // Engine ASP: điểm từng môn và điều kiện tốt nghiệp (ENG_GC_600, SA4001...) đạt hay chưa, theo `student_courses`.
+  // Bộ giải ASP: điểm từng môn và điều kiện tốt nghiệp (ENG_GC_600, SA4001...) đạt hay chưa, theo `student_courses`.
   const conditionCodes = new Set([...categoryCodes('conditions'), ...GRADUATION_CONDITION_CODES]);
   const scores = src.studentCourses
     .filter((sc) => sc.score || sc.letter_grade)
@@ -240,8 +239,8 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     if (dto[key] !== undefined && dto[key] !== null) scenario[key] = dto[key];
   }
 
-  // T62 (giai đoạn 12): môn gõ vào ô tự chọn tự do = ghim môn đó vào kỳ của ô. Môn ngoài chương trình thêm vào
-  // `courses` và `student.free_choices` (bộ giải trừ vào tự chọn tự do); môn trong chương trình chỉ cần ghim.
+  // T62 (giai đoạn 12): môn gõ vào ô tự chọn tự do = ghim môn đó vào kỳ của ô. Môn bất kỳ trong
+  // bảng môn, kể cả môn tự chọn của chương trình: bộ giải trừ TC của môn vào ô (`student.free_choices`).
   const freeChoices: string[] = [];
   const known = new Map((src.freeCourses ?? []).map((c) => [c.code, c]));
   const locked = [...((scenario.locked as { course_code: string; semester_code: string }[] | undefined) ?? [])];
@@ -249,7 +248,7 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     const course = known.get(item.course_code);
     if (!course || conditions.includes(course.code)) continue;
     if (!allCourses.has(course.code)) allCourses.set(course.code, course);
-    if (!inCurriculum.has(course.code)) freeChoices.push(course.code);
+    if (!freeChoices.includes(course.code)) freeChoices.push(course.code);
     if (!locked.some((l) => l.course_code === course.code)) {
       locked.push({ course_code: course.code, semester_code: item.semester_code });
     }
@@ -271,8 +270,6 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     graduation_courses: graduation,
     summer_history: summerHistory,
     offering_history: offeringHistory,
-    // Lịch sử mở lớp đầy đủ theo môn: engine ASP dùng làm mục tiêu mềm "đúng kỳ thường mở lớp".
-    opened_semesters: openedByCode,
     summer_excluded: summerExcluded,
     offerings: { unknown_policy: 'assume-open', records: [] },
     student: {

@@ -1,4 +1,4 @@
-"""So sanh engine ASP (Clingo) va CP-SAT: cung dau vao, doi chieu trang thai, muc tieu, thoi gian.
+"""So sanh bo giai ASP (Clingo) va CP-SAT: cung dau vao, doi chieu trang thai, muc tieu, thoi gian.
 
     cd pipeline
     .venv/Scripts/python -m planner.compare                 # 5 kich ban cua toy.json
@@ -6,8 +6,8 @@
 
 Hai bo giai co the tra hai lo trinh KHAC nhau ma van dung, mien la cung gia tri
 muc tieu. Vi vay so sanh bo ba (ky cuoi, tong tin chi, so thay doi), khong so
-tung mon. Engine ASP dung quy dinh cua policy.lp va thu tu muc tieu rieng
-(ASP-ADAPTER.md), nen "LECH" la ket qua binh thuong: day chinh la diem can so sanh.
+tung mon. Hai bo giai dung hai bo luat khac nhau (asp/README.md), nen "LECH" la ket qua
+binh thuong; moi lo trinh duoc kiem bang validator cua chinh bo giai do.
 """
 
 from __future__ import annotations
@@ -17,11 +17,12 @@ import random
 import time
 from typing import Any
 
+from planner.asp.adapter import solve as solve_asp
+from planner.asp.validate import validate_plan as validate_asp
 from planner.facts import load_fixture
 from planner.report import objective as report_objective
 from planner.run_scenarios import DEFAULT_FIXTURE
 from planner.result import plan_map
-from planner.solve_asp import solve_asp
 from planner.solve_cpsat import solve_cpsat
 from planner.validate import validate_plan
 
@@ -35,12 +36,12 @@ def objective(fixture: dict, scenario: dict, result: dict, previous: dict[str, s
 
 def run_pair(fixture: dict, scenario: dict, previous: dict[str, str] | None, time_limit: float):
     rows = []
-    for name, fn in (("asp", solve_asp), ("cp-sat", solve_cpsat)):
+    for name, fn, validate in (("asp", solve_asp, validate_asp), ("cp-sat", solve_cpsat, validate_plan)):
         start = time.perf_counter()
         result = fn(fixture, scenario, previous, time_limit)
         elapsed = time.perf_counter() - start
         violations = (
-            validate_plan(fixture, scenario, result["semesters"]) if result["semesters"] else []
+            validate(fixture, scenario, result["semesters"]) if result["semesters"] else []
         )
         rows.append({
             "solver": name,
@@ -99,7 +100,7 @@ def synthetic(n_courses: int, n_semesters: int, seed: int) -> dict[str, Any]:
     rng.shuffle(elective)
     elective_need = sum(credit[c] for c in elective) // 2
     total = sum(credit[c] for c in required) + elective_need
-    # Ma ky that (YYS, chi ky chinh) vi engine ASP tinh lich tu ma ky.
+    # Ma ky that (YYS, chi ky chinh) vi bo giai ASP tinh lich tu ma ky.
     semesters = [f"{24 + k // 2}{1 + k % 2}" for k in range(n_semesters + 1)]
     blocked = [
         {"course_code": c, "semester_code": rng.choice(semesters[1:]), "status": "not-offered"}

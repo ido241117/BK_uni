@@ -1,41 +1,38 @@
-import { Card, Collapse, Space, Table, Tag, Tooltip, Typography } from 'antd';
+import { Card, Collapse, Space, Tag, Typography } from 'antd';
 import type { EngineReport } from '@/types';
-import { semesterLabel } from '@/utils/semester';
 
 const { Text } = Typography;
 
-/** Tên các mức mục tiêu của engine ASP (pipeline/engine/asp/core/optimize.lp). */
+/** Tên các mục tiêu của bộ giải ASP (pipeline/planner/asp/README.md). */
 const OBJECTIVE_LABEL: Record<string, string> = {
-    gaps: 'Kỳ chính bị bỏ trống',
-    last_semester: 'Kỳ cuối (chỉ số kỳ)',
-    retakes: 'Học lại môn rớt (chỉ số kỳ, càng nhỏ càng sớm)',
-    offering_history: 'Lệch lịch mở lớp (tổng %)',
-    cost: 'Học phí (đơn vị của policy.lp)',
-    typical_term: 'Lệch kỳ điển hình',
-    level_order: 'Môn cấp 1–2 học muộn',
-    balance: 'Kỳ nặng nhất (TC)',
-    taste: 'Sở thích',
-};
-
-const REQUIREMENT_LABEL: Record<string, string> = {
-    social_work_days: 'Ngày công tác xã hội (web chưa có dữ liệu)',
+    ST: 'Lệch số TC bạn muốn',
+    S11: 'Lệch mức TC tham khảo của kỳ',
+    R1: 'Thay đổi so với lộ trình trước',
+    S1: 'Số kỳ (kể cả hè) đến kỳ cuối',
+    S6: 'Khuyến nghị bị phá',
+    S4: 'Số môn muốn học chưa xếp được',
+    S7: 'Kỳ hè lệch 6–9 TC',
+    S2: 'TC học thừa',
+    S8: 'Kỳ chính lệch 15–18 TC',
+    S5: 'Kỳ nặng nhất (TC)',
+    S10: 'TC học ở kỳ hè',
+    OH: 'Môn xếp vào loại kỳ chưa từng mở',
+    RT: 'Học lại môn rớt (càng nhỏ càng sớm)',
+    FEE: 'Học phí',
+    LO: 'Môn cấp 1–2 (càng nhỏ càng sớm)',
 };
 
 interface EngineReportCardProps {
     report: EngineReport;
-    courseName: (code: string) => string;
 }
 
-/** Thông tin thêm chỉ bộ giải Clingo (engine ASP) trả về: GPA, điều kiện tốt nghiệp, chuyên ngành, lịch mở lớp, tag. */
-const EngineReportCard = ({ report, courseName }: EngineReportCardProps) => {
+/** Thông tin thêm chỉ bộ giải Clingo (ASP) trả về: GPA, điều kiện tốt nghiệp, chuyên ngành, giá trị mục tiêu. */
+const EngineReportCard = ({ report }: EngineReportCardProps) => {
     const gpa10 = report.gpa.score_10;
     const gpa4 = report.gpa.gpa_4;
-    const tags = Object.entries(report.course_tags ?? {});
-    const interests = Object.entries(report.interests ?? {});
-    const picked = new Set(Object.keys(report.interests ?? {}));
 
     return (
-        <Card title="Thông tin thêm từ bộ giải Clingo (engine ASP)">
+        <Card title="Thông tin thêm từ bộ giải Clingo (ASP)">
             <Space orientation="vertical" size={16} style={{ width: '100%' }}>
                 <Space orientation="vertical" size={4}>
                     <Text strong>GPA (từ điểm trong file tiến độ myBK)</Text>
@@ -61,15 +58,15 @@ const EngineReportCard = ({ report, courseName }: EngineReportCardProps) => {
                             <Text type="secondary">Không có điều kiện nào đang thiếu theo dữ liệu hiện có.</Text>
                         ) : (
                             <Space wrap>
-                                {report.graduation_blocked.map(r => <Tag key={r} color="red">Chưa đạt: {REQUIREMENT_LABEL[r] ?? r}</Tag>)}
+                                {report.graduation_blocked.map(r => <Tag key={r} color="red">Chưa đạt: {r}</Tag>)}
                                 {report.external_missed.map(m => (
                                     <Tag key={`${m.requirement}-${m.year}`} color="red">
-                                        Trễ hạn năm {m.year}: {REQUIREMENT_LABEL[m.requirement] ?? m.requirement}
+                                        Trễ hạn năm {m.year}: {m.requirement}
                                     </Tag>
                                 ))}
                                 {report.external_pending.map(m => (
                                     <Tag key={`${m.requirement}-${m.year}`} color="orange">
-                                        Cần thêm {m.missing} trước hết năm {m.year}: {REQUIREMENT_LABEL[m.requirement] ?? m.requirement}
+                                        Cần thêm {m.missing} trước hết năm {m.year}: {m.requirement}
                                     </Tag>
                                 ))}
                             </Space>
@@ -78,78 +75,12 @@ const EngineReportCard = ({ report, courseName }: EngineReportCardProps) => {
 
                 {report.majors.length > 0 && (
                     <Space orientation="vertical" size={4}>
-                        <Text strong>Chuyên ngành (số môn của chuyên ngành có trong bảng điểm và lộ trình)</Text>
+                        <Text strong>Chuyên ngành (số TC của chuyên ngành có trong bảng điểm và lộ trình)</Text>
                         <Space wrap>
                             {report.majors.map(m => (
-                                <Tag key={m.code} color={m.earned ? 'green' : undefined}>{m.code}: {m.count} môn{m.earned ? ' · đủ' : ''}</Tag>
+                                <Tag key={m.code} color={m.earned ? 'green' : undefined}>{m.code}: {m.credits} TC{m.earned ? ' · đủ' : ''}</Tag>
                             ))}
                         </Space>
-                    </Space>
-                )}
-
-                {report.offering_misses.length > 0 && (
-                    <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-                        <Text strong>Môn xếp vào kỳ ít khi mở lớp (theo lịch sử mở lớp)</Text>
-                        <Table
-                            size="small"
-                            rowKey={r => `${r.course}-${r.semester}`}
-                            pagination={false}
-                            dataSource={report.offering_misses}
-                            columns={[
-                                { title: 'Mã', dataIndex: 'course', width: 110 },
-                                { title: 'Môn', key: 'name', render: (_v, r) => courseName(r.course) },
-                                { title: 'Kỳ', key: 'semester', width: 160, render: (_v, r) => semesterLabel(r.semester) },
-                                {
-                                    title: 'Không mở ở',
-                                    key: 'missed',
-                                    width: 140,
-                                    render: (_v, r) => `${r.missed_percent}% kỳ cùng loại`,
-                                },
-                            ]}
-                        />
-                    </Space>
-                )}
-
-                {interests.length > 0 && (
-                    <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-                        <Text strong>Your interests in this plan</Text>
-                        {interests.map(([tag, codes]) => (
-                            <div key={tag}>
-                                <Tag color="blue">{tag}</Tag>
-                                {codes.length
-                                    ? (
-                                        <Space size={[4, 4]} wrap>
-                                            {codes.map(code => <Tooltip key={code} title={courseName(code)}><Tag>{code}</Tag></Tooltip>)}
-                                        </Space>
-                                    )
-                                    : <Text type="secondary">no planned course has this tag</Text>}
-                            </div>
-                        ))}
-                    </Space>
-                )}
-
-                {tags.length > 0 && (
-                    <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-                        <Text strong>Tags of the planned courses</Text>
-                        <Table
-                            size="small"
-                            rowKey={([code]) => code}
-                            pagination={false}
-                            dataSource={tags}
-                            columns={[
-                                { title: 'Mã', key: 'code', width: 110, render: (_v, [code]) => code },
-                                { title: 'Môn', key: 'name', render: (_v, [code]) => courseName(code) },
-                                {
-                                    title: 'Tags',
-                                    key: 'tags',
-                                    render: (_v, [, list]) => (
-                                        <Space size={[4, 4]} wrap>
-                                            {list.map(t => <Tag key={t} color={picked.has(t) ? 'blue' : undefined}>{t}</Tag>)}
-                                        </Space>
-                                    ),
-                                },
-                            ]}
-                        />
                     </Space>
                 )}
 

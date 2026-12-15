@@ -9,7 +9,7 @@ ba cung nhin mot du lieu. Cac buoc:
    (``student.target_specialization``), danh sach mon cua khoi goc thu lai con
    danh sach cua khoi con do (H15). Khong chon thi bo cac khoi con.
 3. Khoi tu chon tu do (``pool_scope = "any"``, H13) doi thanh cac o trong
-   ``FREE_k`` bat buoc, moi o ``pool_course_credits`` TC, khong co tien quyet.
+   ``FREE_k`` bat buoc, moi o 1 TC, khong co tien quyet; hien thanh mot o (``merge_free_units``).
    Tru truoc phan hoc vuot cac nhom tu chon (mon trong chuong trinh), roi moi
    tru mon da dat ngoai chuong trinh (thu tu cua file tien do myBK).
 4. Ghi ``_total_credits`` = tong TC chuong trinh (bat buoc + nguong cac khoi
@@ -19,12 +19,62 @@ ba cung nhin mot du lieu. Cac buoc:
 from __future__ import annotations
 
 import copy
-import math
 from typing import Any
 
 from planner.facts import FixtureError
 
-DEFAULT_FREE_SLOT_CREDITS = 3
+
+def free_units(k: int, credits: int) -> list[str]:
+    """Free-elective credits left in group ``k`` as 1-credit units: any chosen course subtracts exactly.
+
+    The solvers keep the units in one term (``_free_split`` lifts that when no plan exists otherwise)
+    and :func:`merge_free_units` shows them as one slot. Names are padded so name order = unit order.
+    """
+    return [f"FREE_{k}_{j:02d}" for j in range(1, credits + 1)]
+
+
+def merge_free_units(courses: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One term's course rows with the units of each free group merged into one slot row."""
+    out: list[dict[str, Any]] = []
+    slots: dict[str, dict[str, Any]] = {}
+    for row in courses:
+        if not row["code"].startswith("FREE_"):
+            out.append(row)
+            continue
+        code = row["code"].rsplit("_", 1)[0]
+        if code in slots:
+            slots[code]["credits"] += row["credits"]
+        else:
+            slots[code] = {**row, "code": code}
+            out.append(slots[code])
+    return out
+
+
+def take_free_choices(fx: dict[str, Any], completed: set[str]) -> list[str]:
+    """Courses the student chose for the free slot (``student.free_choices``), any course of the catalogue.
+
+    A curriculum elective chosen this way leaves its own group: it counts as a free elective. A
+    required, passed or 0-credit course cannot fill the slot and is ignored.
+    """
+    credits = {c["code"]: c["credits"] for c in fx["courses"]}
+    required = {c for g in fx["course_groups"] if g["kind"] == "required" for c in g["members"]}
+    chosen = sorted({c for c in fx["student"].get("free_choices") or []
+                     if credits.get(c) and c not in required and c not in completed
+                     and c not in (fx.get("conditions") or [])})
+    for g in fx["course_groups"]:
+        g["members"] = [c for c in g["members"] if c not in chosen]
+    return chosen
+
+
+def elective_surplus(fixture: dict[str, Any], done: set[str]) -> int:
+    """Credits of ``done`` (passed or planned) beyond the needs of their elective groups that still reduce
+    the free slot. The surplus of passed courses, which ``normalize`` has deducted already, is left out."""
+    credits = {c["code"]: c["credits"] for c in fixture["courses"]}
+    total = sum(max(0, sum(credits[c] for c in g["members"] if c in done) - g["required_credits"])
+                for g in fixture["course_groups"]
+                if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed" and g["required_credits"]
+                and not g.get("parent") and not g.get("specialization"))
+    return total - fixture.get("_free_passed_excess", 0)
 
 
 def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
@@ -58,9 +108,6 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
 
     # 1. Mon dieu kien.
     conditions = set(fx.get("conditions", []))
-    # Trang thai mon dieu kien truoc khi bo: engine ASP dung lam external_requirement.
-    fx["_condition_statuses"] = {sc["course_code"]: sc["status"] for sc in fx["student"]["student_courses"]
-                                 if sc["course_code"] in conditions}
     if conditions:
         fx["curriculum_courses"] = [cc for cc in fx["curriculum_courses"] if cc["course_code"] not in conditions]
         for g in groups:
@@ -73,12 +120,6 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
     # 2. Chuyen nganh.
     target = fx["student"].get("target_specialization")
     children = [g for g in groups if g.get("parent")]
-    # Khoi con theo chuyen nganh truoc khi gop: engine ASP dung lam major/major_course.
-    fx["_specializations"] = [
-        {"code": g.get("specialization"), "name": g["name"], "members": list(g["members"]),
-         "required_count": g.get("required_count"), "required_credits": g.get("required_credits")}
-        for g in children if g.get("specialization")
-    ]
     if target is not None:
         chosen = [g for g in children if g.get("specialization") == target]
         if not chosen:
@@ -118,8 +159,7 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
     #    Giai doan 12 (T62, 23/11): mon NGOAI chuong trinh sinh vien go ma vao o tu chon tu do
     #    (``student.free_choices``, backend ghim kem). Tru vao o trong sau mon da dat; mon nay thanh khoi
     #    bat buoc rieng de bo giai xep dung cho ghim.
-    planned_free = sorted({c for c in fx["student"].get("free_choices") or []
-                           if c in credits and c not in in_curriculum and c not in completed})
+    planned_free = take_free_choices(fx, completed)
     planned_credits = sum(credits[c] for c in planned_free)
     out_groups = []
     for k, g in enumerate(groups, start=1):
@@ -127,17 +167,19 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
             out_groups.append(g)
             continue
         need = g["required_credits"] or 0
-        per = g.get("pool_course_credits") or DEFAULT_FREE_SLOT_CREDITS
         used_excess = min(excess, need)
         excess -= used_excess
         used_outside = min(outside, need - used_excess)
         outside -= used_outside
         used_planned = min(planned_credits, need - used_excess - used_outside)
         planned_credits -= used_planned
+        # Slot size before the student's choices, and passed surplus already deducted (count it once).
+        fx["_free_need"] = fx.get("_free_need", 0) + need - used_excess - used_outside
+        fx["_free_passed_excess"] = fx.get("_free_passed_excess", 0) + used_excess
         left = max(0, need - used_excess - used_outside - used_planned)
-        slots = [f"FREE_{k}_{j}" for j in range(1, math.ceil(left / per) + 1)]
+        slots = free_units(k, left)
         for code in slots:
-            fx["courses"].append({"code": code, "name": f"O tu chon tu do ({g['name']})", "credits": per})
+            fx["courses"].append({"code": code, "name": f"O tu chon tu do ({g['name']})", "credits": 1})
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None,
                                              "recommended_term": None})
         out_groups.append({"name": f"{g['name']} (o trong)", "kind": "required", "required_count": None,
@@ -146,10 +188,11 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
         fx.setdefault("_free_outside_credits", 0)
         fx["_free_outside_credits"] += used_outside
     if planned_free:
-        for code in planned_free:
+        for code in (c for c in planned_free if c not in in_curriculum):
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None, "recommended_term": None})
         out_groups.append({"name": "Tu chon tu do ban chon", "kind": "required", "required_count": None,
-                           "required_credits": None, "pool_scope": "listed", "members": planned_free})
+                           "required_credits": None, "pool_scope": "listed", "members": planned_free,
+                           "_free_chosen": True})
     fx["course_groups"] = out_groups
     fx["_total_credits"] = total
     fx["_normalized"] = True

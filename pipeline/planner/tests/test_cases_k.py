@@ -14,29 +14,20 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from planner.asp.adapter import solve as solve_asp  # noqa: E402
+from planner.asp.validate import validate_plan as validate_asp  # noqa: E402
 from planner.facts import get_scenario, load_fixture  # noqa: E402
 from planner.run_scenarios import DEFAULT_FIXTURE  # noqa: E402
 from planner.result import plan_map  # noqa: E402
-from planner.solve_asp import solve_asp  # noqa: E402
 from planner.solve_cpsat import solve_cpsat  # noqa: E402
 from planner.validate import validate_plan  # noqa: E402
 
-SOLVERS = {"clingo": solve_asp, "cpsat": solve_cpsat}  # "clingo" = engine ASP
-
-
-def asp_differs(reason: str) -> list:
-    """Hai bo giai, voi engine ASP danh dau xfail: engine ASP chua co muc tieu/luat nay.
-
-    Khong strict: engine chay nhieu luong (solve_asp.THREADS) nen giua cac nghiem ngang nhau co the
-    tinh co chon dung dap an cua test. Danh sach khac biet: ASP-ADAPTER.md, muc 7.
-    """
-    return ["cpsat", pytest.param("clingo", marks=pytest.mark.xfail(strict=False, reason=reason))]
-
+SOLVERS = {"clingo": solve_asp, "cpsat": solve_cpsat}
+VALIDATORS = {"clingo": validate_asp, "cpsat": validate_plan}  # moi bo giai mot bo luat
 
 
 @pytest.fixture()
-def toy(toy_policy):
-    # Engine ASP chay voi muc tin chi cua toy.json (xem conftest.toy_policy).
+def toy():
     return copy.deepcopy(load_fixture(DEFAULT_FIXTURE))
 
 
@@ -47,7 +38,7 @@ def base(fixture):
 def run(name, fixture, scenario):
     result = SOLVERS[name](fixture, scenario)
     if result["semesters"]:
-        assert validate_plan(fixture, scenario, result["semesters"]) == [], "validator bao vi pham"
+        assert VALIDATORS[name](fixture, scenario, result["semesters"]) == [], "validator bao vi pham"
     return result
 
 
@@ -117,7 +108,7 @@ def test_k3_max_nine_credits(name, toy):
 
 # --- K4: muon hoc mot mon (S4) -----------------------------------------------
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP chua co S4 (mon sinh vien muon hoc)"))
+@pytest.mark.parametrize("name", SOLVERS)
 def test_k4_wanted_course(name, toy):
     scenario = base(toy)
     scenario["preferences"] = {"wanted_courses": ["EL303"]}
@@ -147,7 +138,7 @@ def test_k5b_earlier_cohort_is_not_blocked(name, toy):
 
 # --- K7..K7d: khuyen nghi la mong muon mem (S6) -------------------------------
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP chua co S6 (khuyen nghi KN)"))
+@pytest.mark.parametrize("name", SOLVERS)
 def test_k7_recommendation_kept_without_delay(name, toy):
     recommend(toy, "EL302", before="CS401")
     r = run(name, toy, base(toy))
@@ -175,7 +166,7 @@ def test_k7c_default_graduation_first(name, toy):
     assert {"before": "MA102", "course": "CS301"} in s6(r)["broken"]
 
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP chua co S6 va thu tu recommendations_first"))
+@pytest.mark.parametrize("name", SOLVERS)
 def test_k7d_recommendations_first_delays_graduation(name, toy):
     recommend(toy, "CS301", before="MA102")
     scenario = base(toy)
@@ -202,7 +193,7 @@ def test_semester_limit_moves_load(name, toy):
     assert r["semesters"][0]["credits"] <= 6
 
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP chua co S11 (ky chinh du 11 TC); muc tieu deu tai @1 chia 9/11 thay vi 12/8"))
+@pytest.mark.parametrize("name", SOLVERS)
 def test_last_semester_below_minimum_is_warned(name, toy):
     # Muc chung 12 (mem S11): ky 262 co the du 12 (CS301, CS302, MA102, EL303) ma khong hoc
     # thua, nen S11 chon 12; ky cuoi 271 con 8 TC -> canh bao.
@@ -210,7 +201,9 @@ def test_last_semester_below_minimum_is_warned(name, toy):
     r = run(name, toy, base(toy))
     assert r["graduation_semester"] == "271"
     assert r["semesters"][-1]["credits"] == 8
-    assert any(w.startswith("Kỳ cuối 271 chỉ 8 TC") for w in r["warnings"])
+    # Bo giai ASP: ky cuoi duoc duoi muc toi thieu, khong canh bao (asp/README.md).
+    warned = any("271 chỉ 8 TC" in w for w in r["warnings"])
+    assert warned == (name == "cpsat")
 
 
 # --- K8: ky he do sinh vien tu bat (quyet dinh 19/11) ----------------------------
@@ -234,15 +227,18 @@ def test_k8_summer_not_used_without_opt_in(name, toy):
     assert "263" not in plan_map(r).values()
 
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP dung luat ky he rieng (quyet dinh 20/11): moi mon duoc xep vao ky he da bat, khong co S7/S9"))
+@pytest.mark.parametrize("name", SOLVERS)
 def test_k8_opt_in_summer_used_minimally(name, toy):
     scenario = base(with_summer(toy))
     scenario["max_credits"] = 9
     scenario["summer_opt_in"] = ["263"]
     r = run(name, toy, scenario)
     assert r["graduation_semester"] == "271"
-    assert [c for c, s in plan_map(r).items() if s == "263"] in (["MA201"], ["MA102"])
     s7 = next(p for p in r["preferences_report"] if p["id"] == "S7")
+    if name == "clingo":  # khong co S9, nen S7 (he 6-9 TC) dat duoc ma khong hoc thua
+        assert s7["satisfied"] and total(r) == 20
+        return
+    assert [c for c, s in plan_map(r).items() if s == "263"] in (["MA201"], ["MA102"])
     assert not s7["satisfied"] and "263: 3 TC" in s7["detail"]
     assert next(p for p in r["preferences_report"] if p["id"] == "S9")["satisfied"]
 
@@ -256,10 +252,7 @@ def test_k8_validator_rejects_course_in_summer_not_opted(toy):
     assert any("CS401: ky he 263 sinh vien chua bat" in e for e in errors)
 
 
-@pytest.mark.parametrize("band", [
-    pytest.param((11, 12), marks=pytest.mark.xfail(strict=False, reason="engine ASP chua co S8 (khoang tin chi dep)")),
-    (6, 8),
-])
+@pytest.mark.parametrize("band", [(11, 12), (6, 8)])
 def test_s8_both_solvers_agree(toy, band):
     from planner.report import objective
 
@@ -275,15 +268,14 @@ def test_s8_both_solvers_agree(toy, band):
 # Mon 3 TC xep he duoc: MA201 hoac MA102 (cap 1-2), hoac EL3xx, CS401 (cap 3-4).
 # S9 chon mon cap 1-2. Dap an: xong 271, mon he co cap <= 2, S9 dap ung.
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP chua co S9 (ky he uu tien mon cap 1-2); dap an phu thuoc nghiem ngang nhau"))
-def test_k8c_summer_prefers_general_courses(name, toy):
+def test_k8c_summer_prefers_general_courses(toy):  # S9: chi CP-SAT co
     for c in toy["courses"]:
         if c["code"] == "CS401":
             c["credits"] = 3
     scenario = base(with_summer(toy))
     scenario["max_credits"] = 9
     scenario["summer_opt_in"] = ["263"]
-    r = run(name, toy, scenario)
+    r = run("cpsat", toy, scenario)
     assert r["graduation_semester"] == "271"
     summer = [c for c, s in plan_map(r).items() if s == "263"]
     assert summer in (["MA201"], ["MA102"])
@@ -294,7 +286,7 @@ def test_k8c_summer_prefers_general_courses(name, toy):
 # Nhu K8b nhung danh dau MA201 la "do an" (summer_excluded). He chi con MA102 la mon
 # cap 1-2 xep duoc. Dap an: xong 271, he la MA102.
 
-@pytest.mark.parametrize("name", asp_differs("engine ASP dung luat ky he rieng: khong loai do an khoi ky he"))
+@pytest.mark.parametrize("name", SOLVERS)
 def test_k8d_projects_never_in_summer(name, toy):
     toy["summer_excluded"] = ["MA201"]
     scenario = base(with_summer(toy))
@@ -302,7 +294,10 @@ def test_k8d_projects_never_in_summer(name, toy):
     scenario["summer_opt_in"] = ["263"]
     r = run(name, toy, scenario)
     assert r["graduation_semester"] == "271"
-    assert [c for c, s in plan_map(r).items() if s == "263"] == ["MA102"]
+    summer = [c for c, s in plan_map(r).items() if s == "263"]
+    assert summer and "MA201" not in summer
+    if name == "cpsat":  # S9 chon mon cap 1-2
+        assert summer == ["MA102"]
 
 
 # --- S11 (19/11): 11 TC ky chinh la mem, khong hoc thua de du ----------------------

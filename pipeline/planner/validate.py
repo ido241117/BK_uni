@@ -15,7 +15,7 @@ import re
 from typing import Any
 
 from planner.facts import graduation_pairs
-from planner.normalize import normalize
+from planner.normalize import elective_surplus, normalize
 
 
 def validate_plan(
@@ -172,20 +172,14 @@ def validate_plan(
     # Yeu cau tot nghiep.
     done = passed | set(when)
     # Du khoi tu chon goc (ke ca mon se hoc) bu vao o tu chon tu do (giong solve_cpsat, 22/11).
-    excess = sum(
-        max(0, sum(credits[c] for c in g["members"] if c in done) - g["required_credits"])
-        for g in fixture["course_groups"]
-        if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed" and g["required_credits"]
-        and not g.get("parent") and not g.get("specialization")
-    )
+    excess = elective_surplus(fixture, done)
     free_groups = [g for g in fixture["course_groups"] if g.get("_free_slots")]
     for group in fixture["course_groups"]:
         members = group["members"]
         if group.get("_free_slots") and members:
-            per = credits[members[0]]
-            have = sum(per for c in members if c in done) + (excess if len(free_groups) == 1 else 0)
-            if have < per * len(members):
-                errors.append(f"khoi '{group['name']}': {have}/{per * len(members)} TC tu chon tu do")
+            have = sum(1 for c in members if c in done) + (excess if len(free_groups) == 1 else 0)  # moi o 1 TC
+            if have < len(members):
+                errors.append(f"khoi '{group['name']}': {have}/{len(members)} TC tu chon tu do")
             continue
         if group["kind"] == "required":
             for course in members:

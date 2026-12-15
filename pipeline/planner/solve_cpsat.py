@@ -1,7 +1,7 @@
 """Bo giai thu hai: OR-Tools CP-SAT.
 
-Cung dau vao (JSON + kich ban) va cung dang dau ra voi engine ASP (``solve_asp.py``),
-nhung viet doc lap: doc thang JSON, khong di qua facts hay engine ASP. Nho vay hai
+Cung dau vao (JSON + kich ban) va cung dang dau ra voi bo giai ASP (``planner/asp``),
+nhung viet doc lap: doc thang JSON, khong di qua facts hay bo giai ASP. Nho vay hai
 bo giai co the doi chieu cheo nhau. Chi dung chung phan kiem tra dau vao va
 cach doc kich ban (muc tin chi tung ky, thu tu uu tien) trong ``facts.py``.
 
@@ -41,6 +41,20 @@ from planner.facts import (
 )
 from planner.normalize import normalize
 from planner.result import make_result
+
+
+def _counted_excess(group: dict[str, Any], members: list[str], credits: dict[str, int], picked: set[str]) -> int:
+    """Most credits of an elective group that may move to the free-elective slot: the surplus of the
+    courses the student passed or chose, else the smallest overshoot any choice of courses leaves.
+    Without this limit the solver fills the free slot with electives the student never chose."""
+    need = group["required_credits"] - sum(credits[c] for c in members if c in picked)
+    if need <= 0:
+        return -need
+    sums = {0}
+    for c in members:
+        if c not in picked:
+            sums |= {s + credits[c] for s in sums if s < need}
+    return min((s - need for s in sums if s >= need), default=0)
 
 
 def solve_cpsat(
@@ -106,22 +120,30 @@ def solve_cpsat(
     # --- Yeu cau tot nghiep ----------------------------------------------
     # Du nhom tu chon (ke ca mon se hoc) tinh sang tu chon tu do (myBK "Da dung de xet TCTD", 22/11).
     excess_vars = []
+    picked = passed | set(pinned(scenario)) | set(prefs["wanted_courses"])
     for group in fixture["course_groups"]:
         members = [c for c in group["members"] if c in credits]
         if (group["kind"] == "elective" and group.get("pool_scope", "listed") == "listed" and group["required_credits"]
                 and not group.get("parent") and not group.get("specialization")):  # chi khoi goc, tranh dem hai lan
-            top = sum(credits[c] for c in members)
-            ex = model.new_int_var(0, max(top, 0), f"excess_{len(excess_vars)}")
+            ex = model.new_int_var(0, _counted_excess(group, members, credits, picked), f"excess_{len(excess_vars)}")
             model.add(ex <= sum(credits[c] * done(c) for c in members) - group["required_credits"])
             excess_vars.append(ex)
     free_groups = [g for g in fixture["course_groups"] if g.get("_free_slots")]
     for group in fixture["course_groups"]:
         members = [c for c in group["members"] if c in credits]
         if group.get("_free_slots") and members:
-            # O tu do: du TC = so o x TC/o; phan du nhom tu chon (chia deu cho cac khoi tu do) bu vao.
-            per = credits[members[0]]
-            share = sum(excess_vars) if len(free_groups) == 1 else 0
-            model.add(sum(per * done(c) for c in members) + share >= per * len(members))
+            # O tu do: moi o 1 TC; phan du nhom tu chon (chi khi co mot khoi tu do) bu vao.
+            # Phan du cua mon DA DAT normalize da tru roi, khong tinh lan nua.
+            share = sum(excess_vars) - fixture.get("_free_passed_excess", 0) if len(free_groups) == 1 else 0
+            model.add(sum(done(c) for c in members) + share >= len(members))
+            # Mot o tu do cho ca lo trinh: cac TC nam cung mot ky. Khi phai chia (_free_split): TC sau khong som hon
+            # TC truoc (cac TC giong het nhau, chi de bo lo trinh trung lap).
+            for a, b in zip(members, members[1:]):
+                for i in sems:
+                    if fixture.get("_free_split"):
+                        model.add(before(b, i, inclusive=True) <= before(a, i, inclusive=True))
+                    else:
+                        model.add(x[b, i] <= x[a, i])
             continue
         if group["kind"] == "required":
             for c in members:
@@ -358,6 +380,9 @@ def solve_cpsat(
         solver.parameters.linearization_level = linearization_level
     code = solver.solve(model)
 
+    if code == cp_model.INFEASIBLE and not fixture.get("_free_split") and any(len(g["members"]) > 1 for g in free_groups):
+        # Khong ky nao chua duoc ca o tu do: cho phep chia ra nhieu ky.
+        return solve_cpsat({**fixture, "_free_split": True}, scenario, previous_plan, time_limit, linearization_level)
     if code == cp_model.INFEASIBLE:
         return make_result(fixture, scenario, "cp-sat", "UNSAT", None, previous_plan)
     if code not in (cp_model.OPTIMAL, cp_model.FEASIBLE):

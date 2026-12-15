@@ -1,8 +1,4 @@
-"""Ket qua chung cua moi bo giai (CP-SAT, ASP engine): dung JSON theo ky, so sanh lo trinh.
-
-Truoc day nam trong ``solve.py`` cua bo giai Clingo cu; tach ra khi thay bo giai do bang
-engine ASP (``pipeline/engine/asp/core``, xem ``ASP-ADAPTER.md``).
-"""
+"""Ket qua cua bo giai CP-SAT: dung JSON theo ky, so sanh lo trinh."""
 
 from __future__ import annotations
 

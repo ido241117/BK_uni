@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from planner.asp.run import run as run_asp
 from planner.facts import (
     FixtureError,
     assumed_fails,
@@ -35,17 +36,16 @@ from planner.facts import (
     plan_semesters,
     summer_courses,
 )
-from planner.normalize import normalize
+from planner.normalize import elective_surplus, merge_free_units, normalize
 from planner.relations import enrich
 from planner.report import warning_items
 from planner.relations import load as load_snapshot
 from planner.result import diff
-from planner.solve_asp import solve_asp
 from planner.solve_cpsat import solve_cpsat
 from planner.validate import validate_plan
 
-# "clingo" = engine ASP (pipeline/engine/asp/core) qua adapter solve_asp.py (ASP-ADAPTER.md).
-SOLVERS = {"cpsat": solve_cpsat, "clingo": solve_asp}
+# "clingo" = bo giai ASP (planner/asp), co luat, bao cao va validator rieng: xem planner/asp/README.md.
+SOLVERS = ("cpsat", "clingo")
 DEFAULT_SNAPSHOT = Path(__file__).with_name("data") / "relations-snapshot.json"
 
 
@@ -68,6 +68,9 @@ def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[st
             for c in g["members"]:
                 out[c] = free_name or g["name"]
             continue
+        if g.get("_free_chosen"):  # mon sinh vien chon cho o tu chon tu do
+            out.update({c: free_name or g["name"] for c in g["members"]})
+            continue
         if g["kind"] != "elective" or g.get("parent") or g.get("specialization"):
             continue
         members = set(g["members"])
@@ -77,8 +80,8 @@ def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[st
             for c in here:
                 if need > 0:
                     out[c], need = g["name"], need - credits[c]
-                else:
-                    out[c] = free_name or g["name"]
+                else:  # du: mon sinh vien chon tinh vao tu chon tu do, mon bo giai them thi khong
+                    out[c] = (free_name if c in chosen else None) or g["name"]
         elif g.get("required_count") is not None:
             need = max(0, g["required_count"] - sum(1 for c in done if c in members))
             for i, c in enumerate(here):
@@ -99,6 +102,8 @@ def _reason(fixture: dict[str, Any], scenario: dict[str, Any], code: str) -> str
         return "wanted"
     if code.startswith("FREE_"):
         return "free_elective"
+    if any(code in g["members"] for g in fixture["course_groups"] if g.get("_free_chosen")):
+        return "elective"
     for group in fixture["course_groups"]:
         if code in group["members"] and group["kind"] == "elective":
             return "elective"
@@ -250,14 +255,14 @@ def _course_facts(fixture: dict[str, Any], passed: set[str]) -> dict[str, Any]:
     history = fixture.get("summer_history")
     out: dict[str, Any] = {}
     in_curriculum = {cc["course_code"] for cc in fixture["curriculum_courses"]}
-    for code in sorted(in_curriculum - passed):
+    for code in sorted(c for c in in_curriculum - passed if not c.startswith("FREE_")):
         rels = [r for r in fixture["course_relations"]
                 if r["course_code"] == code and r["related_course_code"] not in passed]
         if code in internships:
             summer = "internship"
         elif code in excluded:
             summer = "excluded"
-        elif history is None or code in history or code.startswith("FREE_"):
+        elif history is None or code in history:
             summer = "history"
         else:
             summer = "no_history"
@@ -273,6 +278,8 @@ def _course_facts(fixture: dict[str, Any], passed: set[str]) -> dict[str, Any]:
 
 def run(payload: dict[str, Any], solver: str, time_limit: float,
         snapshot: dict[str, Any] | None = None) -> dict[str, Any]:
+    if solver == "clingo":
+        return run_asp(payload, time_limit, snapshot)
     raw = {k: v for k, v in payload.items() if k not in ("scenario", "previous_plan")}
     scenario = dict(payload.get("scenario") or {})
     scenario.setdefault("id", "request")
@@ -294,7 +301,7 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
                 for r in fixture["course_relations"] if r.get("source") == "inferred"]
 
     start = time.perf_counter()
-    result = SOLVERS[solver](fixture, scenario, previous, time_limit)
+    result = solve_cpsat(fixture, scenario, previous, time_limit)
     solve_ms = round((time.perf_counter() - start) * 1000)
 
     locked = {(i["course_code"], i["semester_code"]) for i in scenario.get("locked", [])}
@@ -309,7 +316,7 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         {
             "semester_code": s["semester_code"],
             "credits": s["credits"],
-            "courses": [
+            "courses": merge_free_units([
                 {"code": c, "credits": credits[c], "reason": _reason(fixture, scenario, c),
                  "locked": (c, s["semester_code"]) in locked,
                  "block": block_of.get(c),
@@ -320,7 +327,7 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
                 {"code": c, "credits": credits[c], "reason": _reason(fixture, scenario, c), "locked": False,
                  "block": block_of.get(c), "slot": False, "assumed_fail": True}
                 for c in s.get("failed_attempts", [])
-            ],
+            ]),
         }
         for s in result["semesters"]
     ]
@@ -342,7 +349,9 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
     diff_vs_previous: list[str] = []
     if previous and result["semesters"]:
         diff_vs_previous = diff({"semesters": [{"semester_code": s, "courses": [c]}
-                                               for c, s in previous.items()]}, result)
+                                               for c, s in previous.items()]},
+                                {"semesters": [{**s, "courses": [c for c in s["courses"] if not c.startswith("FREE_")]}
+                                               for s in result["semesters"]]})
     return {
         "status": result["status"],
         "solver": result["solver"],
@@ -370,8 +379,10 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
         "course_facts": _course_facts(fixture, passed_now),
         "credit_rules": {"main_max": base_credit_limits(fixture)[1],
                          "summer_max": (fixture.get("rules") or {}).get("summer_credits_max", 12)},
-        # Chi engine ASP co: GPA, chuyen nganh, dieu kien tot nghiep, lich su mo lop, hoc phi, tag.
-        "engine_report": result.get("engine_report"),
+        # TC o tu do khi sinh vien chua chon mon nao cho o: giao dien tru cac mon dang chon.
+        "free_credits": max(0, fixture.get("_free_need", 0) - elective_surplus(
+            fixture, passed_now | {c for s in result["semesters"] for c in s["courses"]})) if result["semesters"] else None,
+        "engine_report": None,  # chi bo giai ASP co
     }
 
 

@@ -3,7 +3,7 @@
     cd pipeline
     .venv/Scripts/python -m planner.run_scenarios
     .venv/Scripts/python -m planner.run_scenarios --json output/planner.json
-    .venv/Scripts/python -m planner.run_scenarios --facts base     # xem facts cua engine ASP
+    .venv/Scripts/python -m planner.run_scenarios --facts base     # xem facts cua bo giai ASP
 """
 
 from __future__ import annotations
@@ -12,10 +12,11 @@ import argparse
 import json
 from pathlib import Path
 
-from planner.facts import get_scenario, load_fixture, validate_input
-from planner.normalize import normalize
+from planner.asp.adapter import prepare, solve as solve_asp
+from planner.asp.validate import validate_plan as validate_asp
+from planner.facts import get_scenario, load_fixture
 from planner.result import diff, plan_map
-from planner.solve_asp import build_program, solve_asp
+from planner.solve_cpsat import solve_cpsat
 from planner.validate import validate_plan
 
 DEFAULT_FIXTURE = Path(__file__).with_name("fixtures") / "toy.json"
@@ -23,17 +24,14 @@ DEFAULT_FIXTURE = Path(__file__).with_name("fixtures") / "toy.json"
 
 def run_all(fixture: dict, solver: str = "clingo") -> list[dict]:
     """Kich ban dau tien la co so; cac kich ban sau co gang giu lo trinh co so."""
-    if solver == "cpsat":
-        from planner.solve_cpsat import solve_cpsat as solve_fn
-    else:
-        solve_fn = solve_asp  # "clingo" = engine ASP
+    solve_fn, validate = (solve_cpsat, validate_plan) if solver == "cpsat" else (solve_asp, validate_asp)
     results: list[dict] = []
     base: dict | None = None
     for scenario in fixture["scenarios"]:
         previous = plan_map(base) if base and base["semesters"] else None
         result = solve_fn(fixture, scenario, previous)
         if result["semesters"]:
-            result["violations"] = validate_plan(fixture, scenario, result["semesters"])
+            result["violations"] = validate(fixture, scenario, result["semesters"])
         else:
             result["violations"] = []
         result["diff_vs_base"] = diff(base, result) if base and result["semesters"] else []
@@ -63,15 +61,13 @@ def main() -> None:
     parser.add_argument("--fixture", type=Path, default=DEFAULT_FIXTURE)
     parser.add_argument("--solver", choices=["clingo", "cpsat"], default="clingo")
     parser.add_argument("--json", type=Path, help="ghi toan bo ket qua ra file JSON")
-    parser.add_argument("--facts", metavar="SCENARIO_ID", help="chi in facts engine ASP cua mot kich ban")
+    parser.add_argument("--facts", metavar="SCENARIO_ID", help="chi in facts ASP cua mot kich ban")
     args = parser.parse_args()
 
     fixture = load_fixture(args.fixture)
     if args.facts:
         scenario = get_scenario(fixture, args.facts)
-        normalized = normalize(fixture)
-        validate_input(normalized, scenario)
-        print(build_program(normalized, scenario)[0], end="")
+        print(prepare(fixture, scenario)[0], end="")
         return
 
     results = run_all(fixture, args.solver)

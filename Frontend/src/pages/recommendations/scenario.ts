@@ -1,11 +1,18 @@
-import type { CourseAtSemester, PlanFix, SolvePlanPayload } from '@/types';
+import type { CourseAtSemester, PlanFix, PlanSolver, SolvePlanPayload } from '@/types';
 import { normalizePriorities, priorityPayload, DEFAULT_PRIORITIES, type PriorityItem } from './priorities';
 
 /**
  * Mọi lựa chọn what-if của sinh viên trên trang Gợi ý (giai đoạn 12, mục 12.2 của docs/02-ke-hoach.md).
  * Lưu vào tài khoản (`PUT /plans/settings`). Chỉ bấm Giải mới gửi cho bộ giải (W6, W10).
  */
+/** Môn chọn cho ô tự chọn tự do; tên và TC để bảng hiện môn và trừ ô ngay, trước khi Giải. */
+export interface FreeChoice extends CourseAtSemester {
+    name?: string;
+    credits?: number;
+}
+
 export interface Scenario {
+    solver: PlanSolver;
     graduateBy?: string;
     /** E1, E6: đậu/rớt môn đang học. */
     results: Record<string, 'pass' | 'fail'>;
@@ -26,11 +33,14 @@ export interface Scenario {
     assumedFail: CourseAtSemester[];
     /** E7, W2: "kỳ này có mở" (gỡ cảnh báo lịch sử mở lớp). */
     offered: CourseAtSemester[];
-    /** E10, T62: môn gõ mã vào ô tự chọn tự do. */
-    freeChoices: CourseAtSemester[];
+    /** E10, T62: môn bất kỳ chọn cho ô tự chọn tự do. */
+    freeChoices: FreeChoice[];
 }
 
+export const SOLVER_LABEL: Record<PlanSolver, string> = { cpsat: 'CP-SAT', clingo: 'Clingo (ASP)' };
+
 export const EMPTY_SCENARIO: Scenario = {
+    solver: 'cpsat',
     results: {}, summers: [], locked: [], notOffered: [], wanted: [], priorities: DEFAULT_PRIORITIES,
     skipped: [], targets: {}, assumedFail: [], offered: [], freeChoices: [],
 };
@@ -41,6 +51,7 @@ const list = <T>(v: unknown): T[] => (Array.isArray(v) ? v as T[] : []);
 export const normalizeScenario = (raw: unknown): Scenario => {
     const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<Scenario>;
     return {
+        solver: s.solver === 'clingo' ? 'clingo' : 'cpsat',
         graduateBy: typeof s.graduateBy === 'string' ? s.graduateBy : undefined,
         results: s.results && typeof s.results === 'object' ? s.results : {},
         summers: list(s.summers), locked: list(s.locked), notOffered: list(s.notOffered), wanted: list(s.wanted),
@@ -56,7 +67,7 @@ const complete = (items: CourseAtSemester[]) => items.filter(i => i.course_code 
 export const buildPayload = (s: Scenario, previousPlan?: Record<string, string> | null): SolvePlanPayload => {
     const { order, disabled } = priorityPayload(s.priorities);
     return {
-        solver: 'cpsat', // Q13 (22/11): sinh viên chỉ dùng CP-SAT
+        solver: s.solver,
         ...(s.graduateBy ? { graduate_by: s.graduateBy } : {}),
         in_progress_results: s.results,
         locked: complete(s.locked),
@@ -66,7 +77,7 @@ export const buildPayload = (s: Scenario, previousPlan?: Record<string, string> 
         semester_targets: s.targets,
         assumed_fail: complete(s.assumedFail),
         offered: complete(s.offered),
-        free_choices: complete(s.freeChoices),
+        free_choices: complete(s.freeChoices).map(({ course_code, semester_code }) => ({ course_code, semester_code })),
         preferences: { wanted_courses: s.wanted, order, disabled },
         ...(previousPlan ? { previous_plan: previousPlan } : {}),
     };
@@ -99,6 +110,7 @@ export const applyFix = (s: Scenario, fix: PlanFix): Scenario => {
 export const describeScenario = (s: Scenario, label: (id: string) => string): [string, string][] => {
     const pairs = (items: CourseAtSemester[]) => items.map(i => `${i.course_code} (${i.semester_code})`).join(', ') || 'không';
     return [
+        ['Bộ giải', SOLVER_LABEL[s.solver]],
         ['Học hè', s.summers.join(', ') || 'không'],
         ['Nghỉ kỳ', s.skipped.join(', ') || 'không'],
         ['Số TC muốn', Object.entries(s.targets).map(([k, v]) => `${k}: ${v}`).join(', ') || 'không'],
@@ -142,6 +154,10 @@ const LIST_LABEL: Record<ListField, [(v: string) => string, (v: string) => strin
 /** Liệt kê từng chỗ khác giữa `base` (kịch bản đã giải) và `cur`, mỗi chỗ hoàn tác riêng được. */
 export const scenarioChanges = (base: Scenario, cur: Scenario): ScenarioChange[] => {
     const out: ScenarioChange[] = [];
+    if (base.solver !== cur.solver) {
+        out.push({ key: 'solver', kind: 'solver', label: `Dùng bộ giải ${SOLVER_LABEL[cur.solver]}`,
+            revert: s => ({ ...s, solver: base.solver }) });
+    }
     for (const field of Object.keys(PAIR_LABEL) as PairField[]) {
         const before = new Set(base[field].map(pairKey));
         const after = new Set(cur[field].map(pairKey));

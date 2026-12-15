@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, Modal, Popconfirm, Select, Space, Tabs, Tag, Typography } from 'antd';
+import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, Modal, Popconfirm, Segmented, Select, Space, Tabs, Tag, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import {
-    LuCalendarCheck, LuCalendarX, LuCircleAlert, LuCircleX, LuFlag, LuGauge, LuHeart, LuListOrdered, LuPanelRightClose,
+    LuCalendarCheck, LuCalendarX, LuCircleAlert, LuCircleX, LuCpu, LuFlag, LuGauge, LuHeart, LuListOrdered, LuPanelRightClose,
     LuPanelRightOpen, LuPause, LuPencil, LuPin, LuPlay, LuSave, LuStar, LuSun, LuUndo2, LuUserCheck,
 } from 'react-icons/lu';
 import { Link } from 'react-router';
@@ -11,13 +11,13 @@ import { getCurriculum, listCourseGroups, listCourseRelations, listCurriculumCou
 import { adjustMybk, getPlannerSettings, savePlannerSettings, solvePlan } from '@/apis/planner';
 import { getMyProfile, listMyCourses } from '@/apis/student';
 import { useApiMutation, useApiQuery } from '@/hooks';
-import { STUDENT_COURSE_STATUS, type PlanFix, type PlanResult, type PlanWarningItem, type SolvePlanPayload } from '@/types';
+import { STUDENT_COURSE_STATUS, type PlanFix, type PlanResult, type PlanSolver, type PlanWarningItem, type SolvePlanPayload } from '@/types';
 import { currentSemester, semesterLabel, toSemesterCode, parseSemester } from '@/utils/semester';
 import ComparePanel, { type CompareItem } from './ComparePanel';
 import { KpiStrip, ResultDetails, StatusBlock } from './PlanResultView';
 import PriorityList from './PriorityList';
 import SemesterBoard, { type BlockChoice, CurrentSemesterRow } from './SemesterBoard';
-import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, scenarioChanges, type Scenario } from './scenario';
+import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, scenarioChanges, SOLVER_LABEL, type Scenario } from './scenario';
 import {
     addPlan, baselineKey, loadBaseline, MAX_PLANS, planOf, recommendedSemester, teachingPlan, trimResult,
     type Baseline, type SavedPlan,
@@ -72,7 +72,7 @@ const viewOf = (r: PlanResult): PlanResult => ({ ...trimResult(r), course_facts:
 const CHANGE_ICON: Record<keyof Scenario, ReactNode> = {
     locked: <LuPin />, notOffered: <LuCalendarX />, offered: <LuCalendarCheck />, assumedFail: <LuCircleX />,
     freeChoices: <LuPencil />, summers: <LuSun />, skipped: <LuPause />, wanted: <LuHeart />, targets: <LuGauge />,
-    results: <LuUserCheck />, graduateBy: <LuFlag />, priorities: <LuListOrdered />,
+    results: <LuUserCheck />, graduateBy: <LuFlag />, priorities: <LuListOrdered />, solver: <LuCpu />,
 };
 
 const STATUS_TAG: Record<string, { color: string; label: string }> = {
@@ -173,11 +173,12 @@ const RecommendationsPage = () => {
     // Tên môn: ưu tiên chương trình và môn của sinh viên; thiếu thì lấy tên backend gắn vào kết quả (30/11),
     // để bản lưu thuộc chương trình khác vẫn hiện tên.
     const nameByCode = useMemo(() => new Map([
+        ...scenario.freeChoices.filter(f => f.name).map(f => [f.course_code, f.name as string] as const),
         ...[result, ...plans.map(p => p.result)].flatMap(r => (r?.semesters ?? []).flatMap(s => s.courses))
             .filter(c => c.name).map(c => [c.code, c.name as string] as const),
         ...(myCoursesQuery.data ?? []).map(i => [i.course.code, i.course.name] as const),
         ...(coursesQuery.data ?? []).map(i => [i.course.code, i.course.name] as const),
-    ]), [coursesQuery.data, myCoursesQuery.data, result, plans]);
+    ]), [coursesQuery.data, myCoursesQuery.data, result, plans, scenario.freeChoices]);
     const courseName = (code: string) => nameByCode.get(code) ?? code;
 
     // 30/11: lộ trình đang xem được giải theo chương trình khác chương trình trong Hồ sơ (vd đổi Hồ sơ sau khi lưu bản).
@@ -420,6 +421,14 @@ const RecommendationsPage = () => {
                 {wide && <Button size="small" type="text" icon={<LuPanelRightClose />} aria-label="Thu gọn" onClick={() => setPanelOpen(false)} />}
             </Space>
             {changesCard}
+            <Card size="small" title="Bộ giải">
+                <Segmented block value={scenario.solver}
+                    options={(Object.keys(SOLVER_LABEL) as PlanSolver[]).map(value => ({ value, label: SOLVER_LABEL[value] }))}
+                    onChange={solver => update({ solver }, `Dùng bộ giải ${SOLVER_LABEL[solver]}`)} />
+                <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 8 }}>
+                    Hai bộ giải theo luật hơi khác nhau nên lộ trình có thể khác.
+                </Text>
+            </Card>
             <Card size="small" title="Mục tiêu">
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
                     <Space wrap>
@@ -499,7 +508,7 @@ const RecommendationsPage = () => {
                             warnings={warningItems}
                             onConfirm={confirmCondition}
                             current={current}
-                            inProgress={inProgress} outside={outsideCurriculum}
+                            inProgress={inProgress} outside={outsideCurriculum} solvedFree={solved.freeChoices}
                         />
                     </Card>
                 )}
@@ -647,7 +656,7 @@ const RecommendationsPage = () => {
             </Modal>
 
             <Drawer title="Chi tiết kết quả" open={detailsOpen} onClose={() => setDetailsOpen(false)} size={480}>
-                {shownResult && <ResultDetails result={shownResult} courseName={courseName} />}
+                {shownResult && <ResultDetails result={shownResult} />}
             </Drawer>
         </section>
     );

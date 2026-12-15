@@ -175,7 +175,7 @@ describe('Planner API (POST /api/plans/solve)', () => {
     expect(text).not.toContain('2399999');
   });
 
-  it('adds offering history, myBK scores and graduation conditions for the ASP engine', async () => {
+  it('adds offering history, myBK scores and graduation conditions for the ASP solver', async () => {
     const repo = <T extends ObjectLiteral>(entity: new () => T) => app.get<Repository<T>>(getRepositoryToken(entity));
     const ma201 = await repo(Course).findOneByOrFail({ code: 'MA201' });
     await repo(CourseOpenedSemester).save([{ course_id: ma201.id, semester_code: '252' },
@@ -195,11 +195,11 @@ describe('Planner API (POST /api/plans/solve)', () => {
     const spy = jest.spyOn(runner, 'run').mockResolvedValue({ status: 'OPTIMAL' });
     await request(server()).post('/api/plans/solve').set('Origin', origin)
       .send({ solver: 'clingo', skip_semesters: ['262'] }).expect(200);
-    type AspInput = { opened_semesters: Record<string, string[]>; scenario: { skip_semesters?: string[] };
+    type AspInput = { offering_history: Record<string, string[]>; scenario: { skip_semesters?: string[] };
       student: { scores: unknown[]; graduation_conditions: unknown[] } };
     const [input] = spy.mock.calls[0] as unknown as [AspInput, string];
     spy.mockRestore();
-    expect(input.opened_semesters.MA201).toEqual(['242', '252']);
+    expect(input.offering_history.MA201).toEqual(['2']);
     expect(input.student.scores).toEqual([
       { code: 'MA101', score: '8.5', letter: 'A' }, { code: 'MA102', score: '3.0', letter: 'F' }]);
     expect(input.student.graduation_conditions).toEqual([{ code: 'ENG_GC_600', passed: true }]);
@@ -447,6 +447,13 @@ describe('Planner API (POST /api/plans/solve)', () => {
     expect(input.courses.map((c) => c.code)).toContain('XX777');
     expect(input.student.free_choices).toEqual(['XX777']);
     expect(input.scenario.locked).toEqual([{ course_code: 'XX777', semester_code: '271' }]);
+    // Môn tự chọn trong chương trình cũng tính vào ô tự do.
+    const spy2 = jest.spyOn(runner, 'run').mockResolvedValue({ status: 'OPTIMAL' });
+    await request(server()).post('/api/plans/solve').set('Origin', origin)
+      .send({ free_choices: [{ course_code: 'EL301', semester_code: '271' }] }).expect(200);
+    const [inside] = spy2.mock.calls[0] as unknown as [{ student: { free_choices: string[] } }];
+    spy2.mockRestore();
+    expect(inside.student.free_choices).toEqual(['EL301']);
     const bad = await request(server()).post('/api/plans/solve').set('Origin', origin)
       .send({ free_choices: [{ course_code: 'NOPE01', semester_code: '271' }] }).expect(400);
     expect(JSON.stringify(bad.body)).toContain('NOPE01');
