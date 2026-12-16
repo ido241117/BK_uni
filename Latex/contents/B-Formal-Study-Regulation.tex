@@ -17,89 +17,56 @@
 \section{Formal Study Regulation}
 \label{app:formal-regulation}
 
-This appendix records the formulation that the representation in Section~\ref{subsec:regulation-representation} starts from, the exact points at which it is extended, and representative constraint instances. The complete representation used by the planner, namely the regulation, graded plans, and planning inputs, is stated in Section~\ref{subsec:regulation-representation}.
+Section~\ref{subsec:regulation-representation} presents the extended study regulation used by the planner. This appendix gives the original formulation from which it starts, and then applies the extended model to the example program of the original paper. The notation is that of Table~\ref{tab:notation}.
 
 \subsection{Original Formulation}
 \label{app:orig-regulation}
 
-The starting point is the study-regulation model of Hahn et al.~\cite{Hahn2024}. A regulation is an eight-tuple
+The starting point is the study-regulation model of Hahn et al.~\cite{Hahn2024}.
+
+\begin{conceptbox}{Study regulation of Hahn et al.}
+A study regulation consists of eight components,
 \[
   \mathcal{R}_{\mathrm{orig}}=(M,G,c,s,l,u,R_g,R_t),
 \]
-where $M$ is a finite set of modules, $G\subseteq 2^M$ is a family of module groups, $c:M\to\mathbb{N}$ gives module credits, $s:M\to\{w,s,e\}$ gives the regular offering turnus (winter, summer, or either), $l,u:G\rightharpoonup\mathbb{N}$ are partial lower and upper credit bounds, and $R_g,R_t$ are global and temporal constraints. A study plan of length $n$ is a sequence $(S_i)_{i=1}^{n}$ with $S_i\subseteq M$, and it is valid when it belongs to every constraint in $R_g\cup R_t$.
+where
+\begin{itemize}
+  \item $M$ is a finite set of modules of the study program;
+  \item $G$ is a set of module groups, each of them a set $H\subseteq M$, used to state requirements on groups;
+  \item $c:M\to\mathbb{N}$ gives the credits of each module;
+  \item $s:M\to\{w,s,e\}$ gives the regular turnus of each module: offered in winter, in summer, or in either;
+  \item $l$ and $u$ give the lower and upper credit bounds, which are natural numbers, of the groups that have them;
+  \item $R_g$ and $R_t$ are the sets of global and temporal constraints.
+\end{itemize}
+A \emph{study plan} of length $n$ is a sequence $(S_1,\dots,S_n)$ of module sets, with $S_i\subseteq M$ for each semester $i$. It is valid if it belongs to every constraint in $R_g\cup R_t$.
+\end{conceptbox}
 
-\subsection{What the Extension Adds}
-\label{app:extension}
+In this formulation, a module is taken at most once and is assumed to be passed. Table~\ref{tab:extension-aspects} summarizes how the extended model removes this assumption.
 
-The original model assumes that each module is attempted once and passed automatically. The extended model removes that assumption in six respects:
-\begin{enumerate}[leftmargin=*]
-  \item \emph{Multiple attempts and retakes.} Attempts are indexed as $(m,k)$, distinguishing a first attempt from a retake.
-  \item \emph{Grades, pending results, and attempt statuses.} Each attempt carries a grade, and every grade maps to $\pass$, $\fail$, or $\pend$; an ungraded attempt uses $\bot$ and is pending.
-  \item \emph{Counted attempts and GPA.} A counted-attempt function selects the attempt that determines the official grade and earned credits, and a GPA function aggregates the counted attempts by credit.
-  \item \emph{Flexible semesters and offerings.} The fixed winter/summer turnus becomes a semester-type function $\tau$ and a time-indexed offering function $\Offer$.
-  \item \emph{Tuition and structured inputs.} A fee function is attached to each semester, and the regulation is separated from the student record, authority overrides, and student requests.
-  \item \emph{Regulation versus planning strategy.} Constraints are assigned to a layer by their source. A rule that the planner adopts but the institution does not impose belongs to the strategy, not to the regulation.
-\end{enumerate}
-The resulting tuple and the semantics of graded plans are stated in Sections~\ref{subsubsec:formal-regulation} and~\ref{subsubsec:graded-plans}.
+\subsection{Worked Example: Cognitive Systems}
+\label{app:cogsys}
 
-\subsection{Constraint Examples}
-\label{app:constraint-examples}
+The master program \emph{Cognitive Systems} is the first example of Hahn et al.~\cite{Hahn2024}. It is restated here in the extended model, together with the examination rules of the University of Potsdam~\cite{bamao2013}. Unlike HCMUT, this institution restricts retakes by regulation.
 
-Three representative constraints show how the formal objects in Section~\ref{subsec:regulation-representation} become restrictions on a graded plan $\pl=((A_i)_{i=1}^{n},g)$.
+\paragraph{Program.}
+The modules are $M=B\cup F\cup A'\cup P\cup\{im,msc\}$: the module sets $B$, $F$, $A'$, and $P$, one further compulsory module $im$, and the master's thesis $msc$. With $O=F\cup A'$, the program requires exactly 27 credits from $B$, 24 from $O$, 24 from $P$, and 120 in total, so that $l(H)=u(H)$ for each of these groups. Odd semesters are winter semesters and even semesters are summer semesters. The modules $bm_1$, $bm_3$, and those of $F$ are offered in winter, whereas $bm_2$ is offered in summer. No tuition is charged, so $\fee_i(A_i)=0$.
 
-\paragraph{Offering.}
-A module can be attempted only in a semester in which it is offered:
-\[
-  (m,k)\in A_i\Rightarrow\Offer(i,m)=\mathit{true}.
-\]
+\paragraph{Grades.}
+The ordinary marks are $V_o=\{1.0,1.3,\dots,4.0,5.0\}$, where a \emph{lower} number is better and marks up to 4.0 pass (\S11). The only special mark is $\bot$. The overall grade is the credit-weighted average, truncated to one decimal (\S31(1)).
 
-\paragraph{Prerequisite.}
-Let $\mathit{Pre}(m)\subseteq 2^M$ be a family of alternative prerequisite clauses. Every clause must be satisfied by a module passed before the attempt:
-\[
-  (m,k)\in A_i\Rightarrow O\cap S_{<i}\neq\emptyset
-  \quad\text{for every }O\in\mathit{Pre}(m).
-\]
+\paragraph{Rules.}
+The global constraints $R_g$ require that
+\begin{itemize}
+  \item at most two modules of $F$ are taken, $|S\cap F|\le2$;
+  \item the credit bounds (G1) hold for $B$, $O$, $P$, and $M$;
+  \item $im$ and the thesis are taken, $\{im,msc\}\subseteq S$;
+  \item a module is attempted at most three times, $|A(m)|\le3$, because a failed examination may be repeated twice (\S13(2)).
+\end{itemize}
+The temporal constraints $R_t$ contain (A1), (A2), and (M1), together with two rules:
+\begin{itemize}
+  \item only failed modules are retaken, which is the rule $r_{\mathrm{fail}}$ of Section~\ref{subsubsec:planning-inputs};
+  \item the thesis needs 90 earlier credits: if $(msc,k)\in A_i$, then $\sum_{m\in S_{<i}}c(m)\ge90$, an instance of (M2).
+\end{itemize}
 
-\paragraph{Group credit bounds.}
-For a group $H$ with lower bound $l(H)$ and upper bound $u(H)$,
-\[
-  l(H)\le\sum_{m\in H\cap S}c(m)\le u(H).
-\]
-A compulsory group instead requires $H\subseteq S$.
-
-These examples cover a semester-availability rule, a temporal relation between modules, and an aggregate requirement over a group. Appendix~\ref{app:constraint-forms} generalizes them.
-
-\subsection{Constraint Forms}
-\label{app:constraint-forms}
-
-Each constraint is a set of graded plans. The forms below are the vocabulary from which a regulation instance is written; they do not fix an institution's values.
-
-\paragraph{Module constraints.}
-\begin{enumerate}[label=(M\arabic*),leftmargin=*]
-  \item \emph{Offering:} $(m,k)\in A_i\Rightarrow\Offer(i,m)=\mathit{true}$.
-  \item \emph{Credit milestone:} $(m,k)\in A_i\Rightarrow\sum_{m'\in S_{<i}}c(m')\ge q$ for strictly prior credits, or $\sum_{m'\in S_{\le i}\setminus\{m\}}c(m')\ge q$ when the current semester counts. Course-level gates are a special case.
-  \item \emph{Prerequisite:} for every clause $O\in\mathit{Pre}(m)\subseteq 2^M$, $(m,k)\in A_i\Rightarrow O\cap S_{<i}\neq\emptyset$.
-  \item \emph{Corequisite:} for every clause $O\in\mathit{Co}(m)$, $(m,k)\in A_i\Rightarrow O\cap S_{\le i}\neq\emptyset$.
-  \item \emph{Prior module:} for every clause $O\in\mathit{Pri}(m)$, $(m,k)\in A_i\Rightarrow O\cap\{m'\mid(m',k')\in A_{<i}\}\neq\emptyset$, regardless of grade.
-\end{enumerate}
-
-\paragraph{Group constraints.}
-\begin{enumerate}[label=(G\arabic*),leftmargin=*]
-  \item \emph{Credit bounds:} for every group $H$ with defined bounds,
-  \[
-    l(H)\le\sum_{m\in H\cap S}c(m)\le u(H),
-  \]
-  and a compulsory group satisfies $H\subseteq S$.
-  \item \emph{Single counting:} when groups overlap, a partial allocation $\eta:S\rightharpoonup G$ with $m\in\eta(m)$ gives each module at most one counted group. With $C_H=\{m\in S\mid\eta(m)=H\}$, (G1) is applied to $C_H$ rather than to overlapping intersections.
-\end{enumerate}
-
-\paragraph{Attempt and semester constraints.}
-\begin{enumerate}[label=(A\arabic*),leftmargin=*]
-  \item \emph{Unique attempts:} $A_i\cap A_j=\emptyset$ for $1\le i<j\le n$.
-  \item \emph{Sequential attempts:} $(m,k+1)\in A_j\Rightarrow\exists i<j$ with $(m,k)\in A_i$.
-\end{enumerate}
-An instance may add a total attempt bound $|A(m)|\le q$, a retake restriction, a deadline $H\subseteq S_{\le j}$, semester load bounds
-\[
-  L_{\tau(i)}\le\sum_{(m,k)\in A_i}c(m)\le U_{\tau(i)},
-\]
-a horizon bound $n\le n_{\max}$, a minimum GPA $\GPA_j\pl\ge q$, or a tuition budget. These are regulatory only when the institution imposes them; otherwise they belong to the strategy layer defined in Section~\ref{subsubsec:planning-inputs}.
+\paragraph{A student with a failed module.}
+Suppose a student has completed two semesters ($t=2$), failed $bm_2$ with $g(bm_2,1)=5.0$, and passed the other six modules, worth 48 credits. The average of the passed modules is $92.4/48=1.925$, truncated to 1.9. Since $bm_2\notin S$, the module must be retaken. It is offered only in summer, so the earliest retake is semester 4, with $(bm_2,2)\in A_4$. The thesis is thereby delayed to semester 5. If the student had passed $bm_2$, a request to retake it would be rejected, because $r_{\mathrm{fail}}$ is part of the regulation here. At HCMUT the same request would be allowed.

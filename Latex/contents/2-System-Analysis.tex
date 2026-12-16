@@ -6,7 +6,7 @@ This section analyses PODS as a software system: who has a stake in it, who uses
 
 PODS runs as two services: the \textbf{Backend service} (NestJS), which owns the data, the accounts and the business rules, and the \textbf{Solver service} (FastAPI), which only computes roadmaps. This section only relies on the data contract between them: the Backend prepares the input of the solver, the Solver service returns the result, and the Backend checks it and presents it to the user.
 
-Requirements and design decisions in this section are traced to the goals G1--G4 of Section~\ref{subsec:objectives}.
+Requirements and design decisions in this section are traced to the goals CG1--CG2 and SG1--SG2 of Section~\ref{subsec:objectives}.
 
 % =====================================================================
 \subsection{System Overview}
@@ -236,7 +236,7 @@ The column \textbf{Priority} follows the MoSCoW method (Table~\ref{tab:fr-priori
 \textbf{Level} & \textbf{Meaning} \\
 \hline
 \endhead
-Must & Without it, one of the goals G1--G4 is not met, or the system is not secure. The demonstration system must have it. \\
+Must & Without it, one of the goals CG1--CG2 and SG1--SG2 is not met, or the system is not secure. The demonstration system must have it. \\
 \hline
 Should & Makes the system clearly more useful, but the goals are still met without it. The demonstration system should have it, possibly in a simple form. \\
 \hline

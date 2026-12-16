@@ -22,7 +22,7 @@ All three encodings consume the same normalized curriculum, student record, and 
 H1, one planned attempt & Attempt objects; distinct semesters by (A1), ordered retakes by (A2) & Choice of at most one admissible cell per open course & $\sum_i x_{c,i}\le1$ \\
 HI, a requested retake & Its retake object must lie in the plan & \texttt{rtk}: a requested retake is present once & $\sum_i x_{c,i}=1$ \\
 H2, compulsory courses & \texttt{comp} $\subseteq$ \texttt{ok} & Family \texttt{grad}, key \texttt{(comp,G)} & $\operatorname{done}(c)=1$ \\
-H3, elective minimum and capped maximum & \texttt{sum} bounds on \texttt{credit(G)} and \texttt{gdone(G)} & Family \texttt{grad(cr,G)} and family \texttt{gmax} & Credit sum $\ge$ minimum and $\le$ cap \\
+H3, elective minimum, no redundant course & \texttt{sum} declaration on \texttt{credit(G)}; headless statements on \texttt{eta} & Family \texttt{grad}, key \texttt{(cr,G)}; headless statements on \texttt{eta}; family \texttt{surplus} & A fixed number of courses per group, or allocation variables with credit sum $\ge$ minimum \\
 $-$ total credits & \texttt{sum} on \texttt{credit(total\_degree)} & Family \texttt{grad(total)} & Omitted: implied by compulsory and elective lower bounds \\
 H4, H6, prerequisite & \texttt{pre/3} over \texttt{ok\_before(J)} & Family \texttt{m3} over \texttt{by(A,S-1)} & $\operatorname{attempt}(c,i)\le\operatorname{before}(r,i)$ \\
 H5, corequisite & \texttt{co/3} over \texttt{ok\_by(J)} & Family \texttt{m4} over \texttt{by(A,S)} & $\operatorname{attempt}(c,i)\le\operatorname{before}(r,i)$ inclusive \\
@@ -33,7 +33,7 @@ H9, pin in its term & A headless statement requiring an attempt there & Family \
 H10, deadline & Calendar ends at the deadline & Calendar ends at the deadline & $\operatorname{attempt}(c,i)=0$ after the deadline \\
 H11, course level & \texttt{not\_before}, or \texttt{need\_before} over \texttt{ok\_before(J)} & Cells and family \texttt{nb}; credit form family \texttt{m2} & $\operatorname{attempt}(c,i)=0$ before the year, or a prior-credit condition on an attempt \\
 H12, capstone credit milestone & \texttt{need\_upto} constrains a \texttt{sum} over \texttt{ok\_through(C,J)} & Family \texttt{m2}, excluding the course's own credits & Credits through the term, excluding no-credit attempts and the course itself, $\ge$ required \\
-H13, free electives and allocation & \texttt{eta} allocation; planned $\subseteq$ \texttt{credit(total\_degree)} & \texttt{eta}; \texttt{surplus} when a planned course counts nowhere & Surplus variables on KHMT, or allocation variables; no separate surplus statement on KHMT \\
+H13, free electives and allocation & \texttt{eta} allocation; planned $\subseteq$ \texttt{credit(total\_degree)} & \texttt{eta}; \texttt{surplus} when a planned course counts nowhere & The free group takes a fixed number of courses on KHMT; otherwise allocation variables \\
 H14, summer opt-in & \texttt{s(I)} empty when the summer is not opened & Closed term; family \texttt{skip} & $\operatorname{attempt}(c,i)=0$ \\
 H15, declared major & Normalization plus \texttt{sum} on the major list intersected with completed courses & Normalization plus family \texttt{grad(major,H)} & Normalization only \\
 HC, condition courses & Normalization removes them & Normalization removes them & Normalization removes them \\

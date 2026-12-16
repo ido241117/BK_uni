@@ -1,7 +1,7 @@
 \section{HCMUT Instance Data}
 \label{app:hcmut-instance}
 
-This appendix collects the data that instantiate the formal representation for \texttt{CS-2023-KHMT} from the curriculum and the academic regulations~\cite{HCMUTCS2023,HCMUT285,HCMUT1260}. The institutional justification and structural analysis remain in Section~\ref{sec:hcmut}. The machine-readable curriculum and the full course roster are maintained in \texttt{pipeline/planner/fixtures/khmt2023.json}; the tables below record the values used by the representation and the constraint construction.
+This appendix collects the data that instantiate the formal representation for \texttt{CS-2023-KHMT} from the curriculum and the academic regulations~\cite{HCMUTCS2023,HCMUT285,HCMUT1260}. Section~\ref{subsec:planning-problem} introduces the curriculum and analyses its structure. Section~\ref{subsubsec:hcmut-instance} explains how each kind of data is represented; the tables below give the values. The same curriculum is kept in machine-readable form in \texttt{Planner/tests/fixtures/khmt2023.json}.
 
 \subsection{Program Blocks and Conditions}
 \label{app:hcmut-blocks}
@@ -38,28 +38,64 @@ The three graduation modules are credit milestones. Their thresholds, rounded up
 \bottomrule
 \end{tabular}
 \end{center}
-CO4337 additionally requires at least 80\% of the training program and the graduation foreign-language standard.
+All three modules also require a cumulative GPA of at least~2.0. CO4337 additionally requires at least 80\% of the training program and the graduation foreign-language standard~\cite{HCMUT1260}. The planner does not enforce these conditions, because they do not depend on the placement of courses.
+
+\subsection{Course Groups}
+\label{app:hcmut-groups}
+
+Table~\ref{tab:hcmut-group-courses} lists the courses of each group in Table~\ref{tab:hcmut-groups}. The official blocks above and the groups of the model divide the same 128 credits differently. The compulsory group contains the 78 credits of the compulsory block, the 8 credits of the graduation modules, and the 13 credits of the specialized block that leave no choice. The remaining 20 credits of the specialized block are the four elective groups with a course list. The rows of the compulsory group are arranged by subject for readability; they are not separate requirements.
+
+\begingroup\footnotesize
+\begin{longtable}{@{}P{3.9cm}P{10.0cm}P{1.4cm}@{}}
+\caption{Courses of each group. For compulsory courses, credits are given in parentheses.}\label{tab:hcmut-group-courses}\\
+\toprule
+\textbf{Group} & \textbf{Courses} & \textbf{Credits} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Group} & \textbf{Courses} & \textbf{Credits} \\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\emph{Compulsory, $C_{\mathrm{comp}}$: 34 courses, 99 credits}} \\
+Mathematics & \texttt{MT1003}~(4), \texttt{MT1005}~(4), \texttt{MT1007}~(3), \texttt{MT2013}~(4) & 15 \\
+Physics and chemistry & \texttt{CH1003}~(3), \texttt{PH1003}~(4), \texttt{PH1007}~(1) & 8 \\
+Social sciences and law & \texttt{SP1007}~(2), \texttt{SP1031}~(3), \texttt{SP1033}~(2), \texttt{SP1035}~(2), \texttt{SP1037}~(2), \texttt{SP1039}~(2) & 13 \\
+English & \texttt{LA1003}~(2), \texttt{LA1005}~(2), \texttt{LA1007}~(2), \texttt{LA1009}~(2) & 8 \\
+Computing & \texttt{CO1005}~(3), \texttt{CO1007}~(4), \texttt{CO1023}~(3), \texttt{CO1027}~(3), \texttt{CO2001}~(3), \texttt{CO2003}~(4), \texttt{CO2007}~(4), \texttt{CO2011}~(3), \texttt{CO2013}~(4), \texttt{CO2017}~(3), \texttt{CO2039}~(3), \texttt{CO3001}~(3), \texttt{CO3005}~(4), \texttt{CO3093}~(3) & 47 \\
+Graduation modules & \texttt{CO3335}~(2), \texttt{CO4029}~(2), \texttt{CO4337}~(4) & 8 \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Elective}} \\
+Integration project, $H_{\mathrm{int}}$ & \texttt{CO3101}, \texttt{CO3103}, \texttt{CO3105}, \texttt{CO3119}, \texttt{CO3127} & $\ge1$ \\
+Multidisciplinary project, $H_{\mathrm{mul}}$ & \texttt{CO3107}, \texttt{CO3109}, \texttt{CO3111} & $\ge1$ \\
+Specialized electives, $H_{\mathrm{spec}}$ & \texttt{CO3011}, \texttt{CO3013}, \texttt{CO3015}, \texttt{CO3017}, \texttt{CO3021}, \texttt{CO3023}, \texttt{CO3027}, \texttt{CO3029}, \texttt{CO3031}, \texttt{CO3033}, \texttt{CO3035}, \texttt{CO3037}, \texttt{CO3041}, \texttt{CO3043}, \texttt{CO3045}, \texttt{CO3047}, \texttt{CO3049}, \texttt{CO3051}, \texttt{CO3057}, \texttt{CO3059}, \texttt{CO3061}, \texttt{CO3065}, \texttt{CO3067}, \texttt{CO3069}, \texttt{CO3071}, \texttt{CO3083}, \texttt{CO3085}, \texttt{CO3089}, \texttt{CO3115}, \texttt{CO3117}, \texttt{CO3129}, \texttt{CO3131}, \texttt{CO3133}, \texttt{CO3135}, \texttt{CO3137}, \texttt{CO3139}, \texttt{CO3151}, \texttt{CO3153}, \texttt{CO4025}, \texttt{CO4031}, \texttt{CO4033}, \texttt{CO4035}, \texttt{CO4037}, \texttt{CO4039} & $\ge15$ \\
+Management electives, $H_{\mathrm{man}}$ & \texttt{IM1013}, \texttt{IM1023}, \texttt{IM1025}, \texttt{IM1027}, \texttt{IM3001} & $\ge3$ \\
+Free electives, $H_{\mathrm{free}}$ & Outside courses, and specialized electives not needed by $H_{\mathrm{spec}}$ & $\ge9$ \\
+\bottomrule
+\end{longtable}
+\endgroup
 
 \subsection{Specialization Lists}
 \label{app:hcmut-specializations}
 
-The specialized-elective block contains 44 distinct courses. The general Computer Science track uses their union; the five named tracks use the following lists. Because the lists overlap, the counts sum to more than 44.
-\begin{center}
-\small
-\begin{tabular}{@{}lc@{}}
+The group $H_{\mathrm{spec}}$ contains 44 distinct courses. The general Computer Science track may use all of them, while each of the five named tracks restricts the choice to the list $M_j$ in Table~\ref{tab:hcmut-tracks}. The lists overlap. A specialization changes which specialized electives are admissible; it does not add a separate credit block.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.4cm}c>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Track} & \textbf{Listed courses} \\
+\textbf{Track} & \textbf{Number} & \textbf{Listed courses} \\
 \midrule
-Computer Science (general) & 44 \\
-Data, Security Engineering and Business Intelligence Data Engineering & 13 \\
-Advanced Software Engineering & 9 \\
-Cybersecurity & 8 \\
-Applied Artificial Intelligence & 16 \\
-Image Processing and Computer Vision & 8 \\
+Data, Security Engineering and Business Intelligence Data Engineering & 13 & \texttt{CO3021}, \texttt{CO3023}, \texttt{CO3027}, \texttt{CO3029}, \texttt{CO3033}, \texttt{CO3115}, \texttt{CO3129}, \texttt{CO3137}, \texttt{CO3139}, \texttt{CO4031}, \texttt{CO4033}, \texttt{CO4035}, \texttt{CO4039} \\
+Advanced Software Engineering & 9 & \texttt{CO3011}, \texttt{CO3013}, \texttt{CO3015}, \texttt{CO3017}, \texttt{CO3041}, \texttt{CO3065}, \texttt{CO3089}, \texttt{CO3115}, \texttt{CO3131} \\
+Cybersecurity & 8 & \texttt{CO3047}, \texttt{CO3049}, \texttt{CO3051}, \texttt{CO3069}, \texttt{CO3083}, \texttt{CO3089}, \texttt{CO3151}, \texttt{CO3153} \\
+Applied Artificial Intelligence & 16 & \texttt{CO3029}, \texttt{CO3035}, \texttt{CO3037}, \texttt{CO3041}, \texttt{CO3043}, \texttt{CO3045}, \texttt{CO3049}, \texttt{CO3051}, \texttt{CO3061}, \texttt{CO3085}, \texttt{CO3089}, \texttt{CO3117}, \texttt{CO3133}, \texttt{CO3135}, \texttt{CO3137}, \texttt{CO4025} \\
+Image Processing and Computer Vision & 8 & \texttt{CO3043}, \texttt{CO3045}, \texttt{CO3049}, \texttt{CO3051}, \texttt{CO3057}, \texttt{CO3059}, \texttt{CO3089}, \texttt{CO3117} \\
 \bottomrule
-\end{tabular}
-\end{center}
-A specialization changes which specialized electives are admissible; it does not add a separate credit block.
+\end{tabularx}
+\caption{Course lists $M_j$ of the five named specialization tracks.}
+\label{tab:hcmut-tracks}
+\end{table}
 
 \subsection{Official Course Relations}
 \label{app:hcmut-relations}
@@ -134,3 +170,29 @@ Status & Pass & Pass & Pass & Pass & Pass & Pass & Pass & Pass & Fail \\
 \end{table}
 
 The highest completed attempt gives the official grade of a course, and the cumulative GPA is the credit-weighted average of the counted attempts, rounded to two decimals. A retake therefore cannot lower the grade of a course already passed, although it still consumes a semester load and may incur tuition.
+
+\subsection{Offering Restrictions}
+\label{app:hcmut-offerings}
+
+The types of term in which a course is offered are estimated from its classes in the academic years 2024--2025 and 2025--2026. Most courses ran in all three types, and a course without a class in this period is assumed to be offered in all of them. The exceptions among the credit-bearing courses are:
+\begin{itemize}
+  \item \texttt{CO3129} and \texttt{CO3153}: second regular semester only;
+  \item \texttt{CO3133} and \texttt{CO3135}: second regular semester and summer;
+  \item \texttt{CO3335}: the two regular semesters. This value was set by manual review, because the internship is registered in a regular semester and carried out in the following summer.
+\end{itemize}
+In addition, ten project courses are never placed in a summer, by a decision of the project team: \texttt{CO3101}, \texttt{CO3103}, \texttt{CO3105}, \texttt{CO3107}, \texttt{CO3109}, \texttt{CO3111}, \texttt{CO3119}, \texttt{CO3127}, \texttt{CO4029}, \texttt{CO4337}.
+
+\subsection{Tuition Levels}
+\label{app:hcmut-tuition}
+
+Let $C=\sum_{(m,k)\in A_i}c(m)$ be the registered credits of semester $i$. A semester with $C=0$ costs nothing. Otherwise the fee, in million VND, is
+\[
+  \fee_i(A_i)=\begin{cases}
+    0.55\,F & 1\le C\le6,\\
+    0.70\,F & 7\le C\le9,\\
+    0.85\,F & 10\le C\le12,\\
+    F & 13\le C\le18,\\
+    F+0.805\,(C-18) & C\ge19
+  \end{cases}
+\]
+in a regular semester, and $1.23\,C$ in a summer semester, where $F=13.75$ is the full-load fee of the program. For example, a regular semester of 20 credits costs $13.75+0.805\cdot2=15.36$ million VND. Tuition enters the planner only when a fee schedule is supplied with the input.

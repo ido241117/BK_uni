@@ -1,9 +1,93 @@
-\section{Example LLM Evaluation Prompt}
+\section{LLM Evaluation: Protocol and Example Prompt}
 \label{app:llm-prompt-example}
 
-This appendix preserves the complete wording of the \texttt{v2} prompt used for held-out case \texttt{s102-k3}. Line breaks are inserted only for page width, with no prompt token changed. It is the concrete counterpart to the evaluation protocol in Section~\ref{sec:llm-evaluation}. The student studies no summer, has failed \texttt{SP1007}, and must graduate by term 252. The program rules and group C elective list were generated from the same structured record used for the solvers, and the template, not the historical dialog, controlled the prompt.
+This appendix records the details behind Section~\ref{sec:llm-evaluation}: how the test set was built, how the model was run, what the development runs showed, and the full text of one prompt.
 
-The JSON instruction at the end requires a full semester-coded answer, not a course-level recommendation or a claim that a group is unavailable. The program rules also describe group credit bounds, though the Goal sentence asks for course counts as well as credits. This is the prompt-specific mismatch discussed in Section~\ref{sec:llm-evaluation}.
+\subsection{Test Set}
+\label{app:llm-test-set}
+
+Every test case starts as a record cut after $k$ finished main semesters. The prompt, the facts of both solvers, and the frozen reference all come from that record. Six factors describe the input:
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Factor} & \textbf{Levels} \\
+\midrule
+Progress & early ($k=1,2$), middle ($k=3,4$), late ($k=5$--$7$) \\
+Open failed courses & 0, 1, or 2 or more \\
+Transfer credit & none, or English~1--4 \\
+Horizon & none, solver minimum, or one main semester above it \\
+Load limit & light (14), preferred, or heavy (25) \\
+Interests & none, or stated course tags \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Progress, open failures, and transfer credit are read from the record; horizon, load, and interests are set by the builder. There are 120 nonrepeated combinations drawn from a fixed seed, starting with combinations that give pairwise coverage of factor levels. The source pool has 1,267 cut states; two combinations are discarded because no unused student fits, with no case rejected for an invalid plan. The final set is 60 test cases with low, medium, and high numbers of remaining required courses (20 per tier), 10 development cases, and 10 infeasible mutations.
+
+The answers reported in Section~\ref{sec:llm-evaluation} belong to the version of this set frozen on 10 December 2026. The set was rebuilt on 16 December 2026 under the corrected elective rule, and no model has been run on the new version yet.
+
+\subsection{Model and Settings}
+\label{app:llm-settings}
+
+The evaluated solver is Qwen3-8B, 4-bit \texttt{Q4\_K\_M} GGUF, served by \texttt{llama.cpp} on a free Colab Tesla T4 GPU. It is used zero-shot with thinking enabled; answers get no feedback rounds or constrained decoding.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Item} & \textbf{Setting} \\
+\midrule
+Model and hash & Qwen3-8B, \texttt{Q4\_K\_M} GGUF, SHA256 prefix \texttt{d98cdcbd} \\
+Server & \texttt{llama-server} build b12977, CUDA~12.8 prebuilt binary, \texttt{--jinja}, all 99 layers on GPU \\
+Hardware and context & One Colab Tesla T4; 20,480 input-context tokens and at most 16,384 output tokens per request \\
+Requests & One user message, no system message; fixed seed per trial; two requests in parallel; up to 3,600\,s, with two retries only on connection/server errors \\
+Decoding & Temperature 0.6, top-$p=0.95$, top-$k=20$, min-$p=0$; thinking enabled \\
+Trial versions & Prompt \texttt{v2}; fixed seeds and answer order recorded in result headers \\
+\bottomrule
+\end{tabularx}
+\caption{Generation protocol of the LLM evaluation.}
+\label{tab:llm-setup}
+\end{table}
+
+The seven parts of \texttt{v2} are program rules, named offerings, unpassed courses, requirement groups, student state, goals, and the JSON answer format. The rules cover prerequisites, corequisites, course levels, offerings, milestones, load bounds, summers, free electives, and skipped terms. The student part covers the chosen specialization, current and future terms, passed/failed courses, summers, interests, pins, and the deadline. Prompts have median 6,011 characters and, where server counts are available, a median of 2,092 input tokens.
+
+Two details of the prompt are ambiguous. A course marked \texttt{summer} can also be taken in a regular semester, which the prompt does not say. The goal sentence asks for a number of courses as well as credits, although the groups only require credits.
+
+\subsection{Running Time and Development Runs}
+\label{app:llm-runs}
+
+A held-out answer takes 1,554 to 16,384 tokens (median 10,120) and 78 to 816 seconds (median 465 seconds), totaling 13,046 seconds for all 29. Two requests share the GPU, so reported durations include waiting time.
+
+The five development pilot answers all stop below the token limit and parse as JSON: two are invalid (9 and 6 violations) and three are false infeasibility claims. They take 117--954\,s and 3,266\,s combined. These are development records, not held-out evidence.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llrrlr@{}}
+\toprule
+\textbf{Case} & \textbf{Summer} & \textbf{Tokens} & \textbf{Seconds} & \textbf{Outcome} & \textbf{Violations} \\
+\midrule
+\texttt{s017-k4} & No & 2,489 & 117 & Claims no plan & -- \\
+\texttt{s066-k5} & Yes & 14,026 & 954 & Invalid plan & 9 \\
+\texttt{s103-k5} & No & 11,436 & 842 & Claims no plan & -- \\
+\texttt{s093-k5} & Yes & 8,968 & 620 & Claims no plan & -- \\
+\texttt{s161-k4} & Yes & 12,490 & 734 & Invalid plan & 6 \\
+\bottomrule
+\end{tabular}
+\caption{Qwen3-8B on the five development-pilot cases.}
+\label{tab:llm-pilot}
+\end{table}
+
+A smoke answer on a pilot case with the same seed produces a different plan: 14,797 rather than 14,026 tokens and 4 rather than 9 validator violations. Fixed seeds therefore do not establish repeatability in this environment. The cause was not checked.
+
+\subsection{Example Prompt}
+\label{app:llm-example}
+
+
+This section preserves the complete wording of the \texttt{v2} prompt used for held-out case \texttt{s102-k3}. Line breaks are inserted only for page width, with no prompt token changed. It is the concrete counterpart to the evaluation protocol in Section~\ref{sec:llm-evaluation}. The student studies no summer, has failed \texttt{SP1007}, and must graduate by term 252. The program rules and group C elective list were generated from the same structured record used for the solvers, and the template, not the historical dialog, controlled the prompt.
+
+The JSON instruction at the end requires a full semester-coded answer, not a course-level recommendation or a claim that a group is unavailable. The program rules also describe group credit bounds, though the Goal sentence asks for course counts as well as credits. This is the second ambiguity noted in Section~\ref{app:llm-settings}.
 
 {\scriptsize
 \verbatiminput{appendix-assets/llm-s102-k3.txt}

@@ -16,6 +16,19 @@
   fontcolor=blue
 ]{mybox}                                    % Khung tùy chỉnh
 
+% Highlight box for a definition or result, titled by its name and not numbered.
+% Usage: \begin{conceptbox}{Title} ... \end{conceptbox}
+\tcbuselibrary{skins,breakable}
+\newtcolorbox{conceptbox}[1]{
+  enhanced, breakable,
+  colback=white, colframe=black!55,
+  colbacktitle=black!10, coltitle=black, fonttitle=\bfseries,
+  boxrule=0.5pt, titlerule=0.5pt, arc=0pt, outer arc=0pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt, toptitle=3pt, bottomtitle=3pt,
+  before skip=10pt, after skip=10pt,
+  title={#1}
+}
+
 % -------------------- TIÊU ĐỀ & ĐỊNH DẠNG --------------------
 \usepackage{titlesec}    
 % Tùy chỉnh tiêu đề section
