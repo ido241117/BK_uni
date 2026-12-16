@@ -60,12 +60,15 @@ def main_index(cur: Curriculum, term: str) -> int:
     return sum(1 for s in cur.semesters[1:] if not cur.is_summer(s) and s <= term)
 
 
-def plan_metrics(ctx, student, plan: dict[str, list[str]], passed=(), done=None, dated=None) -> dict:
+def plan_metrics(ctx, student, plan: dict[str, list[str]], passed=(), done=None, dated=None,
+                 own_record: bool = False) -> dict:
     """``passed``: courses passed at enrollment (entrance transfers); ``done``: every course
     passed outside the plan (for the record also later transfers), default ``passed``;
     ``dated``: {term: courses} passed outside the plan after enrollment (the record's later
     transfers). They count for legality from their term on (credit milestones), and errors
-    about those courses themselves are ignored; they are not planned courses."""
+    about those courses themselves are ignored; they are not planned courses.
+    ``own_record``: the plan is the student's record. Its first attempts hold both a failed elective and
+    the one taken in its place, so every course counts as requested."""
     cur = ctx.cur
     done = passed if done is None else done
     spec = student.specialization
@@ -87,9 +90,10 @@ def plan_metrics(ctx, student, plan: dict[str, list[str]], passed=(), done=None,
         extra = {t: [c for c in cs if c not in planned] for t, cs in dated.items()}
         check = {t: list(plan.get(t, [])) + extra.get(t, []) for t in set(plan) | set(extra)}
         skip = {c for cs in extra.values() for c in cs}
-        errs = [e for e in plan_errors(cur, student, check, passed) if e.split(":", 1)[0] not in skip]
+        errs = [e for e in plan_errors(cur, student, check, passed, requested=own_record)
+                if e.split(":", 1)[0] not in skip]
     else:
-        errs = plan_errors(cur, student, plan, passed)
+        errs = plan_errors(cur, student, plan, passed, requested=own_record)
     return {
         "legal": not errs,
         "n_errors": len(errs),
@@ -223,7 +227,8 @@ def evaluate_full(ctx, students, official: dict, solver_full: dict, transcripts:
             row = {"student": s.id, "plan": name, "available": plan is not None}
             if plan is not None:
                 rec = name == "record"
-                row.update(plan_metrics(ctx, s, plan, entry, moved if rec else None, dated if rec else None))
+                row.update(plan_metrics(ctx, s, plan, entry, moved if rec else None, dated if rec else None,
+                                        own_record=rec))
                 row.update(first_attempt_grades(ctx, s, plan, entry))
                 if with_replay:
                     row.update(replay(ctx, s, plan))

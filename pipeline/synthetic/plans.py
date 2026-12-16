@@ -214,15 +214,19 @@ def to_slots(cur: Curriculum, spec: str, plan: dict[str, list[str]], passed=()) 
 
 
 def plan_errors(cur: Curriculum, student, plan: dict[str, list[str]], passed=(), failed=(),
-                current: str | None = None) -> list[str]:
-    """Validator errors (completeness ignored)."""
+                current: str | None = None, requested: bool = False) -> list[str]:
+    """Validator errors (completeness ignored). ``requested``: the student chose every course of the
+    plan (an own record), so a course that counts in no group is not an error."""
     from evaluation.validate import validate_plan
     spec = student.specialization
     current = current or cur.start
     opt_in = cur.summers_from(current) if student.summer_opt_in else []
     fx = cur.state_fixture(spec, passed, failed, current)
     rows = [{"semester_code": s, "courses": cs} for s, cs in to_slots(cur, spec, plan, passed).items()]
-    errs = [e for e in validate_plan(fx, cur.scenario(opt_in), rows) if not e.startswith(_COMPLETENESS)]
+    sc = cur.scenario(opt_in)
+    if requested:
+        sc["_requested"] = [c for row in rows for c in row["courses"]]
+    errs = [e for e in validate_plan(fx, sc, rows) if not e.startswith(_COMPLETENESS)]
     return errs
 
 

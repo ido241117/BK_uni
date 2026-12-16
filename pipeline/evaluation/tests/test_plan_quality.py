@@ -8,6 +8,7 @@ import tomllib
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -264,6 +265,27 @@ def test_record_legality_counts_later_transfers(cfg, cur, students):
     m = plan_metrics(ctx, s, without, dated={first: sorted(english)})
     assert m["legal"], m["errors"]
     assert m["credits"] == 128 - 8                     # transfers are not planned credits
+
+
+def test_record_with_a_replaced_free_elective_is_legal(cfg, cur, students):
+    """A failed free elective is replaced by a new one. First attempts then hold one more free elective
+    than the program needs: legal for the record, whose courses the student chose, and still an
+    unrequested surplus course in a solver plan. A real violation is reported in both."""
+    ctx = Context(cfg, cur, 3)
+    s = students[0]
+    plan = spec_plan(cur, official_spec(cur, load_official(cfg), elective_order(cur, s, 3)))
+    n_free = sum(c.startswith("ELECTIVE_") for cs in plan.values() for c in cs)
+    rows = [{"semester": t, "course": c, "attempt": 1, "passed": c != "ELECTIVE_1"}
+            for t, cs in plan.items() for c in cs]
+    rows.append({"semester": max(plan), "course": f"ELECTIVE_{n_free + 1}", "attempt": 1, "passed": True})
+    record = record_plan(pd.DataFrame(rows))
+    m = plan_metrics(ctx, s, record, own_record=True)
+    assert m["legal"], m["errors"]
+    as_solver_plan = plan_metrics(ctx, s, record)
+    assert "counts toward no group and was not requested" in as_solver_plan["errors"]
+    early = {t: [c for c in cs if c != "CO4337"] for t, cs in record.items()}
+    early["242"] = early["242"] + ["CO4337"]          # graduation project far below its 106 credits
+    assert "CO4337: can 106" in plan_metrics(ctx, s, early, own_record=True)["errors"]
 
 
 # --- solver conditions B and C: the preferred load, no summers ---------------------------

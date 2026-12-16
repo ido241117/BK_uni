@@ -8,6 +8,10 @@ Everything here works for any solver (`solvers.py`): the solver's plan is read i
 format (`{term: [courses]}` plus a common status), and every metric is computed by the
 pipeline itself, not taken from the solver's own report.
 
+**State 2026-12-16:** the rerun under the elective-surplus rule is on hold. Condition A is solved and scored
+(`solver_full.json`, `eval_full.csv`, `summary.json`); its `breakeven.json`, `report.md` and figures, and all of B and
+C, are older and may be outdated.
+
 ## 1. Techniques
 
 ### 1.1 Open loop: synthesize once, solve once, evaluate from stored data
@@ -92,7 +96,7 @@ With this formula a negative β_y means later years are harder.
 
 | Column | Definition | Notes |
 |---|---|---|
-| `legal` | No error from `planner.validate` (completeness ignored) and the term after an internship is empty (`fills_next`) | Summer opt-in as the student's |
+| `legal` | No error from `planner.validate` (completeness ignored) and the term after an internship is empty (`fills_next`) | Summer opt-in as the student's. Agent record: every course counts as requested, because its first attempts hold both a failed elective and the one that replaced it |
 | `n_errors`, `errors` | Number and text of those errors | |
 | `complete` | Passed-in-plan courses satisfy every graduation requirement | Agent record: false for students who withdrew |
 | `grad_term` | Last term holding a course | |
