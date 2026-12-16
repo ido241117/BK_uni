@@ -15,7 +15,7 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
-from planner.model.allocation import effective_members
+from planner.model.allocation import compulsory_courses, effective_members, small_slots
 from planner.model.facts import (
     SCENARIO_FIELDS,
     assumed_fails,
@@ -42,6 +42,7 @@ from planner.model.facts import (
     summer_preferred_load,
     with_pinned_retakes,
     required_year,
+    requested_courses,
     semester_year,
     internship_courses,
     validate_input,
@@ -93,15 +94,63 @@ def solve_cpsat(
     return result
 
 
+def _exact_counts(model, elective_groups, pool, credits, prior, done) -> bool:
+    """Fast path of the allocation, for KHMT-like inputs: every group takes a fixed number of courses.
+
+    It applies when the courses of each group have equal credits, only members of listed groups move,
+    all of them to the one free block, and the passed and requested courses fit in the groups. Then
+    no course can be unused, and rules 1-4 say that each group gets exactly the courses it needs.
+    Returns False, adding nothing, when it does not apply.
+    """
+    free = [(k, g) for k, g in elective_groups if g.get("_free_slots")]
+    listed = [(k, g) for k, g in elective_groups if not g.get("_free_slots")]
+    if len(free) > 1 or any(g.get("_candidates") for _, g in listed):
+        return False
+    need: dict[int, int] = {}
+    for k, g in elective_groups:
+        sizes = {credits[c] for c in pool[k]}
+        if len(sizes) > 1 or g.get("_small_slots"):
+            return False
+        need[k] = -(-(g["required_credits"] or 0) // sizes.pop()) if sizes else 0
+        if not pool[k] and g["required_credits"]:
+            return False
+    free_k = free[0][0] if free else None
+    movable = set(pool[free_k]) if free else set()
+    home = {c for k, _ in listed for c in pool[k]}
+    if sum(len(pool[k]) for k, _ in listed) != len(home) \
+            or any(set(pool[k]) & movable and not set(pool[k]) <= movable for k, _ in listed):
+        return False
+    spare = need.get(free_k, 0) - sum(c in prior for c in movable - home)
+    for k, _ in listed:
+        over = sum(c in prior for c in pool[k]) - need[k]
+        if over > 0:
+            if not set(pool[k]) <= movable:
+                return False
+            spare -= over
+    if spare < 0:
+        return False
+    moved = []
+    for k, _ in listed:
+        total = sum(done(c) for c in pool[k])
+        if pool[k] and set(pool[k]) <= movable:
+            model.add(total >= need[k])
+            moved.append(total - need[k])
+        else:
+            model.add(total == need[k])
+    if free:
+        model.add(sum(done(c) for c in movable - home) + sum(moved) == need[free_k])
+    return True
+
+
 def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, seed, t0) -> dict[str, Any]:
     semesters = plan_semesters(fixture)
     n = len(semesters)
     index = {code: i for i, code in enumerate(semesters, start=1)}
     sems = range(1, n + 1)
     in_curriculum = {cc["course_code"] for cc in fixture["curriculum_courses"]}
-    free_candidates = {c for g in fixture["course_groups"] for c in (g.get("_free_candidates") or [])}
+    grouped = {c for g in fixture["course_groups"] for c in effective_members(g)}
     credits = {c["code"]: c["credits"] for c in fixture["courses"]
-               if c["code"] in in_curriculum or c["code"] in free_candidates}
+               if c["code"] in in_curriculum or c["code"] in grouped}
     limits = credit_limits(fixture, scenario)
     prefs = preferences(scenario)
 
@@ -159,67 +208,52 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
         return sum(x[c, j] for j in sems if j < i or (inclusive and j == i))
 
     # --- Yeu cau tot nghiep ----------------------------------------------
-    compulsory = {c for g in fixture["course_groups"] if g["kind"] == "required" for c in g["members"]}
+    # Whole-course allocation (planner/model/allocation.py, rules 1-4). ``counts[c]`` (0/1): c counts in
+    # a group; only counted courses accumulate credits. It is missing for a course that always
+    # counts when it is done.
+    compulsory = compulsory_courses(fixture)
+    prior = passed | {c for c in requested_courses(fixture, scenario) if c in credits}
     elective_groups = [(k, g) for k, g in enumerate(fixture["course_groups"]) if g["kind"] == "elective"]
-    free_groups = [(k, g) for k, g in elective_groups if g.get("_free_slots")]
-    origin_groups = [(k, g) for k, g in elective_groups if not g.get("_free_slots")]
-    origin_codes = {c for _, g in origin_groups for c in g["members"]}
-    outside_raw = set(credits) - in_curriculum
-
-    def uniform_pool(group: dict[str, Any]) -> int | None:
-        values = {credits[c] for c in group["members"] if c in credits}
-        return next(iter(values)) if len(values) == 1 else None
-
-    # Fast path (including KHMT): origin pools are uniform and there is one free
-    # group, so whole surplus courses need no per-course allocation variables.
-    # In particular 4x4 credits toward min 15 leave zero surplus courses.
-    fast = len(free_groups) <= 1 and all(uniform_pool(g) is not None for _, g in origin_groups)
-    if fast:
-        surplus_vars = []
-        for k, group in origin_groups:
-            members = [c for c in group["members"] if c in credits]
-            per = uniform_pool(group)
-            if group["required_credits"] is not None:
-                model.add(sum(credits[c] * done(c) for c in members) >= group["required_credits"])
-            need_courses = -((-(group["required_credits"] or 0)) // per)
-            if group.get("max_credits") is not None and need_courses * per > group["max_credits"]:
-                model.add_bool_or([])  # no whole-course allocation fits within the cap
-            if free_groups and members:
-                # Credits of courses beyond the minimum whole-course origin allocation (none for a
-                # capped group, whose members are no free candidates).
-                ex = model.new_int_var(0, sum(credits[c] for c in members), f"surplus_{k}")
-                model.add(ex <= sum(credits[c] * done(c) for c in members) - need_courses * per)
-                surplus_vars.append(ex)
-        for k, group in free_groups:
-            native = [c for c in group["members"] if c in credits]
-            outside = [c for c in (group.get("_free_candidates") or [])
-                       if c in credits and (c in outside_raw or c not in origin_codes)]
-            have = sum(credits[c] * done(c) for c in native + outside) + sum(surplus_vars)
-            model.add(have >= (group["required_credits"] or 0))
-    else:
-        # General whole-course allocation: no course (or fraction of its credits)
-        # counts toward two groups. This also handles several competing free groups.
-        allocate: dict[tuple[str, int], Any] = {}
+    pool = {k: [c for c in effective_members(g) if c in credits and c not in compulsory]
+            for k, g in elective_groups}
+    in_pool = {c for cs in pool.values() for c in cs}
+    counts: dict[str, Any] = {c: 0 for c in credits if c not in compulsory and c not in in_pool}
+    for c in counts:  # in no group: never planned, unless requested
+        if c in taken and c not in prior:
+            model.add(taken[c] == 0)
+    if not _exact_counts(model, elective_groups, pool, credits, prior, done):
+        allocate = {(c, k): model.new_bool_var(f"alloc_{c}_{k}") for k, cs in pool.items() for c in cs}
+        homes: dict[str, list[int]] = {}
+        for c, k in allocate:
+            homes.setdefault(c, []).append(k)
+        own = {c: k for k, g in elective_groups for c in g["members"]}
+        for c, ks in homes.items():
+            total = sum(allocate[c, k] for k in ks)
+            if c in prior:
+                counts[c] = model.new_bool_var(f"counts_{c}")
+                model.add(total == counts[c])
+                model.add(counts[c] <= done(c))
+            else:
+                model.add(total == done(c))  # rule 2
         for k, group in elective_groups:
-            for c in effective_members(group):
-                if c not in credits or c in compulsory:
-                    continue
-                allocate[c, k] = model.new_bool_var(f"alloc_{c}_{k}")
-                model.add(allocate[c, k] <= done(c))
-        for c in {c for c, _ in allocate}:
-            model.add(sum(var for (course, _), var in allocate.items() if course == c) <= 1)
-        for k, group in elective_groups:
-            allocated = sum(credits[c] * allocate[c, k] for c, j in allocate if j == k)
-            if group["required_credits"] is not None:
-                model.add(allocated >= group["required_credits"])
-            if group.get("max_credits") is not None:
-                model.add(allocated <= group["max_credits"])
-    # A capped group (max credits = min credits) may not be exceeded: its passed and planned
-    # credits together stay within the cap (more breaks the regulation; allocation.over_cap).
-    for _, group in origin_groups:
-        if group.get("max_credits") is not None:
-            model.add(sum(credits[c] * done(c) for c in group["members"] if c in credits)
-                      <= group["max_credits"])
+            need = group["required_credits"] or 0
+            inside = sum(credits[c] * allocate[c, k] for c in pool[k])
+            model.add(inside >= need)
+            for c in pool[k]:  # rule 1: no allocated course is redundant
+                model.add(inside - credits[c] < need).only_enforce_if(allocate[c, k])
+            new = [c for c in pool[k] if c not in prior]
+            if group.get("_free_slots"):  # rule 4
+                for c in new:
+                    model.add(inside <= need).only_enforce_if(allocate[c, k])
+                model.add(sum(allocate[c, k] for c in small_slots(group) if c in credits) <= 1)
+            for p in (c for c in prior if (c, k) in allocate):  # rule 3
+                smaller = [c for c in new if credits[c] <= credits[p]]
+                for c in smaller:
+                    model.add(allocate[c, k] + done(p) - counts[p] <= 1)
+                    if own.get(p) == k:
+                        for j in homes[p]:
+                            if j != k:
+                                model.add(allocate[c, k] + allocate[p, j] <= 1)
     for group in fixture["course_groups"]:
         if group["kind"] == "required":
             for c in group["members"]:
@@ -275,13 +309,24 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
     fail_load = {i: sum(credits[c] for c, j in fails.items() if j == i) for i in sems}
     improve_load = {i: sum(credits[c] * x[c, i] for c in improve) for i in sems}
     load = {i: sum(credits[c] * x[c, i] for c in open_courses) + improve_load[i] + fail_load[i] for i in sems}
-    # Load of term i that adds no credits: assumed fails, requested retakes.
-    no_credit = {i: fail_load[i] + improve_load[i] for i in sems}
-    base_acc = (sum(credits[c] for c in passed if c in in_curriculum)
-                + fixture.get("_free_outside_credits", 0))
+    # Credits accumulated in a term: those of its planned courses that count in a group.
+    credit_of: dict[tuple[str, int], Any] = {}
+    for c in open_courses:
+        for i in sems:
+            if c not in counts:
+                credit_of[c, i] = credits[c] * x[c, i]
+            elif isinstance(counts[c], int):
+                credit_of[c, i] = 0
+            else:
+                both = model.new_bool_var(f"credited_{c}_{i}")
+                model.add_bool_and(x[c, i], counts[c]).only_enforce_if(both)
+                model.add_bool_or(x[c, i].negated(), counts[c].negated(), both)
+                credit_of[c, i] = credits[c] * both
+    earned = {i: sum(credit_of[c, i] for c in open_courses) for i in sems}
+    base_acc = sum(credits[c] * counts.get(c, 1) for c in passed if c in credits)
 
     def acc_before(i: int):
-        return base_acc + sum(load[j] - no_credit[j] for j in sems if j < i)
+        return base_acc + sum(earned[j] for j in sems if j < i)
 
     thresholds = year_thresholds(fixture)
     if level_enabled(fixture):
@@ -312,9 +357,9 @@ def _solve(fixture, scenario, previous_plan, time_limit, linearization_level, se
             continue
         for i in sems:
             # the course's own credits never count (they are in base_acc when g is a passed retake;
-            # a failed attempt of g adds none: it is in no_credit)
-            own = credits[g] if g in improve else credits[g] * x[g, i]
-            through = acc_before(i) + load[i] - no_credit[i] - own
+            # a failed attempt of g adds none)
+            own_credits = credits[g] * counts.get(g, 1) if g in improve else credit_of[g, i]
+            through = acc_before(i) + earned[i] - own_credits
             on_attempt(through >= need_credits, g, i)
     used = {i: model.new_bool_var(f"used_{i}") for i in sems}
     targets = {index[s]: v for s, v in (scenario.get("semester_targets") or {}).items() if s in index}

@@ -35,6 +35,8 @@
 #defined closed_term/1.      #defined must_retake/1.      #defined named/1.
 #defined pin/2.              #defined ban/1.              #defined ban/2.
 #defined interest/2.
+#defined asked/1.            #defined choice/1.           #defined guest/2.
+#defined slots/1.            #defined small_slot/1.
 
 % =====================================================================
 % 1. Calendar: semester type tau(i)
@@ -163,15 +165,30 @@ sum(credit(G), c, geq, L) :- group(G), map(l, G, L).
 sum(credit(G), c, leq, U) :- group(G), map(u, G, U).
 sum(credit(total_degree), c, geq, L) :- map(l, total_degree, L).
 sum(credit(total_degree), c, leq, U) :- map(u, total_degree, U).
-% A capped group (max credits = min credits) may not be exceeded: its passed and planned credits
-% stay within the cap (more breaks the regulation; its courses are no free-elective candidates).
-in(E, gdone(G)) :- map(cap, G, _), in(E, G), in(E, ok).
-sum(gdone(G), c, leq, K) :- map(cap, G, K).
-
-% Only courses that count toward some group may be scheduled (H2: m in S_i, i > t implies m is
-% allocated). Every future attempt counts, retakes rt(E,N) included.
-in(E, planned_base) :- placed(E, _).
-subseteq(planned_base, credit(total_degree)).
+% An elective group has no maximum: a course beyond its need counts in another group that accepts
+% it (guest/2) or in none (QD 285 art. 20.1; planner/model/allocation.py, rules 1-4).
+% prior: an elective passed (or pending) or requested by the student; new: neither.
+in(E, prior) :- in(E, m), not in(E, comp), in(E, ok_hist).
+in(E, prior) :- in(E, m), not in(E, comp), asked(E).
+in(E, new)   :- in(E, m), not in(E, comp), not in(E, prior).
+% a free choice of the student must be planned
+in(E, choices) :- choice(E).
+subseteq(choices, ok).
+% 1. no counted course is redundant: without it the group would miss its credits
+has(B, C) :- eta(E, B), map(c, E, C).
+:- has(B, C), map(l, B, L), L + C <= #sum{ W, E : eta(E, B), map(c, E, W) }.
+% 2. a new course always counts (H2: m in S_i, i > t implies m is allocated)
+in(E, planned_new) :- placed(E, _), in(E, new).
+subseteq(planned_new, credit(total_degree)).
+% 3. a new course does not count in B while a prior course of at least its credits could: one
+%    that counts nowhere, or a member of B that counts in another group
+has_new(B, C) :- eta(E, B), in(E, new), map(c, E, C).
+:- in(E, prior), in(E, ok), not in(E, credit(total_degree)), candidate(E, B),
+   map(c, E, C), has_new(B, D), D <= C.
+:- in(E, prior), eta(E, A), candidate(E, B), not guest(B, E), A != B, map(c, E, C), has_new(B, D), D <= C.
+% 4. slots fill any gap exactly, with one remainder slot at most: no new course overshoots
+:- slots(B), has_new(B, _), map(l, B, L), L < #sum{ W, E : eta(E, B), map(c, E, W) }.
+:- slots(B), 2 <= #count{ E : eta(E, B), small_slot(E) }.
 
 % =====================================================================
 % 5. Majors (major groups; a derived property, not a constraint)
@@ -221,16 +238,17 @@ empty(int(noff(I), s(I))) :- I = t+1..horizon.
 % level L from study year y(L), the study year counted from the cohort.
 :- not_before(E, J), in(E, attempted(I)), I < J.
 
+% Only courses that count in a group accumulate credits.
 % need_before(E, Min): Min credits credited strictly before E's term
 % (S_{<J}).  The course-level rule when the data gives credit thresholds
 % (planning.year_credit_thresholds).
 :- need_before(E, Min), in(E, attempted(J)),
-   not Min <= #sum{ C, A : in(A, ok_before(J)), map(c, A, C) }.
+   not Min <= #sum{ C, A : in(A, ok_before(J)), in(A, credit(total_degree)), map(c, A, C) }.
 
 % need_upto(C, Min): when C is in term J, the credits credited up to and
 % including term J, C itself excluded, reach Min (S_{<=J} minus C).
 in(E, ok_through(C, J)) :-
-    need_upto(C, _), in(E, ok_by(J)), E != C.
+    need_upto(C, _), in(E, ok_by(J)), in(E, credit(total_degree)), E != C.
 sum(ok_through(C, J), c, geq, Min) :-
     need_upto(C, Min), in(C, attempted(J)).
 
@@ -467,6 +485,7 @@ singled(E) :- fixed_att(_, E, _).
 singled(E) :- ban(E).
 singled(E) :- ban(E, _).
 singled(E) :- must_retake(E).
+singled(E) :- asked(E).
 singled(E) :- offer_x(E, _, _).
 sym_free(E)     :- elective_class(E, _, _), not singled(E).
 placed_by(E, J) :- sym_free(E), placed(E, I), J = I..horizon.

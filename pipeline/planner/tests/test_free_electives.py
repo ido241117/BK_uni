@@ -40,9 +40,9 @@ def make_case(kind: str) -> tuple[dict, dict, dict[str, list[str]], int]:
         inst["free"] = {"credits": 6, "per": 3}
         plan = {"261": ["A", "B", *pool[:7]]}  # five at C, two whole surplus courses at Free
         minimum = 27
-    elif kind == "capped":
+    elif kind == "not-transferable":
         inst["courses"].update({"D1": 3, "D2": 3, "D3": 3})
-        inst["electives"] = [{"name": "D", "credits": 3, "max_credits": 3,
+        inst["electives"] = [{"name": "D", "credits": 3, "transferable": False,
                               "members": ["D1", "D2", "D3"]}]
         inst["free"] = {"credits": 9, "per": 3}
         plan = {"261": ["A", "B", "D1", "FREE_3_1", "FREE_3_2", "FREE_3_3"]}  # no D surplus at Free
@@ -63,9 +63,9 @@ def make_case(kind: str) -> tuple[dict, dict, dict[str, list[str]], int]:
     elif kind == "no-free-block":
         inst["courses"].update({"E1": 3, "E2": 3})
         inst["prereq"] = [["B", "A"]]
-        inst["min_load"] = 6  # S11, not an artificial hard cap, puts one group-less E in 261
-        plan = {"261": ["A", "E1"], "262": ["B"]}
-        minimum = 9
+        inst["min_load"] = 6  # 261 stays 3 credits short: E1 and E2 count nowhere, so none fills it
+        plan = {"261": ["A"], "262": ["B"]}
+        minimum = 6
     else:
         raise ValueError(kind)
     fx, sc = to_input(inst)
@@ -78,7 +78,7 @@ def cells(rows: list[dict]) -> set[tuple[str, str]]:
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
-@pytest.mark.parametrize("kind", ["surplus", "capped", "outside", "no-free-block"])
+@pytest.mark.parametrize("kind", ["surplus", "not-transferable", "outside", "no-free-block"])
 def test_valid_free_allocations_pass_exact_plan_checks(engine: str, kind: str) -> None:
     fx, sc, rows, _ = make_case(kind)
     assert validate_plan(fx, sc, rows) == []
@@ -88,28 +88,30 @@ def test_valid_free_allocations_pass_exact_plan_checks(engine: str, kind: str) -
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
-def test_capped_group_beyond_its_cap_breaks_the_regulation(engine: str) -> None:
-    fx, sc, _, _ = make_case("capped")
+def test_unrequested_surplus_is_rejected_and_requested_surplus_is_not(engine: str) -> None:
+    fx, sc, _, _ = make_case("not-transferable")
     rows = [{"semester_code": "261", "courses": ["A", "B", "D1", "D2", "FREE_3_1", "FREE_3_2", "FREE_3_3"]}]
     errors = validate_plan(fx, sc, rows)
-    assert errors == ["group 'D': 6 credits taken beyond its maximum of 3"], errors
-    checked = ENGINES[engine].check({}, fx, sc, cells(rows))
-    assert not checked["accepted"], checked["status"]
-    # D2 and D3 are not surplus: they are no free-elective candidates.
+    assert len(errors) == 1 and errors[0].endswith("counts toward no group and was not requested"), errors
+    assert not ENGINES[engine].check({}, fx, sc, cells(rows))["accepted"]
+    asked = {**sc, "locked": [{"course_code": c, "semester_code": "261"} for c in ("D1", "D2")]}
+    assert validate_plan(fx, asked, rows) == []
+    assert ENGINES[engine].check({}, fx, asked, cells(rows))["accepted"]
+    # D's surplus is not transferable, so it is no free-elective candidate.
     free = next(group for group in normalize(fx)["course_groups"] if group.get("_free_slots"))
-    assert not {"D1", "D2", "D3"} & set(free["_free_candidates"])
+    assert not {"D1", "D2", "D3"} & set(free["_candidates"])
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
-def test_record_over_a_cap_leaves_no_valid_plan(engine: str) -> None:
-    fx, sc, _, _ = make_case("capped")
+def test_record_with_unused_surplus_is_valid(engine: str) -> None:
+    fx, sc, _, _ = make_case("not-transferable")
     fx["student"]["student_courses"] = [
         {"course_code": course, "status": "completed"} for course in ("D1", "D2")
     ]
     rows = [{"semester_code": "261", "courses": ["A", "B", "FREE_3_1", "FREE_3_2", "FREE_3_3"]}]
-    assert validate_plan(fx, sc, rows) == ["group 'D': 6 credits taken beyond its maximum of 3"]
-    assert not ENGINES[engine].check({}, fx, sc, cells(rows))["accepted"]
-    assert ENGINES[engine].solve({}, fx, sc)["status"] not in OK
+    assert validate_plan(fx, sc, rows) == []
+    assert ENGINES[engine].check({}, fx, sc, cells(rows))["accepted"]
+    assert ENGINES[engine].solve({}, fx, sc)["status"] in OK
 
 
 def test_nonuniform_origin_pool_also_rejects_unallocated_free_credit() -> None:
@@ -139,7 +141,7 @@ def test_fractional_excess_is_rejected_by_exact_plan_checks(engine: str) -> None
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
-@pytest.mark.parametrize("kind", ["surplus", "capped", "outside", "fractional", "no-free-block"])
+@pytest.mark.parametrize("kind", ["surplus", "not-transferable", "outside", "fractional", "no-free-block"])
 def test_generation_uses_no_unnecessary_credits(engine: str, kind: str) -> None:
     fx, sc, _, minimum = make_case(kind)
     run = ENGINES[engine].solve({}, fx, sc)
@@ -149,11 +151,9 @@ def test_generation_uses_no_unnecessary_credits(engine: str, kind: str) -> None:
     credits = {row["code"]: row["credits"] for row in normalize(fx)["courses"]}  # includes FREE slots
     assert sum(credits[course] for row in rows for course in row["courses"]) == minimum
     if kind == "no-free-block":
-        assert run["value"] == (0, 2, 9)  # study order S11, S1, S2: E fills the light first term
+        assert run["value"] == (3, 2, 6)  # study order S11, S1, S2: no unused E fills the light term
         placements = {course: row["semester_code"] for row in rows for course in row["courses"]}
-        assert placements["A"] == "261" and placements["B"] == "262"
-        assert sum(course in {"E1", "E2"} and term == "261"
-                   for course, term in placements.items()) == 1
+        assert placements == {"A": "261", "B": "262"}
 
 
 def test_normalization_makes_an_elective_allocation_group_without_changing_totals() -> None:
@@ -164,14 +164,14 @@ def test_normalization_makes_an_elective_allocation_group_without_changing_total
     assert free["required_credits"] == 6
     assert free["members"] == ["FREE_3_1", "FREE_3_2"]
     assert free["pool_course_credits"] == 3
-    assert set(free["_free_candidates"]) == {f"C{i}" for i in range(1, 10)}
+    assert set(free["_candidates"]) == {f"C{i}" for i in range(1, 10)}
     assert norm["_total_credits"] == 27
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
 def test_completed_origin_history_is_not_deducted_and_allocated_twice(engine: str) -> None:
-    fx, sc, _, _ = make_case("capped")
-    next(group for group in fx["course_groups"] if group["name"] == "D").pop("max_credits")  # uncapped
+    fx, sc, _, _ = make_case("not-transferable")
+    next(group for group in fx["course_groups"] if group["name"] == "D").pop("surplus_transferable")  # default: yes
     fx["student"]["student_courses"] = [
         {"course_code": course, "status": "completed"} for course in ("A", "B", "D1", "D2", "D3")
     ]
@@ -193,7 +193,7 @@ def test_group_less_courses_get_a_zero_credit_allocation_group_without_an_explic
     assert free["kind"] == "elective"
     assert free["required_credits"] == 0
     assert free["members"] == []
-    assert set(free["_free_candidates"]) == {"E1", "E2"}
+    assert set(free["_candidates"]) == {"E1", "E2"}
     assert norm["_total_credits"] == 6
 
 
@@ -213,9 +213,9 @@ def test_outside_candidate_must_be_in_the_course_catalogue() -> None:
     fx["courses"].append({"code": "CONDITION", "name": "external requirement", "credits": 0})
     fx["conditions"] = ["CONDITION"]
     free = next(group for group in normalize(fx)["course_groups"] if group.get("_free_slots"))
-    assert free["_free_candidates"] == ["X"]
-    assert "NOT_IN_CATALOGUE" not in free["_free_candidates"]
-    assert "CONDITION" not in free["_free_candidates"]
+    assert free["_candidates"] == ["X"]
+    assert "NOT_IN_CATALOGUE" not in free["_candidates"]
+    assert "CONDITION" not in free["_candidates"]
 
 
 @pytest.mark.parametrize("engine", ENGINES, ids=ENGINES)
@@ -230,7 +230,6 @@ def test_completed_outside_credit_counts_toward_milestone_once(engine: str) -> N
     fx["rules"]["graduation_thresholds"] = {"thesis": 0.75}  # 9 of 12 total credits
     fx["graduation_courses"] = {"thesis": "T"}
     rows = [{"semester_code": "261", "courses": ["T"]}]
-    assert normalize(fx)["_free_outside_credits"] == 3
     assert validate_plan(fx, sc, rows) == []  # A+D+X = 9; T itself is excluded
     assert pin_rule_breaks(normalize(fx, sc), sc, {"T": "261"}, "T", "261") == []
     assert ENGINES[engine].check({}, fx, sc, cells(rows))["accepted"]
@@ -248,25 +247,13 @@ def test_origin_moved_to_required_is_not_a_raw_outside_free_alias() -> None:
     })
     fx["student"]["block_overrides"] = {"C1": "Required"}
     free = next(g for g in normalize(fx)["course_groups"] if g.get("_free_slots"))
-    assert "C1" not in free["_free_candidates"]
+    assert "C1" not in free["_candidates"]
     assert validate_plan(fx, sc, []) != []
     result = ENGINES["cp-sat"].solve({}, fx, sc)
     rows = result["semesters"]
     credits = {row["code"]: row["credits"] for row in normalize(fx)["courses"]}
     assert sum(credits[course] for row in rows for course in row["courses"]) == 3
     assert validate_plan(fx, sc, rows) == []
-
-
-def test_completed_outside_credit_is_not_multiplied_by_free_pools() -> None:
-    fx, _ = to_input({
-        "terms": ["251", "252", "261"], "current": "252",
-        "courses": {"A": 3, "X": 3}, "outside": ["X"], "required": ["A"],
-        "record": {"A": "completed", "X": "completed"}, "min_load": 0, "max_load": 30,
-    })
-    for name in ("Free A", "Free B"):
-        fx["course_groups"].append({"name": name, "kind": "elective", "pool_scope": "any",
-                                    "required_credits": 0, "members": []})
-    assert normalize(fx)["_free_outside_credits"] == 3
 
 
 @pytest.mark.parametrize("kind", ["surplus", "outside", "fractional", "no-free-block"])

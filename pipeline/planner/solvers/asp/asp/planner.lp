@@ -57,6 +57,11 @@ plannable(C) :- open_c(C).
 plannable(C) :- rtk(C).
 plannable(C) :- course(C), nogen.    % a passed course planned again breaks p4 (soft)
 comp(C) :- compulsory(G), in_group(G,C).
+% elective courses: prior(C) is passed or requested by the student (asked/1), new(C) is neither.
+% A free choice (choice/1) must be planned, but counts as any other elective.
+prior(C) :- course(C), not comp(C), rec(C).
+prior(C) :- course(C), not comp(C), asked(C).
+new(C)   :- course(C), not comp(C), not prior(C).
 
 % ---------- cells (O1) ------------------------------------------------------
 closed_summer(S) :- plan(S), type(S,summer), not allow_summer(S).
@@ -107,6 +112,12 @@ by(C,S) :- by(C,S-1), plan(S).
 % att(C,S): C has an attempt in term S, planned (take) or the assumed failure (fixed: load, no
 % credits). The rules on an attempt below range over att, so they bind both alike.
 fixed(C,S) :- afail(C,S), plan(S).
+% accumulated credits: only courses that count in a group (below) accumulate; idle(C) is done but
+% counts in none. A new course is never idle in a valid plan, so generate only asks it of the others.
+idle(C) :- prior(C), done(C), not counted(C).
+idle(C) :- nogen, new(C), done(C), not counted(C).
+acc(C,S) :- by(C,S), not idle(C).
+idle_rec(C,Cr) :- idle(C), rec(C), credits(C,Cr).
 att(C,S) :- take(C,S).
 att(C,S) :- fixed(C,S).
 :- gen, fixed(C,S), not slot0(C,S).       % generate: the cells hold the rules pruned into them
@@ -119,11 +130,11 @@ co_ok(C,K,S)  :- co(C,K,A), by(A,S), att(C,S).
 viol(m3,(C,K),S) :- att(C,S), pre(C,K,_), not pre_ok(C,K,S).
 viol(m4,(C,K),S) :- att(C,S), co(C,K,_),  not co_ok(C,K,S).
 viol(m2,C,S) :- att(C,S), need_before(C,Q), rec_cr(H),
-                #sum{ Cr,D : by(D,S-1), credits(D,Cr) } < Q - H.
+                #sum{ Cr,D : acc(D,S-1), credits(D,Cr) ; -Cr,D,r : idle_rec(D,Cr) } < Q - H.
 own_rec(C,X) :- rec(C), credits(C,X).                    % C itself never counts for C
 own_rec(C,0) :- open_c(C).
 viol(m2,C,S) :- att(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
-                #sum{ Cr,D : by(D,S), D != C, credits(D,Cr) } < Q - H + X.
+                #sum{ Cr,D : acc(D,S), D != C, credits(D,Cr) ; -Cr,D,r : idle_rec(D,Cr), D != C } < Q - H + X.
 % rules generate prunes into the cells (O1)
 viol(m1,C,S)   :- nogen, att(C,S), not offered(C,S).
 viol(nb,C,S)   :- nogen, att(C,S), too_early(C,S).
@@ -158,20 +169,31 @@ late(S) :- late(S+1), plan(S).
 counted(C) :- comp(C), done(C).
 counted(C) :- eta(C,_).
 fmiss((comp,G))  :- compulsory(G), in_group(G,C), open_c(C), not planned(C).
+fmiss((choice,C)) :- choice(C), not done(C).
 fmiss((cr,G))    :- elective(G), min_credits(G,K), K > #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
 fmiss(total)     :- total_req(K), K > #sum{ Cr,C : counted(C), credits(C,Cr) }.
 fmiss((major,H)) :- declared(H), major_min(K),
                     K > #sum{ Cr,C : major_list(H,C), done(C), credits(C,Cr) }.
 viol(grad,R,0) :- fmiss(R).
-req((comp,G)) :- compulsory(G).   req((cr,G)) :- min_credits(G,_).
+req((comp,G)) :- compulsory(G).   req((cr,G)) :- min_credits(G,_).   req((choice,C)) :- choice(C).
 req(total)  :- total_req(_).
 req((major,H)) :- declared(H).
-% upper bounds and single counting (the plan space, not families)
-:- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-% a capped group (max credits = min credits) may not be exceeded: more of its passed or planned
-% credits breaks the regulation (not surplus; its courses are no free-elective candidates)
-viol(gmax,G,0) :- max_credits(G,K), K < #sum{ Cr,C : in_group(G,C), done(C), credits(C,Cr) }.
-viol(surplus,C,0) :- planned(C), open_c(C), not counted(C).         % no unallocated course
+% which courses count (the plan space, not a family; planner/model/allocation.py, rules 1-4).
+% An elective group has no credit maximum: a course beyond its need counts in another group that
+% accepts it (guest/2) or in none.
+% 1. no counted course is redundant: without it the group would miss its credits
+has(G,X) :- eta(C,G), credits(C,X).
+:- has(G,X), min_credits(G,K), K+X <= #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
+% 2. a new course always counts
+viol(surplus,C,0) :- planned(C), new(C), not counted(C).
+% 3. a new course does not count in G while a prior course of at least its credits could: one that
+%    counts nowhere, or a member of G that counts in another group
+has_new(G,X) :- eta(C,G), new(C), credits(C,X).
+:- idle(C), prior(C), elective(G), in_group(G,C), credits(C,X), has_new(G,Y), Y <= X.
+:- prior(C), eta(C,H), elective(G), in_group(G,C), not guest(G,C), G != H, credits(C,X), has_new(G,Y), Y <= X.
+% 4. slots (slots/1) fill any gap exactly, with one remainder slot at most: no new course overshoots
+:- slots(G), has_new(G,_), min_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
+:- slots(G), 2 <= #count{ C : eta(C,G), small_slot(C) }.
 % implied capacity bound when rules may be off (F2; sound whatever is switched): if the total
 % requirement is enforced, the planned credits fit in the terms, a term holding at most its
 % student cap when that cap is enforced and at most every plannable credit otherwise.
@@ -186,6 +208,7 @@ gsem(S) :- nogen, sem(S), hist_end(T), S >= T.
 cr_by(C,S) :- rec(C), gsem(S).
 cr_by(C,S) :- by(C,S), gsem(S).
 miss((comp,G),S) :- compulsory(G), in_group(G,C), gsem(S), not cr_by(C,S).
+miss((choice,C),S) :- choice(C), gsem(S), not cr_by(C,S).
 miss((cr,G),S)   :- elective(G), min_credits(G,K), gsem(S),
                     K > #sum{ Cr,C : eta(C,G), cr_by(C,S), credits(C,Cr) }.
 miss(total,S)    :- total_req(K), gsem(S),
@@ -195,7 +218,8 @@ miss((major,H),S):- declared(H), major_min(K), gsem(S),
 reached(S) :- gsem(S), not miss(_,S).
 grad(S)    :- reached(S), not reached(S-1).
 % a requested retake may come after the requirements are met: the plan then ends with it
-fin(T)     :- grad(G), T = #max{ X : X = G ; S : take(C,S), must_retake(C) }.
+% (so does an unused course the student requested)
+fin(T)     :- grad(G), T = #max{ X : X = G ; S : take(C,S), must_retake(C) ; S : take(C,S), idle(C), prior(C) }.
 last(T)    :- fin(T).
 last(horizon) :- nogen, not grad(_).
 viol(p2,C,S) :- take(C,S), last(T), S > T.
@@ -219,8 +243,10 @@ diff(C,S) :- rep, has_draft, take(C,S), not draft(C,S).
 % F3: a key only where some plan can break the instance (the others add switches, never answers)
 key(m1,C) :- nogen, course(C), plan(S), not offered(C,S).     % not offered in some term
 key(nb,C) :- nogen, not_before(C,J), plan(S), S < J.          % some term is too early
-key(m2,C) :- nogen, need_before(C,Q), rec_cr(H), Q > H.       % the record does not already meet it
-key(m2,C) :- nogen, need_upto(C,Q), rec_cr(H), own_rec(C,X), Q - H + X > 0.
+% the part of the record that always counts does not already meet it
+rec_sure(H) :- nogen, H = #sum{ Cr,C : rec(C), comp(C), credits(C,Cr) }.
+key(m2,C) :- nogen, need_before(C,Q), rec_sure(H), Q > H.
+key(m2,C) :- nogen, need_upto(C,Q), rec_sure(H), own_rec(C,X), Q - H + X > 0.
 pre_rec(C,K) :- pre(C,K,A), rec(A).     co_rec(C,K) :- co(C,K,A), rec(A).     % clause met by the record
 key(m3,(C,K)) :- nogen, pre(C,K,A), not pre_rec(C,K).
 key(m4,(C,K)) :- nogen, co(C,K,A), not co_rec(C,K).
@@ -228,8 +254,7 @@ key(cap,S) :- nogen, load_cap(S,M).      key(smin,S) :- nogen, sem_min(S,M).
 key(skip,S) :- nogen, skip(S).          key(skip,S) :- nogen, plan(S), type(S,summer), not allow_summer(S).
 key(frz,S) :- nogen, frozen(S).         key(afl,C) :- nogen, afail(C,F).
 key(p4,C) :- nogen, rec(C), not rtk(C). key(p2,C) :- nogen, course(C).
-key(surplus,C) :- nogen, open_c(C), not comp(C).               % a planned compulsory course counts
-key(gmax,G) :- nogen, max_credits(G,_).
+key(surplus,C) :- nogen, new(C).               % a compulsory course counts, a prior one need not
 key(pin,(C,S)) :- nogen, pin(C,S).      key(rtk,C) :- nogen, must_retake(C).   key(grad,R) :- nogen, req(R).
 key(draft,(C,S)) :- nogen, dcell(C,S).
 soft(pin;skip;cap;smin;frz;afl;rtk;p4;draft).                 % the student's decisions
@@ -246,7 +271,7 @@ related(C) :- pre(C,_,_).  related(C) :- co(C,_,_).
 related(A) :- pre(_,_,A).  related(A) :- co(_,_,A).
 related(C) :- need_before(C,_).  related(C) :- need_upto(C,_).
 related(C) :- pin(C,_).  related(C) :- offer_x(C,_,_).  related(C) :- hist(C,_,_).
-related(C) :- afail(C,_).  related(C) :- draft(C,_).
+related(C) :- afail(C,_).  related(C) :- draft(C,_).  related(C) :- asked(C).
 % a course an active goal singles out is not interchangeable
 related(C) :- wanted(C), goal(s4,_).   related(C) :- rcm(C,_), goal(s6,_).   related(A) :- rcm(_,A), goal(s6,_).
 related(C) :- prev(C,_), goal(r1,_).   related(C) :- oh(C,_), goal(oh,_).
@@ -397,14 +422,14 @@ in_tier(S,K) :- goal(fee,_), plan(S), type(S,Ty), fee_tier(Ty,K,Lo,Hi,_,_,_), ge
 
 % ---------- mode objectives ---------------------------------------------------------------
 #minimize{ 1@20,F,K : viol(F,K,X), soft(F), rep }.   % repair: decisions given up
-#maximize{ 1@21,C : counted(C), chk }.              % check: every course counts that can (all,
-#minimize{ 1@20,F,K : viol(F,K,X), chk }.            % without upper bounds), then the counting
-                                                     % that breaks fewest instances
+#minimize{ 1@21,F,K : viol(F,K,X), chk }.            % check: the counting that breaks fewest
+#maximize{ 1@20,C : counted(C), chk }.               % instances, then the one with most courses
 
 #defined hist/3. #defined enrolled/2. #defined offer_x/3. #defined pre/3. #defined co/3.
 #defined need_before/2. #defined need_upto/2. #defined load_cap/2. #defined skip/1.
 #defined allow_summer/1. #defined pin/2. #defined not_before/2.
-#defined min_credits/2. #defined max_credits/2.
+#defined min_credits/2. #defined guest/2. #defined slots/1. #defined small_slot/1.
+#defined asked/1. #defined choice/1.
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
 #defined formal_min/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.

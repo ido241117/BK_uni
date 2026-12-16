@@ -61,7 +61,7 @@ Terms are numbered from the student's first term: term `i` has part `((i + Q - 2
 | Fact | Meaning | From the input |
 |---|---|---|
 | `group(G)`, `in(E, G)`, `elective(G)` | Curriculum groups (`g1`, `g2`, ...) | `course_groups` (normalized: the free elective becomes slots) |
-| `map(l, G, L)`, `map(u, G, U)` | Credit bounds; partial (only what the data defines). Compulsory group: `l = u` = its credits; elective group: `l` = `required_credits`. A capped group (curriculum `max_courses`, KHMT A, B, D) also gets `map(u, G, K)` and `map(cap, G, K)` with `K` = its minimum credits: its passed and planned credits never exceed `K` | same, `max_credits` |
+| `map(l, G, L)`, `map(u, G, U)` | Credit bounds; partial (only what the data defines). Compulsory group: `l = u` = its credits; elective group: `l` = `required_credits`. An elective group has no upper bound; which courses count is chosen by `eta` (surplus rules: CONSTRAINTS.md H3) | same |
 | `map(l, total_degree, L)` | Degree credits = sum of the groups' lower bounds | same |
 | `map(c, E, C)` | Credits | `courses` |
 | `pre(C, rK, A)`, `co(C, rK, A)` | One clause per relation (`rK` = position of the relation); a `prior` relation arrives as a prerequisite | `course_relations` |

@@ -1578,7 +1578,7 @@
       ],
       "min_courses": 1,
       "min_credits": 1,
-      "max_courses": 1
+      "surplus_transferable": false
     },
     {
       "id": "G3",
@@ -1591,7 +1591,7 @@
       ],
       "min_courses": 1,
       "min_credits": 1,
-      "max_courses": 1
+      "surplus_transferable": false
     },
     {
       "id": "G4",
@@ -1644,7 +1644,8 @@
         "CO4039"
       ],
       "min_courses": 5,
-      "min_credits": 15
+      "min_credits": 15,
+      "surplus_transferable": true
     },
     {
       "id": "G5",
@@ -1659,7 +1660,7 @@
       ],
       "min_courses": 1,
       "min_credits": 3,
-      "max_courses": 1
+      "surplus_transferable": false
     },
     {
       "id": "G6",

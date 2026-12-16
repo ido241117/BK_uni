@@ -30,6 +30,7 @@ import clingo
 from planner.model.allocation import effective_members
 from planner.model.facts import (
     FixtureError,
+    requested_courses,
     with_pinned_retakes,
     preferences,
     preferred_load,
@@ -146,13 +147,16 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     # -- Curriculum: groups, credits, relations ------------------------------------
     # Groups as the data defines them. Free groups expose native slots plus origin/outside
     # candidates; eta assigns every course to at most one group. l and u are partial: a compulsory
-    # group has l = u = its credits; an elective group only the bounds the data states.
+    # group has l = u = its credits; an elective group only a minimum.
     members: set[str] = set()
     lower_total = 0
     for k, group in enumerate(fixture["course_groups"], start=1):
         gid = f"g{k}"
         codes = sorted(effective_members(group))
         members.update(codes)
+        if group.get("_choices"):  # must be planned; counts through the free electives, not a group
+            out.extend(f"choice({_q(c)})." for c in codes)
+            continue
         out.append(f"group({gid}).  % {group['name']}")
         out.extend(f"in({_q(c)}, {gid})." for c in codes)
         if group["kind"] == "required":
@@ -164,8 +168,20 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
         if group["required_credits"] is not None:
             out.append(f"map(l, {gid}, {group['required_credits']}).")
             lower_total += group["required_credits"]
-        if group.get("max_credits") is not None:  # allocation bound; the cap on all taken credits
-            out.append(f"map(u, {gid}, {group['max_credits']}). map(cap, {gid}, {group['max_credits']}).")
+        out.extend(f"guest({gid}, {_q(c)})." for c in codes if c not in group["members"])
+        if group.get("_free_slots"):
+            out.append(f"slots({gid}).")
+            out.extend(f"small_slot({_q(c)})." for c in group.get("_small_slots") or [])
+    # A passed or requested course may be in no group: it is in the plan space and counts nowhere.
+    asked = requested_courses(fixture, scenario)
+    known = {cc["course_code"] for cc in fixture["curriculum_courses"]}
+    passed = {sc["course_code"] for sc in fixture["student"]["student_courses"]
+              if sc["status"] == "completed" or (sc["status"] == "in-progress"
+                                                 and scenario["in_progress_results"].get(sc["course_code"]) == "pass")}
+    loose = ((asked | passed) & known) - members - set(fixture.get("conditions") or [])
+    out.extend(f"in({_q(c)}, m)." for c in sorted(loose))
+    members |= loose
+    out.extend(f"asked({_q(c)})." for c in sorted(asked & members))
     out.extend(f"map(c, {_q(c)}, {credits[c]})." for c in sorted(members))
     out.append(f"map(l, total_degree, {lower_total}).")
 
@@ -190,9 +206,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     # Course level (data: planning.level_min_year): level L only from year required_year(L). The
     # year is the cohort year (not_before/2: the first term of that year), or with
     # rules.year_by_credits the year reached by accumulated credits (need_before/2), as in
-    # CP-SAT. Raw outside histories are emitted below through free-allocation membership, so they
-    # already count exactly once; do not apply the normalized scalar a second time here.
-    outside = 0
+    # CP-SAT.
     if level_enabled(fixture):
         thresholds = year_thresholds(fixture)
         cohort = cur["cohort"]
@@ -204,7 +218,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
             if thresholds:
                 if need >= 2:
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    out.append(f"need_before({_q(code)}, {max(0, floor - outside)}).")
+                    out.append(f"need_before({_q(code)}, {floor}).")
                 continue
             first = next((i for i in future if semester_year(cal.code(i), cohort) >= need), n + 1)
             if first > t + 1:
@@ -214,7 +228,7 @@ def build_program(fixture: dict[str, Any], scenario: dict[str, Any],
     # excluded (D4, as CP-SAT and the validator).
     for code, need in sorted(graduation_needs(fixture).items()):
         if code in members:
-            out.append(f"need_upto({_q(code)}, {max(0, need - outside)}).")
+            out.append(f"need_upto({_q(code)}, {need}).")
 
     # Offering history (goal OH, D10): placements in a term part where the course has not run.
     if "OH" in goal_ids and offering_soft(fixture):

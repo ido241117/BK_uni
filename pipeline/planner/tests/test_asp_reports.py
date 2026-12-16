@@ -135,7 +135,7 @@ def test_specialization_progress_is_derived_from_the_returned_plan():
                                 "members": ["EL3002", "EL3003"]})
     fx["student"]["target_specialization"] = "X"
 
-    free_candidates = {c for g in normalize(fx)["course_groups"] for c in (g.get("_free_candidates") or [])}
+    free_candidates = {c for g in normalize(fx)["course_groups"] for c in (g.get("_candidates") or [])}
     assert "EL3001" not in free_candidates  # deselected specialization courses do not become free
     result = solve(fx, scenario())
 

@@ -102,8 +102,10 @@ def from_planner_fixture(fx: dict[str, Any], student_id: str,
         if g.get("pool_scope") == "any":
             group["scope"] = "any"
             group["slot_credits"] = g.get("pool_course_credits")
-        if g.get("max_courses") is not None:
-            group["max_courses"] = g["max_courses"]
+        if g.get("surplus_transferable") is not None:
+            group["surplus_transferable"] = g["surplus_transferable"]
+        if g.get("surplus_to") is not None:
+            group["surplus_to"] = [by_name[n] for n in g["surplus_to"]]
         groups.append(group)
 
     # Which course is the internship, project, thesis (database course categories); the credit

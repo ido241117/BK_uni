@@ -29,6 +29,8 @@ from planner.model.facts import (
     with_pinned_retakes,
 )
 from planner.model.normalize import normalize
+from planner.model.student_report import course_points
+from planner.model.surplus import surplus_items
 
 
 def _passed(fixture: dict[str, Any], scenario: dict[str, Any]) -> set[str]:
@@ -181,7 +183,7 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
     ``text`` la cau cu (giu nguyen de ``warnings`` va test cu khong doi). ``confirm``: canh bao chi la nhac,
     sinh vien tu xac nhan duoc (vd da dat chuan tieng Anh) thi giao dien hien nut xac nhan.
     """
-    fixture = normalize(fixture)
+    fixture = normalize(fixture, scenario)
     out: list[dict[str, Any]] = []
     thesis = next((c for k, c in graduation_pairs(fixture) if k == "thesis"), None)
     flags = fixture["student"].get("flags") or {}
@@ -254,6 +256,7 @@ def warning_items(fixture: dict[str, Any], scenario: dict[str, Any], plan: dict[
                            "Nếu cần, bạn hỏi phòng đào tạo nhé.",
             })
     out += _extra_items(fixture, scenario, plan)
+    out += surplus_items(fixture, scenario, plan, course_points(fixture, scenario))
     for item in out:
         item.setdefault("rule", RULE_OF_KIND.get(item["kind"]))
     return out
@@ -270,6 +273,9 @@ RULE_OF_KIND = {
     "skip_consecutive": "QĐ 285 Điều 32.1",
     "target_over_law": "QĐ 1260 Điều 1.2b (Điều 5.3); mục tiêu mềm không nâng giới hạn cứng riêng",
     "offering_history": "Lịch sử mở lớp (nhóm tự đặt, không phải quy định)",
+    "surplus": "QĐ 285 Điều 20.1",
+    "surplus_gpa": "QĐ 285 Điều 20.1",
+    "surplus_ineligible": "Quy định khối tự chọn của chương trình; lựa chọn của sinh viên được giữ",
     "improvement_retake": "Yêu cầu học cải thiện của sinh viên",
 }
 

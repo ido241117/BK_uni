@@ -110,7 +110,9 @@ One row is one AND-clause; its `any_of` list is the OR alternatives.
 | `id`, `name` | `name` is shown to users |
 | `type` | `mandatory` (all listed courses) or `elective` |
 | `course_ids` | Members |
-| `min_courses`, `min_credits`, `max_courses` | Bounds; null = none. `max_courses` limits allocation to this origin group, not taking extra courses that can instead satisfy free electives |
+| `min_courses`, `min_credits` | Minimums; null = none. An elective group has no maximum: courses beyond `min_credits` are surplus |
+| `surplus_transferable` | Elective groups: whether surplus courses may count in another group (default `true`). If `false`, they are recorded only: no accumulated credits, no GPA |
+| `surplus_to` | Ids of the elective groups that accept the surplus when it is transferable (default: the free-elective groups, `scope` `any`) |
 | `scope` | `listed` (default) or `any`: any course of the university counts, planned as slots |
 | `slot_credits` | Credits per slot when `scope` is `any` |
 

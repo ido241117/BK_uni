@@ -26,7 +26,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from planner.model.allocation import effective_members
+from planner.model.allocation import compulsory_courses, effective_members
 from planner.model.facts import (
     FixtureError,
     assumed_fails,
@@ -34,10 +34,12 @@ from planner.model.facts import (
     is_summer,
     offered_terms,
     plan_semesters,
+    requested_courses,
 )
 from planner.model.normalize import normalize
 from instances.importers.hcmut.relations import enrich
 from planner.model.report import warning_items
+from planner.model.surplus import best_allocation
 from planner.model.student_requests import pin_rule_breaks
 from instances.importers.hcmut.relations import load as load_snapshot
 from planner.model.result import diff
@@ -50,41 +52,22 @@ SOLVERS = {"cpsat": solve_cpsat, "clingo": solve_asp_opt}
 DEFAULT_SNAPSHOT = Path(__file__).resolve().parents[1] / "instances" / "hcmut" / "raw" / "relations-snapshot.json"
 
 
-def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[str]) -> dict[str, str]:
-    """Moi mon tu chon trong lo trinh lap yeu cau nao (24/11, nguoi duyet chon cach A).
+NOT_COUNTED = "Không tính vào khối nào"
 
-    Cung luat dem voi ``normalize.py`` buoc 3: moi khoi tu chon (``listed``, khong phai khoi con chuyen
-    nganh) lap phan con thieu truoc (da dat + dang hoc gia dinh dau tinh truoc); phan du cua khoi tinh vao
-    tu chon tu do. Trong mot khoi, mon sinh vien ghim/chon nhan khoi truoc mon bo giai tam chon.
-    Tra ve {ma mon: ten khoi}; o ``FREE_`` luon thuoc khoi tu chon tu do.
+
+def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[str]) -> dict[str, str]:
+    """Khoi ma moi mon tu chon LAP yeu cau (nhan khoi tren giao dien, 24/11): {ma mon: ten khoi}.
+
+    The allocation of the record plus the planned courses (``planner.model.surplus``), the courses in
+    ``chosen`` (requested by the student) having priority. A course that counts in no block is
+    labelled ``NOT_COUNTED``.
     """
-    credits = {c["code"]: c["credits"] for c in fixture["courses"]}
     student = fixture["student"]
-    done = {sc["course_code"] for sc in student["student_courses"] if sc["status"] == "completed"}
-    done |= set(student.get("_assumed_pass") or [])
-    free_name = next((g["name"].replace(" (o trong)", "") for g in fixture["course_groups"] if g.get("_free_slots")), None)
-    out: dict[str, str] = {}
-    for g in fixture["course_groups"]:
-        if g.get("_free_slots"):
-            for c in effective_members(g):
-                if c in planned or c.startswith("FREE_"):
-                    out.setdefault(c, free_name or g["name"])
-            continue
-        if g["kind"] != "elective" or g.get("parent") or g.get("specialization"):
-            continue
-        members = set(g["members"])
-        here = sorted((c for c in planned if c in members), key=lambda c: (c not in chosen, c))
-        if g.get("required_credits"):
-            need = max(0, g["required_credits"] - sum(credits[c] for c in done if c in members))
-            for c in here:
-                if need > 0:
-                    out[c], need = g["name"], need - credits[c]
-                else:
-                    out[c] = free_name or g["name"]
-        else:
-            for c in here:
-                out[c] = g["name"]
-    return out
+    passed = {sc["course_code"] for sc in student["student_courses"] if sc["status"] == "completed"}
+    passed |= set(student.get("_assumed_pass") or [])
+    found = best_allocation(fixture, passed | set(planned), passed | chosen, passed) or {}
+    return {c: fixture["course_groups"][found[c]]["_block"] if c in found else NOT_COUNTED
+            for c in planned if c not in compulsory_courses(fixture)}
 
 
 def _reason(fixture: dict[str, Any], scenario: dict[str, Any], code: str) -> str:
@@ -323,7 +306,7 @@ def run(payload: dict[str, Any], solver: str, time_limit: float,
     # 24/11: nhan khoi = yeu cau mon do LAP (_allocate_blocks), khong phai khoi goc cua mon.
     chosen = {c for c, _ in locked} | set((scenario.get("preferences") or {}).get("wanted_courses", []))
     planned = [c for s in result["semesters"] for c in s["courses"]]
-    block_of = _allocate_blocks(fixture, planned, chosen)
+    block_of = _allocate_blocks(fixture, planned, chosen | requested_courses(fixture, scenario))
     semesters = [
         {
             "semester_code": s["semester_code"],

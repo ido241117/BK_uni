@@ -222,6 +222,21 @@ def with_pinned_retakes(fixture: dict[str, Any], scenario: dict[str, Any]) -> di
     return {**scenario, "retakes": have + extra} if extra else scenario
 
 
+def requested_courses(fixture: dict[str, Any], scenario: dict[str, Any]) -> set[str]:
+    """Courses the student asks for: pinned, retake, wanted or typed into the free electives. Only
+    these may be planned without counting in any group (``allocation``). A course assumed failed is
+    not asked for again by the pin of that failed attempt, nor by the free choice.
+
+    ``scenario["_requested"]`` (internal) replaces the answer: a caller that fixes a given plan
+    through pins names the student's real requests there."""
+    if "_requested" in scenario:
+        return set(scenario["_requested"])
+    fails = {i["course_code"]: i["semester_code"] for i in scenario.get("assumed_fail") or []}
+    asked = {c for c, s in pinned(scenario).items() if fails.get(c) != s} | retake_requests(scenario)
+    asked |= set((scenario.get("preferences") or {}).get("wanted_courses") or [])
+    return asked | (set(fixture["student"].get("free_choices") or []) - set(fails))
+
+
 def graduation_pairs(fixture: dict[str, Any]) -> list[tuple[str, str]]:
     """[(loai, ma mon)] cua ``graduation_courses``; gia tri la mot ma hoac danh sach ma (Q11)."""
     out = []
@@ -363,10 +378,10 @@ def validate_input(fixture: dict[str, Any], scenario: dict[str, Any]) -> None:
             raise FixtureError(f"kind khong ho tro: {group['kind']}")
         if group["kind"] == "elective" and group["required_credits"] is None:
             raise FixtureError(f"khoi tu chon '{group['name']}' khong co nguong")
-        for code in group.get("_free_candidates") or []:
+        for code in group.get("_candidates") or []:
             # Free allocation deliberately overlaps origin electives. Raw outside
             # courses are admitted here only when already present in the catalogue.
-            need(code, f"course_groups[{group['name']}]._free_candidates")
+            need(code, f"course_groups[{group['name']}]._candidates")
         for code in group["members"]:
             need(code, f"course_groups[{group['name']}]")
             if code in seen_member:

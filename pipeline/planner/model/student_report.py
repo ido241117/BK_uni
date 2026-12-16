@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import Any
 
 from instances.policy import fee_tiers
-from planner.model.allocation import allocate_groups
+from planner.model.allocation import allocate_groups, effective_members
 from planner.model.calendar import Calendar
 from planner.model.facts import is_summer
+from planner.model.surplus import Points, counted_courses, passed_courses
 
 PIPELINE = Path(__file__).resolve().parents[2]
 ALIASES_FILE = PIPELINE / "instances" / "importers" / "hcmut" / "mybk-code-aliases.json"
@@ -109,7 +110,7 @@ def _record_attempts(
     if not grading:
         return []
     bands = _grade_bands(grading)
-    members = {course for group in fixture["course_groups"] for course in group["members"]}
+    members = {course for group in fixture["course_groups"] for course in effective_members(group)}
     current = calendar.index(student["current_semester"])
     results = scenario.get("in_progress_results", {})
     if student.get("attempts"):
@@ -171,6 +172,21 @@ def _counted_attempts(attempts: list[_Attempt]) -> list[_Attempt]:
     return counted
 
 
+def course_points(fixture: dict[str, Any], scenario: dict[str, Any]) -> Points:
+    """Grades of the passed courses that enter the GPA (empty without a grading policy)."""
+    grading = (fixture.get("policy") or {}).get("grading")
+    if not grading:
+        return {}
+    bands = _grade_bands(grading)
+    out = {}
+    for attempt in _counted_attempts(_record_attempts(fixture, scenario, Calendar(fixture["semesters"]), [])):
+        band = bands.get(attempt.grade or "")
+        if attempt.status == "passed" and band and band["in_gpa"]:
+            score = attempt.raw_score if attempt.raw_score is not None else band["score"]
+            out[attempt.course] = (band["gpa"], score)
+    return out
+
+
 def _gpa_report(
     fixture: dict[str, Any],
     scenario: dict[str, Any],
@@ -184,7 +200,10 @@ def _gpa_report(
     bands = _grade_bands(grading)
     calendar = Calendar(fixture["semesters"])
     attempts = _record_attempts(fixture, scenario, calendar, warnings)
-    counted = _counted_attempts(attempts)
+    # Surplus electives do not enter the GPA (QD 285 art. 20.1; planner.model.surplus).
+    done = passed_courses(fixture, scenario) | set(plan)
+    surplus = done - counted_courses(fixture, scenario, plan, course_points(fixture, scenario))
+    counted = [row for row in _counted_attempts(attempts) if row.course not in surplus]
     credits = {row["code"]: row["credits"] for row in fixture["courses"]}
 
     def rows(scale: str) -> list[tuple[str, int, int]]:
@@ -212,7 +231,7 @@ def _gpa_report(
     if not values or minimum_value is None:
         return report
     minimum = _scaled(minimum_value)
-    optimistic = set(plan) | {row.course for row in attempts if row.status == "pending"}
+    optimistic = (set(plan) | {row.course for row in attempts if row.status == "pending"}) - surplus
     max_points = max((row["gpa"] for row in bands.values() if row["in_gpa"]), default=None)
     if max_points is None:
         return report
