@@ -10,7 +10,7 @@ Every diagram in the report is built from a source in this folder. The PDF used 
 | `architecture/` | overall architecture | TikZ standalone | `image/architecture/` |
 | `domain/` | 2 domain-model class diagrams | Python (`uml.py` + one script per diagram) → SVG | `image/domain/` |
 | `erd/` | 1 ERD, Chen notation | Python (`chen.py` + `erd.py`) → SVG and `erd.drawio` | `image/erd/` |
-| `ui/` | UI flow + 10 black-and-white wireframes (`wf-*.tex`) | TikZ; wireframes are standalone with `wf-preamble.tex` and `wf-style.tex`; `ui-flow.tex` is `\input` by the report | `image/ui/` |
+| `ui/` | UI flow and shared layout (`wf-layout.tex`) | TikZ; the layout is standalone with `wf-preamble.tex` and `wf-style.tex`; `ui-flow.tex` is `\input` by the report | `image/ui/` (application screenshots in `current/`) |
 
 The styles in this folder differ from `Latex/contents/usecase/style.tex`, which `main.tex` still inputs. Do not `\input` a diagram body into the report; include its PDF instead.
 

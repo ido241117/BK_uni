@@ -228,142 +228,133 @@ Data types and enumerations are drawn in green. Constraints that cannot be expre
 \restoregeometry
 \setlength{\headheight}{40pt} % restoregeometry resets the header height set in h_and_d.tex
 
-\subsection{User Interface Designs}
+\subsection{User Interface Design}
 \label{subsec:ui-design}
 
-This part presents the design of the user interface as black-and-white wireframes. A wireframe fixes the structure of a page: what it shows, in which order, and which actions it offers; it does not fix colours or the final look. The pages themselves are in Vietnamese and use the same terms as myBK (NFR-7.1); the wireframes use English labels so that they can be read in this report. Screenshots of the implemented pages belong to the Implementation chapter.
+PODS helps a Student answer three questions. Which courses have I completed? Which courses can I take next? How would my choices affect graduation? The following screens trace these decisions for a demonstration account in the 2023 Computer Science curriculum. The screenshots use synthetic grades and retain the Vietnamese labels that Students see in PODS (NFR-7.1).
 
-The design follows five principles:
-\begin{itemize}
-    \item \textbf{One place to change each piece of information.} Progress is edited only on the Course List page, the curriculum only through the profile, and the Curriculum page is read only.
-    \item \textbf{Every figure says where it comes from.} The report and the web are shown side by side, a computed semester is marked as computed, and every locked course, warning or unmet wish comes with its reason.
-    \item \textbf{Edits are drafts until confirmed.} An import is reviewed before it is saved, adjustments are listed as unsaved changes, and editing the scenario never calls the solver until the Student presses Solve.
-    \item \textbf{Past and future are kept apart.} Study Analytics shows only what has happened; the roadmap, the graduation semester and summer study belong to the Course Recommendation page.
-    \item \textbf{No dead ends.} Every page shows when data is loading, missing or failed (NFR-7.2), and an empty state leads to the step that fills it.
-\end{itemize}
-
-\subsubsection{Flow Summary}
-\label{subsubsec:ui-flow}
-
-Figure~\ref{fig:ui-flow} shows how a Student moves through PODS. After signing in, the Student lands on the Course List page. If no progress is recorded yet, they either import the Excel file from myBK or choose a curriculum on the Personal Profile page and declare the statuses by hand. They then check the curriculum, their progress and the course conditions, open the detail of any course when needed, and finally build the study plan on the Course Recommendation page, solving, editing, saving and comparing until the plan is final.
-
-\begin{figure}[H]
-    \centering
-    \resizebox{!}{0.82\textheight}{%
-    \input{diagrams/ui/ui-flow.tex}%
-    }
-    \caption{UI flow of a student in PODS}
-    \label{fig:ui-flow}
-\end{figure}
-
-\subsubsection{Common Layout}
+\subsubsection{Common Layout and Design Principles}
 \label{subsubsec:ui-layout}
 
-Every student page shares the layout of Figure~\ref{fig:wf-layout}: a sidebar that groups the pages under Studying and Account, a header with the signed-in account, the theme switch and Sign out, and a content area that starts with the page title, one line saying what the page is based on, and the main actions on the right. The content itself is a column of cards, so that each card can show its own loading, empty or error state.
+The sidebar keeps the study tools together and places the profile under Account. The header gives access to the signed-in account and display settings. Figure~\ref{fig:wf-layout} shows the shared layout with English labels. Subsequent figures focus on the content area.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-layout.pdf}
-    \caption{Wireframe: common layout of the student pages}
+    \includegraphics[width=0.95\linewidth]{image/ui/wf-layout.pdf}
+    \caption{Shared layout of the student pages}
     \label{fig:wf-layout}
 \end{figure}
 
-\subsubsection{Course List Page}
+Three design decisions connect the screens.
+\begin{itemize}[nosep]
+    \item \textbf{Review before saving.} The Student can inspect an import or discard manual changes before updating the academic record.
+    \item \textbf{Separate progress from projections.} Analytics summarizes recorded results. The roadmap shows the consequences of assumptions about future semesters.
+    \item \textbf{Explain decisions in context.} Selecting a course reveals its dependencies. Opening a solver result shows which preferences the plan satisfies and where it falls short.
+\end{itemize}
+
+\clearpage
+\subsubsection{Student Navigation Flow}
+\label{subsubsec:ui-flow}
+
+After signing in, the Student can import results from myBK or record course statuses manually. Figure~\ref{fig:ui-flow} shows how the Student can check prerequisites and revise a proposed plan before choosing a roadmap.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{!}{0.71\textheight}{\input{diagrams/ui/ui-flow.tex}}
+    \caption{Student navigation from sign-in to plan selection}
+    \label{fig:ui-flow}
+\end{figure}
+
+\clearpage
+\subsubsection{Course List and Academic Progress}
 \label{subsubsec:ui-course-list}
 
-The Course List page is where progress enters the system and the only place where it is changed. Progress is imported from the Excel file of myBK in two steps (Figure~\ref{fig:wf-import}): the file is read and a review lists the status changes, the unknown course codes and the blocks that differ from the curriculum, and nothing is written until the Student saves. Importing is optional: with only a curriculum selected, the same table is built from the curriculum and the statuses are declared by hand.
+The Student selects a curriculum in the profile and records progress on the Course List page. Figure~\ref{fig:ui-courses} shows the course code, knowledge block, grade and status in one row. A Student who has just registered for a course can mark it as in progress even before a grade appears in myBK.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-import.pdf}
-    \caption{Wireframe: importing progress from myBK}
-    \label{fig:wf-import}
+    \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{image/ui/current/courses.png}
+    \caption{Course list with editable statuses and controls for saving or discarding changes}
+    \label{fig:ui-courses}
 \end{figure}
 
-The page (Figure~\ref{fig:wf-course-list}) groups the courses by knowledge block, each block showing how much of its requirement is met, so that the Student reads progress in the same structure as the curriculum. Each row shows both the mark of the report and the status on the web, and flags the rows where they differ. Adjust switches the card into a visibly different mode in which the status, the counted block and a note can be changed; the changes are listed and only written by Save adjustments.
+\clearpage
+\paragraph{Reviewing a myBK import.}
+The Student uploads the Excel workbook exported from myBK. The preview places the current status beside the incoming result and grade. This lets the Student spot an unexpected change before it affects the analysis or the next solver run.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-course-list.pdf}
-    \caption{Wireframe: Course List page}
-    \label{fig:wf-course-list}
+    \includegraphics[width=0.96\linewidth]{image/ui/current/import-review.png}
+    \caption{Preview of incoming grades and curriculum discrepancies before confirmation}
+    \label{fig:ui-import}
 \end{figure}
 
-\subsubsection{Course Detail Page}
-\label{subsubsec:ui-course-detail}
+In Figure~\ref{fig:ui-import}, the warning lists three courses whose knowledge blocks differ between the file and the selected curriculum. The Student can choose another file, cancel the import or confirm the changes. The examples that follow use the previously saved record.
 
-Every course code in the system opens the Course Detail page (Figure~\ref{fig:wf-course-detail}). A header card places the course in the Student's curriculum: credits, status and the blocks it belongs to. Below it, the outline imported from myBK keeps its own structure, with a language switch and the version in effect, and is split into six tabs so that the Student can go straight to what they need: introduction, workload and assessment, content, learning outcomes, course conditions and opened semesters. The conditions tab draws the chain around the course from left to right and marks with a dashed card any condition that the outline states but the curriculum does not, so that inconsistent data is visible rather than hidden. The opened-semesters tab shows the offering history as a grid of years and terms, which the Student uses to judge whether a course will be offered.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-course-detail.pdf}
-    \caption{Wireframe: Course Detail page with the course conditions tab}
-    \label{fig:wf-course-detail}
-\end{figure}
-
-\subsubsection{Personal Profile and Curriculum Pages}
-\label{subsubsec:ui-profile}
-\label{subsubsec:ui-curriculum}
-
-The Personal Profile page holds only what the Student edits: the chosen curriculum, the account and the student information (Figure~\ref{fig:wf-profile}). The curriculum is chosen in a picker that mirrors the university's list of programmes, one row per major and one column per cohort, with cohorts that have no data greyed out; the choice is saved at once and leads to the Curriculum page.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-profile.pdf}
-    \caption{Wireframe: Personal Profile page and the curriculum picker}
-    \label{fig:wf-profile}
-\end{figure}
-
-The Curriculum page (Figure~\ref{fig:wf-curriculum}) is a read-only view of the chosen curriculum: a summary followed by tabs for the introduction, the teaching plan, the knowledge blocks, the specializations and the graduation conditions. It deliberately shows no course status and no edit button, so that progress is never changed in two places.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-curriculum.pdf}
-    \caption{Wireframe: Curriculum page with the knowledge blocks tab}
-    \label{fig:wf-curriculum}
-\end{figure}
-
-\subsubsection{Study Analytics Page}
+\clearpage
+\subsubsection{Study Analytics}
 \label{subsubsec:ui-analytics}
 
-The Study Analytics page (Figure~\ref{fig:wf-analytics}) summarizes the past and present of the Student's studies: grade indicators, credits by course type and by specialization, the thresholds for the internship, the specialized project and the thesis, the semester in progress, and the courses that need attention (failed, behind the teaching plan, or blocking many others). Earned and in-progress credits are drawn in the same bar so that the Student sees what is already secured. Its figures use the same block rules as the Course List page, so the two pages always agree, and a card without data is not drawn.
+The summary separates the 78 credits with grades from the 11 credits in progress. Showing the credit count beside each GPA makes its basis explicit. The grade distribution and progress by knowledge block help the Student identify where work remains.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-analytics.pdf}
-    \caption{Wireframe: Study Analytics page}
-    \label{fig:wf-analytics}
+    \includegraphics[width=\linewidth,trim=0 1248bp 0 0,clip]{image/ui/current/analytics.png}
+    \caption{Grade distribution, credit totals and progress towards graduation milestones}
+    \label{fig:ui-analytics}
 \end{figure}
 
-\subsubsection{Course Tree Page}
+The milestone indicators translate credit totals into planning decisions. For example, the credit threshold for the Specialized Project (CO4029) is 90. With 78 credits recorded, the Student still needs 12. Even passing all 11 credits in progress would leave one credit outstanding.
+
+\clearpage
+\subsubsection{Course Tree}
 \label{subsubsec:ui-skill-tree}
 
-The Course Tree page (Figure~\ref{fig:wf-course-tree}) draws every course condition of a curriculum as one graph, so that the Student sees which courses open the way to others. The state of each course for the Student (completed, in progress, available or locked) is shown by the border and fill of its card. Each column is one level of the condition chain, connected groups form separate bands, and courses without relations are listed apart. Selecting a course highlights its chain, fades the rest and opens a side panel with what it requires and what it unlocks. Filters for relation types and an option to hide redundant edges keep a dense curriculum readable.
+The Course Tree connects the progress record to course selection. In Figure~\ref{fig:ui-tree}, the Student selects CO2013 (Database Systems). The graph highlights related courses and fades unrelated paths. The side panel lists the connected courses so the Student can read their names without losing the selected node.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-course-tree.pdf}
-    \caption{Wireframe: Course Tree page}
-    \label{fig:wf-course-tree}
+    \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{image/ui/current/skill-tree.png}
+    \caption{Dependencies of CO2013 in the Computer Science curriculum}
+    \label{fig:ui-tree}
 \end{figure}
 
-\subsubsection{Course Recommendation Page}
+\clearpage
+\subsubsection{Course Recommendation}
 \label{subsubsec:ui-recommendation}
 
-The Course Recommendation page is where the study plan is built (Figure~\ref{fig:wf-roadmap}). A command bar keeps Solve, Undo, the state of the result and Save as plan always visible, and a summary row gives the expected graduation semester and the heaviest semester. The semester board lays the roadmap out from the current semester to graduation; in the current semester, each course in progress has a Pass or Fail switch for its expected result. Selecting a course highlights the semesters it may move to and dims the others with the reason, and offers the actions allowed on it: move, pin, mark as not offered, assume failed, or swap within its elective group. Warnings appear on the row they concern, with a button to resolve them. The panel on the right collects everything the solver will use: the unsolved changes, the goals in priority order and the wanted courses. Editing changes only the scenario; only Solve calls the solver.
+\paragraph{Building a roadmap.}
+The semester board and solver settings share the same view. The Student can review the current plan while adjusting priorities, then press \emph{Giải} (Solve) to recalculate. The summary above the board shows the graduation semester, peak regular-semester load and summer credits.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-roadmap.pdf}
-    \caption{Wireframe: Course Recommendation page, Roadmap tab}
-    \label{fig:wf-roadmap}
+    \includegraphics[width=\linewidth,height=0.70\textheight,trim=0 354bp 0 0,clip,keepaspectratio]{image/ui/current/roadmap.png}
+    \caption{Semester roadmap and planning preferences for the demonstration account}
+    \label{fig:ui-roadmap}
 \end{figure}
 
-Everything that is only read is kept out of the board, in the Result details drawer (Figure~\ref{fig:wf-result-compare}, left). It states the result of the solver; when no roadmap exists, it names the settings in conflict and offers a fix that is applied and solved in one step. It then states for each wish whether it is met. The second tab (right) keeps up to ten saved plans, one of which can be marked as the baseline, and compares two of them, or a plan with the faculty's teaching plan, by a few indicators, their different assumptions and the courses placed in different semesters.
+\clearpage
+\paragraph{Interpreting the result.}
+An optimal plan can leave some preferences unmet. The Student can open the result details to see how each preference affected the outcome. In Figure~\ref{fig:ui-details}, CP-SAT schedules the remaining 39 credits for graduation in semester 271. The busiest regular semester carries 21 credits, three above the preferred upper bound of 18.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{image/ui/wf-result-compare.pdf}
-    \caption{Wireframe: Result details drawer and the Saved plans \& Compare tab}
-    \label{fig:wf-result-compare}
+    \includegraphics[width=0.66\linewidth,height=0.56\textheight,keepaspectratio]{image/ui/current/details.png}
+    \caption{Satisfied and unmet preferences in the proposed roadmap}
+    \label{fig:ui-details}
 \end{figure}
+
+A Student who finds this workload too high can return to the settings, give workload balance a higher priority and solve again. Saving the first result preserves a reference for comparison.
+
+\clearpage
+\paragraph{Comparing plans.}
+The comparison tab lets the Student choose two alternatives and inspect them side by side. Figure~\ref{fig:ui-compare} compares the current roadmap with the faculty's teaching plan. The first rows show when each plan ends and how heavily it loads the busiest semester.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{image/ui/current/compare.png}
+    \caption{Current roadmap compared with the faculty's teaching plan}
+    \label{fig:ui-compare}
+\end{figure}
+
+The teaching plan gives a reference semester only for courses with a recommended placement. In this example, the interface reports that just 4 of the 85 remaining course entries have such a placement. The earlier date in the reference column therefore does not establish that the Student can complete all remaining requirements by semester 262.
