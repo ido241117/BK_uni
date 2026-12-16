@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import collections
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,7 +32,7 @@ PIPELINE = Path(__file__).resolve().parents[2]
 CASES = PIPELINE / "evaluation/constraint_cases/results"
 INSTANCES = PIPELINE / "evaluation/frozen/instance_set.json"
 GROUP_COLOR = {"core rule": "#1b4f8f", "bound O6": "#2a78d6", "retake": "#5b9be0",
-               "elective class": "#8db8ec", "request rule": "#b9d3f2"}
+               "elective class": "#8db8ec", "request rule": "#b9d3f2", "surplus": "#dfeaf9"}
 PROGRESS = ("early", "middle", "late")
 FAILS = ("0", "1", "2+")
 FAMILY_NAME = {"A": "unmodified cut states", "B": "requests", "C": "infeasible", "D": "controlled variants", "F": "check drafts"}
@@ -81,6 +82,7 @@ def constraint_families() -> tuple[list[tuple], list[str]]:
 
 def mutation() -> list[str]:
     rows = table_rows(CASES / "mutation.md", "| Mutant |")
+    total = re.search(r"^Rows: (\d+)", (CASES / "mutation.md").read_text(encoding="utf-8"), re.M).group(1)
     data = [(r[0], r[2], int(r[4])) for r in rows]
     fig, ax = plt.subplots(figsize=(W, 3.2))
     y = list(range(len(data)))[::-1]
@@ -88,7 +90,7 @@ def mutation() -> list[str]:
     for yi, d in zip(y, data):
         ax.text(d[2] + 0.2, yi, str(d[2]), va="center", fontsize=7, color=INK)
     ax.set_yticks(y, [d[0] for d in data], fontsize=7)
-    ax.set_xlabel("constraint-case rows that fail on the broken encoding (of 168)")
+    ax.set_xlabel(f"constraint-case rows that fail on the broken encoding (of {total})")
     ax.grid(axis="y", visible=False)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in GROUP_COLOR.values()]
     # the groups of mutation.md, named with the report's term ("constraint", not "rule")

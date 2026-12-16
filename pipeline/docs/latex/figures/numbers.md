@@ -45,16 +45,15 @@ Written by `python docs/latex/figures.py` from stored outputs. Do not edit by ha
 
 ## Test set (frozen)
 
-- settings: {"pool": "main", "seed": 2026, "n_combos": 120, "time_limit": 30.0, "goals": ["S11", "S1", "S2"], "built": "2026-12-09 09:15"}
+- settings: {"pool": "main", "seed": 2026, "n_combos": 120, "time_limit": 30.0, "goals": ["S11", "S1", "S2"], "built": "2026-12-16 05:23"}
 - summary: {"states": 1267, "combinations": 120, "kept": 118, "discarded": 2, "tier_shortfall": {"low": 0, "medium": 0, "high": 0}, "split": {"test": 60, "dev": 10, "infeasible": 10}}
 - cases 70 by split {'test': 60, 'dev': 10}; remaining required per tier {'low': (0, 9), 'medium': (10, 20), 'high': (21, 30)}
-- statuses (CP-SAT, optimized ASP): {('OPTIMAL', 'SAT_NOT_PROVEN_OPTIMAL'): 37, ('OPTIMAL', 'OPTIMAL'): 31, ('SAT_NOT_PROVEN_OPTIMAL', 'OPTIMAL'): 1, ('SAT_NOT_PROVEN_OPTIMAL', 'SAT_NOT_PROVEN_OPTIMAL'): 1}
-- CP-SAT seconds median 0.51, max 30.6; optimized ASP median 30.03
-- goal values differ: 2; invalid plans: 0
+- statuses (CP-SAT, optimized ASP): {('OPTIMAL', 'SAT_NOT_PROVEN_OPTIMAL'): 38, ('OPTIMAL', 'OPTIMAL'): 31, ('SAT_NOT_PROVEN_OPTIMAL', 'OPTIMAL'): 1}
+- CP-SAT seconds median 0.87, max 30.4; optimized ASP median 30.04
+- goal values differ: 1; invalid plans: 0
 - infeasible: 10, mutations {'deadline_before_minimum': 4, 'load_cap_too_low': 3, 'course_not_offered': 3}, statuses {('UNSAT', 'UNSAT'): 10}
-- prompt characters: median 5641
-- values differ in s180-k3: CP-SAT SAT_NOT_PROVEN_OPTIMAL [0, 7, 97], optimized ASP OPTIMAL [0, 6, 97]
-- values differ in s057-k1: CP-SAT SAT_NOT_PROVEN_OPTIMAL [8, 16, 130], optimized ASP SAT_NOT_PROVEN_OPTIMAL [0, 9, 106]
+- prompt characters: median 6135
+- values differ in s180-k3: CP-SAT SAT_NOT_PROVEN_OPTIMAL [0, 10, 97], optimized ASP OPTIMAL [0, 6, 97]
 - factor levels over the 70 cases: {('fails', '0'): 30, ('fails', '1'): 23, ('fails', '2+'): 17, ('horizon', 'exact'): 18, ('horizon', 'none'): 19, ('horizon', 'plus1'): 33, ('interests', 'none'): 35, ('interests', 'stated'): 35, ('load', 'heavy'): 23, ('load', 'light'): 25, ('load', 'preferred'): 22, ('progress', 'early'): 21, ('progress', 'late'): 27, ('progress', 'middle'): 22, ('transfer', 'english'): 31, ('transfer', 'none'): 39}
 - specializations in the pool: {'(no major)': 41, 'CNDL': 42, 'CNPM': 26, 'MMANM': 19, 'TTNT': 25, 'XLA': 47}
 - specializations in the 70 cases: {'(no major)': 14, 'CNDL': 15, 'CNPM': 10, 'MMANM': 6, 'TTNT': 10, 'XLA': 15}

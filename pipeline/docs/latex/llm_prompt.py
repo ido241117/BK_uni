@@ -4,7 +4,7 @@ and Appendix "LLM Prompts").
     cd pipeline
     python docs/latex/llm_prompt.py
 
-Re-renders the ``v2`` prompt of every development, test and infeasible case from the frozen test set and
+Re-renders the prompt of every development, test and infeasible case from the frozen test set and
 checks it against the prompt hash stored with each answer in ``results/llm/*.jsonl``, so the files written
 here are the prompts the model saw. Writes
 
@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # pipeline/, for a run as a script
 
 from evaluation.solver_vs_llm.restore import load_cases
-from planner.solvers.llm.prompt import render_v2
+from planner.solvers.llm.prompt import render
 from planner.solvers.llm.transport import prompt_sha256
 
 PIPELINE = Path(__file__).resolve().parents[2]
@@ -48,7 +48,7 @@ def part(prompt: str, heading: str) -> str:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     cases = load_cases()
-    prompts = {c.id: render_v2(c.fixture, c.scenario) for c in cases}
+    prompts = {c.id: render(c.fixture, c.scenario) for c in cases}
     split = {c.id: c.split for c in cases}
 
     print("== Run setup (results headers) ==")

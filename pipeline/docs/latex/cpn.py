@@ -10,7 +10,7 @@ Hard relations are prerequisite, prior study and corequisite; a corequisite is u
 joins components but is not used for direction (strata, degree, paths). Specialized electives are
 group G4. The faculty of a course is the two-letter prefix of its code.
 
-Also prints the checks of remarks (R5) credit layers (course levels, groups, and the H8 thresholds
+Also prints the checks of remarks (R5) credit layers (course levels, groups, and the Reg8 thresholds
 and main-semester maximum of instances/hcmut/policy/regulation.json) and (R8) majors.
 """
 from __future__ import annotations
@@ -261,7 +261,7 @@ def figure(courses, edges, comps, iso, groups):
 
 
 def layers_and_majors():
-    """(R5) credits by course level and the H8 bounds; (R8) overlaps of the major lists."""
+    """(R5) credits by course level and the Reg8 bounds; (R8) overlaps of the major lists."""
     meta = json.loads(CURRICULUM.read_text(encoding="utf-8"))
     reg = json.loads(REGULATION.read_text(encoding="utf-8"))
     level = {c["id"]: c["level"] for c in meta["courses"] if "level" in c}   # ENG_GC has none
@@ -285,7 +285,7 @@ def layers_and_majors():
     t2, t3 = reg["year_credit_thresholds"][:2]
     mx = reg["max_main_load"]
     eng = sum(CREDITS[c] for c in comp if c.startswith("LA"))
-    print(f"H8 thresholds: level 2 needs {t2}, level >= 3 needs {t3}; max main load {mx}; English (LA) credits {eng}")
+    print(f"Reg8 thresholds: level 2 needs {t2}, level >= 3 needs {t3}; max main load {mx}; English (LA) credits {eng}")
     print(f"before semester 2: <= {mx} < {t2}: {mx < t2}; before semester 3: <= {2 * mx} < {t3}: {2 * mx < t3}")
     print(f"with transfer: {t2} <= {mx + eng}: {t2 <= mx + eng}; {t3} <= {2 * mx + eng}: {t3 <= 2 * mx + eng}")
     print("--- (R8) majors")
