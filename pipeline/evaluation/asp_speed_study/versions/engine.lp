@@ -30,7 +30,7 @@ counted(C)    :- compulsory(G), in_group(G,C), done(C).      % m counts toward a
 counted(C)    :- eta(C,_).
 
 load(S,L)   :- sem(S), L = #sum{ Cr,C : take(C,S), credits(C,Cr) }.
-earned(S,E) :- sem(S), E = #sum{ Cr,C : pass_by(C,S-1), credits(C,Cr) }.
+earned(S,E) :- sem(S), E = #sum{ Cr,C : pass_by(C,S-1), not idle(C), credits(C,Cr) }.
 fee_of(S,F) :- plan(S), load(S,L), type(S,Ty), fee(Ty,L,F).
 
 % ---------- temporal constraints (one violation atom per instance) -----
@@ -43,7 +43,7 @@ viol(m4,(C,K),S) :- take(C,S), plan(S), co(C,K,_),  not co_ok(C,K,S).
 viol(m5,(C,K),S) :- take(C,S), plan(S), pri(C,K,_), not pri_ok(C,K,S).
 viol(m2,C,S) :- take(C,S), plan(S), need_before(C,Q), earned(S,E), E < Q.      % first form
 viol(m2,C,S) :- take(C,S), plan(S), need_upto(C,Q),                            % second form
-                Q > #sum{ Cr,D : pass_by(D,S), credits(D,Cr), D != C }.
+                Q > #sum{ Cr,D : pass_by(D,S), not idle(D), credits(D,Cr), D != C }.
 viol(nb,C,S)  :- take(C,S), plan(S), not_before(C,J), S < J.          % level by cohort year
 
 % ---------- exogenous and student constraints -------------------------
@@ -80,18 +80,14 @@ reached(S) :- sem(S), not miss(_,S).
 grad(S)    :- reached(S), not reached(S-1).                  % graduation semester T
 % A requested retake may come after the requirements are met (even before
 % the plan starts): the plan then ends with it.  fin(T) = grad(T) otherwise.
-fin(T)     :- grad(G), T = #max{ X : X = G ; S : take(C,S), plan(S), must_retake(C) }.
+fin(T)     :- grad(G), T = #max{ X : X = G ; S : take(C,S), plan(S), must_retake(C) ;
+                                S : take(C,S), plan(S), idle(C), prior(C) }.   % or with an unused requested course
 last(T)    :- fin(T).
 last(horizon) :- not grad(_).
 viol(grad,R,horizon) :- miss(R,horizon).
 
-% upper bounds and single counting (constraints on y only)
-:- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-% a capped group may not be exceeded: its passed and planned credits stay within the cap
-:- gcap(G,K), K < #sum{ Cr,C : in_group(G,C), passed_rec(C), credits(C,Cr) ;
-                        Cr,C : in_group(G,C), take(C,S), plan(S), credits(C,Cr) }.
-viol(surplus,C,S) :- take(C,S), plan(S), not counted(C),     % no surplus courses
-                     not must_retake(C).                     % (a requested retake is not one)
+% single counting and surplus: allocation.lp
+viol(surplus,C,S) :- take(C,S), plan(S), not counted(C), new(C).     % no unrequested surplus
 
 % ---------- implied constraints (speed only; change no optimum) --------
 % Implied credit bound: the plan carries at least the total minimum minus the
@@ -107,6 +103,7 @@ plan_lb(K-H) :- total_req(K), hist_cr(H).
 % in non-decreasing term order (old: extension.lp section 17).
 singled(C) :- pin(C,_).  singled(C) :- ban(C,_).  singled(C) :- hist(C,_,_).
 singled(C) :- enrolled(C,_).  singled(C) :- offer_x(C,_,_).  singled(C) :- must_retake(C).
+singled(C) :- asked(C).
 sym_free(C) :- elective_class(C,_,_), not singled(C).
 take_by(C,S) :- sym_free(C), take(C,S2), plan(S2), sem(S), S >= S2.
 :- elective_class(A,K,RA), elective_class(B,K,RB), RA < RB, sym_free(A), sym_free(B),
@@ -190,7 +187,7 @@ excess(S,L-M)  :- plan(S), type(S,Ty), formal_max(Ty,M), load(S,L), L > M. % S11
 #defined load_cap/2. #defined load_cap_x/2. #defined skip/1. #defined allow_summer/1.
 #defined pin/2. #defined ban/2. #defined must_retake/1. #defined imp/1.
 #defined budget_total/1. #defined min_credits/2.
-#defined max_credits/2. #defined gcap/2.
+
 #defined total_req/1. #defined declared/1. #defined major_list/2. #defined major_min/1.
 #defined ext_req/1. #defined ext_true/1. #defined mode/1. #defined draft/2.
 #defined expected/2. #defined rec_before/2. #defined compulsory/1. #defined elective/1.

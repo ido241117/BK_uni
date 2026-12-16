@@ -17,12 +17,15 @@ and soft are those of planner/solvers/asp/asp/planner.lp:
     rtk (C)       requested retake of C not planned (soft)
     p2 (C)        C planned after graduation
     p4 (C)        passed C planned again without a request (soft)
-    surplus (C)   planned C counts toward no group
-    gmax (G)      passed and planned credits of capped group G beyond its cap (max = min credits)
-    grad (R)      graduation requirement R unmet at the horizon: ("comp", G), ("cr", G), "total"
+    surplus (C)   planned C counts toward no group and the student did not ask for it
+    grad (R)      graduation requirement R unmet at the horizon: ("comp", G), ("cr", G), ("choice", C), "total"
+
+Which electives count is a choice (an allocation, planner/model/allocation.py), and surplus, grad,
+p2 and m2 depend on it. So a plan has one V(p, a) per allocation a that obeys rules 1, 3 and 4
+(rule 2 is the family surplus, the required credits the family grad); V(p) below is each of them.
 
 From the list of V(p) over all plans:
-    check(draft)   = V(draft)
+    check(draft)   = V(draft) of an allocation that breaks the fewest instances, then counts the most courses
     repairs        = the minimal V(p) among plans that violate soft families only
                      (minimal correction sets of the student's decisions, hard families on)
     explanations   = the minimal sets of family instances that every plan violates, i.e. the
@@ -42,8 +45,8 @@ import math
 import re
 from typing import Any
 
-from planner.model.allocation import allocate_groups, effective_members, over_cap
-from planner.model.facts import with_pinned_retakes
+from planner.model.allocation import compulsory_courses, effective_members, small_slots
+from planner.model.facts import requested_courses, with_pinned_retakes
 from planner.model.normalize import normalize
 
 SOFT = frozenset({"pin", "ban", "skip", "cap", "fee", "rtk", "p4", "draft"})
@@ -87,8 +90,7 @@ class Instance:
         self.cur = cur
         self.credits = {c["code"]: c["credits"] for c in fx["courses"]}
         in_curriculum = {cc["course_code"] for cc in fx["curriculum_courses"]}
-        free_candidates = {c for g in fx["course_groups"] for c in (g.get("_free_candidates") or [])}
-        self.courses = sorted(in_curriculum | free_candidates)
+        self.courses = sorted(in_curriculum | {c for g in fx["course_groups"] for c in effective_members(g)})
         results = scenario.get("in_progress_results", {})
         self.passed = {sc["course_code"] for sc in fx["student"]["student_courses"]
                        if sc["status"] == "completed"
@@ -99,10 +101,12 @@ class Instance:
             if g.get("pool_scope", "listed") != "listed" or g.get("parent"):
                 raise ValueError("group kind outside the reference's scope")
             self.groups.append(g)
-        self.in_group = {c for g in self.groups for c in effective_members(g)}
+        self.compulsory = compulsory_courses(fx)
+        self.prior = self.passed | requested_courses(fx, scenario)
+        self._allocations: dict[frozenset[str], list[dict[str, int]]] = {}
         self.total = fx.get("_total_credits")  # original degree total, used for course milestones
         self.degree_total = sum(
-            sum(self.credits[c] for c in g["members"]) if g["kind"] == "required"
+            (0 if g.get("_choices") else sum(self.credits[c] for c in g["members"])) if g["kind"] == "required"
             else g.get("required_credits") or 0
             for g in self.groups
         )
@@ -131,38 +135,76 @@ class Instance:
                 for c in ([codes] if isinstance(codes, str) else codes):
                     self.need_upto[c] = math.ceil(thresholds[kind] * self.total - 1e-9)
 
-    # -- requirements by a term ----------------------------------------------------
-    def unmet(self, done: set[str]) -> set[Key]:
-        out: set[Key] = set()
-        for g in self.groups:
-            got = [c for c in effective_members(g) if c in done]
-            if g["kind"] == "required":
-                if len(got) < len(g["members"]):
-                    out.add(("grad", ("comp", g["name"])))
+    # -- which electives count --------------------------------------------------------
+    def allocations(self, done: set[str]) -> list[dict[str, int]]:
+        """Every assignment of the electives in ``done`` to groups (or to none) under rules 1, 3, 4."""
+        key = frozenset(done)
+        if key not in self._allocations:
+            codes = sorted(done - self.compulsory)
+            homes = [[None, *(k for k, g in enumerate(self.groups)
+                              if g["kind"] == "elective" and c in effective_members(g))] for c in codes]
+            found = ({c: k for c, k in zip(codes, pick) if k is not None} for pick in itertools.product(*homes))
+            self._allocations[key] = [a for a in found if self.obeys(done, a)]
+        return self._allocations[key]
+
+    def obeys(self, done: set[str], chosen: dict[str, int]) -> bool:
+        cr = self.credits
+        for k, g in enumerate(self.groups):
+            if g["kind"] != "elective":
                 continue
-            if g["required_credits"] is not None and sum(self.credits[c] for c in got) < g["required_credits"]:
+            need = g["required_credits"] or 0
+            inside = [c for c, j in chosen.items() if j == k]
+            total = sum(cr[c] for c in inside)
+            if any(total - cr[c] >= need for c in inside):                       # 1
+                return False
+            new = [cr[c] for c in inside if c not in self.prior]
+            if not new:
+                if g.get("_free_slots") and sum(c in small_slots(g) for c in inside) > 1:
+                    return False
+                continue
+            for c in (done & self.prior) - self.compulsory:                      # 3
+                replaceable = c not in chosen and c in effective_members(g)
+                away = c in chosen and chosen[c] != k and c in g["members"]
+                if (replaceable or away) and cr[c] >= min(new):
+                    return False
+            if g.get("_free_slots") and (total > need or sum(c in small_slots(g) for c in inside) > 1):  # 4
+                return False
+        return True
+
+    # -- requirements by a term ----------------------------------------------------
+    def unmet(self, done: set[str], chosen: dict[str, int]) -> set[Key]:
+        """Requirements not met by the courses of ``done``, the electives counting as in ``chosen``."""
+        out: set[Key] = set()
+        counted = {c for c in done if c in self.compulsory or c in chosen}
+        for k, g in enumerate(self.groups):
+            if g["kind"] == "required":
+                if g.get("_choices"):
+                    out |= {("grad", ("choice", c)) for c in g["members"] if c not in done}
+                elif any(c not in done for c in g["members"]):
+                    out.add(("grad", ("comp", g["name"])))
+            elif sum(self.credits[c] for c in done if chosen.get(c) == k) < (g["required_credits"] or 0):
                 out.add(("grad", ("cr", g["name"])))
-        # Raw totals are insufficient when an origin course is also eligible for Free:
-        # the same whole course cannot satisfy both groups at once.
-        if not out and allocate_groups(self.fx, done, require_compulsory=False) is None:
-            for g in self.groups:
-                if g.get("_free_slots"):
-                    if g.get("required_credits") is not None:
-                        out.add(("grad", ("cr", g["name"])))
-        if sum(self.credits[c] for c in done if c in self.in_group) < self.degree_total:
+        if sum(self.credits[c] for c in counted) < self.degree_total:
             out.add(("grad", "total"))
         return out
 
 
-def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
-    """V(p): the family instances that plan ``plan`` ({course: term}) violates."""
+def violations(inst: Instance, plan: dict[str, str]) -> list[frozenset[Key]]:
+    """The V(p, a): the family instances that plan ``plan`` ({course: term}) violates, for each
+    allocation a, inclusion-minimal only."""
+    done = inst.passed | set(plan)
+    fixed = _plan_violations(inst, plan)
+    return _minimal(fixed | _count_violations(inst, plan, a) for a in inst.allocations(done))
+
+
+def _plan_violations(inst: Instance, plan: dict[str, str]) -> set[Key]:
+    """The families that do not depend on which electives count."""
     v: set[Key] = set()
     pos = inst.pos
     credits = inst.credits
     load: dict[str, int] = {}
     for c, s in plan.items():
         load[s] = load.get(s, 0) + credits[c]
-    credited = {c: s for c, s in plan.items() if c not in inst.passed}  # attempts that add credits
 
     for c, s in plan.items():
         if c in inst.passed and c not in inst.retakes:
@@ -171,11 +213,6 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
         if ((c, s) in inst.blocked or (offered is not None and s[-1] not in offered)
                 or (_summer(s) and c in inst.summer_excluded)):
             v.add(("m1", c))
-        if c not in inst.in_group and c not in inst.retakes:
-            v.add(("surplus", c))
-    for g in inst.groups:
-        if over_cap(g, inst.passed | set(plan), credits):
-            v.add(("gmax", g["name"]))
     for c in inst.retakes:
         if c not in plan:
             v.add(("rtk", c))
@@ -197,47 +234,61 @@ def violations(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
         elif kind == "corequisite" and not (a in inst.passed or (ta is not None and ta <= t)):
             v.add(("m4", (c, a)))
 
-    in_curriculum = {cc["course_code"] for cc in inst.fx["curriculum_courses"]}
-    base_acc = (sum(credits[c] for c in inst.passed if c in in_curriculum)
-                + inst.fx.get("_free_outside_credits", 0))
-    if inst.rules.get("course_level"):
-        thresholds = inst.rules.get("year_by_credits")
+    if inst.rules.get("course_level") and not inst.rules.get("year_by_credits"):
         cohort = inst.fx["curriculum"]["cohort"]
         for c, s in plan.items():
-            m = re.match(r"^[A-Za-z]+(\d)", c)
-            if not m:
-                continue
-            level = int(m.group(1))
-            need = 1 if level <= 1 else 2 if level == 2 else 3
-            if thresholds:
-                if need >= 2:
-                    floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    have = base_acc + sum(credits[d] for d, u in credited.items() if pos[u] < pos[s])
-                    if have < floor:
-                        v.add(("m2", c))
-            elif int(s[:2]) - cohort % 100 + 1 < need:
+            need = _level_year(c)
+            if need is not None and int(s[:2]) - cohort % 100 + 1 < need:
                 v.add(("nb", c))
-    for c, need in inst.need_upto.items():
-        if c in plan:
-            have = (sum(credits[d] for d in inst.passed if d in in_curriculum and d != c)
-                    + sum(credits[d] for d, u in credited.items() if pos[u] <= pos[plan[c]] and d != c)
-                    + inst.fx.get("_free_outside_credits", 0))
-            if have < need:
+    return v
+
+
+def _level_year(course: str) -> int | None:
+    m = re.match(r"^[A-Za-z]+(\d)", course)
+    if not m:
+        return None
+    level = int(m.group(1))
+    return 1 if level <= 1 else 2 if level == 2 else 3
+
+
+def _count_violations(inst: Instance, plan: dict[str, str], chosen: dict[str, int]) -> set[Key]:
+    """surplus, m2, grad and p2 of ``plan`` when the electives count as in ``chosen``."""
+    v: set[Key] = set()
+    pos, credits = inst.pos, inst.credits
+    counts = {c for c in inst.passed | set(plan) if c in inst.compulsory or c in chosen}
+    v |= {("surplus", c) for c in plan if c not in counts and c not in inst.prior}
+    credited = {c: s for c, s in plan.items() if c not in inst.passed and c in counts}  # add credits
+
+    def have(last: int, but: str | None = None) -> int:
+        return (sum(credits[d] for d in inst.passed if d in counts and d != but)
+                + sum(credits[d] for d, u in credited.items() if pos[u] <= last and d != but))
+
+    thresholds = inst.rules.get("year_by_credits")
+    if inst.rules.get("course_level") and thresholds:
+        for c, s in plan.items():
+            need = _level_year(c)
+            if need is not None and need >= 2 \
+                    and have(pos[s] - 1) < thresholds[min(need - 2, len(thresholds) - 1)]:
                 v.add(("m2", c))
+    for c, need in inst.need_upto.items():
+        if c in plan and have(pos[plan[c]], c) < need:
+            v.add(("m2", c))
 
     # graduation term: the first term (the record counts as the current term) by which every
-    # requirement is met, extended to the last requested retake; nothing may come after it
+    # requirement is met, extended to the last requested retake or requested unused course;
+    # nothing may come after it
     done = set(inst.passed)
-    grad = inst.cur if not inst.unmet(done) else None
+    grad = inst.cur if not inst.unmet(done, chosen) else None
     for s in inst.terms:
         done |= {c for c, u in plan.items() if u == s}
-        if grad is None and not inst.unmet(done):
+        if grad is None and not inst.unmet(done, chosen):
             grad = s
-    v |= inst.unmet(done)  # requirements unmet at the horizon
+    v |= inst.unmet(done, chosen)  # requirements unmet at the horizon
     if grad is not None:
-        fin = max([grad] + [plan[c] for c in inst.retakes if c in plan], key=pos.__getitem__)
+        late = inst.retakes | (inst.prior - counts)
+        fin = max([grad] + [plan[c] for c in late if c in plan], key=pos.__getitem__)
         v |= {("p2", c) for c, s in plan.items() if pos[s] > pos[fin]}
-    return frozenset(v)
+    return v
 
 
 def all_violation_sets(inst: Instance) -> set[frozenset[Key]]:
@@ -247,7 +298,7 @@ def all_violation_sets(inst: Instance) -> set[frozenset[Key]]:
         raise ValueError(f"{size} plans (limit {MAX_PLANS}): instance too big for the reference")
     out = set()
     for choice in itertools.product([None, *inst.terms], repeat=len(inst.courses)):
-        out.add(violations(inst, {c: s for c, s in zip(inst.courses, choice) if s is not None}))
+        out.update(violations(inst, {c: s for c, s in zip(inst.courses, choice) if s is not None}))
     return out
 
 
@@ -287,7 +338,9 @@ def minimal_hitting_sets(sets) -> list[frozenset]:
 
 
 def check(inst: Instance, plan: dict[str, str]) -> frozenset[Key]:
-    return violations(inst, plan)
+    fixed = _plan_violations(inst, plan)
+    return min(((frozenset(fixed | _count_violations(inst, plan, a)), len(a))
+                for a in inst.allocations(inst.passed | set(plan))), key=lambda x: (len(x[0]), -x[1]))[0]
 
 
 def repairs(inst: Instance, vsets=None) -> list[frozenset[Key]]:
@@ -335,5 +388,5 @@ def draft_repairs(inst: Instance, draft: dict[str, str]) -> list[frozenset[Key]]
     for choice in itertools.product([None, *inst.terms], repeat=len(inst.courses)):
         plan = {c: s for c, s in zip(inst.courses, choice) if s is not None}
         changed = {("draft", (c, s)) for c, s in cells if (draft.get(c) == s) != (plan.get(c) == s)}
-        vsets.add(violations(inst, plan) | changed)
+        vsets.update(v | changed for v in violations(inst, plan))
     return _minimal(v for v in vsets if all(f in SOFT for f, _ in v))

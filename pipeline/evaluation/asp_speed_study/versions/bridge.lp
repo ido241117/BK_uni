@@ -22,8 +22,6 @@ credits(C,Cr)    :- in(C,m), map(c,C,Cr).
 compulsory(G)    :- group(G), not elective(G).
 in_group(G,C)    :- group(G), in(C,G).
 min_credits(G,L) :- elective(G), map(l,G,L).
-max_credits(G,U) :- elective(G), map(u,G,U).
-gcap(G,K)        :- elective(G), map(cap,G,K).          % capped group: never exceeded
 total_req(L)     :- map(l,total_degree,L).
 % declared specialization (old student.lp: student_major/1 must be earned)
 declared(H)      :- student_major(H).

@@ -37,6 +37,7 @@ VERSIONS = Path(__file__).resolve().parents[1] / "versions"
 NEW_ENGINE = VERSIONS / "engine.lp"
 OPT_ENGINE = VERSIONS / "optimized.lp"
 BRIDGE = VERSIONS / "bridge.lp"
+ALLOCATION = VERSIONS / "allocation.lp"  # which electives count, shared by both versions
 
 # Facts the new engine (engine.lp) cannot read through bridge.lp: an input with one of them is
 # refused. must_retake/1 (a requested retake) is a school rule, so it is in the core (2026-12-02).
@@ -95,11 +96,11 @@ PATCHES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {
     "mile": ("D1b: credit milestone as one aggregate, without the ok_through(C,J) sets", [
         ("extension.lp",
          "in(E, ok_through(C, J)) :-\n"
-         "    need_upto(C, _), in(E, ok_by(J)), E != C.\n"
+         "    need_upto(C, _), in(E, ok_by(J)), in(E, credit(total_degree)), E != C.\n"
          "sum(ok_through(C, J), c, geq, Min) :-\n"
          "    need_upto(C, Min), in(C, attempted(J)).\n",
          ":- need_upto(C, Min), in(C, attempted(J)),\n"
-         "   not Min <= #sum{ Cr, E : in(E, ok_by(J)), E != C, map(c, E, Cr) }.\n"),
+         "   not Min <= #sum{ Cr, E : in(E, ok_by(J)), in(E, credit(total_degree)), E != C, map(c, E, Cr) }.\n"),
     ]),
     "sums": ("D4: term and plan credits as direct aggregates, without enumerating every value", [
         ("extension.lp",
@@ -142,6 +143,8 @@ PATCHES: dict[str, tuple[str, list[tuple[str, str, str]]]] = {
          "% Requested improvement retakes add no degree credits and may follow degree work.\n"
          "improvement_attempt(X) :- in(X, s(I)), I > t, base(X, E), X = rt(E, _),\n"
          "    must_retake(E), in(E, ok_hist).\n"
+         "% So may a requested course that counts in no group.\n"
+         "improvement_attempt(X) :- in(X, s(I)), I > t, base(X, E), in(E, prior), not in(E, credit(total_degree)).\n"
          ":- grad_term(T), in(X, s(I)), I > T, not improvement_attempt(X).\n"),
         ("extension.lp",
          "formal_load(T, Min, _),\n                       max_used(M), I < M,",
@@ -240,10 +243,12 @@ def variant_sources(variant: str) -> tuple[str, list[tuple[str, str]]]:
                 raise ValueError(f"new edit {name}: text not found exactly once")
             engine = engine.replace(old, new)
         translate = (OLD_CORE / "translate.lp").read_text(encoding="utf-8")
-        return "new", [("engine.lp", engine), ("bridge.lp", BRIDGE.read_text(encoding="utf-8")),
+        return "new", [("engine.lp", engine), ("allocation.lp", ALLOCATION.read_text(encoding="utf-8")),
+                       ("bridge.lp", BRIDGE.read_text(encoding="utf-8")),
                        ("translate.lp", translate), ("@facts", "")]
     if variant == "opt" or variant.startswith("opt:"):
-        engine = OPT_ENGINE.read_text(encoding="utf-8")
+        # one text, so that an edit can change either file
+        engine = OPT_ENGINE.read_text(encoding="utf-8") + "\n" + ALLOCATION.read_text(encoding="utf-8")
         for name in (variant.split(":", 1)[1].split("+") if ":" in variant else []):
             for old, new in OPT_EDITS[name][1]:
                 if engine.count(old) != 1:

@@ -104,6 +104,7 @@ done(C) :- planned(C).
 % ---------- O3 credited by term S (planned courses only) --------------
 by(C,S) :- take(C,S), open_c(C).                         % a retake of a passed course adds none
 by(C,S) :- by(C,S-1), plan(S).
+acc(C,S) :- by(C,S), not idle(C).                        % accumulated: counted courses only (allocation.lp)
 
 % ---------- attempts -----------------------------------------------------
 % att(C,S): C has an attempt in term S, planned (take) or the assumed failure (fixed: load, no
@@ -121,11 +122,11 @@ co_ok(C,K,S)  :- co(C,K,A), by(A,S), att(C,S).
 :- att(C,S), pre(C,K,_), not pre_ok(C,K,S).
 :- att(C,S), co(C,K,_),  not co_ok(C,K,S).
 :- att(C,S), need_before(C,Q), rec_cr(H),
-   #sum{ Cr,D : by(D,S-1), credits(D,Cr) } < Q - H.
+   #sum{ Cr,D : acc(D,S-1), credits(D,Cr) ; -Cr,D,r : idle_rec(D,Cr) } < Q - H.
 own_rec(C,X) :- rtk(C), credits(C,X).                   % C itself never counts for C
 own_rec(C,0) :- open_c(C).
 :- att(C,S), need_upto(C,Q), rec_cr(H), own_rec(C,X),
-   #sum{ Cr,D : by(D,S), D != C, credits(D,Cr) } < Q - H + X.
+   #sum{ Cr,D : acc(D,S), D != C, credits(D,Cr) ; -Cr,D,r : idle_rec(D,Cr), D != C } < Q - H + X.
 :- pin(C,S), not att(C,S).                % a pin in the failure's term is that attempt
 
 % ---------- loads ------------------------------------------------------
@@ -142,20 +143,17 @@ cap(S,M) :- plan(S), load_cap(S,M).
 counted(C) :- comp(C), done(C).
 counted(C) :- eta(C,_).
 :- elective(G), min_credits(G,K), K > #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-:- elective(G), max_credits(G,K), K < #sum{ Cr,C : eta(C,G), credits(C,Cr) }.
-% a capped group may not be exceeded: its passed and planned credits stay within the cap
-:- gcap(G,K), K < #sum{ Cr,C : in_group(G,C), done(C), credits(C,Cr) }.
 :- total_req(K), K > #sum{ Cr,C : counted(C), credits(C,Cr) }.
 % declared specialization: the credits of its course list must be earned
 :- declared(H), major_min(K), K > #sum{ Cr,C : major_list(H,C), done(C), credits(C,Cr) }.
-:- planned(C), open_c(C), not counted(C).                 % no unallocated course
+:- planned(C), new(C), not counted(C).                    % no unrequested surplus (allocation.lp)
 
 % ---------- O5 interchangeable electives ------------------------------
 related(C) :- pre(C,_,_).  related(C) :- co(C,_,_).
 related(A) :- pre(_,_,A).  related(A) :- co(_,_,A).
 related(C) :- need_before(C,_).  related(C) :- need_upto(C,_).
 related(C) :- pin(C,_).  related(C) :- offer_x(C,_,_).  related(C) :- hist(C,_,_).
-related(C) :- afail(C,_).
+related(C) :- afail(C,_).  related(C) :- asked(C).
 symc(C) :- open_c(C), elective(G), in_group(G,C), not comp(C), not related(C).
 differ(A,B) :- symc(A), symc(B), A != B, credits(A,X), credits(B,Y), X != Y.
 differ(A,B) :- symc(A), symc(B), A != B, in_group(G,A), not in_group(G,B).
@@ -218,7 +216,7 @@ s2_over(V) :- lb(B), ub(U), goal(s2,_), V = B+1..U,
 #defined hist/3. #defined enrolled/2. #defined offer_x/3. #defined pre/3. #defined co/3.
 #defined need_before/2. #defined need_upto/2. #defined load_cap/2. #defined skip/1.
 #defined allow_summer/1. #defined pin/2. #defined ban/2. #defined not_before/2.
-#defined min_credits/2. #defined max_credits/2. #defined gcap/2.
+#defined min_credits/2.
 #defined total_req/1. #defined compulsory/1. #defined elective/1. #defined goal/2.
 #defined formal_min/2. #defined formal_max/2. #defined must_retake/1.
 #defined declared/1. #defined major_min/1. #defined major_list/2.

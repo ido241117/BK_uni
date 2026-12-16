@@ -1,4 +1,4 @@
-claim = "Check reports a course planned after graduation."
+claim = "Check reports an elective that counts toward nothing and was not requested."
 
 [instance]
 terms     = ["251", "252", "253", "261", "262"]
@@ -11,8 +11,9 @@ min_load  = 0
 
 [check]
 draft   = { 261 = ["A", "B", "E1"], 262 = ["E2"] }
-expect  = [["p2", "E2"]]
+expect  = [["surplus", "E1"]]
 because = """
-A, B and E1 meet every requirement in 261, so 261 is the graduation term and E2 in 262 comes
-after it. E2 still counts toward group E (no upper bound), so it is no surplus course.
+Group E needs one course and the draft plans two; the student asked for neither. If E2 counts, E1
+is the surplus course and 262 is the graduation term: one broken instance. If E1 counts, E2 is
+surplus and also comes after graduation (p2): two. Check reports the reading that breaks fewer.
 """

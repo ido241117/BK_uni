@@ -35,15 +35,15 @@ STALL_OFF = "enf(grad,(comp,g1))"   # the compulsory group G1 of the curriculum
 F3_KEYS = [  # (rule with the F3 condition, the rule without it)
     ("key(m1,C) :- nogen, course(C), plan(S), not offered(C,S).", "key(m1,C) :- nogen, course(C)."),
     ("key(nb,C) :- nogen, not_before(C,J), plan(S), S < J.", "key(nb,C) :- nogen, not_before(C,J)."),
-    ("key(m2,C) :- nogen, need_before(C,Q), rec_cr(H), Q > H.", "key(m2,C) :- nogen, need_before(C,Q)."),
-    ("key(m2,C) :- nogen, need_upto(C,Q), rec_cr(H), own_rec(C,X), Q - H + X > 0.",
+    ("key(m2,C) :- nogen, need_before(C,Q), rec_sure(H), Q > H.", "key(m2,C) :- nogen, need_before(C,Q)."),
+    ("key(m2,C) :- nogen, need_upto(C,Q), rec_sure(H), own_rec(C,X), Q - H + X > 0.",
      "key(m2,C) :- nogen, need_upto(C,Q)."),
     ("key(m3,(C,K)) :- nogen, pre(C,K,A), not pre_rec(C,K).", "key(m3,(C,K)) :- nogen, pre(C,K,A)."),
     ("key(m4,(C,K)) :- nogen, co(C,K,A), not co_rec(C,K).", "key(m4,(C,K)) :- nogen, co(C,K,A)."),
     ("key(skip,S) :- nogen, skip(S).          key(skip,S) :- nogen, plan(S), type(S,summer), not allow_summer(S).",
      "key(skip,S) :- nogen, plan(S)."),
     ("key(p4,C) :- nogen, rec(C), not rtk(C).", "key(p4,C) :- nogen, rec(C)."),
-    ("key(surplus,C) :- nogen, open_c(C), not comp(C).", "key(surplus,C) :- nogen, open_c(C)."),
+    ("key(surplus,C) :- nogen, new(C).", "key(surplus,C) :- nogen, open_c(C)."),
 ]
 F2_RULE = re.compile(r"^ub_all\(U\) :- nogen.*?< K - H\.\n", re.S | re.M)
 CONFIGS = [  # (encoding, limits, k)

@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from evaluation.constraint_cases.case_input import to_input
-from evaluation.mode_cases.reference import (Instance, check, explanations, minimal_hitting_sets, repairs,
+from evaluation.mode_cases.reference import (Instance, check, explanations, minimal_hitting_sets, repairs, violations,
                                         soft_cores)
 
 TERMS = ["251", "252", "253", "261", "262"]  # every term listed; summer 253 not opened
@@ -43,12 +43,11 @@ def test_h2_feasible_instance() -> None:
     assert check(i, {"A": "261", "B": "262"}) == frozenset()
 
 
-def test_h2b_raw_and_group_less_courses_are_representable_at_zero_free_requirement() -> None:
-    raw = inst(courses={"A": 3, "X": 3}, required=["A"], outside=["X"],
-               free={"credits": 0, "per": 3})
-    assert check(raw, {"A": "261", "X": "261"}) == frozenset()
-    no_block = inst(courses={"A": 3, "E": 3}, required=["A"])
-    assert check(no_block, {"A": "261", "E": "261"}) == frozenset()
+def test_h2b_courses_that_count_nowhere_need_a_request() -> None:
+    for extra in ({"outside": ["X"], "free": {"credits": 0, "per": 3}}, {}):  # outside course; no group at all
+        base = {"courses": {"A": 3, "X": 3}, "required": ["A"], **extra}
+        assert check(inst(**base), {"A": "261", "X": "261"}) == {("surplus", "X")}
+        assert check(inst(**base, locked={"X": "261"}), {"A": "261", "X": "261"}) == frozenset()
 
 
 def test_h2c_fractional_excess_cannot_satisfy_origin_and_free_groups() -> None:
@@ -87,9 +86,9 @@ def test_missing_term_is_refused() -> None:
 
 
 # --- Cross-check with the validator on every case instance of the ASP suite ----------------
-# The validator holds the school rules; p2 (nothing after graduation) and surplus are planning
-# restrictions of the engine that it does not check. So on every plan: validator accepts <=>
-# the reference finds nothing but p2/surplus.
+# p2 (nothing after graduation) is a planning restriction of the engine that the validator does not
+# check. So on every plan: validator accepts <=> some allocation of the electives breaks nothing
+# but p2.
 import copy  # noqa: E402
 import itertools  # noqa: E402
 
@@ -128,8 +127,8 @@ def test_reference_agrees_with_validator(name: str, instance: dict) -> None:
     for choice in itertools.product([None, *i.terms], repeat=len(i.courses)):
         plan = {c: s for c, s in zip(i.courses, choice) if s is not None}
         rows = [{"semester_code": s, "courses": [c for c, u in plan.items() if u == s]} for s in set(plan.values())]
-        school = {k for k in check(i, plan) if k[0] not in ("p2", "surplus")}
-        assert (validate_plan(fx, sc, rows) == []) == (not school), (plan, school, validate_plan(fx, sc, rows))
+        broken = [{k for k in v if k[0] != "p2"} for v in violations(i, plan)]
+        assert (validate_plan(fx, sc, rows) == []) == (set() in broken), (plan, broken, validate_plan(fx, sc, rows))
 
 
 # --- planner.lp modes against the reference (hand instances H1-H3) ---------------------------

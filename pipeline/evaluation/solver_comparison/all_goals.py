@@ -38,7 +38,7 @@ from evaluation.instance_set import benchmark
 from evaluation.validate import validate_plan
 from instances.policy import fee_tiers
 from planner.model.calendar import Calendar
-from planner.model.facts import (SOLVER_GOALS, assumed_fails, base_credit_limits, course_level, is_summer,
+from planner.model.facts import (SOLVER_GOALS, requested_courses, assumed_fails, base_credit_limits, course_level, is_summer,
                                  offered_pairs, offered_terms, offering_soft, pinned, plan_semesters,
                                  school_credit_limit,
                                  goal_order, preferences, preferred_load, retake_requests, internship_courses,
@@ -334,6 +334,7 @@ def pin() -> None:
         f, s, prev = variants(fx, sc, None)[r["variant"]]
         plan = r["asp"]["plan"]
         s2 = copy.deepcopy(s)
+        s2["_requested"] = sorted(requested_courses(f, s))  # the locks below fix a plan, they ask for nothing
         s2["locked"] = [{"course_code": c, "semester_code": t} for c, t in sorted(plan.items())]
         res = solve_cpsat(f, s2, prev, TIME_LIMIT)
         got = plan_map(res) if res["semesters"] else None

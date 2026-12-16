@@ -407,11 +407,10 @@ def _required_open(fx: dict, sc: dict) -> list[str]:
 def _earned_lower_bound(fx: dict, sc: dict) -> int:
     """Credits still to take, a lower bound: program total minus the credits the record already counts."""
     from planner.model.normalize import normalize
+    from planner.model.surplus import counted_courses
     nfx = normalize(fx, sc)
     credits = {c["code"]: c["credits"] for c in nfx["courses"]}
-    in_cur = {c["course_code"] for c in nfx["curriculum_courses"]}
-    done = {s["course_code"] for s in nfx["student"]["student_courses"] if s["status"] == "completed"}
-    earned = sum(credits.get(c, 0) for c in done if c in in_cur) + nfx.get("_free_outside_credits", 0)
+    earned = sum(credits.get(c, 0) for c in counted_courses(nfx, sc, {}))
     return max(0, nfx.get("_total_credits", 128) - earned)
 
 

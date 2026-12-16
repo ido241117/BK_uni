@@ -1,6 +1,7 @@
 """Performance ablation: every engine version on the realistic tier (evaluation/instance_set.py; none at present), against CP-SAT.
 
-    python -m evaluation.asp_speed_study.ablation run      # solve everything -> results/ablation_runs.json
+    python -m evaluation.asp_speed_study.ablation pilot    # one instance, every version, one seed; prints, writes nothing
+    python -m evaluation.asp_speed_study.ablation run      # solve everything -> results/ablation_runs.json (resumes)
     python -m evaluation.asp_speed_study.ablation report   # render results/ablation.md from the json
 
 Settings (fixed so runs are comparable): 1 clasp thread, TIME_LIMIT seconds per run (grounding
@@ -72,22 +73,55 @@ def _asp(job):
             "invalid": invalid, **{k: r[k] for k in keep}}
 
 
+def _key(r: dict) -> tuple:
+    return r["instance"], r["goals"], r["variant"], r["seed"]
+
+
+def pilot() -> None:
+    """Stops with an error if a version returns an invalid plan or a value better than a proven CP-SAT optimum."""
+    name = next(iter(instances()))
+    for g in GOAL_SETS:
+        ref = _cpsat((name, g))
+        print(name, g, "CP-SAT", ref["status"], ref["value"], flush=True)
+        for v in VARIANTS:
+            r = _asp((name, g, v, SEEDS[0]))
+            print(f"  {label(v)}: {r['status']} {r['value']} {r['total_s']:.1f} s", flush=True)
+            if r["invalid"] or (r["value"] and ref["status"] == "OPTIMAL" and r["value"] < ref["value"]):
+                raise SystemExit(f"{v}: invalid {r['invalid']} or better than the optimum")
+
+
 def run() -> None:
     names = list(instances())
     cp_jobs = [(n, g) for n in names for g in GOAL_SETS]
-    jobs = [(n, g, v, s) for n in names for g in GOAL_SETS for v in VARIANTS for s in SEEDS]
-    print(f"{len(cp_jobs)} CP-SAT runs, {len(jobs)} ASP runs, {WORKERS} workers", flush=True)
+    jobs = list(dict.fromkeys((n, g, v, s) for n in names for g in GOAL_SETS for v in VARIANTS for s in SEEDS))
+    if RUNS.exists():
+        out = json.loads(RUNS.read_text(encoding="utf-8"))
+    else:
+        out = {"settings": {"time_limit": TIME_LIMIT, "seeds": SEEDS, "rand_freq": RAND_FREQ,
+                            "workers": WORKERS, "threads": 1, "started": f"{datetime.now():%Y-%m-%d %H:%M}"},
+               "cpsat": [], "asp": []}
+    done = {_key(r) for r in out["asp"]}
+    jobs = [j for j in jobs if j not in done]
+    cp_jobs = [j for j in cp_jobs if j not in {(r["instance"], r["goals"]) for r in out["cpsat"]}]
+    print(f"{len(cp_jobs)} CP-SAT runs, {len(jobs)} ASP runs to do, {len(done)} ASP runs done, {WORKERS} workers",
+          flush=True)
     t0 = time.perf_counter()
-    out = {"settings": {"time_limit": TIME_LIMIT, "seeds": SEEDS, "rand_freq": RAND_FREQ,
-                        "workers": WORKERS, "threads": 1, "started": f"{datetime.now():%Y-%m-%d %H:%M}"},
-           "cpsat": [_cpsat(j) for j in cp_jobs], "asp": []}
+
+    def store() -> None:    # replace, so an interruption never leaves half a file
+        tmp = RUNS.with_suffix(".tmp")
+        tmp.write_text(json.dumps(out, indent=0), encoding="utf-8")
+        tmp.replace(RUNS)
+
+    for j in cp_jobs:
+        out["cpsat"].append(_cpsat(j))
+        store()
     with ProcessPoolExecutor(WORKERS) as pool:
         for k, res in enumerate(pool.map(_asp, jobs, chunksize=1), start=1):
             out["asp"].append(res)
             if k % 20 == 0:
                 print(f"  {k}/{len(jobs)} ({time.perf_counter() - t0:.0f} s)", flush=True)
-                RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
-    RUNS.write_text(json.dumps(out, indent=0), encoding="utf-8")
+                store()
+    store()
     print(f"done in {time.perf_counter() - t0:.0f} s -> {RUNS}")
 
 
@@ -239,4 +273,4 @@ def report() -> None:
 
 
 if __name__ == "__main__":
-    {"run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]()
+    {"pilot": pilot, "run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]()
