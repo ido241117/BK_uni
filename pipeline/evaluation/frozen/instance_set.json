@@ -11,7 +11,7 @@
    "F": 10
   },
   "construction_limit": 60.0,
-  "testset_sha256": "86a8bfa06803789b80976cd68ef891dd22c5c5cd8e0951fb9ccbe1b19fa9ce96",
+  "testset_sha256": "72a0662abdece6e1ffc9009173d7d580bf721a31520c07c9f58af0a945f8fcae",
   "variants": {
    "D1": "The specialized electives of group C (44 courses) are duplicated under new codes (letter X after the faculty prefix, e.g. CO3001 -> COX3001), with the same credits, groups, offering terms and own prerequisites",
    "D2": "Group C electives run only in alternate regular semesters (H10 offering records `not-offered` in every second regular term of the horizon, alternating by course)",
@@ -26,11 +26,11 @@
    "clingo": "5.8.2",
    "ortools": "9.15.6755",
    "python": "3.12.0",
-   "git_commit": "3e1c9518e09717fde2727e4458bba7df4c8e3931+dirty",
+   "git_commit": "a8d795fedb552b852c6393f4f07dae4f48927722+dirty",
    "machine": "Windows 10, Intel64 Family 6 Model 142 Stepping 10, GenuineIntel, 8 logical CPUs"
   },
-  "built": "2026-12-10 20:20",
-  "seconds": 2037
+  "built": "2026-12-16 05:54",
+  "seconds": 1835
  },
  "summary": {
   "A": 47,
@@ -39,7 +39,7 @@
   "D": 20,
   "F": 10,
   "total": 127,
-  "log_entries": 36
+  "log_entries": 39
  },
  "instances": [
   {
@@ -71,7 +71,7 @@
     "progress": "early",
     "fails": "0"
    },
-   "fixture_sha256": "09d6d2caa4fd5c14",
+   "fixture_sha256": "980d34a204fe8c70",
    "construction": null
   },
   {
@@ -101,7 +101,7 @@
     "progress": "early",
     "fails": "0"
    },
-   "fixture_sha256": "81c40d044fc9278d",
+   "fixture_sha256": "b7a0b8de845475d2",
    "construction": null
   },
   {
@@ -139,7 +139,7 @@
     "progress": "early",
     "fails": "0"
    },
-   "fixture_sha256": "f2c3443f7168f48a",
+   "fixture_sha256": "5b27fe2b9c28eff6",
    "construction": null
   },
   {
@@ -169,7 +169,7 @@
     "progress": "early",
     "fails": "0"
    },
-   "fixture_sha256": "5867937a43da4f4a",
+   "fixture_sha256": "eac00a34b647d1f3",
    "construction": null
   },
   {
@@ -208,7 +208,7 @@
     "progress": "early",
     "fails": "0"
    },
-   "fixture_sha256": "d99e8e7ea3798593",
+   "fixture_sha256": "975e2258b1ec1827",
    "construction": null
   },
   {
@@ -238,7 +238,7 @@
     "progress": "early",
     "fails": "0"
    },
-   "fixture_sha256": "8d2a94f4340b813d",
+   "fixture_sha256": "5d0e90e8566e398f",
    "construction": null
   },
   {
@@ -276,7 +276,7 @@
     "progress": "early",
     "fails": "1"
    },
-   "fixture_sha256": "1d18bcb7e0949c97",
+   "fixture_sha256": "b287ad856b28facd",
    "construction": null
   },
   {
@@ -315,7 +315,7 @@
     "progress": "early",
     "fails": "1"
    },
-   "fixture_sha256": "2d7d8d1cbea43d9a",
+   "fixture_sha256": "5c7bf22df3d35c13",
    "construction": null
   },
   {
@@ -355,7 +355,7 @@
     "progress": "early",
     "fails": "1"
    },
-   "fixture_sha256": "2817692f45ecb689",
+   "fixture_sha256": "7ac24d813df49867",
    "construction": null
   },
   {
@@ -386,7 +386,7 @@
     "progress": "early",
     "fails": "1"
    },
-   "fixture_sha256": "7536c4dd3ba1f9ee",
+   "fixture_sha256": "c6ba21f8d608d81a",
    "construction": null
   },
   {
@@ -424,7 +424,7 @@
     "progress": "early",
     "fails": "1"
    },
-   "fixture_sha256": "64a982458231e14b",
+   "fixture_sha256": "ff5a7c8de9befdf9",
    "construction": null
   },
   {
@@ -456,7 +456,7 @@
     "progress": "early",
     "fails": "1"
    },
-   "fixture_sha256": "c51371d7cccc8cbb",
+   "fixture_sha256": "eabf566ba8368ec8",
    "construction": null
   },
   {
@@ -494,7 +494,7 @@
     "progress": "early",
     "fails": "2+"
    },
-   "fixture_sha256": "94713412de4f8807",
+   "fixture_sha256": "8af04b2b51c2cd8e",
    "construction": null
   },
   {
@@ -534,7 +534,7 @@
     "progress": "early",
     "fails": "2+"
    },
-   "fixture_sha256": "98ab40a2b5795885",
+   "fixture_sha256": "107830c0213c66dd",
    "construction": null
   },
   {
@@ -573,7 +573,7 @@
     "progress": "early",
     "fails": "2+"
    },
-   "fixture_sha256": "5c772a526e8727b0",
+   "fixture_sha256": "9fca95a82db25408",
    "construction": null
   },
   {
@@ -605,7 +605,7 @@
     "progress": "early",
     "fails": "2+"
    },
-   "fixture_sha256": "ad2752246d2a8b7f",
+   "fixture_sha256": "770ca9370e404993",
    "construction": null
   },
   {
@@ -645,7 +645,7 @@
     "progress": "early",
     "fails": "2+"
    },
-   "fixture_sha256": "f1643672102389ef",
+   "fixture_sha256": "df9a560595225ca4",
    "construction": null
   },
   {
@@ -683,7 +683,7 @@
     "progress": "middle",
     "fails": "0"
    },
-   "fixture_sha256": "9ce9985c70f57527",
+   "fixture_sha256": "84805fa0461e9f91",
    "construction": null
   },
   {
@@ -722,7 +722,7 @@
     "progress": "middle",
     "fails": "0"
    },
-   "fixture_sha256": "80cdd700865d4d97",
+   "fixture_sha256": "66ece1538d5d9e0b",
    "construction": null
   },
   {
@@ -760,7 +760,7 @@
     "progress": "middle",
     "fails": "0"
    },
-   "fixture_sha256": "6d7df7340ae46415",
+   "fixture_sha256": "a4118a84f44be903",
    "construction": null
   },
   {
@@ -791,7 +791,7 @@
     "progress": "middle",
     "fails": "0"
    },
-   "fixture_sha256": "4466359a11e94704",
+   "fixture_sha256": "be7dedd105af90b5",
    "construction": null
   },
   {
@@ -823,7 +823,7 @@
     "progress": "middle",
     "fails": "0"
    },
-   "fixture_sha256": "267adce0c3b538a5",
+   "fixture_sha256": "accfacf880774bc5",
    "construction": null
   },
   {
@@ -860,7 +860,7 @@
     "progress": "middle",
     "fails": "1"
    },
-   "fixture_sha256": "18ff7b6a65f79076",
+   "fixture_sha256": "8b98d1dbe5b077b2",
    "construction": null
   },
   {
@@ -891,7 +891,7 @@
     "progress": "middle",
     "fails": "1"
    },
-   "fixture_sha256": "23c187d09d31971f",
+   "fixture_sha256": "77108cf5a1c19012",
    "construction": null
   },
   {
@@ -922,7 +922,7 @@
     "progress": "middle",
     "fails": "1"
    },
-   "fixture_sha256": "e17ece899b1beb85",
+   "fixture_sha256": "e9b55ae98fe6e832",
    "construction": null
   },
   {
@@ -953,7 +953,7 @@
     "progress": "middle",
     "fails": "1"
    },
-   "fixture_sha256": "342518cd0fa3a0e6",
+   "fixture_sha256": "0ffbb39a0a5256d2",
    "construction": null
   },
   {
@@ -983,7 +983,7 @@
     "progress": "middle",
     "fails": "1"
    },
-   "fixture_sha256": "e070ecfb801ad632",
+   "fixture_sha256": "70ce4be02e0d01ef",
    "construction": null
   },
   {
@@ -1014,7 +1014,7 @@
     "progress": "middle",
     "fails": "2+"
    },
-   "fixture_sha256": "7d173c5db5416674",
+   "fixture_sha256": "57759d2d4b5d12df",
    "construction": null
   },
   {
@@ -1044,7 +1044,7 @@
     "progress": "middle",
     "fails": "2+"
    },
-   "fixture_sha256": "a71da8d9836fbbac",
+   "fixture_sha256": "d31ca8a97765fad5",
    "construction": null
   },
   {
@@ -1083,7 +1083,7 @@
     "progress": "middle",
     "fails": "2+"
    },
-   "fixture_sha256": "9717b73e332609da",
+   "fixture_sha256": "670623627169c669",
    "construction": null
   },
   {
@@ -1113,7 +1113,7 @@
     "progress": "middle",
     "fails": "2+"
    },
-   "fixture_sha256": "d6b341648d1e5e6f",
+   "fixture_sha256": "5d0488e57c21983b",
    "construction": null
   },
   {
@@ -1152,7 +1152,7 @@
     "progress": "middle",
     "fails": "2+"
    },
-   "fixture_sha256": "f2bd7d83811ddebf",
+   "fixture_sha256": "fa6e07b889b55afd",
    "construction": null
   },
   {
@@ -1183,7 +1183,7 @@
     "progress": "late",
     "fails": "0"
    },
-   "fixture_sha256": "a9184b8f975740a8",
+   "fixture_sha256": "147ee441b7563175",
    "construction": null
   },
   {
@@ -1214,7 +1214,7 @@
     "progress": "late",
     "fails": "0"
    },
-   "fixture_sha256": "77c61d7c6cded9bb",
+   "fixture_sha256": "db78d61ee70fc178",
    "construction": null
   },
   {
@@ -1250,7 +1250,7 @@
     "progress": "late",
     "fails": "0"
    },
-   "fixture_sha256": "fba8f6d15645cc71",
+   "fixture_sha256": "99a2f9a0c5348def",
    "construction": null
   },
   {
@@ -1287,7 +1287,7 @@
     "progress": "late",
     "fails": "0"
    },
-   "fixture_sha256": "6961452e0a05894b",
+   "fixture_sha256": "d7160f008a9f64a7",
    "construction": null
   },
   {
@@ -1325,7 +1325,7 @@
     "progress": "late",
     "fails": "0"
    },
-   "fixture_sha256": "33ab214a59397880",
+   "fixture_sha256": "3f7b11410b2c8986",
    "construction": null
   },
   {
@@ -1355,7 +1355,7 @@
     "progress": "late",
     "fails": "1"
    },
-   "fixture_sha256": "537bf15398506433",
+   "fixture_sha256": "3eb864cf548a8cb0",
    "construction": null
   },
   {
@@ -1391,7 +1391,7 @@
     "progress": "late",
     "fails": "1"
    },
-   "fixture_sha256": "e1f04bcdd577c407",
+   "fixture_sha256": "8e18769c7786b1b9",
    "construction": null
   },
   {
@@ -1423,7 +1423,7 @@
     "progress": "late",
     "fails": "1"
    },
-   "fixture_sha256": "1f8cc27f554e774f",
+   "fixture_sha256": "a891a401adb9cac2",
    "construction": null
   },
   {
@@ -1461,7 +1461,7 @@
     "progress": "late",
     "fails": "1"
    },
-   "fixture_sha256": "c53fed8ab09d34c0",
+   "fixture_sha256": "59d55c8d0beb6933",
    "construction": null
   },
   {
@@ -1498,7 +1498,7 @@
     "progress": "late",
     "fails": "1"
    },
-   "fixture_sha256": "8afcc2c15b5e5e92",
+   "fixture_sha256": "3c94046e5a6101a4",
    "construction": null
   },
   {
@@ -1534,7 +1534,7 @@
     "progress": "late",
     "fails": "2+"
    },
-   "fixture_sha256": "b6425e51bffeb796",
+   "fixture_sha256": "c50c4e436e6cc2b5",
    "construction": null
   },
   {
@@ -1571,7 +1571,7 @@
     "progress": "late",
     "fails": "2+"
    },
-   "fixture_sha256": "53ea584c1418af28",
+   "fixture_sha256": "72de4d3bb9b3d765",
    "construction": null
   },
   {
@@ -1609,7 +1609,7 @@
     "progress": "late",
     "fails": "2+"
    },
-   "fixture_sha256": "ebd4002ce632d7cd",
+   "fixture_sha256": "a8d547294e0e7ae1",
    "construction": null
   },
   {
@@ -1647,7 +1647,7 @@
     "progress": "late",
     "fails": "2+"
    },
-   "fixture_sha256": "b9f9e6c93acacfff",
+   "fixture_sha256": "08a6ccd8524e5eb6",
    "construction": null
   },
   {
@@ -1682,7 +1682,7 @@
     "progress": "late",
     "fails": "2+"
    },
-   "fixture_sha256": "8e9c25e82aaa65ae",
+   "fixture_sha256": "9c676a6dc477da01",
    "construction": null
   },
   {
@@ -1721,7 +1721,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "2c2d4ce079b008f0",
+   "fixture_sha256": "cca9de44a2e3e905",
    "construction": null
   },
   {
@@ -1758,7 +1758,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "826f6137cff0f083",
+   "fixture_sha256": "6fa19469ca7f482a",
    "construction": null
   },
   {
@@ -1791,7 +1791,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "3921030f6bee5c04",
+   "fixture_sha256": "87f9982f33c72e29",
    "construction": null
   },
   {
@@ -1829,7 +1829,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "8ff5008b8bba438b",
+   "fixture_sha256": "b20598f0e0d26252",
    "construction": null
   },
   {
@@ -1867,7 +1867,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "a8ed384bce5dabec",
+   "fixture_sha256": "97f0961f00abdcc7",
    "construction": null
   },
   {
@@ -1905,7 +1905,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "ee0a944f079ba4df",
+   "fixture_sha256": "3b53f3bdaeef69fd",
    "construction": null
   },
   {
@@ -1938,7 +1938,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "a7f04e0ecabda60c",
+   "fixture_sha256": "c571baab70a373d5",
    "construction": null
   },
   {
@@ -1978,7 +1978,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "7bf28cbd26de229c",
+   "fixture_sha256": "f2aefcb8e5efe193",
    "construction": null
   },
   {
@@ -2020,7 +2020,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "f6a8975466fe09c5",
+   "fixture_sha256": "6d000eb34b42c0e4",
    "construction": null
   },
   {
@@ -2061,7 +2061,7 @@
     "requests": [],
     "base": null
    },
-   "fixture_sha256": "f6a8975466fe09c5",
+   "fixture_sha256": "6d000eb34b42c0e4",
    "construction": null
   },
   {
@@ -2111,7 +2111,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.3,
+     "seconds": 0.98,
      "value": [
       0,
       1,
@@ -2120,10 +2120,10 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "ddbfd066a5746306",
+   "fixture_sha256": "bd9c0ce9681c92d1",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.32,
+    "seconds": 0.56,
     "value": [
      0,
      2,
@@ -2156,7 +2156,7 @@
     "max_credits": 18,
     "not_offered": [
      {
-      "course_code": "CO3107",
+      "course_code": "CO3117",
       "semester_code": "261"
      }
     ],
@@ -2173,7 +2173,7 @@
       "fields": {
        "not_offered": [
         {
-         "course_code": "CO3107",
+         "course_code": "CO3117",
          "semester_code": "261"
         }
        ]
@@ -2190,7 +2190,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.3,
+     "seconds": 0.36,
      "value": [
       0,
       2,
@@ -2199,10 +2199,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "a9254ef55b4f3561",
+   "fixture_sha256": "9486a509d804cc5d",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.29,
+    "seconds": 0.37,
     "value": [
      11,
      3,
@@ -2236,7 +2236,7 @@
     "max_credits": 19,
     "locked": [
      {
-      "course_code": "CO3151",
+      "course_code": "SP1035",
       "semester_code": "272"
      }
     ]
@@ -2250,7 +2250,7 @@
       "fields": {
        "locked": [
         {
-         "course_code": "CO3151",
+         "course_code": "SP1035",
          "semester_code": "272"
         }
        ]
@@ -2259,7 +2259,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.33,
+     "seconds": 0.28,
      "value": [
       0,
       4,
@@ -2268,10 +2268,10 @@
      "graduation": "272"
     }
    },
-   "fixture_sha256": "9f32b7ad3832f8d9",
+   "fixture_sha256": "9456b13518a5aad6",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.33,
+    "seconds": 0.24,
     "value": [
      0,
      4,
@@ -2323,7 +2323,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.34,
+     "seconds": 0.43,
      "value": [
       0,
       3,
@@ -2332,10 +2332,10 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "974490d0cbfcb2a0",
+   "fixture_sha256": "10b98f8cfd37612f",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.26,
+    "seconds": 0.22,
     "value": [
      0,
      3,
@@ -2369,8 +2369,8 @@
     "max_credits": 21,
     "locked": [
      {
-      "course_code": "MT2013",
-      "semester_code": "252"
+      "course_code": "CO2013",
+      "semester_code": "261"
      }
     ]
    },
@@ -2383,8 +2383,8 @@
       "fields": {
        "locked": [
         {
-         "course_code": "MT2013",
-         "semester_code": "252"
+         "course_code": "CO2013",
+         "semester_code": "261"
         }
        ]
       }
@@ -2392,7 +2392,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 12.93,
+     "seconds": 14.3,
      "value": [
       0,
       8,
@@ -2401,10 +2401,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "12733b5f4867ba18",
+   "fixture_sha256": "0fce4746cfc6a37b",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 13.73,
+    "seconds": 12.34,
     "value": [
      0,
      8,
@@ -2443,60 +2443,8 @@
     "max_credits": 17,
     "not_offered": [
      {
-      "course_code": "IM1027",
+      "course_code": "SP1035",
       "semester_code": "242"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "243"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "251"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "252"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "253"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "261"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "262"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "263"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "271"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "272"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "273"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "281"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "282"
-     },
-     {
-      "course_code": "IM1027",
-      "semester_code": "283"
      }
     ]
    },
@@ -2520,60 +2468,8 @@
       "fields": {
        "not_offered": [
         {
-         "course_code": "IM1027",
+         "course_code": "SP1035",
          "semester_code": "242"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "243"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "251"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "252"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "253"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "261"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "262"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "263"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "271"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "272"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "273"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "281"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "282"
-        },
-        {
-         "course_code": "IM1027",
-         "semester_code": "283"
         }
        ]
       }
@@ -2581,7 +2477,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 11.37,
+     "seconds": 6.87,
      "value": [
       0,
       6,
@@ -2590,10 +2486,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "016ee8c92cf03015",
+   "fixture_sha256": "eaa568656301afb0",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 12.29,
+    "seconds": 8.43,
     "value": [
      0,
      7,
@@ -2640,7 +2536,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 12.07,
+     "seconds": 5.0,
      "value": [
       0,
       8,
@@ -2649,10 +2545,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "fef1201a59d85b5a",
+   "fixture_sha256": "d7289d3d4bd16440",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 13.95,
+    "seconds": 25.64,
     "value": [
      0,
      9,
@@ -2684,12 +2580,12 @@
     ],
     "max_credits": 20,
     "retakes": [
-     "MT2013"
+     "MT1005"
     ],
     "assumed_fail": [
      {
-      "course_code": "CO3127",
-      "semester_code": "252"
+      "course_code": "CO2011",
+      "semester_code": "242"
      }
     ]
    },
@@ -2701,7 +2597,7 @@
       "kind": "retake",
       "fields": {
        "retakes": [
-        "MT2013"
+        "MT1005"
        ]
       }
      },
@@ -2710,8 +2606,8 @@
       "fields": {
        "assumed_fail": [
         {
-         "course_code": "CO3127",
-         "semester_code": "252"
+         "course_code": "CO2011",
+         "semester_code": "242"
         }
        ]
       }
@@ -2719,7 +2615,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 7.9,
+     "seconds": 3.06,
      "value": [
       0,
       6,
@@ -2728,10 +2624,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "0b5ab683bf0c7793",
+   "fixture_sha256": "cf081397eab98b5d",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 12.89,
+    "seconds": 5.17,
     "value": [
      0,
      7,
@@ -2763,7 +2659,7 @@
     ],
     "max_credits": 20,
     "frozen_semesters": [
-     "252"
+     "261"
     ]
    },
    "labels": {
@@ -2774,14 +2670,14 @@
       "kind": "frozen_term",
       "fields": {
        "frozen_semesters": [
-        "252"
+        "261"
        ]
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 28.49,
+     "seconds": 34.35,
      "value": [
       0,
       8,
@@ -2790,10 +2686,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "aa27acccfa82982b",
+   "fixture_sha256": "18b7ff3451a2b599",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 15.78,
+    "seconds": 13.42,
     "value": [
      11,
      9,
@@ -2824,33 +2720,49 @@
      "information system security"
     ],
     "max_credits": 18,
-    "skip_semesters": [
-     "241"
+    "locked": [
+     {
+      "course_code": "SP1037",
+      "semester_code": "262"
+     }
     ],
-    "graduate_by": "271"
+    "not_offered": [
+     {
+      "course_code": "CO3129",
+      "semester_code": "262"
+     }
+    ]
    },
    "labels": {
     "n_requests": 2,
     "level": "1-2",
     "requests": [
      {
-      "kind": "skipped_semester",
+      "kind": "pin",
       "fields": {
-       "skip_semesters": [
-        "241"
+       "locked": [
+        {
+         "course_code": "SP1037",
+         "semester_code": "262"
+        }
        ]
       }
      },
      {
-      "kind": "deadline",
+      "kind": "ban",
       "fields": {
-       "graduate_by": "271"
+       "not_offered": [
+        {
+         "course_code": "CO3129",
+         "semester_code": "262"
+        }
+       ]
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 32.3,
+     "seconds": 13.68,
      "value": [
       0,
       10,
@@ -2859,16 +2771,16 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "81abed2e1520f62d",
+   "fixture_sha256": "d1b5f00137182282",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 17.41,
+    "seconds": 10.96,
     "value": [
-     11,
-     12,
+     0,
+     10,
      116
     ],
-    "graduation": "271"
+    "graduation": "262"
    }
   },
   {
@@ -2895,17 +2807,49 @@
     "max_credits": 17,
     "locked": [
      {
-      "course_code": "CO3111",
-      "semester_code": "262"
+      "course_code": "CO3151",
+      "semester_code": "252"
      }
     ],
     "not_offered": [
      {
       "course_code": "CO3089",
+      "semester_code": "261"
+     },
+     {
+      "course_code": "CO3089",
       "semester_code": "262"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "263"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "271"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "272"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "273"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "281"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "282"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "283"
      }
     ],
-    "graduate_by": "262"
+    "graduate_by": "271"
    },
    "labels": {
     "n_requests": 3,
@@ -2916,8 +2860,8 @@
       "fields": {
        "locked": [
         {
-         "course_code": "CO3111",
-         "semester_code": "262"
+         "course_code": "CO3151",
+         "semester_code": "252"
         }
        ]
       }
@@ -2928,7 +2872,39 @@
        "not_offered": [
         {
          "course_code": "CO3089",
+         "semester_code": "261"
+        },
+        {
+         "course_code": "CO3089",
          "semester_code": "262"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "263"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "271"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "272"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "273"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "281"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "282"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "283"
         }
        ]
       }
@@ -2936,13 +2912,13 @@
      {
       "kind": "deadline",
       "fields": {
-       "graduate_by": "262"
+       "graduate_by": "271"
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.24,
+     "seconds": 1.01,
      "value": [
       0,
       6,
@@ -2951,10 +2927,10 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "12d9b8c9c2cb4406",
+   "fixture_sha256": "51cf0094963f0583",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.76,
+    "seconds": 0.57,
     "value": [
      0,
      6,
@@ -2989,17 +2965,45 @@
     "max_credits": 16,
     "locked": [
      {
-      "course_code": "CO4337",
+      "course_code": "CO4031",
       "semester_code": "271"
      }
     ],
     "not_offered": [
      {
-      "course_code": "SP1037",
+      "course_code": "CO4035",
+      "semester_code": "262"
+     },
+     {
+      "course_code": "CO4035",
+      "semester_code": "263"
+     },
+     {
+      "course_code": "CO4035",
       "semester_code": "271"
+     },
+     {
+      "course_code": "CO4035",
+      "semester_code": "272"
+     },
+     {
+      "course_code": "CO4035",
+      "semester_code": "273"
+     },
+     {
+      "course_code": "CO4035",
+      "semester_code": "281"
+     },
+     {
+      "course_code": "CO4035",
+      "semester_code": "282"
+     },
+     {
+      "course_code": "CO4035",
+      "semester_code": "283"
      }
     ],
-    "graduate_by": "271"
+    "graduate_by": "272"
    },
    "labels": {
     "n_requests": 4,
@@ -3010,7 +3014,7 @@
       "fields": {
        "locked": [
         {
-         "course_code": "CO4337",
+         "course_code": "CO4031",
          "semester_code": "271"
         }
        ]
@@ -3021,8 +3025,36 @@
       "fields": {
        "not_offered": [
         {
-         "course_code": "SP1037",
+         "course_code": "CO4035",
+         "semester_code": "262"
+        },
+        {
+         "course_code": "CO4035",
+         "semester_code": "263"
+        },
+        {
+         "course_code": "CO4035",
          "semester_code": "271"
+        },
+        {
+         "course_code": "CO4035",
+         "semester_code": "272"
+        },
+        {
+         "course_code": "CO4035",
+         "semester_code": "273"
+        },
+        {
+         "course_code": "CO4035",
+         "semester_code": "281"
+        },
+        {
+         "course_code": "CO4035",
+         "semester_code": "282"
+        },
+        {
+         "course_code": "CO4035",
+         "semester_code": "283"
         }
        ]
       }
@@ -3030,7 +3062,7 @@
      {
       "kind": "deadline",
       "fields": {
-       "graduate_by": "271"
+       "graduate_by": "272"
       }
      },
      {
@@ -3042,7 +3074,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.44,
+     "seconds": 0.22,
      "value": [
       0,
       3,
@@ -3051,10 +3083,10 @@
      "graduation": "271"
     }
    },
-   "fixture_sha256": "57c99144e84accbd",
+   "fixture_sha256": "24f20acf66388b88",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.3,
+    "seconds": 0.17,
     "value": [
      0,
      3,
@@ -3092,13 +3124,54 @@
      "information system security"
     ],
     "max_credits": 15,
-    "assumed_fail": [
+    "locked": [
      {
-      "course_code": "SP1007",
-      "semester_code": "233"
+      "course_code": "MT1007",
+      "semester_code": "252"
      }
     ],
-    "graduate_by": "261"
+    "not_offered": [
+     {
+      "course_code": "CO3089",
+      "semester_code": "253"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "261"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "262"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "263"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "271"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "272"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "273"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "281"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "282"
+     },
+     {
+      "course_code": "CO3089",
+      "semester_code": "283"
+     }
+    ]
    },
    "labels": {
     "n_requests": 3,
@@ -3117,38 +3190,79 @@
       }
      },
      {
-      "kind": "assumed_failure",
+      "kind": "pin",
       "fields": {
-       "assumed_fail": [
+       "locked": [
         {
-         "course_code": "SP1007",
-         "semester_code": "233"
+         "course_code": "MT1007",
+         "semester_code": "252"
         }
        ]
       }
      },
      {
-      "kind": "deadline",
+      "kind": "ban",
       "fields": {
-       "graduate_by": "261"
+       "not_offered": [
+        {
+         "course_code": "CO3089",
+         "semester_code": "253"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "261"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "262"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "263"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "271"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "272"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "273"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "281"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "282"
+        },
+        {
+         "course_code": "CO3089",
+         "semester_code": "283"
+        }
+       ]
       }
      }
     ],
     "base": {
-     "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 61.68,
+     "status": "OPTIMAL",
+     "seconds": 16.7,
      "value": [
       0,
       9,
-      115
+      112
      ],
      "graduation": "261"
     }
    },
-   "fixture_sha256": "8f925641a803c2c9",
+   "fixture_sha256": "7c910f0d8ef2e022",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 15.85,
+    "seconds": 25.8,
     "value": [
      0,
      9,
@@ -3176,6 +3290,7 @@
     "id": "sim",
     "in_progress_results": {},
     "summer_opt_in": [
+     "253",
      "263",
      "273",
      "283"
@@ -3189,6 +3304,7 @@
     "retakes": [
      "MT2013"
     ],
+    "graduate_by": "262",
     "frozen_semesters": [
      "261"
     ]
@@ -3198,17 +3314,23 @@
     "level": "3+",
     "requests": [
      {
-      "kind": "cap",
-      "fields": {
-       "max_credits": 15
-      }
-     },
-     {
       "kind": "retake",
       "fields": {
        "retakes": [
         "MT2013"
        ]
+      }
+     },
+     {
+      "kind": "deadline",
+      "fields": {
+       "graduate_by": "262"
+      }
+     },
+     {
+      "kind": "cap",
+      "fields": {
+       "max_credits": 15
       }
      },
      {
@@ -3218,21 +3340,11 @@
         "261"
        ]
       }
-     },
-     {
-      "kind": "closed_summer",
-      "fields": {
-       "summer_opt_in": [
-        "263",
-        "273",
-        "283"
-       ]
-      }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.55,
+     "seconds": 0.9,
      "value": [
       0,
       2,
@@ -3241,16 +3353,16 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "601607a7aec57894",
+   "fixture_sha256": "cc6dd296499d72b2",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.61,
+    "seconds": 0.3,
     "value": [
-     11,
-     5,
+     14,
+     3,
      29
     ],
-    "graduation": "271"
+    "graduation": "262"
    }
   },
   {
@@ -3274,7 +3386,6 @@
     "summer_opt_in": [
      "233",
      "243",
-     "253",
      "263",
      "273",
      "283"
@@ -3283,20 +3394,14 @@
      "software systems"
     ],
     "max_credits": 17,
-    "locked": [
+    "assumed_fail": [
      {
-      "course_code": "CO3021",
-      "semester_code": "251"
+      "course_code": "CH1003",
+      "semester_code": "242"
      }
     ],
     "skip_semesters": [
-     "241"
-    ],
-    "not_offered": [
-     {
-      "course_code": "CO3001",
-      "semester_code": "263"
-     }
+     "252"
     ]
    },
    "labels": {
@@ -3304,12 +3409,12 @@
     "level": "3+",
     "requests": [
      {
-      "kind": "pin",
+      "kind": "assumed_failure",
       "fields": {
-       "locked": [
+       "assumed_fail": [
         {
-         "course_code": "CO3021",
-         "semester_code": "251"
+         "course_code": "CH1003",
+         "semester_code": "242"
         }
        ]
       }
@@ -3318,43 +3423,44 @@
       "kind": "skipped_semester",
       "fields": {
        "skip_semesters": [
-        "241"
+        "252"
        ]
       }
      },
      {
-      "kind": "ban",
+      "kind": "closed_summer",
       "fields": {
-       "not_offered": [
-        {
-         "course_code": "CO3001",
-         "semester_code": "263"
-        }
+       "summer_opt_in": [
+        "233",
+        "243",
+        "263",
+        "273",
+        "283"
        ]
       }
      }
     ],
     "base": {
-     "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 60.82,
+     "status": "OPTIMAL",
+     "seconds": 23.46,
      "value": [
       0,
-      11,
-      133
+      7,
+      100
      ],
-     "graduation": "271"
+     "graduation": "253"
     }
    },
-   "fixture_sha256": "ebd1e842653b7157",
+   "fixture_sha256": "4f9a0ab0064ccb09",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 39.98,
+    "seconds": 16.07,
     "value": [
      11,
-     8,
+     9,
      100
     ],
-    "graduation": "261"
+    "graduation": "262"
    }
   },
   {
@@ -3376,7 +3482,6 @@
     "id": "sim",
     "in_progress_results": {},
     "summer_opt_in": [
-     "233",
      "243",
      "253",
      "263",
@@ -3388,24 +3493,15 @@
      "software design",
      "software systems"
     ],
-    "max_credits": 17,
-    "assumed_fail": [
+    "max_credits": 15,
+    "locked": [
      {
-      "course_code": "CO3335",
-      "semester_code": "251"
+      "course_code": "SP1031",
+      "semester_code": "243"
      }
-    ],
-    "frozen_semesters": [
-     "252"
     ],
     "retakes": [
-     "CO1023"
-    ],
-    "not_offered": [
-     {
-      "course_code": "SP1035",
-      "semester_code": "242"
-     }
+     "PH1007"
     ]
    },
    "labels": {
@@ -3413,21 +3509,13 @@
     "level": "3+",
     "requests": [
      {
-      "kind": "assumed_failure",
+      "kind": "pin",
       "fields": {
-       "assumed_fail": [
+       "locked": [
         {
-         "course_code": "CO3335",
-         "semester_code": "251"
+         "course_code": "SP1031",
+         "semester_code": "243"
         }
-       ]
-      }
-     },
-     {
-      "kind": "frozen_term",
-      "fields": {
-       "frozen_semesters": [
-        "252"
        ]
       }
      },
@@ -3435,25 +3523,32 @@
       "kind": "retake",
       "fields": {
        "retakes": [
-        "CO1023"
+        "PH1007"
        ]
       }
      },
      {
-      "kind": "ban",
+      "kind": "cap",
       "fields": {
-       "not_offered": [
-        {
-         "course_code": "SP1035",
-         "semester_code": "242"
-        }
+       "max_credits": 15
+      }
+     },
+     {
+      "kind": "closed_summer",
+      "fields": {
+       "summer_opt_in": [
+        "243",
+        "253",
+        "263",
+        "273",
+        "283"
        ]
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 42.3,
+     "seconds": 38.73,
      "value": [
       0,
       6,
@@ -3462,16 +3557,16 @@
      "graduation": "252"
     }
    },
-   "fixture_sha256": "a5f4ffb7cea22e54",
+   "fixture_sha256": "1bde2b888f690c6c",
    "construction": {
-    "status": "OPTIMAL",
-    "seconds": 26.18,
+    "status": "SAT_NOT_PROVEN_OPTIMAL",
+    "seconds": 57.91,
     "value": [
+     0,
      11,
-     9,
-     92
+     90
     ],
-    "graduation": "262"
+    "graduation": "271"
    }
   },
   {
@@ -3497,15 +3592,18 @@
      "networking",
      "software projects"
     ],
-    "max_credits": 17,
-    "locked": [
+    "max_credits": 19,
+    "assumed_fail": [
      {
-      "course_code": "MT2013",
-      "semester_code": "261"
+      "course_code": "SP1037",
+      "semester_code": "252"
      }
     ],
     "skip_semesters": [
-     "252"
+     "261"
+    ],
+    "frozen_semesters": [
+     "262"
     ]
    },
    "labels": {
@@ -3513,18 +3611,12 @@
     "level": "3+",
     "requests": [
      {
-      "kind": "cap",
+      "kind": "assumed_failure",
       "fields": {
-       "max_credits": 17
-      }
-     },
-     {
-      "kind": "pin",
-      "fields": {
-       "locked": [
+       "assumed_fail": [
         {
-         "course_code": "MT2013",
-         "semester_code": "261"
+         "course_code": "SP1037",
+         "semester_code": "252"
         }
        ]
       }
@@ -3533,14 +3625,22 @@
       "kind": "skipped_semester",
       "fields": {
        "skip_semesters": [
-        "252"
+        "261"
+       ]
+      }
+     },
+     {
+      "kind": "frozen_term",
+      "fields": {
+       "frozen_semesters": [
+        "262"
        ]
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.23,
+     "seconds": 13.3,
      "value": [
       0,
       6,
@@ -3549,16 +3649,16 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "e3903b3027724d95",
+   "fixture_sha256": "2681c3506d774f9b",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.91,
+    "seconds": 1.52,
     "value": [
-     11,
-     8,
+     22,
+     9,
      58
     ],
-    "graduation": "271"
+    "graduation": "272"
    }
   },
   {
@@ -3584,28 +3684,33 @@
      "security"
     ],
     "max_credits": 17,
-    "graduate_by": "262",
-    "locked": [
-     {
-      "course_code": "IM1027",
-      "semester_code": "252"
-     }
-    ],
     "not_offered": [
      {
-      "course_code": "CO4337",
+      "course_code": "CO2011",
       "semester_code": "261"
      }
-    ]
+    ],
+    "locked": [
+     {
+      "course_code": "SP1035",
+      "semester_code": "261"
+     }
+    ],
+    "graduate_by": "262"
    },
    "labels": {
     "n_requests": 4,
     "level": "3+",
     "requests": [
      {
-      "kind": "deadline",
+      "kind": "ban",
       "fields": {
-       "graduate_by": "262"
+       "not_offered": [
+        {
+         "course_code": "CO2011",
+         "semester_code": "261"
+        }
+       ]
       }
      },
      {
@@ -3613,21 +3718,16 @@
       "fields": {
        "locked": [
         {
-         "course_code": "IM1027",
-         "semester_code": "252"
+         "course_code": "SP1035",
+         "semester_code": "261"
         }
        ]
       }
      },
      {
-      "kind": "ban",
+      "kind": "deadline",
       "fields": {
-       "not_offered": [
-        {
-         "course_code": "CO4337",
-         "semester_code": "261"
-        }
-       ]
+       "graduate_by": "262"
       }
      },
      {
@@ -3639,7 +3739,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 14.6,
+     "seconds": 9.49,
      "value": [
       0,
       8,
@@ -3648,10 +3748,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "969e22f540823aa6",
+   "fixture_sha256": "89c003ab78119a4d",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 4.91,
+    "seconds": 1.79,
     "value": [
      0,
      9,
@@ -3684,57 +3784,17 @@
     "max_credits": 21,
     "locked": [
      {
-      "course_code": "CO2007",
-      "semester_code": "252"
+      "course_code": "CO1027",
+      "semester_code": "241"
      }
     ],
     "not_offered": [
      {
-      "course_code": "CO3059",
+      "course_code": "CO3001",
       "semester_code": "252"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "253"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "261"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "262"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "263"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "271"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "272"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "273"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "281"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "282"
-     },
-     {
-      "course_code": "CO3059",
-      "semester_code": "283"
      }
     ],
-    "graduate_by": "261"
+    "graduate_by": "262"
    },
    "labels": {
     "n_requests": 3,
@@ -3745,8 +3805,8 @@
       "fields": {
        "locked": [
         {
-         "course_code": "CO2007",
-         "semester_code": "252"
+         "course_code": "CO1027",
+         "semester_code": "241"
         }
        ]
       }
@@ -3756,48 +3816,8 @@
       "fields": {
        "not_offered": [
         {
-         "course_code": "CO3059",
+         "course_code": "CO3001",
          "semester_code": "252"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "253"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "261"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "262"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "263"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "271"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "272"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "273"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "281"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "282"
-        },
-        {
-         "course_code": "CO3059",
-         "semester_code": "283"
         }
        ]
       }
@@ -3805,13 +3825,13 @@
      {
       "kind": "deadline",
       "fields": {
-       "graduate_by": "261"
+       "graduate_by": "262"
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 26.37,
+     "seconds": 14.34,
      "value": [
       0,
       9,
@@ -3820,10 +3840,10 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "28b41545c0053a50",
+   "fixture_sha256": "841d72bb597e9404",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 5.97,
+    "seconds": 4.43,
     "value": [
      0,
      9,
@@ -3857,13 +3877,13 @@
     "max_credits": 17,
     "not_offered": [
      {
-      "course_code": "SP1037",
+      "course_code": "CO3069",
       "semester_code": "261"
      }
     ],
     "graduate_by": "262",
     "retakes": [
-     "CO3005"
+     "PH1007"
     ]
    },
    "labels": {
@@ -3875,7 +3895,7 @@
       "fields": {
        "not_offered": [
         {
-         "course_code": "SP1037",
+         "course_code": "CO3069",
          "semester_code": "261"
         }
        ]
@@ -3897,14 +3917,14 @@
       "kind": "retake",
       "fields": {
        "retakes": [
-        "CO3005"
+        "PH1007"
        ]
       }
      }
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.31,
+     "seconds": 0.65,
      "value": [
       0,
       2,
@@ -3913,16 +3933,16 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "35164c5e78584d4a",
+   "fixture_sha256": "04fccdb7b7694033",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.22,
+    "seconds": 0.28,
     "value": [
      0,
-     3,
-     18
+     2,
+     15
     ],
-    "graduation": "262"
+    "graduation": "261"
    }
   },
   {
@@ -3964,7 +3984,7 @@
     "proven_minimum": "253",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.74,
+     "seconds": 3.22,
      "value": [
       0,
       4,
@@ -3973,15 +3993,15 @@
      "graduation": "253"
     }
    },
-   "fixture_sha256": "920447077c6ec28e",
+   "fixture_sha256": "cc5c197c7e0e9f89",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.39
+     "seconds": 0.532
     },
     "opt": {
      "status": "TIMEOUT",
-     "seconds": 60.029
+     "seconds": 60.064
     }
    }
   },
@@ -4016,7 +4036,7 @@
     "proven_minimum": "262",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.18,
+     "seconds": 2.31,
      "value": [
       0,
       6,
@@ -4025,15 +4045,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "46bacce58cc225c1",
+   "fixture_sha256": "8dc4c3ccd5cdf92b",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.46
+     "seconds": 0.287
     },
     "opt": {
      "status": "TIMEOUT",
-     "seconds": 60.031
+     "seconds": 60.04
     }
    }
   },
@@ -4068,7 +4088,7 @@
     "proven_minimum": "262",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.76,
+     "seconds": 10.85,
      "value": [
       0,
       4,
@@ -4077,15 +4097,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "f8c3f7f20b9187a0",
+   "fixture_sha256": "33f2d691c820d5fa",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.301
+     "seconds": 0.162
     },
     "opt": {
      "status": "TIMEOUT",
-     "seconds": 60.028
+     "seconds": 60.033
     }
    }
   },
@@ -4126,7 +4146,7 @@
     "proven_minimum": "261",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.04,
+     "seconds": 1.23,
      "value": [
       0,
       3,
@@ -4135,15 +4155,15 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "0d39300c0a534b37",
+   "fixture_sha256": "d8864b5c0267caca",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.27
+     "seconds": 0.124
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.05
+     "seconds": 0.045
     }
    }
   },
@@ -4181,7 +4201,7 @@
     "credits_needed_at_least": 100,
     "base": {
      "status": "OPTIMAL",
-     "seconds": 16.0,
+     "seconds": 4.21,
      "value": [
       0,
       9,
@@ -4190,15 +4210,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "25f3e082d7c019a2",
+   "fixture_sha256": "b51b14c158af02d6",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 2.213
+     "seconds": 0.888
     },
     "opt": {
      "status": "TIMEOUT",
-     "seconds": 60.049
+     "seconds": 60.055
     }
    }
   },
@@ -4240,7 +4260,7 @@
     "credits_needed_at_least": 23,
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.51,
+     "seconds": 1.35,
      "value": [
       0,
       2,
@@ -4249,15 +4269,15 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "e245d70787b02266",
+   "fixture_sha256": "48f84d9250f685bc",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.181
+     "seconds": 0.114
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.391
+     "seconds": 0.321
     }
    }
   },
@@ -4295,7 +4315,7 @@
     "credits_needed_at_least": 59,
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.3,
+     "seconds": 0.71,
      "value": [
       0,
       6,
@@ -4304,15 +4324,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "11f5358743279bc3",
+   "fixture_sha256": "e52797275747995f",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.493
+     "seconds": 0.245
     },
     "opt": {
      "status": "TIMEOUT",
-     "seconds": 60.025
+     "seconds": 60.024
     }
    }
   },
@@ -4349,7 +4369,7 @@
     "credits_needed_at_least": 106,
     "base": {
      "status": "OPTIMAL",
-     "seconds": 25.01,
+     "seconds": 8.03,
      "value": [
       0,
       10,
@@ -4358,15 +4378,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "1d0be706849263df",
+   "fixture_sha256": "ebfeceecd243f4c8",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 4.12
+     "seconds": 1.225
     },
     "opt": {
      "status": "TIMEOUT",
-     "seconds": 60.05
+     "seconds": 60.053
     }
    }
   },
@@ -4438,7 +4458,7 @@
     "graduate_by": "262",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 20.46,
+     "seconds": 4.88,
      "value": [
       0,
       9,
@@ -4447,15 +4467,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "4cfadc2e5d523d8e",
+   "fixture_sha256": "98f1bc5fbe4bfa16",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 1.693
+     "seconds": 0.422
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.169
+     "seconds": 0.094
     }
    }
   },
@@ -4517,7 +4537,7 @@
     "graduate_by": "261",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 2.97,
+     "seconds": 0.95,
      "value": [
       0,
       6,
@@ -4526,15 +4546,15 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "c92fe3518815f0e9",
+   "fixture_sha256": "08c3170cdf1bde5d",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.616
+     "seconds": 0.265
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.114
+     "seconds": 0.067
     }
    }
   },
@@ -4608,7 +4628,7 @@
     "graduate_by": "252",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 41.78,
+     "seconds": 51.54,
      "value": [
       0,
       7,
@@ -4617,15 +4637,15 @@
      "graduation": "252"
     }
    },
-   "fixture_sha256": "d99e8e7ea3798593",
+   "fixture_sha256": "975e2258b1ec1827",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.982
+     "seconds": 0.694
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.266
+     "seconds": 0.24
     }
    }
   },
@@ -4687,7 +4707,7 @@
     "graduate_by": "262",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.37,
+     "seconds": 3.78,
      "value": [
       0,
       6,
@@ -4696,15 +4716,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "7e261bbda72e63ce",
+   "fixture_sha256": "8495a5e7c61f7b49",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.435
+     "seconds": 0.196
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.086
+     "seconds": 0.059
     }
    }
   },
@@ -4751,7 +4771,7 @@
     "term": "243",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 2.06,
+     "seconds": 1.3,
      "value": [
       0,
       5,
@@ -4760,15 +4780,15 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "d43c6bed744da835",
+   "fixture_sha256": "57e10dd745b25ed0",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.454
+     "seconds": 0.225
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.207
+     "seconds": 0.144
     }
    }
   },
@@ -4809,7 +4829,7 @@
     "term": "241",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 17.35,
+     "seconds": 5.4,
      "value": [
       0,
       11,
@@ -4818,15 +4838,15 @@
      "graduation": "271"
     }
    },
-   "fixture_sha256": "37d48be4a5108018",
+   "fixture_sha256": "12a7dbfccde853b8",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.764
+     "seconds": 0.474
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.157
+     "seconds": 0.155
     }
    }
   },
@@ -4867,7 +4887,7 @@
     "term": "241",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 12.83,
+     "seconds": 5.19,
      "value": [
       0,
       9,
@@ -4876,15 +4896,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "eea9d7691f541904",
+   "fixture_sha256": "0ff0f5fedacdad7e",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.73
+     "seconds": 0.451
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.135
+     "seconds": 0.141
     }
    }
   },
@@ -4933,7 +4953,7 @@
     "term": "243",
     "base": {
      "status": "OPTIMAL",
-     "seconds": 24.54,
+     "seconds": 5.57,
      "value": [
       0,
       6,
@@ -4942,15 +4962,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "5b4c44df7594dfcd",
+   "fixture_sha256": "58131ea0dcac392b",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.37
+     "seconds": 0.246
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.146
+     "seconds": 0.17
     }
    }
   },
@@ -5029,7 +5049,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.97,
+     "seconds": 0.92,
      "value": [
       0,
       6,
@@ -5038,15 +5058,15 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "d6901a34a520855b",
+   "fixture_sha256": "00c474ef883bae3b",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.319
+     "seconds": 0.219
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.055
+     "seconds": 0.074
     }
    }
   },
@@ -5135,7 +5155,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 31.76,
+     "seconds": 27.92,
      "value": [
       0,
       7,
@@ -5144,11 +5164,11 @@
      "graduation": "252"
     }
    },
-   "fixture_sha256": "b32c0059c4b5b592",
+   "fixture_sha256": "01bd5866d3035ebf",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.724
+     "seconds": 0.544
     },
     "opt": {
      "status": "UNSAT",
@@ -5227,7 +5247,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.98,
+     "seconds": 4.39,
      "value": [
       0,
       5,
@@ -5236,15 +5256,15 @@
      "graduation": "261"
     }
    },
-   "fixture_sha256": "57c0f4394db1070e",
+   "fixture_sha256": "255238577d4e3013",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.34
+     "seconds": 0.21
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.061
+     "seconds": 0.065
     }
    }
   },
@@ -5320,7 +5340,7 @@
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 1.85,
+     "seconds": 1.65,
      "value": [
       0,
       4,
@@ -5329,15 +5349,15 @@
      "graduation": "252"
     }
    },
-   "fixture_sha256": "5b9fd7fe30f1c28e",
+   "fixture_sha256": "9190dcba2bad0702",
    "construction": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.382
+     "seconds": 0.291
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.069
+     "seconds": 0.073
     }
    }
   },
@@ -5473,7 +5493,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -5694,7 +5715,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -6797,16 +6819,16 @@
      }
     ]
    },
-   "fixture_sha256": "7ef41745e0c5d60c",
+   "fixture_sha256": "cd74cf18144115ce",
    "construction": {
-    "status": "SAT_NOT_PROVEN_OPTIMAL",
-    "seconds": 61.61,
+    "status": "OPTIMAL",
+    "seconds": 57.72,
     "value": [
      0,
-     16,
-     205
+     8,
+     112
     ],
-    "graduation": "282"
+    "graduation": "253"
    }
   },
   {
@@ -6941,7 +6963,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -7162,7 +7185,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -8265,10 +8289,10 @@
      }
     ]
    },
-   "fixture_sha256": "968e8081c5e0b6c7",
+   "fixture_sha256": "7d7a5060aa2d2f9c",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 37.2,
+    "seconds": 11.77,
     "value": [
      0,
      6,
@@ -8401,7 +8425,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -8622,7 +8647,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -9725,10 +9751,10 @@
      }
     ]
    },
-   "fixture_sha256": "04e99d66af1f717e",
+   "fixture_sha256": "5f4cd2d74588eb2a",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.53,
+    "seconds": 0.23,
     "value": [
      0,
      3,
@@ -9870,7 +9896,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -10091,7 +10118,8 @@
         "min_courses": 5,
         "name": "Tự chọn nhóm C (học kỳ 7 và 8)",
         "pool_scope": "listed",
-        "required_credits": 15
+        "required_credits": 15,
+        "surplus_transferable": true
        },
        {
         "kind": "elective",
@@ -11194,10 +11222,10 @@
      }
     ]
    },
-   "fixture_sha256": "17f162d628452645",
+   "fixture_sha256": "225991048a130d6e",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 3.06,
+    "seconds": 12.7,
     "value": [
      0,
      4,
@@ -12414,10 +12442,10 @@
      }
     ]
    },
-   "fixture_sha256": "0adbcd94868d9733",
+   "fixture_sha256": "d005a7ca4cfb4941",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 34.25,
+    "seconds": 18.42,
     "value": [
      0,
      8,
@@ -13314,10 +13342,10 @@
      }
     ]
    },
-   "fixture_sha256": "685adf04f49fc336",
+   "fixture_sha256": "6fab512a4aa8975e",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 9.94,
+    "seconds": 5.15,
     "value": [
      0,
      6,
@@ -13896,10 +13924,10 @@
      }
     ]
    },
-   "fixture_sha256": "dd8f50d1eafd093c",
+   "fixture_sha256": "eb62f99bf07d0a5e",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.21,
+    "seconds": 0.18,
     "value": [
      0,
      3,
@@ -14797,10 +14825,10 @@
      }
     ]
    },
-   "fixture_sha256": "a07a63fa0daf4ada",
+   "fixture_sha256": "7dd592b8b609ae4c",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 1.18,
+    "seconds": 0.85,
     "value": [
      0,
      4,
@@ -14859,10 +14887,10 @@
      }
     ]
    },
-   "fixture_sha256": "9ae70ffcd24737d7",
+   "fixture_sha256": "4e08268ec9c6a8ce",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 12.64,
+    "seconds": 6.85,
     "value": [
      0,
      8,
@@ -14921,10 +14949,10 @@
      }
     ]
    },
-   "fixture_sha256": "97cb391ad5a7ac65",
+   "fixture_sha256": "154a55acf4aed69d",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 3.21,
+    "seconds": 1.72,
     "value": [
      0,
      6,
@@ -14975,7 +15003,7 @@
      }
     ]
    },
-   "fixture_sha256": "396555d805d90f97",
+   "fixture_sha256": "1c6df8698e57c649",
    "construction": {
     "status": "OPTIMAL",
     "seconds": 0.2,
@@ -15038,10 +15066,10 @@
      }
     ]
    },
-   "fixture_sha256": "09f41eb4fb77b06c",
+   "fixture_sha256": "0cb6acb27808d52f",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.55,
+    "seconds": 0.46,
     "value": [
      0,
      4,
@@ -15099,16 +15127,16 @@
      }
     ]
    },
-   "fixture_sha256": "9ae70ffcd24737d7",
+   "fixture_sha256": "4e08268ec9c6a8ce",
    "construction": {
-    "status": "OPTIMAL",
-    "seconds": 36.54,
+    "status": "SAT_NOT_PROVEN_OPTIMAL",
+    "seconds": 60.55,
     "value": [
      0,
-     9,
+     13,
      112
     ],
-    "graduation": "261"
+    "graduation": "272"
    }
   },
   {
@@ -15160,10 +15188,10 @@
      }
     ]
    },
-   "fixture_sha256": "97cb391ad5a7ac65",
+   "fixture_sha256": "154a55acf4aed69d",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 14.92,
+    "seconds": 12.64,
     "value": [
      0,
      7,
@@ -15213,10 +15241,10 @@
      }
     ]
    },
-   "fixture_sha256": "396555d805d90f97",
+   "fixture_sha256": "1c6df8698e57c649",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.23,
+    "seconds": 0.33,
     "value": [
      0,
      3,
@@ -15275,10 +15303,10 @@
      }
     ]
    },
-   "fixture_sha256": "09f41eb4fb77b06c",
+   "fixture_sha256": "0cb6acb27808d52f",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 1.65,
+    "seconds": 3.18,
     "value": [
      0,
      4,
@@ -15356,10 +15384,10 @@
      }
     ]
    },
-   "fixture_sha256": "08f06767c53c7bac",
+   "fixture_sha256": "c07a24b28ecddcf7",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 47.85,
+    "seconds": 46.42,
     "value": [
      0,
      8,
@@ -15437,10 +15465,10 @@
      }
     ]
    },
-   "fixture_sha256": "3bfc6935added234",
+   "fixture_sha256": "575afe2c708ce6ec",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 20.4,
+    "seconds": 10.55,
     "value": [
      0,
      6,
@@ -15510,10 +15538,10 @@
      }
     ]
    },
-   "fixture_sha256": "52e37982cc1b8277",
+   "fixture_sha256": "8fae2fe0b2510a69",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 0.26,
+    "seconds": 0.16,
     "value": [
      0,
      3,
@@ -15592,10 +15620,10 @@
      }
     ]
    },
-   "fixture_sha256": "5b2f056f028a9fb1",
+   "fixture_sha256": "dd18304f0ea287b9",
    "construction": {
     "status": "OPTIMAL",
-    "seconds": 1.91,
+    "seconds": 0.91,
     "value": [
      0,
      4,
@@ -15639,99 +15667,119 @@
     "edits": [
      {
       "edit": "before_prerequisite",
-      "course": "LA1009",
-      "from": "253",
-      "to": "233",
-      "prerequisite": "LA1007"
+      "course": "CO3041",
+      "from": "271",
+      "to": "253",
+      "prerequisite": "CO3001"
      }
     ],
     "draft": [
      {
-      "semester_code": "233",
-      "courses": [
-       "CH1003",
-       "CO2003",
-       "FREE_6_3",
-       "LA1009"
-      ]
-     },
-     {
       "semester_code": "241",
       "courses": [
-       "CO2017",
-       "ELECTIVE_3",
-       "MT2013",
-       "SP1033",
-       "SP1035",
-       "SP1039"
+       "CO2007",
+       "CO2011",
+       "CO2013"
       ]
      },
      {
       "semester_code": "242",
       "courses": [
-       "CO2011",
-       "CO2013",
-       "CO3089",
-       "IM1027",
-       "LA1007"
-      ]
-     },
-     {
-      "semester_code": "243",
-      "courses": [
-       "CO2001",
-       "CO3065",
-       "ELECTIVE_5",
-       "SP1031"
+       "CO2003",
+       "FREE_6_3",
+       "MT2013",
+       "SP1033"
       ]
      },
      {
       "semester_code": "251",
       "courses": [
-       "CO3017",
+       "CO3065",
        "CO3115",
-       "CO3335",
-       "CO4029",
-       "PH1007",
-       "SP1007",
-       "SP1037"
+       "ELECTIVE_10",
+       "SP1007"
       ]
      },
      {
       "semester_code": "252",
       "courses": [
-       "CO2007",
-       "CO2039",
-       "CO3001",
-       "CO3107",
-       "CO3127",
-       "CO4337"
+       "CO3089",
+       "CO3119",
+       "ELECTIVE_11",
+       "LA1007",
+       "SP1037"
       ]
      },
      {
       "semester_code": "253",
       "courses": [
+       "CO3041"
+      ]
+     },
+     {
+      "semester_code": "261",
+      "courses": [
+       "CO2039",
+       "CO3001",
+       "SP1031"
+      ]
+     },
+     {
+      "semester_code": "262",
+      "courses": [
+       "CH1003",
+       "CO3131",
+       "IM1027",
+       "LA1009"
+      ]
+     },
+     {
+      "semester_code": "271",
+      "courses": [
        "CO3005",
-       "CO3011",
-       "CO3093"
+       "SP1039"
+      ]
+     },
+     {
+      "semester_code": "272",
+      "courses": [
+       "CO2001",
+       "CO2017",
+       "CO3107",
+       "CO3335",
+       "CO4029"
+      ]
+     },
+     {
+      "semester_code": "281",
+      "courses": [
+       "CO3093",
+       "CO4337",
+       "SP1035"
+      ]
+     },
+     {
+      "semester_code": "282",
+      "courses": [
+       "PH1007"
       ]
      }
     ],
     "known_violations": [
-     "LA1009: chua dat tien quyet LA1007"
+     "CO3041: chua dat tien quyet CO3001"
     ],
     "base": {
-     "status": "OPTIMAL",
-     "seconds": 30.02,
+     "status": "SAT_NOT_PROVEN_OPTIMAL",
+     "seconds": 60.38,
      "value": [
-      0,
-      7,
+      6,
+      15,
       96
      ],
-     "graduation": "253"
+     "graduation": "282"
     }
    },
-   "fixture_sha256": "89200236612a2c95",
+   "fixture_sha256": "4a92431f3bcb4a8c",
    "construction": null
   },
   {
@@ -15771,9 +15819,9 @@
     "edits": [
      {
       "edit": "exceed_cap",
-      "course": "MT2013",
-      "from": "241",
-      "to": "242",
+      "course": "CO3011",
+      "from": "243",
+      "to": "252",
       "cap": 20
      }
     ],
@@ -15781,82 +15829,82 @@
      {
       "semester_code": "232",
       "courses": [
-       "ELECTIVE_12",
-       "ELECTIVE_6",
-       "FREE_6_2",
-       "IM1027",
-       "PH1007",
-       "SP1007",
-       "SP1031",
-       "SP1033"
+       "CO1007",
+       "ELECTIVE_3",
+       "MT1005"
       ]
      },
      {
       "semester_code": "233",
       "courses": [
-       "CO2003",
-       "CO2013",
-       "MT1005"
+       "CO2017",
+       "MT2013",
+       "SP1035"
       ]
      },
      {
       "semester_code": "241",
       "courses": [
-       "CO1007",
+       "CH1003",
        "CO1027",
-       "CO2011",
-       "MT1007",
-       "SP1039"
+       "CO2001",
+       "ELECTIVE_11",
+       "ELECTIVE_9",
+       "SP1007",
+       "SP1037"
       ]
      },
      {
       "semester_code": "242",
       "courses": [
-       "CO2001",
-       "CO2017",
-       "CO2039",
-       "CO3001",
-       "CO3127",
-       "CO3335",
-       "CO4029",
-       "MT2013",
-       "SP1037"
+       "CO2011",
+       "CO3005",
+       "CO3017",
+       "CO3093",
+       "CO3105",
+       "MT1007"
       ]
      },
      {
       "semester_code": "243",
       "courses": [
-       "CO3017",
-       "CO3041",
-       "SP1035"
+       "CO2039",
+       "CO3001",
+       "CO3131"
       ]
      },
      {
       "semester_code": "251",
       "courses": [
-       "CH1003",
-       "CO2007",
-       "CO3005"
+       "CO2003",
+       "CO3107",
+       "CO3335",
+       "CO4029",
+       "IM1027",
+       "PH1007",
+       "SP1031",
+       "SP1039"
       ]
      },
      {
       "semester_code": "252",
       "courses": [
+       "CO2007",
+       "CO2013",
        "CO3011",
-       "CO3013",
-       "CO3093",
-       "CO3107",
-       "CO3131",
-       "CO4337"
+       "CO3041",
+       "CO3065",
+       "CO4337",
+       "SP1033"
       ]
      }
     ],
     "known_violations": [
-     "ky 242: 23 TC vuot toi da 20"
+     "ky 252: 23 TC vuot toi da 20"
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 36.03,
+     "seconds": 16.59,
      "value": [
       0,
       7,
@@ -15865,7 +15913,7 @@
      "graduation": "252"
     }
    },
-   "fixture_sha256": "dd5513486809da70",
+   "fixture_sha256": "7f685af0129d0eec",
    "construction": null
   },
   {
@@ -15896,7 +15944,7 @@
     "edits": [
      {
       "edit": "drop_compulsory",
-      "course": "SP1037"
+      "course": "CO3093"
      }
     ],
     "draft": [
@@ -15904,10 +15952,11 @@
       "semester_code": "252",
       "courses": [
        "CO2003",
+       "CO3033",
+       "CO3059",
+       "ELECTIVE_10",
        "ELECTIVE_6",
-       "ELECTIVE_8",
-       "FREE_6_3",
-       "IM3001"
+       "SP1037"
       ]
      },
      {
@@ -15915,30 +15964,29 @@
       "courses": [
        "CO3005",
        "CO3031",
-       "CO3093",
-       "CO3111",
-       "CO3137",
        "CO3335",
-       "CO4029"
+       "CO4029",
+       "ELECTIVE_9",
+       "SP1039"
       ]
      },
      {
       "semester_code": "262",
       "courses": [
-       "CO3017",
-       "CO3027",
-       "CO3057",
+       "CO3043",
+       "CO3111",
+       "CO3133",
        "CO4337",
-       "SP1039"
+       "IM3001"
       ]
      }
     ],
     "known_violations": [
-     "thieu mon bat buoc SP1037"
+     "thieu mon bat buoc CO3093"
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 0.73,
+     "seconds": 0.89,
      "value": [
       0,
       4,
@@ -15947,7 +15995,7 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "2d4c7fb7f9bb1124",
+   "fixture_sha256": "86557eb9b62c9048",
    "construction": null
   },
   {
@@ -15985,7 +16033,7 @@
     "edits": [
      {
       "edit": "after_graduation",
-      "course": "CO2011",
+      "course": "CO3071",
       "from": "253",
       "to": "261",
       "graduate_by": "253"
@@ -15997,67 +16045,67 @@
       "courses": [
        "CO2013",
        "CO2017",
-       "ELECTIVE_3",
-       "SP1007",
-       "SP1031",
-       "SP1033",
-       "SP1037"
+       "ELECTIVE_10",
+       "ELECTIVE_6",
+       "MT2013",
+       "SP1033"
       ]
      },
      {
       "semester_code": "243",
       "courses": [
-       "CO3005",
-       "MT1005",
-       "MT2013"
+       "CO2011",
+       "CO3093",
+       "CO3133",
+       "IM1027"
       ]
      },
      {
       "semester_code": "251",
       "courses": [
        "CO3043",
-       "CO3059",
-       "CO3085",
        "CO3111",
+       "CO3117",
        "CO3127",
        "CO3335",
        "CO4029",
-       "SP1035",
-       "SP1039"
+       "FREE_6_1",
+       "MT1005"
       ]
      },
      {
       "semester_code": "252",
       "courses": [
+       "CO2001",
+       "CO3001",
+       "CO3005",
        "CO3129",
-       "CO3153",
        "CO4337",
-       "ELECTIVE_6",
-       "FREE_6_3",
-       "IM1027"
+       "SP1039"
       ]
      },
      {
       "semester_code": "253",
       "courses": [
-       "CO2001",
-       "CO3001",
-       "CO3093"
+       "SP1007",
+       "SP1031",
+       "SP1035",
+       "SP1037"
       ]
      },
      {
       "semester_code": "261",
       "courses": [
-       "CO2011"
+       "CO3071"
       ]
      }
     ],
     "known_violations": [
-     "CO2011: xep sau han tot nghiep 253"
+     "CO3071: xep sau han tot nghiep 253"
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 18.23,
+     "seconds": 26.02,
      "value": [
       0,
       5,
@@ -16066,7 +16114,7 @@
      "graduation": "253"
     }
    },
-   "fixture_sha256": "cca947bf6223e04d",
+   "fixture_sha256": "4cad323032c76495",
    "construction": null
   },
   {
@@ -16105,7 +16153,7 @@
     "edits": [
      {
       "edit": "retake_passed",
-      "course": "PH1007",
+      "course": "LA1009",
       "to": "233"
      }
     ],
@@ -16113,73 +16161,73 @@
      {
       "semester_code": "233",
       "courses": [
-       "ELECTIVE_7",
+       "CO2001",
+       "CO2003",
        "IM1027",
-       "MT1005",
-       "PH1007"
+       "LA1009"
       ]
      },
      {
       "semester_code": "241",
       "courses": [
        "CO2007",
-       "CO2011",
-       "CO2013",
-       "SP1031"
+       "MT2013",
+       "SP1007",
+       "SP1031",
+       "SP1035",
+       "SP1037"
       ]
      },
      {
       "semester_code": "242",
       "courses": [
-       "CO2017",
-       "CO2039",
-       "CO3005",
-       "CO3043",
-       "CO3051",
-       "SP1033"
+       "CO2011",
+       "CO2013",
+       "CO3059",
+       "CO3101",
+       "FREE_6_3",
+       "MT1005"
       ]
      },
      {
       "semester_code": "243",
       "courses": [
-       "CO2003",
-       "CO3045",
-       "CO3049",
-       "SP1007"
+       "CO2039",
+       "CO3089",
+       "FREE_6_1",
+       "SP1039"
       ]
      },
      {
       "semester_code": "251",
       "courses": [
-       "CO2001",
-       "CO3089",
-       "CO3093",
-       "CO3101",
+       "CO2017",
+       "CO3045",
+       "CO3057",
+       "CO3107",
        "CO3335",
        "CO4029",
-       "ELECTIVE_6",
-       "SP1035"
+       "FREE_6_2",
+       "SP1033"
       ]
      },
      {
       "semester_code": "252",
       "courses": [
        "CO3001",
-       "CO3059",
-       "CO3109",
-       "CO4337",
-       "MT2013",
-       "SP1037",
-       "SP1039"
+       "CO3005",
+       "CO3093",
+       "CO3117",
+       "CO4337"
       ]
      }
     ],
     "known_violations": [
-     "PH1007: da dat nhung van xep lai"
+     "LA1009: da dat nhung van xep lai"
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 25.3,
+     "seconds": 12.53,
      "value": [
       0,
       6,
@@ -16188,11 +16236,233 @@
      "graduation": "252"
     }
    },
-   "fixture_sha256": "b43feab0a8826250",
+   "fixture_sha256": "8260f59da065bbcc",
    "construction": null
   },
   {
-   "id": "F06-s051-k1",
+   "id": "F06-s130-k2",
+   "family": "F",
+   "variant": null,
+   "state": {
+    "student": 130,
+    "k": 2,
+    "current": "232",
+    "passed": "CO1005|CO1007|CO1023|CO1027|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|PH1003|PH1007",
+    "failed": "",
+    "transferred": "LA1003|LA1005|LA1007|LA1009",
+    "progress": "early",
+    "fails": "0",
+    "transfer": "english"
+   },
+   "scenario": {
+    "id": "sim",
+    "in_progress_results": {},
+    "interests": [
+     "artificial intelligence",
+     "networking"
+    ],
+    "max_credits": 17
+   },
+   "labels": {
+    "edits": [
+     {
+      "edit": "before_prerequisite",
+      "course": "CO3041",
+      "from": "261",
+      "to": "251",
+      "prerequisite": "CO3001"
+     },
+     {
+      "edit": "drop_compulsory",
+      "course": "SP1007"
+     }
+    ],
+    "draft": [
+     {
+      "semester_code": "241",
+      "courses": [
+       "CO2013",
+       "ELECTIVE_10",
+       "ELECTIVE_2"
+      ]
+     },
+     {
+      "semester_code": "242",
+      "courses": [
+       "CH1003",
+       "CO2003",
+       "CO2007",
+       "ELECTIVE_11",
+       "IM1027"
+      ]
+     },
+     {
+      "semester_code": "251",
+      "courses": [
+       "CO2001",
+       "CO2017",
+       "CO3041",
+       "CO3103",
+       "SP1031",
+       "SP1035",
+       "SP1039"
+      ]
+     },
+     {
+      "semester_code": "252",
+      "courses": [
+       "CO3001",
+       "CO3035",
+       "CO3051",
+       "CO3061",
+       "CO4025"
+      ]
+     },
+     {
+      "semester_code": "261",
+      "courses": [
+       "CO2011",
+       "CO2039",
+       "CO3111",
+       "CO3335",
+       "CO4029",
+       "SP1033"
+      ]
+     },
+     {
+      "semester_code": "262",
+      "courses": [
+       "CO3005",
+       "CO3093",
+       "CO4337",
+       "MT2013",
+       "SP1037"
+      ]
+     }
+    ],
+    "known_violations": [
+     "CO3041: chua dat tien quyet CO3001",
+     "thieu mon bat buoc SP1007"
+    ],
+    "base": {
+     "status": "OPTIMAL",
+     "seconds": 5.24,
+     "value": [
+      0,
+      9,
+      91
+     ],
+     "graduation": "262"
+    }
+   },
+   "fixture_sha256": "b23834ecf472122d",
+   "construction": null
+  },
+  {
+   "id": "F07-s009-k4",
+   "family": "F",
+   "variant": null,
+   "state": {
+    "student": 9,
+    "k": 4,
+    "current": "242",
+    "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2013|CO2017|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|PH1003|PH1007|SP1007|SP1031|SP1033",
+    "failed": "",
+    "transferred": "LA1007|LA1009",
+    "progress": "middle",
+    "fails": "0",
+    "transfer": "english"
+   },
+   "scenario": {
+    "id": "sim",
+    "in_progress_results": {},
+    "interests": [
+     "data applications",
+     "software systems"
+    ],
+    "max_credits": 16
+   },
+   "labels": {
+    "edits": [
+     {
+      "edit": "exceed_cap",
+      "course": "CO3021",
+      "from": "251",
+      "to": "261",
+      "cap": 16
+     },
+     {
+      "edit": "retake_passed",
+      "course": "LA1005",
+      "to": "251"
+     }
+    ],
+    "draft": [
+     {
+      "semester_code": "251",
+      "courses": [
+       "CO3027",
+       "CO3033",
+       "CO3111",
+       "CO4033",
+       "ELECTIVE_4",
+       "LA1005"
+      ]
+     },
+     {
+      "semester_code": "252",
+      "courses": [
+       "CO3001",
+       "CO3093",
+       "IM3001",
+       "MT2013",
+       "SP1039"
+      ]
+     },
+     {
+      "semester_code": "261",
+      "courses": [
+       "CO2011",
+       "CO2039",
+       "CO3005",
+       "CO3021",
+       "CO3335",
+       "CO4029",
+       "SP1037"
+      ]
+     },
+     {
+      "semester_code": "262",
+      "courses": [
+       "CO3127",
+       "CO4031",
+       "CO4337",
+       "ELECTIVE_9",
+       "FREE_6_2",
+       "SP1035"
+      ]
+     }
+    ],
+    "known_violations": [
+     "LA1005: da dat nhung van xep lai",
+     "ky 261: 19 TC vuot toi da 16"
+    ],
+    "base": {
+     "status": "OPTIMAL",
+     "seconds": 8.04,
+     "value": [
+      0,
+      6,
+      63
+     ],
+     "graduation": "262"
+    }
+   },
+   "fixture_sha256": "8b599f3fedc7ff1a",
+   "construction": null
+  },
+  {
+   "id": "F08-s051-k1",
    "family": "F",
    "variant": null,
    "state": {
@@ -16214,104 +16484,113 @@
      "project management approaches",
      "software systems"
     ],
-    "max_credits": 18
+    "max_credits": 18,
+    "graduate_by": "262"
    },
    "labels": {
     "edits": [
      {
-      "edit": "before_prerequisite",
-      "course": "CO3041",
+      "edit": "after_graduation",
+      "course": "CO3093",
       "from": "262",
-      "to": "261",
-      "prerequisite": "CO3001"
+      "to": "271",
+      "graduate_by": "262"
      },
      {
-      "edit": "drop_compulsory",
-      "course": "CO2003"
+      "edit": "retake_passed",
+      "course": "LA1009",
+      "to": "232"
      }
     ],
     "draft": [
      {
       "semester_code": "232",
       "courses": [
+       "CH1003",
        "CO1005",
-       "SP1031",
-       "SP1035",
-       "SP1037",
-       "SP1039"
+       "IM1027",
+       "LA1009",
+       "SP1007",
+       "SP1037"
       ]
      },
      {
       "semester_code": "241",
       "courses": [
-       "CO1027",
-       "ELECTIVE_9",
-       "FREE_6_1",
-       "MT1005",
-       "MT1007"
+       "CO1007",
+       "CO2001",
+       "ELECTIVE_11",
+       "ELECTIVE_3",
+       "FREE_6_2"
       ]
      },
      {
       "semester_code": "242",
       "courses": [
-       "CH1003",
        "CO2007",
-       "ELECTIVE_2",
-       "PH1007",
-       "SP1033"
+       "MT1003",
+       "MT1005",
+       "SP1033",
+       "SP1035",
+       "SP1039"
       ]
      },
      {
       "semester_code": "251",
       "courses": [
-       "CO3005",
-       "CO3013",
-       "CO3065",
-       "CO3093",
-       "MT2013"
+       "CO1027",
+       "CO3089",
+       "CO3109",
+       "CO3115",
+       "MT1007",
+       "SP1031"
       ]
      },
      {
       "semester_code": "252",
       "courses": [
-       "CO2017",
-       "CO3089",
-       "CO3105",
+       "CO2003",
+       "CO2011",
+       "CO2039",
        "CO3335",
-       "IM1027",
-       "MT1003",
-       "SP1007"
+       "CO4029",
+       "MT2013"
       ]
      },
      {
       "semester_code": "261",
       "courses": [
-       "CO1007",
-       "CO2039",
        "CO3001",
-       "CO3041",
-       "CO3115",
-       "CO4029"
+       "CO3005",
+       "CO3013",
+       "CO3017",
+       "CO4337",
+       "PH1007"
       ]
      },
      {
       "semester_code": "262",
       "courses": [
-       "CO2001",
-       "CO2011",
        "CO2013",
-       "CO3109",
-       "CO4337"
+       "CO2017",
+       "CO3101",
+       "CO3131"
+      ]
+     },
+     {
+      "semester_code": "271",
+      "courses": [
+       "CO3093"
       ]
      }
     ],
     "known_violations": [
-     "CO3041: chua dat tien quyet CO3001",
-     "thieu mon bat buoc CO2003"
+     "CO3093: xep sau han tot nghiep 262",
+     "LA1009: da dat nhung van xep lai"
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 24.68,
+     "seconds": 8.25,
      "value": [
       0,
       10,
@@ -16320,457 +16599,11 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "8555847cab5c3c8c",
+   "fixture_sha256": "bb6e0206488a4e3f",
    "construction": null
   },
   {
-   "id": "F07-s078-k4",
-   "family": "F",
-   "variant": null,
-   "state": {
-    "student": 78,
-    "k": 4,
-    "current": "242",
-    "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2003|CO2007|CO2013|CO2017|CO2039|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|MT2013|PH1003|PH1007|SP1007|SP1031|SP1033",
-    "failed": "",
-    "transferred": "",
-    "progress": "middle",
-    "fails": "0",
-    "transfer": "none"
-   },
-   "scenario": {
-    "id": "sim",
-    "in_progress_results": {},
-    "interests": [
-     "artificial intelligence",
-     "network systems"
-    ],
-    "max_credits": 18
-   },
-   "labels": {
-    "edits": [
-     {
-      "edit": "exceed_cap",
-      "course": "CO2001",
-      "from": "262",
-      "to": "252",
-      "cap": 18
-     },
-     {
-      "edit": "retake_passed",
-      "course": "MT1005",
-      "to": "251"
-     }
-    ],
-    "draft": [
-     {
-      "semester_code": "251",
-      "courses": [
-       "CO3023",
-       "CO3049",
-       "CO3127",
-       "MT1005",
-       "SP1035",
-       "SP1037"
-      ]
-     },
-     {
-      "semester_code": "252",
-      "courses": [
-       "CO2001",
-       "CO3037",
-       "CO3093",
-       "CO3111",
-       "CO3335",
-       "CO4029",
-       "ELECTIVE_6",
-       "ELECTIVE_8"
-      ]
-     },
-     {
-      "semester_code": "261",
-      "courses": [
-       "CO2011",
-       "CO3001",
-       "CO3015",
-       "CO4337"
-      ]
-     },
-     {
-      "semester_code": "262",
-      "courses": [
-       "CO3005",
-       "CO3139",
-       "ELECTIVE_1",
-       "IM3001",
-       "SP1039"
-      ]
-     }
-    ],
-    "known_violations": [
-     "MT1005: da dat nhung van xep lai",
-     "ky 252: 20 TC vuot toi da 18"
-    ],
-    "base": {
-     "status": "OPTIMAL",
-     "seconds": 1.11,
-     "value": [
-      0,
-      6,
-      59
-     ],
-     "graduation": "262"
-    }
-   },
-   "fixture_sha256": "f28b7d1eacba1c01",
-   "construction": null
-  },
-  {
-   "id": "F08-s123-k4",
-   "family": "F",
-   "variant": null,
-   "state": {
-    "student": 123,
-    "k": 4,
-    "current": "242",
-    "passed": "CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2011|CO2013|CO3119|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|MT2013|PH1003|PH1007|SP1007|SP1031|SP1033|SP1035",
-    "failed": "",
-    "transferred": "LA1003|LA1005|LA1007|LA1009",
-    "progress": "middle",
-    "fails": "0",
-    "transfer": "english"
-   },
-   "scenario": {
-    "id": "sim",
-    "in_progress_results": {},
-    "summer_opt_in": [
-     "243",
-     "253",
-     "263",
-     "273",
-     "283"
-    ],
-    "interests": [
-     "mobile system application",
-     "networking"
-    ],
-    "max_credits": 15,
-    "graduate_by": "261"
-   },
-   "labels": {
-    "edits": [
-     {
-      "edit": "after_graduation",
-      "course": "CO4337",
-      "from": "261",
-      "to": "262",
-      "graduate_by": "261"
-     },
-     {
-      "edit": "retake_passed",
-      "course": "CO3119",
-      "to": "251"
-     }
-    ],
-    "draft": [
-     {
-      "semester_code": "243",
-      "courses": [
-       "CO2017",
-       "CO3001",
-       "ELECTIVE_5",
-       "ELECTIVE_8"
-      ]
-     },
-     {
-      "semester_code": "251",
-      "courses": [
-       "CO3043",
-       "CO3049",
-       "CO3089",
-       "CO3119",
-       "ELECTIVE_4",
-       "SP1039"
-      ]
-     },
-     {
-      "semester_code": "252",
-      "courses": [
-       "CO2039",
-       "CO3093",
-       "CO3111",
-       "CO3335",
-       "CO4029"
-      ]
-     },
-     {
-      "semester_code": "253",
-      "courses": [
-       "CH1003",
-       "CO3005",
-       "CO3051"
-      ]
-     },
-     {
-      "semester_code": "261",
-      "courses": [
-       "CO3059",
-       "IM3001",
-       "SP1037"
-      ]
-     },
-     {
-      "semester_code": "262",
-      "courses": [
-       "CO4337"
-      ]
-     }
-    ],
-    "known_violations": [
-     "CO3119: da dat nhung van xep lai",
-     "CO4337: xep sau han tot nghiep 261"
-    ],
-    "base": {
-     "status": "OPTIMAL",
-     "seconds": 1.53,
-     "value": [
-      0,
-      5,
-      59
-     ],
-     "graduation": "261"
-    }
-   },
-   "fixture_sha256": "b659719f9747914b",
-   "construction": null
-  },
-  {
-   "id": "F09-s050-k1",
-   "family": "F",
-   "variant": null,
-   "state": {
-    "student": 50,
-    "k": 1,
-    "current": "231",
-    "passed": "CO1005|CO1023|LA1003|LA1005|LA1007|LA1009|MT1003|PH1003",
-    "failed": "",
-    "transferred": "LA1003|LA1005|LA1007|LA1009",
-    "progress": "early",
-    "fails": "0",
-    "transfer": "english"
-   },
-   "scenario": {
-    "id": "sim",
-    "in_progress_results": {},
-    "summer_opt_in": [
-     "233",
-     "243",
-     "253",
-     "263",
-     "273",
-     "283"
-    ],
-    "interests": [
-     "application development",
-     "networking",
-     "software systems"
-    ],
-    "max_credits": 17
-   },
-   "labels": {
-    "edits": [
-     {
-      "edit": "before_prerequisite",
-      "course": "CO4337",
-      "from": "281",
-      "to": "252",
-      "prerequisite": "CO4029"
-     },
-     {
-      "edit": "exceed_cap",
-      "course": "CO3139",
-      "from": "251",
-      "to": "272",
-      "cap": 17
-     },
-     {
-      "edit": "retake_passed",
-      "course": "LA1007",
-      "to": "232"
-     }
-    ],
-    "draft": [
-     {
-      "semester_code": "232",
-      "courses": [
-       "CO1007",
-       "CO1027",
-       "FREE_6_1",
-       "LA1007",
-       "SP1037"
-      ]
-     },
-     {
-      "semester_code": "233",
-      "courses": [
-       "CO2011",
-       "CO2013",
-       "MT2013"
-      ]
-     },
-     {
-      "semester_code": "241",
-      "courses": [
-       "FREE_6_3",
-       "MT1005",
-       "MT1007",
-       "SP1031",
-       "SP1033",
-       "SP1039"
-      ]
-     },
-     {
-      "semester_code": "242",
-      "courses": [
-       "CO3005",
-       "CO3027",
-       "CO3071",
-       "CO3083",
-       "CO3129"
-      ]
-     },
-     {
-      "semester_code": "243",
-      "courses": [
-       "CO3037",
-       "CO3093",
-       "CO3131",
-       "CO4031"
-      ]
-     },
-     {
-      "semester_code": "251",
-      "courses": [
-       "CO3017",
-       "CO3023",
-       "CO3033",
-       "CO3065",
-       "PH1007"
-      ]
-     },
-     {
-      "semester_code": "252",
-      "courses": [
-       "CO3137",
-       "CO4039",
-       "CO4337",
-       "ELECTIVE_12",
-       "IM1027"
-      ]
-     },
-     {
-      "semester_code": "253",
-      "courses": [
-       "CO2001",
-       "CO2039",
-       "CO3057",
-       "SP1007"
-      ]
-     },
-     {
-      "semester_code": "261",
-      "courses": [
-       "CO2003",
-       "CO2007",
-       "CO3049"
-      ]
-     },
-     {
-      "semester_code": "262",
-      "courses": [
-       "CH1003",
-       "CO2017",
-       "CO3001",
-       "ELECTIVE_11"
-      ]
-     },
-     {
-      "semester_code": "263",
-      "courses": [
-       "SP1035"
-      ]
-     },
-     {
-      "semester_code": "271",
-      "courses": [
-       "CO3043",
-       "CO3045",
-       "CO3051",
-       "ELECTIVE_4"
-      ]
-     },
-     {
-      "semester_code": "272",
-      "courses": [
-       "CO3133",
-       "CO3139",
-       "CO3335",
-       "CO4029",
-       "ELECTIVE_2",
-       "ELECTIVE_5",
-       "ELECTIVE_6"
-      ]
-     },
-     {
-      "semester_code": "273",
-      "courses": [
-       "CO3059"
-      ]
-     },
-     {
-      "semester_code": "281",
-      "courses": [
-       "CO3089",
-       "ELECTIVE_10",
-       "ELECTIVE_3",
-       "ELECTIVE_8"
-      ]
-     },
-     {
-      "semester_code": "282",
-      "courses": [
-       "CO3011",
-       "CO3085",
-       "CO3101",
-       "CO3109",
-       "CO3153",
-       "ELECTIVE_1",
-       "ELECTIVE_7"
-      ]
-     }
-    ],
-    "known_violations": [
-     "CO4337: chua dat tien quyet CO3335",
-     "CO4337: chua dat tien quyet CO4029",
-     "LA1007: da dat nhung van xep lai",
-     "ky 272: 19 TC vuot toi da 17"
-    ],
-    "base": {
-     "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 60.95,
-     "value": [
-      0,
-      16,
-      196
-     ],
-     "graduation": "282"
-    }
-   },
-   "fixture_sha256": "2a75ec29c6d3c81b",
-   "construction": null
-  },
-  {
-   "id": "F10-s070-k2",
+   "id": "F09-s070-k2",
    "family": "F",
    "variant": null,
    "state": {
@@ -16792,105 +16625,103 @@
      "software design",
      "software projects"
     ],
-    "max_credits": 17,
-    "graduate_by": "262"
+    "max_credits": 17
    },
    "labels": {
     "edits": [
      {
-      "edit": "drop_compulsory",
-      "course": "SP1037"
+      "edit": "before_prerequisite",
+      "course": "CO4337",
+      "from": "262",
+      "to": "261",
+      "prerequisite": "CO4029"
      },
      {
-      "edit": "after_graduation",
-      "course": "CO3001",
+      "edit": "exceed_cap",
+      "course": "CO3101",
       "from": "262",
-      "to": "271",
-      "graduate_by": "262"
+      "to": "251",
+      "cap": 17
      },
      {
       "edit": "retake_passed",
-      "course": "CO1005",
-      "to": "242"
+      "course": "LA1005",
+      "to": "252"
      }
     ],
     "draft": [
      {
       "semester_code": "241",
       "courses": [
-       "CO2039",
-       "ELECTIVE_7",
-       "IM1027",
-       "MT2013",
-       "SP1039"
+       "CO2001",
+       "CO2003",
+       "ELECTIVE_4",
+       "FREE_6_3",
+       "SP1031"
       ]
      },
      {
       "semester_code": "242",
       "courses": [
-       "CO1005",
-       "CO2001",
-       "CO2007",
-       "ELECTIVE_5",
+       "CO2011",
+       "CO2017",
+       "CO2039",
+       "FREE_6_1",
+       "IM1027",
        "SP1007"
       ]
      },
      {
       "semester_code": "251",
       "courses": [
-       "CH1003",
-       "CO3071",
-       "CO3085",
-       "ELECTIVE_11"
+       "CO2013",
+       "CO3005",
+       "CO3021",
+       "CO3101",
+       "MT2013",
+       "SP1035"
       ]
      },
      {
       "semester_code": "252",
       "courses": [
-       "CO2003",
-       "CO2013",
-       "CO3059",
-       "SP1031",
-       "SP1035"
+       "CH1003",
+       "CO3335",
+       "LA1005",
+       "SP1033",
+       "SP1037",
+       "SP1039"
       ]
      },
      {
       "semester_code": "261",
       "courses": [
-       "CO3005",
-       "CO3093",
-       "CO3101",
-       "CO3335",
+       "CO2007",
+       "CO3047",
+       "CO3059",
+       "CO3107",
        "CO4029",
-       "CO4031",
-       "SP1033"
+       "CO4337"
       ]
      },
      {
       "semester_code": "262",
       "courses": [
-       "CO2011",
-       "CO2017",
-       "CO3051",
-       "CO3107",
-       "CO4337"
-      ]
-     },
-     {
-      "semester_code": "271",
-      "courses": [
-       "CO3001"
+       "CO3001",
+       "CO3043",
+       "CO3093",
+       "CO3129"
       ]
      }
     ],
     "known_violations": [
-     "CO1005: da dat nhung van xep lai",
-     "CO3001: xep sau han tot nghiep 262",
-     "thieu mon bat buoc SP1037"
+     "CO4337: chua dat tien quyet CO4029",
+     "LA1005: da dat nhung van xep lai",
+     "ky 251: 18 TC vuot toi da 17"
     ],
     "base": {
      "status": "OPTIMAL",
-     "seconds": 12.47,
+     "seconds": 18.6,
      "value": [
       0,
       9,
@@ -16899,7 +16730,123 @@
      "graduation": "262"
     }
    },
-   "fixture_sha256": "686e2db6f420a49f",
+   "fixture_sha256": "e2a3a9287ae840ba",
+   "construction": null
+  },
+  {
+   "id": "F10-s116-k4",
+   "family": "F",
+   "variant": null,
+   "state": {
+    "student": 116,
+    "k": 4,
+    "current": "242",
+    "passed": "CH1003|CO1005|CO1007|CO1023|CO1027|CO2001|CO2003|CO2007|CO2013|CO2017|CO2039|LA1003|LA1005|LA1007|LA1009|MT1003|MT1005|MT1007|MT2013|PH1003|PH1007|SP1007|SP1031|SP1033|SP1035",
+    "failed": "",
+    "transferred": "",
+    "progress": "middle",
+    "fails": "0",
+    "transfer": "none"
+   },
+   "scenario": {
+    "id": "sim",
+    "in_progress_results": {},
+    "summer_opt_in": [
+     "243",
+     "253",
+     "263",
+     "273",
+     "283"
+    ],
+    "interests": [
+     "networking"
+    ],
+    "max_credits": 19,
+    "graduate_by": "253"
+   },
+   "labels": {
+    "edits": [
+     {
+      "edit": "drop_compulsory",
+      "course": "CO4337"
+     },
+     {
+      "edit": "after_graduation",
+      "course": "CO3089",
+      "from": "253",
+      "to": "261",
+      "graduate_by": "253"
+     },
+     {
+      "edit": "retake_passed",
+      "course": "CO2013",
+      "to": "243"
+     }
+    ],
+    "draft": [
+     {
+      "semester_code": "243",
+      "courses": [
+       "CO2011",
+       "CO2013",
+       "CO3001",
+       "CO3043",
+       "IM3001"
+      ]
+     },
+     {
+      "semester_code": "251",
+      "courses": [
+       "CO3051",
+       "CO3335",
+       "CO4029",
+       "SP1037",
+       "SP1039"
+      ]
+     },
+     {
+      "semester_code": "252",
+      "courses": [
+       "CO3005",
+       "CO3093",
+       "CO3111",
+       "CO3127",
+       "ELECTIVE_8",
+       "FREE_6_2"
+      ]
+     },
+     {
+      "semester_code": "253",
+      "courses": [
+       "CO3059",
+       "CO3117",
+       "ELECTIVE_4"
+      ]
+     },
+     {
+      "semester_code": "261",
+      "courses": [
+       "CO3089"
+      ]
+     }
+    ],
+    "known_violations": [
+     "CO2013: da dat nhung van xep lai",
+     "CO3089: xep sau han tot nghiep 253",
+     "thieu mon bat buoc CO4337"
+    ],
+    "base": {
+     "status": "OPTIMAL",
+     "seconds": 33.65,
+     "value": [
+      0,
+      4,
+      54
+     ],
+     "graduation": "253"
+    }
+   },
+   "fixture_sha256": "b1bd5537a6a0cc39",
    "construction": null
   }
  ],
@@ -16948,6 +16895,18 @@
   },
   {
    "family": "B",
+   "student": 113,
+   "k": 1,
+   "attempt": 0,
+   "reason": "requests ['skipped_semester', 'deadline'] infeasible (CP-SAT UNSAT), redrawn"
+  },
+  {
+   "family": "B",
+   "student": 113,
+   "reason": "request closed_summer not applicable"
+  },
+  {
+   "family": "B",
    "student": 74,
    "reason": "request closed_summer not applicable"
   },
@@ -16958,13 +16917,17 @@
   },
   {
    "family": "B",
-   "student": 150,
-   "reason": "request pin not applicable"
+   "student": 1,
+   "k": 2,
+   "attempt": 0,
+   "reason": "requests ['ban', 'deadline', 'cap', 'skipped_semester'] infeasible (CP-SAT UNSAT), redrawn"
   },
   {
    "family": "B",
-   "student": 40,
-   "reason": "request closed_summer not applicable"
+   "student": 1,
+   "k": 2,
+   "attempt": 1,
+   "reason": "requests ['deadline', 'retake', 'frozen_term', 'assumed_failure'] infeasible (CP-SAT UNSAT), redrawn"
   },
   {
    "family": "B",
@@ -17075,21 +17038,21 @@
   },
   {
    "family": "F",
-   "student": 130,
-   "k": 2,
-   "reason": "no draft for ('before_prerequisite', 'drop_compulsory')"
-  },
-  {
-   "family": "F",
-   "student": 9,
-   "k": 4,
-   "reason": "no draft for ('before_prerequisite', 'drop_compulsory')"
-  },
-  {
-   "family": "F",
    "student": 56,
    "k": 2,
-   "reason": "no draft for ('before_prerequisite', 'drop_compulsory')"
+   "reason": "no draft for ('after_graduation', 'retake_passed')"
+  },
+  {
+   "family": "F",
+   "student": 78,
+   "k": 4,
+   "reason": "no draft for ('before_prerequisite', 'exceed_cap', 'retake_passed')"
+  },
+  {
+   "family": "F",
+   "student": 123,
+   "k": 4,
+   "reason": "no draft for ('before_prerequisite', 'exceed_cap', 'retake_passed')"
   },
   {
    "family": "F",
@@ -17107,6 +17070,12 @@
    "family": "F",
    "student": 137,
    "k": 4,
+   "reason": "no draft for ('before_prerequisite', 'exceed_cap', 'retake_passed')"
+  },
+  {
+   "family": "F",
+   "student": 50,
+   "k": 1,
    "reason": "no draft for ('before_prerequisite', 'exceed_cap', 'retake_passed')"
   }
  ]

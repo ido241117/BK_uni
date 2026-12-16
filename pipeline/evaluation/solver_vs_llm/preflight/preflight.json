@@ -2,10 +2,14 @@
  "summary": {
   "cases": 80,
   "failed": 0,
-  "with_notes": 0,
+  "with_notes": 1,
   "time_limit": 30.0,
-  "frozen_sha256": "86a8bfa06803789b80976cd68ef891dd22c5c5cd8e0951fb9ccbe1b19fa9ce96",
-  "seconds": 1430.6
+  "frozen_sha256": "72a0662abdece6e1ffc9009173d7d580bf721a31520c07c9f58af0a945f8fcae",
+  "seconds": 1404.0,
+  "solvers": [
+   "cpsat",
+   "opt"
+  ]
  },
  "cases": [
   {
@@ -15,7 +19,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.971,
+     "seconds": 1.422,
      "value": [
       0,
       6,
@@ -25,7 +29,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.057,
+     "seconds": 30.071,
      "value": [
       0,
       6,
@@ -39,7 +43,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.997,
+     "seconds": 1.146,
      "value": [
       0,
       6,
@@ -49,7 +53,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.046,
+     "seconds": 30.04,
      "value": [
       0,
       6,
@@ -68,7 +72,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.451,
+     "seconds": 1.319,
      "value": [
       0,
       4,
@@ -78,7 +82,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 1.894,
+     "seconds": 4.001,
      "value": [
       0,
       4,
@@ -92,7 +96,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.449,
+     "seconds": 0.431,
      "value": [
       0,
       4,
@@ -102,7 +106,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 2.029,
+     "seconds": 2.46,
      "value": [
       0,
       4,
@@ -121,7 +125,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.395,
+     "seconds": 0.742,
      "value": [
       0,
       7,
@@ -131,7 +135,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.035,
+     "seconds": 30.056,
      "value": [
       0,
       7,
@@ -145,7 +149,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.436,
+     "seconds": 0.504,
      "value": [
       0,
       7,
@@ -155,7 +159,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.051,
+     "seconds": 30.05,
      "value": [
       0,
       7,
@@ -174,7 +178,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.289,
+     "seconds": 0.327,
      "value": [
       0,
       6,
@@ -184,7 +188,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.035,
+     "seconds": 30.045,
      "value": [
       0,
       6,
@@ -198,7 +202,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.365,
+     "seconds": 0.395,
      "value": [
       0,
       6,
@@ -227,7 +231,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.392,
+     "seconds": 0.458,
      "value": [
       0,
       4,
@@ -237,7 +241,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.06,
+     "seconds": 30.034,
      "value": [
       0,
       4,
@@ -251,7 +255,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.434,
+     "seconds": 0.526,
      "value": [
       0,
       4,
@@ -261,7 +265,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.047,
+     "seconds": 30.046,
      "value": [
       0,
       4,
@@ -280,7 +284,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.142,
+     "seconds": 0.134,
      "value": [
       0,
       3,
@@ -290,7 +294,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.05,
+     "seconds": 0.059,
      "value": [
       0,
       3,
@@ -304,7 +308,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.145,
+     "seconds": 0.176,
      "value": [
       0,
       3,
@@ -314,7 +318,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.07,
+     "seconds": 0.071,
      "value": [
       0,
       3,
@@ -333,7 +337,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 4.974,
+     "seconds": 1.649,
      "value": [
       0,
       9,
@@ -343,7 +347,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.049,
+     "seconds": 30.051,
      "value": [
       0,
       9,
@@ -357,7 +361,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 5.179,
+     "seconds": 2.005,
      "value": [
       0,
       9,
@@ -367,7 +371,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.053,
+     "seconds": 30.063,
      "value": [
       0,
       9,
@@ -386,7 +390,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.487,
+     "seconds": 0.541,
      "value": [
       0,
       5,
@@ -396,7 +400,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.043,
+     "seconds": 30.042,
      "value": [
       0,
       5,
@@ -410,7 +414,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.504,
+     "seconds": 0.689,
      "value": [
       0,
       5,
@@ -420,7 +424,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.036,
+     "seconds": 30.06,
      "value": [
       0,
       5,
@@ -439,7 +443,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.87,
+     "seconds": 4.673,
      "value": [
       0,
       4,
@@ -449,7 +453,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.047,
+     "seconds": 30.055,
      "value": [
       0,
       4,
@@ -463,7 +467,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.837,
+     "seconds": 5.729,
      "value": [
       0,
       4,
@@ -473,7 +477,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.049,
+     "seconds": 30.067,
      "value": [
       0,
       4,
@@ -492,7 +496,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.606,
+     "seconds": 2.665,
      "value": [
       0,
       6,
@@ -502,7 +506,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.044,
+     "seconds": 30.076,
      "value": [
       0,
       6,
@@ -516,7 +520,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.784,
+     "seconds": 1.941,
      "value": [
       0,
       6,
@@ -526,7 +530,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.061,
+     "seconds": 30.044,
      "value": [
       0,
       6,
@@ -545,7 +549,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.434,
+     "seconds": 12.721,
      "value": [
       0,
       6,
@@ -555,7 +559,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.071,
+     "seconds": 30.117,
      "value": [
       0,
       6,
@@ -569,7 +573,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.741,
+     "seconds": 8.809,
      "value": [
       0,
       6,
@@ -579,7 +583,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.067,
+     "seconds": 30.094,
      "value": [
       0,
       6,
@@ -598,7 +602,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 13.198,
+     "seconds": 10.721,
      "value": [
       0,
       13,
@@ -608,7 +612,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.064,
+     "seconds": 30.077,
      "value": [
       0,
       13,
@@ -622,7 +626,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 14.424,
+     "seconds": 11.335,
      "value": [
       0,
       13,
@@ -632,7 +636,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.078,
+     "seconds": 30.084,
      "value": [
       0,
       13,
@@ -651,7 +655,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.125,
+     "seconds": 0.114,
      "value": [
       0,
       2,
@@ -661,7 +665,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.045,
+     "seconds": 0.05,
      "value": [
       0,
       2,
@@ -675,7 +679,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.125,
+     "seconds": 0.208,
      "value": [
       0,
       2,
@@ -685,7 +689,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.044,
+     "seconds": 0.103,
      "value": [
       0,
       2,
@@ -704,7 +708,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.223,
+     "seconds": 0.249,
      "value": [
       0,
       3,
@@ -714,7 +718,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.059,
+     "seconds": 0.071,
      "value": [
       0,
       3,
@@ -728,7 +732,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.23,
+     "seconds": 0.345,
      "value": [
       0,
       3,
@@ -738,7 +742,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.054,
+     "seconds": 0.123,
      "value": [
       0,
       3,
@@ -757,7 +761,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.334,
+     "seconds": 0.356,
      "value": [
       0,
       6,
@@ -767,7 +771,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.032,
+     "seconds": 30.041,
      "value": [
       0,
       6,
@@ -781,7 +785,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.34,
+     "seconds": 0.483,
      "value": [
       0,
       6,
@@ -791,7 +795,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.036,
+     "seconds": 30.051,
      "value": [
       0,
       6,
@@ -810,7 +814,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.202,
+     "seconds": 0.473,
      "value": [
       0,
       2,
@@ -820,7 +824,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.08,
+     "seconds": 0.2,
      "value": [
       0,
       2,
@@ -834,7 +838,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.216,
+     "seconds": 0.227,
      "value": [
       0,
       2,
@@ -844,7 +848,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.081,
+     "seconds": 0.09,
      "value": [
       0,
       2,
@@ -863,7 +867,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 12.921,
+     "seconds": 7.655,
      "value": [
       0,
       5,
@@ -873,7 +877,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.059,
+     "seconds": 30.093,
      "value": [
       0,
       5,
@@ -887,7 +891,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 13.279,
+     "seconds": 6.915,
      "value": [
       0,
       5,
@@ -897,7 +901,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.064,
+     "seconds": 30.08,
      "value": [
       0,
       5,
@@ -916,17 +920,17 @@
    "frozen": {
     "cpsat": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.418,
+     "seconds": 30.43,
      "value": [
       0,
-      7,
+      10,
       97
      ],
      "invalid": []
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 5.721,
+     "seconds": 0.709,
      "value": [
       0,
       6,
@@ -940,17 +944,17 @@
    "fresh": {
     "cpsat": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.43,
+     "seconds": 30.57,
      "value": [
       0,
-      7,
+      12,
       97
      ],
      "invalid": []
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 5.82,
+     "seconds": 1.109,
      "value": [
       0,
       6,
@@ -960,7 +964,9 @@
     }
    },
    "failures": [],
-   "notes": []
+   "notes": [
+    "cpsat: vector [0, 10, 97] -> [0, 12, 97]"
+   ]
   },
   {
    "id": "s101-k6",
@@ -969,7 +975,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.163,
+     "seconds": 0.152,
      "value": [
       0,
       2,
@@ -979,7 +985,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.048,
+     "seconds": 0.057,
      "value": [
       0,
       2,
@@ -993,7 +999,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.178,
+     "seconds": 0.243,
      "value": [
       0,
       2,
@@ -1003,7 +1009,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.048,
+     "seconds": 0.075,
      "value": [
       0,
       2,
@@ -1021,18 +1027,8 @@
    "tier": "high",
    "frozen": {
     "cpsat": {
-     "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.625,
-     "value": [
-      8,
-      16,
-      130
-     ],
-     "invalid": []
-    },
-    "opt": {
-     "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.051,
+     "status": "OPTIMAL",
+     "seconds": 6.431,
      "value": [
       0,
       9,
@@ -1040,23 +1036,33 @@
      ],
      "invalid": []
     },
-    "reference": "opt",
-    "proven": false
+    "opt": {
+     "status": "SAT_NOT_PROVEN_OPTIMAL",
+     "seconds": 30.058,
+     "value": [
+      0,
+      9,
+      106
+     ],
+     "invalid": []
+    },
+    "reference": "cpsat",
+    "proven": true
    },
    "fresh": {
     "cpsat": {
-     "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.643,
+     "status": "OPTIMAL",
+     "seconds": 7.607,
      "value": [
-      8,
-      16,
-      130
+      0,
+      9,
+      106
      ],
      "invalid": []
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.063,
+     "seconds": 30.068,
      "value": [
       0,
       9,
@@ -1075,7 +1081,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.467,
+     "seconds": 0.425,
      "value": [
       0,
       8,
@@ -1085,7 +1091,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.028,
+     "seconds": 30.042,
      "value": [
       0,
       8,
@@ -1099,7 +1105,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.446,
+     "seconds": 0.431,
      "value": [
       0,
       8,
@@ -1109,7 +1115,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.031,
+     "seconds": 30.035,
      "value": [
       0,
       8,
@@ -1128,7 +1134,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.746,
+     "seconds": 1.392,
      "value": [
       0,
       4,
@@ -1138,7 +1144,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 7.007,
+     "seconds": 0.281,
      "value": [
       0,
       4,
@@ -1152,7 +1158,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.781,
+     "seconds": 1.309,
      "value": [
       0,
       4,
@@ -1162,7 +1168,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 7.311,
+     "seconds": 0.295,
      "value": [
       0,
       4,
@@ -1181,7 +1187,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.341,
+     "seconds": 0.307,
      "value": [
       0,
       6,
@@ -1191,7 +1197,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.031,
+     "seconds": 30.034,
      "value": [
       0,
       6,
@@ -1205,7 +1211,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.341,
+     "seconds": 0.309,
      "value": [
       0,
       6,
@@ -1215,7 +1221,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.029,
+     "seconds": 30.03,
      "value": [
       0,
       6,
@@ -1234,7 +1240,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.707,
+     "seconds": 0.575,
      "value": [
       0,
       5,
@@ -1244,7 +1250,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.097,
+     "seconds": 0.107,
      "value": [
       0,
       5,
@@ -1258,7 +1264,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.744,
+     "seconds": 0.548,
      "value": [
       0,
       5,
@@ -1268,7 +1274,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.096,
+     "seconds": 0.116,
      "value": [
       0,
       5,
@@ -1287,7 +1293,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.743,
+     "seconds": 0.524,
      "value": [
       0,
       7,
@@ -1297,7 +1303,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.053,
+     "seconds": 30.04,
      "value": [
       0,
       7,
@@ -1311,7 +1317,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.772,
+     "seconds": 0.426,
      "value": [
       0,
       7,
@@ -1321,7 +1327,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.035,
+     "seconds": 30.046,
      "value": [
       0,
       7,
@@ -1340,7 +1346,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.419,
+     "seconds": 1.416,
      "value": [
       0,
       6,
@@ -1350,7 +1356,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.052,
+     "seconds": 30.103,
      "value": [
       0,
       6,
@@ -1364,7 +1370,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.424,
+     "seconds": 0.621,
      "value": [
       0,
       6,
@@ -1374,7 +1380,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.047,
+     "seconds": 30.061,
      "value": [
       0,
       6,
@@ -1393,7 +1399,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.954,
+     "seconds": 7.891,
      "value": [
       0,
       7,
@@ -1403,7 +1409,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.073,
+     "seconds": 30.086,
      "value": [
       0,
       7,
@@ -1417,7 +1423,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.065,
+     "seconds": 7.132,
      "value": [
       0,
       7,
@@ -1427,7 +1433,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.082,
+     "seconds": 30.068,
      "value": [
       0,
       7,
@@ -1446,7 +1452,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.631,
+     "seconds": 1.086,
      "value": [
       0,
       5,
@@ -1456,7 +1462,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.247,
+     "seconds": 0.125,
      "value": [
       0,
       5,
@@ -1470,7 +1476,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.687,
+     "seconds": 1.038,
      "value": [
       0,
       5,
@@ -1480,7 +1486,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.245,
+     "seconds": 0.124,
      "value": [
       0,
       5,
@@ -1499,7 +1505,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.259,
+     "seconds": 8.488,
      "value": [
       0,
       11,
@@ -1509,7 +1515,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.066,
+     "seconds": 30.092,
      "value": [
       0,
       11,
@@ -1523,7 +1529,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.381,
+     "seconds": 7.744,
      "value": [
       0,
       11,
@@ -1533,7 +1539,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.07,
+     "seconds": 30.082,
      "value": [
       0,
       11,
@@ -1552,7 +1558,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.971,
+     "seconds": 2.222,
      "value": [
       0,
       5,
@@ -1562,7 +1568,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 12.536,
+     "seconds": 24.333,
      "value": [
       0,
       5,
@@ -1576,7 +1582,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.991,
+     "seconds": 2.108,
      "value": [
       0,
       5,
@@ -1586,7 +1592,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 12.872,
+     "seconds": 22.019,
      "value": [
       0,
       5,
@@ -1605,7 +1611,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.808,
+     "seconds": 4.124,
      "value": [
       0,
       6,
@@ -1615,7 +1621,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.05,
+     "seconds": 30.095,
      "value": [
       0,
       6,
@@ -1629,7 +1635,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.883,
+     "seconds": 2.319,
      "value": [
       0,
       6,
@@ -1639,7 +1645,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.048,
+     "seconds": 30.056,
      "value": [
       0,
       6,
@@ -1658,7 +1664,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.159,
+     "seconds": 0.231,
      "value": [
       0,
       3,
@@ -1668,7 +1674,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.057,
+     "seconds": 0.095,
      "value": [
       0,
       3,
@@ -1682,7 +1688,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.154,
+     "seconds": 0.139,
      "value": [
       0,
       3,
@@ -1692,7 +1698,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.054,
+     "seconds": 0.062,
      "value": [
       0,
       3,
@@ -1711,7 +1717,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.274,
+     "seconds": 0.368,
      "value": [
       0,
       4,
@@ -1721,7 +1727,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.03,
+     "seconds": 30.029,
      "value": [
       0,
       4,
@@ -1735,7 +1741,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.3,
+     "seconds": 0.23,
      "value": [
       0,
       4,
@@ -1745,7 +1751,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.027,
+     "seconds": 30.029,
      "value": [
       0,
       4,
@@ -1764,7 +1770,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.297,
+     "seconds": 0.341,
      "value": [
       0,
       3,
@@ -1774,7 +1780,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.065,
+     "seconds": 0.135,
      "value": [
       0,
       3,
@@ -1788,7 +1794,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.302,
+     "seconds": 0.183,
      "value": [
       0,
       3,
@@ -1798,7 +1804,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.064,
+     "seconds": 0.065,
      "value": [
       0,
       3,
@@ -1817,7 +1823,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.441,
+     "seconds": 0.906,
      "value": [
       0,
       8,
@@ -1827,7 +1833,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.042,
+     "seconds": 30.048,
      "value": [
       0,
       8,
@@ -1841,7 +1847,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.467,
+     "seconds": 0.535,
      "value": [
       0,
       8,
@@ -1851,7 +1857,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.032,
+     "seconds": 30.046,
      "value": [
       0,
       8,
@@ -1870,7 +1876,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.298,
+     "seconds": 0.37,
      "value": [
       0,
       6,
@@ -1880,7 +1886,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.038,
+     "seconds": 30.04,
      "value": [
       0,
       6,
@@ -1894,7 +1900,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.299,
+     "seconds": 0.296,
      "value": [
       0,
       6,
@@ -1904,7 +1910,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.036,
+     "seconds": 30.024,
      "value": [
       0,
       6,
@@ -1923,7 +1929,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 4.913,
+     "seconds": 3.476,
      "value": [
       0,
       8,
@@ -1933,7 +1939,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.579,
+     "seconds": 0.256,
      "value": [
       0,
       8,
@@ -1947,7 +1953,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 5.079,
+     "seconds": 3.112,
      "value": [
       0,
       8,
@@ -1957,7 +1963,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.602,
+     "seconds": 0.248,
      "value": [
       0,
       8,
@@ -1976,7 +1982,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.394,
+     "seconds": 0.604,
      "value": [
       0,
       5,
@@ -1986,7 +1992,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.044,
+     "seconds": 30.045,
      "value": [
       0,
       5,
@@ -2000,7 +2006,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.411,
+     "seconds": 0.379,
      "value": [
       0,
       5,
@@ -2010,7 +2016,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.028,
+     "seconds": 30.031,
      "value": [
       0,
       5,
@@ -2029,7 +2035,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.259,
+     "seconds": 1.706,
      "value": [
       0,
       6,
@@ -2039,7 +2045,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.311,
+     "seconds": 0.184,
      "value": [
       0,
       6,
@@ -2053,7 +2059,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.383,
+     "seconds": 1.667,
      "value": [
       0,
       6,
@@ -2063,7 +2069,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.317,
+     "seconds": 0.18,
      "value": [
       0,
       6,
@@ -2082,7 +2088,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.292,
+     "seconds": 0.573,
      "value": [
       0,
       4,
@@ -2092,7 +2098,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.178,
+     "seconds": 0.232,
      "value": [
       0,
       4,
@@ -2106,7 +2112,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.304,
+     "seconds": 0.467,
      "value": [
       0,
       4,
@@ -2116,7 +2122,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.172,
+     "seconds": 0.21,
      "value": [
       0,
       4,
@@ -2135,7 +2141,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.971,
+     "seconds": 15.005,
      "value": [
       0,
       12,
@@ -2145,7 +2151,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.079,
+     "seconds": 30.102,
      "value": [
       0,
       12,
@@ -2159,7 +2165,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 4.236,
+     "seconds": 10.466,
      "value": [
       0,
       12,
@@ -2169,7 +2175,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.086,
+     "seconds": 30.093,
      "value": [
       0,
       12,
@@ -2188,7 +2194,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 5.95,
+     "seconds": 8.365,
      "value": [
       0,
       9,
@@ -2198,7 +2204,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 2.49,
+     "seconds": 0.429,
      "value": [
       0,
       9,
@@ -2212,7 +2218,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 6.107,
+     "seconds": 7.005,
      "value": [
       0,
       9,
@@ -2222,7 +2228,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 2.54,
+     "seconds": 0.386,
      "value": [
       0,
       9,
@@ -2241,7 +2247,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.901,
+     "seconds": 0.835,
      "value": [
       0,
       4,
@@ -2251,7 +2257,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.029,
+     "seconds": 30.038,
      "value": [
       0,
       4,
@@ -2265,7 +2271,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.928,
+     "seconds": 0.736,
      "value": [
       0,
       4,
@@ -2275,7 +2281,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.029,
+     "seconds": 30.04,
      "value": [
       0,
       4,
@@ -2294,7 +2300,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.365,
+     "seconds": 0.614,
      "value": [
       0,
       3,
@@ -2304,7 +2310,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.147,
+     "seconds": 0.173,
      "value": [
       0,
       3,
@@ -2318,7 +2324,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.371,
+     "seconds": 0.475,
      "value": [
       0,
       3,
@@ -2328,7 +2334,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.142,
+     "seconds": 0.127,
      "value": [
       0,
       3,
@@ -2347,7 +2353,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 7.402,
+     "seconds": 25.587,
      "value": [
       0,
       4,
@@ -2357,7 +2363,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 7.883,
+     "seconds": 0.766,
      "value": [
       0,
       4,
@@ -2371,7 +2377,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 7.539,
+     "seconds": 22.473,
      "value": [
       0,
       4,
@@ -2381,7 +2387,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 7.999,
+     "seconds": 0.679,
      "value": [
       0,
       4,
@@ -2400,7 +2406,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.143,
+     "seconds": 1.288,
      "value": [
       0,
       9,
@@ -2410,7 +2416,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.05,
+     "seconds": 30.041,
      "value": [
       0,
       9,
@@ -2424,7 +2430,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.215,
+     "seconds": 1.198,
      "value": [
       0,
       9,
@@ -2434,7 +2440,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.038,
+     "seconds": 30.052,
      "value": [
       0,
       9,
@@ -2453,7 +2459,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 7.703,
+     "seconds": 14.136,
      "value": [
       0,
       9,
@@ -2463,7 +2469,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.084,
+     "seconds": 30.162,
      "value": [
       0,
       9,
@@ -2477,7 +2483,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 7.792,
+     "seconds": 9.195,
      "value": [
       0,
       9,
@@ -2487,7 +2493,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.073,
+     "seconds": 30.103,
      "value": [
       0,
       9,
@@ -2506,7 +2512,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.47,
+     "seconds": 0.742,
      "value": [
       0,
       4,
@@ -2516,7 +2522,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.184,
+     "seconds": 0.196,
      "value": [
       0,
       4,
@@ -2530,7 +2536,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.47,
+     "seconds": 0.635,
      "value": [
       0,
       4,
@@ -2540,7 +2546,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.205,
+     "seconds": 0.166,
      "value": [
       0,
       4,
@@ -2559,7 +2565,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 6.04,
+     "seconds": 5.835,
      "value": [
       0,
       8,
@@ -2569,7 +2575,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.049,
+     "seconds": 30.131,
      "value": [
       0,
       8,
@@ -2583,7 +2589,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 6.033,
+     "seconds": 3.674,
      "value": [
       0,
       8,
@@ -2593,7 +2599,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.044,
+     "seconds": 30.049,
      "value": [
       0,
       8,
@@ -2612,7 +2618,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.188,
+     "seconds": 0.176,
      "value": [
       0,
       2,
@@ -2622,7 +2628,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.043,
+     "seconds": 0.05,
      "value": [
       0,
       2,
@@ -2636,7 +2642,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.205,
+     "seconds": 0.175,
      "value": [
       0,
       2,
@@ -2646,7 +2652,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.045,
+     "seconds": 0.048,
      "value": [
       0,
       2,
@@ -2665,7 +2671,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.254,
+     "seconds": 0.429,
      "value": [
       0,
       3,
@@ -2675,7 +2681,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.14,
+     "seconds": 0.134,
      "value": [
       0,
       3,
@@ -2689,7 +2695,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.266,
+     "seconds": 0.439,
      "value": [
       0,
       3,
@@ -2699,7 +2705,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.148,
+     "seconds": 0.12,
      "value": [
       0,
       3,
@@ -2718,7 +2724,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.483,
+     "seconds": 0.488,
      "value": [
       0,
       6,
@@ -2728,7 +2734,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.039,
+     "seconds": 30.036,
      "value": [
       0,
       6,
@@ -2742,7 +2748,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.496,
+     "seconds": 0.456,
      "value": [
       0,
       6,
@@ -2752,7 +2758,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.038,
+     "seconds": 30.043,
      "value": [
       0,
       6,
@@ -2771,7 +2777,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.173,
+     "seconds": 0.589,
      "value": [
       0,
       3,
@@ -2781,7 +2787,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.158,
+     "seconds": 1.385,
      "value": [
       0,
       3,
@@ -2795,7 +2801,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.178,
+     "seconds": 0.169,
      "value": [
       0,
       3,
@@ -2805,7 +2811,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.153,
+     "seconds": 0.832,
      "value": [
       0,
       3,
@@ -2824,7 +2830,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.527,
+     "seconds": 12.688,
      "value": [
       0,
       4,
@@ -2834,7 +2840,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.032,
+     "seconds": 30.049,
      "value": [
       0,
       4,
@@ -2848,7 +2854,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.561,
+     "seconds": 11.236,
      "value": [
       0,
       4,
@@ -2858,7 +2864,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.048,
+     "seconds": 30.047,
      "value": [
       0,
       4,
@@ -2877,7 +2883,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 6.403,
+     "seconds": 6.51,
      "value": [
       0,
       6,
@@ -2887,7 +2893,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.06,
+     "seconds": 30.079,
      "value": [
       0,
       6,
@@ -2901,7 +2907,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 6.64,
+     "seconds": 6.481,
      "value": [
       0,
       6,
@@ -2911,7 +2917,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.062,
+     "seconds": 30.07,
      "value": [
       0,
       6,
@@ -2930,7 +2936,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.241,
+     "seconds": 0.227,
      "value": [
       0,
       3,
@@ -2940,7 +2946,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.057,
+     "seconds": 0.067,
      "value": [
       0,
       3,
@@ -2954,7 +2960,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.241,
+     "seconds": 0.193,
      "value": [
       0,
       3,
@@ -2964,7 +2970,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.057,
+     "seconds": 0.055,
      "value": [
       0,
       3,
@@ -2983,7 +2989,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.373,
+     "seconds": 0.42,
      "value": [
       0,
       3,
@@ -2993,7 +2999,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.089,
+     "seconds": 0.101,
      "value": [
       0,
       3,
@@ -3007,7 +3013,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.394,
+     "seconds": 0.374,
      "value": [
       0,
       3,
@@ -3017,7 +3023,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.085,
+     "seconds": 0.094,
      "value": [
       0,
       3,
@@ -3036,7 +3042,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.389,
+     "seconds": 2.755,
      "value": [
       0,
       7,
@@ -3046,7 +3052,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.179,
+     "seconds": 0.208,
      "value": [
       0,
       7,
@@ -3060,7 +3066,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.466,
+     "seconds": 2.286,
      "value": [
       0,
       7,
@@ -3070,7 +3076,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.184,
+     "seconds": 0.179,
      "value": [
       0,
       7,
@@ -3089,7 +3095,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.426,
+     "seconds": 2.209,
      "value": [
       0,
       11,
@@ -3099,7 +3105,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.052,
+     "seconds": 30.059,
      "value": [
       0,
       11,
@@ -3113,7 +3119,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.479,
+     "seconds": 1.939,
      "value": [
       0,
       11,
@@ -3123,7 +3129,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.051,
+     "seconds": 30.047,
      "value": [
       0,
       11,
@@ -3142,7 +3148,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.974,
+     "seconds": 1.461,
      "value": [
       0,
       7,
@@ -3152,7 +3158,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.045,
+     "seconds": 30.036,
      "value": [
       0,
       7,
@@ -3166,7 +3172,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 2.058,
+     "seconds": 1.367,
      "value": [
       0,
       7,
@@ -3195,7 +3201,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.153,
+     "seconds": 0.105,
      "value": [
       0,
       1,
@@ -3205,7 +3211,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.061,
+     "seconds": 0.074,
      "value": [
       0,
       1,
@@ -3219,7 +3225,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.164,
+     "seconds": 0.089,
      "value": [
       0,
       1,
@@ -3229,7 +3235,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.073,
+     "seconds": 0.071,
      "value": [
       0,
       1,
@@ -3248,7 +3254,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.623,
+     "seconds": 1.388,
      "value": [
       0,
       5,
@@ -3258,7 +3264,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.258,
+     "seconds": 0.156,
      "value": [
       0,
       5,
@@ -3272,7 +3278,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 1.665,
+     "seconds": 1.329,
      "value": [
       0,
       5,
@@ -3282,7 +3288,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.256,
+     "seconds": 0.146,
      "value": [
       0,
       5,
@@ -3301,7 +3307,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.242,
+     "seconds": 0.202,
      "value": [
       0,
       5,
@@ -3311,7 +3317,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.903,
+     "seconds": 1.135,
      "value": [
       0,
       5,
@@ -3325,7 +3331,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.257,
+     "seconds": 0.188,
      "value": [
       0,
       5,
@@ -3335,7 +3341,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.856,
+     "seconds": 1.068,
      "value": [
       0,
       5,
@@ -3354,7 +3360,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.084,
+     "seconds": 0.093,
      "value": [
       0,
       1,
@@ -3364,7 +3370,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.034,
+     "seconds": 0.042,
      "value": [
       0,
       1,
@@ -3378,7 +3384,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.086,
+     "seconds": 0.079,
      "value": [
       0,
       1,
@@ -3407,7 +3413,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 11.66,
+     "seconds": 4.497,
      "value": [
       0,
       13,
@@ -3417,7 +3423,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.054,
+     "seconds": 30.068,
      "value": [
       0,
       13,
@@ -3431,7 +3437,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 11.898,
+     "seconds": 4.239,
      "value": [
       0,
       13,
@@ -3441,7 +3447,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.046,
+     "seconds": 30.063,
      "value": [
       0,
       13,
@@ -3460,7 +3466,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.514,
+     "seconds": 3.886,
      "value": [
       0,
       8,
@@ -3470,7 +3476,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.051,
+     "seconds": 30.053,
      "value": [
       0,
       8,
@@ -3484,7 +3490,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 3.583,
+     "seconds": 3.28,
      "value": [
       0,
       8,
@@ -3494,7 +3500,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.045,
+     "seconds": 30.056,
      "value": [
       0,
       8,
@@ -3513,7 +3519,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.129,
+     "seconds": 0.168,
      "value": [
       0,
       1,
@@ -3523,7 +3529,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.086,
+     "seconds": 0.101,
      "value": [
       0,
       1,
@@ -3537,7 +3543,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.126,
+     "seconds": 0.145,
      "value": [
       0,
       1,
@@ -3547,7 +3553,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.09,
+     "seconds": 0.093,
      "value": [
       0,
       1,
@@ -3566,7 +3572,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 16.358,
+     "seconds": 11.979,
      "value": [
       0,
       9,
@@ -3576,7 +3582,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.065,
+     "seconds": 30.09,
      "value": [
       0,
       9,
@@ -3590,7 +3596,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 16.565,
+     "seconds": 9.523,
      "value": [
       0,
       9,
@@ -3600,7 +3606,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.068,
+     "seconds": 30.075,
      "value": [
       0,
       9,
@@ -3619,7 +3625,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.146,
+     "seconds": 0.21,
      "value": [
       0,
       2,
@@ -3629,7 +3635,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.231,
+     "seconds": 0.11,
      "value": [
       0,
       2,
@@ -3643,7 +3649,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.132,
+     "seconds": 0.169,
      "value": [
       0,
       2,
@@ -3653,7 +3659,7 @@
     },
     "opt": {
      "status": "OPTIMAL",
-     "seconds": 0.217,
+     "seconds": 0.095,
      "value": [
       0,
       2,
@@ -3672,7 +3678,7 @@
    "frozen": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.439,
+     "seconds": 0.516,
      "value": [
       0,
       5,
@@ -3682,7 +3688,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.035,
+     "seconds": 30.047,
      "value": [
       0,
       5,
@@ -3696,7 +3702,7 @@
    "fresh": {
     "cpsat": {
      "status": "OPTIMAL",
-     "seconds": 0.446,
+     "seconds": 0.391,
      "value": [
       0,
       5,
@@ -3706,7 +3712,7 @@
     },
     "opt": {
      "status": "SAT_NOT_PROVEN_OPTIMAL",
-     "seconds": 30.031,
+     "seconds": 30.042,
      "value": [
       0,
       5,
@@ -3725,13 +3731,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.295,
+     "seconds": 1.201,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.074,
+     "seconds": 0.431,
      "value": null,
      "invalid": []
     }
@@ -3739,13 +3745,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.312,
+     "seconds": 0.32,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.08,
+     "seconds": 0.088,
      "value": null,
      "invalid": []
     }
@@ -3760,13 +3766,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.24,
+     "seconds": 0.559,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 11.764,
+     "seconds": 21.984,
      "value": null,
      "invalid": []
     }
@@ -3774,13 +3780,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.238,
+     "seconds": 0.161,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 12.02,
+     "seconds": 11.629,
      "value": null,
      "invalid": []
     }
@@ -3795,13 +3801,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.438,
+     "seconds": 0.596,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.07,
+     "seconds": 0.101,
      "value": null,
      "invalid": []
     }
@@ -3809,13 +3815,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.464,
+     "seconds": 0.336,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.08,
+     "seconds": 0.071,
      "value": null,
      "invalid": []
     }
@@ -3830,13 +3836,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.178,
+     "seconds": 0.226,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.04,
+     "seconds": 0.069,
      "value": null,
      "invalid": []
     }
@@ -3844,13 +3850,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.187,
+     "seconds": 0.119,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.047,
+     "seconds": 0.044,
      "value": null,
      "invalid": []
     }
@@ -3865,13 +3871,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 4.966,
+     "seconds": 3.106,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 1.523,
+     "seconds": 3.085,
      "value": null,
      "invalid": []
     }
@@ -3879,13 +3885,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 5.105,
+     "seconds": 1.575,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 1.515,
+     "seconds": 1.267,
      "value": null,
      "invalid": []
     }
@@ -3900,13 +3906,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.15,
+     "seconds": 0.162,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.048,
+     "seconds": 0.08,
      "value": null,
      "invalid": []
     }
@@ -3914,7 +3920,7 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.147,
+     "seconds": 0.093,
      "value": null,
      "invalid": []
     },
@@ -3935,13 +3941,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.302,
+     "seconds": 0.322,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.553,
+     "seconds": 1.424,
      "value": null,
      "invalid": []
     }
@@ -3949,13 +3955,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.318,
+     "seconds": 0.217,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.57,
+     "seconds": 1.107,
      "value": null,
      "invalid": []
     }
@@ -3970,13 +3976,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 2.021,
+     "seconds": 0.63,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.255,
+     "seconds": 0.245,
      "value": null,
      "invalid": []
     }
@@ -3984,13 +3990,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 2.024,
+     "seconds": 0.584,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.266,
+     "seconds": 0.233,
      "value": null,
      "invalid": []
     }
@@ -4005,13 +4011,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.159,
+     "seconds": 0.117,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.038,
+     "seconds": 0.042,
      "value": null,
      "invalid": []
     }
@@ -4019,7 +4025,7 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.175,
+     "seconds": 0.101,
      "value": null,
      "invalid": []
     },
@@ -4040,13 +4046,13 @@
    "frozen": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.173,
+     "seconds": 0.122,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.04,
+     "seconds": 0.059,
      "value": null,
      "invalid": []
     }
@@ -4054,13 +4060,13 @@
    "fresh": {
     "cpsat": {
      "status": "UNSAT",
-     "seconds": 0.179,
+     "seconds": 0.116,
      "value": null,
      "invalid": []
     },
     "opt": {
      "status": "UNSAT",
-     "seconds": 0.041,
+     "seconds": 0.059,
      "value": null,
      "invalid": []
     }
