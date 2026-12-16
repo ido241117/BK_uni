@@ -291,7 +291,8 @@ def _quy_dinh_quan_he(m: _MoHinh) -> None:
     model, x, lan_hoc = m.model, m.x, m.attempts()
     for rel in m.fixture["course_relations"]:
         c, r, kind = rel["course_code"], rel["related_course_code"], rel["type"]
-        if c not in m.taken or r in m.passed:
+        # Hoc cai thien (``improv``) cung theo luat cung; khuyen nghi chi xet mon chua dat.
+        if c not in (m.taken if kind == "recommended" else m.planned) or r in m.passed:
             continue
         if kind == "prerequisite":  # H4. "prior" bi bo qua (facts.IGNORED_RELATIONS, 18/11): xem LECH_REPORT
             for i in m.sems:
@@ -352,10 +353,11 @@ def _quy_dinh_moc_tin_chi(m: _MoHinh) -> None:
     Dem TC tich luy den het ky hoc mon do, khong tinh chinh mon do. Report: (M2) dang thu hai."""
     lan_hoc = m.attempts()
     for g, need_credits in graduation_needs(m.fixture).items():
-        if g not in m.taken:
+        if g not in m.planned:
             continue
         for i in m.sems:
-            own = m.credits[g] * m.x[g, i]  # lan rot khong cong TC nen khong co gi de tru
+            # TC cua chinh mon do: hoc cai thien thi nam trong base_acc; lan rot khong cong TC nen khong tru.
+            own = m.credits[g] if g in m.passed else m.credits[g] * m.x[g, i]
             m.model.add(m.acc_before(i) + m.acc_load[i] - own >= need_credits).only_enforce_if(lan_hoc[g, i])
 
 

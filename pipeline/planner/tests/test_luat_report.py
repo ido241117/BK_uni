@@ -16,7 +16,7 @@ from planner.model.result import plan_map  # noqa: E402
 from planner.solvers.cpsat import solve_cpsat  # noqa: E402
 
 
-def de_bai(required, relations=(), groups=(), passed=(), **them):
+def de_bai(required, relations=(), groups=(), passed=(), failed=(), **them):
     codes = list(dict.fromkeys([*required, *(c for g in groups for c in g["members"])]))
     fx = {
         "curriculum": {"code": "T", "cohort": 2023, "min_semester_credits": 0, "max_semester_credits": 25},
@@ -28,7 +28,8 @@ def de_bai(required, relations=(), groups=(), passed=(), **them):
         "offerings": {"unknown_policy": "assume-open", "records": []},
         "semesters": ["251", "252", "261", "262", "263", "271", "272"],
         "student": {"current_semester": "252",
-                    "student_courses": [{"course_code": c, "status": "completed"} for c in passed]},
+                    "student_courses": [{"course_code": c, "status": s} for s, cs in (("completed", passed), ("failed", failed))
+                                        for c in cs]},
         "scenarios": [],
     }
     return {**fx, **them}
@@ -90,3 +91,24 @@ def test_lan_rot_mon_tot_nghiep_can_du_moc():
     assert giai(fx, assumed_fail=[o("T", "261")], max_credits=6)["status"] == "UNSAT"
     r = giai(fx, assumed_fail=[o("T", "261")], max_credits=12)
     assert r["status"] == "OPTIMAL" and plan_map(r) == {"A": "261", "B": "261", "C": "261", "T": "262"}
+
+
+# --- 2. Hoc cai thien mon da dat cung phai theo luat ---------------------------------------------
+
+def test_hoc_cai_thien_can_mon_song_hanh():
+    # B song hanh A. Ky truoc A rot, B dat (hoc cung ky). Cai thien B thi A phai dat truoc hoac hoc cung ky;
+    # A chi mo tu 271 nen B som nhat 271.
+    fx = de_bai(["A", "B"], [("B", "A", "corequisite")], passed=["B"], failed=["A"])
+    khong_mo = [o("A", "261"), o("A", "262")]
+    r = giai(fx, improve=["B"], not_offered=khong_mo)
+    assert r["status"] == "OPTIMAL" and plan_map(r) == {"A": "271", "B": "271"}
+    assert giai(fx, improve=["B"], locked=[o("B", "261")], not_offered=khong_mo)["status"] == "UNSAT"
+
+
+def test_hoc_cai_thien_mon_tot_nghiep_can_du_moc():
+    # Tong 12 TC, moc 75 % = 9 TC khong tinh T. Da dat T, A, B (6 TC ngoai T), C rot: T chi hoc lai duoc khi C xong.
+    fx = de_bai(["A", "B", "C", "T"], passed=["A", "B", "T"], failed=["C"],
+                graduation_courses={"internship": "T"},
+                rules={"graduation_thresholds": {"internship": 0.75}})
+    assert giai(fx, improve=["T"], locked=[o("T", "261"), o("C", "262")])["status"] == "UNSAT"
+    assert giai(fx, improve=["T"], locked=[o("T", "262"), o("C", "261")])["status"] == "OPTIMAL"
