@@ -270,6 +270,9 @@ syllabi at solve time.
 
 ### 4.2 Version policy
 
+> **Superseded 2026-12-16.** The test set was rebuilt after the elective-surplus rule changed. There is one
+> prompt (`render`, version `v2.1`), and the test set stores it; `v1-frozen` was removed.
+
 Use two explicit versions:
 
 - **`v1-frozen`**: the existing embedded prompt, retained solely for provenance,

@@ -88,11 +88,11 @@ Same values.
 
 ### Courses
 
-**`cpsat`.** `credits`: curriculum courses plus free-elective candidates (`_free_candidates`), with
-their credits.
+**`cpsat`.** `credits`: curriculum courses plus courses a group accepts from elsewhere
+(`_candidates`), with their credits.
 - Example: `credits = {'CH1003': 3, 'CO1005': 3, 'CO1007': 4, ...}` (94 entries)
-- Related: `in_curriculum` (94 codes, including the placeholders `FREE_6_1..3`), `free_candidates`
-  (44 codes, `CO3011, CO3013, ...`)
+- Related: `in_curriculum` (94 codes, including the placeholders `FREE_6_1..3`), `grouped`
+  (94 codes: members and accepted courses of every group)
 
 **ASP.** `course(C) :- credits(C,_)`. The adapter writes `credits/2` for every member of every group,
 free-elective candidates included (`effective_members`).
@@ -125,13 +125,15 @@ The adapter writes `hist(C,T,1)` for a completed course, `hist(C,T,0)` for a fai
 
 ### Credits already earned
 
-**`cpsat`.** `base_acc` = credits of `passed` courses in the curriculum + `_free_outside_credits`.
-- Example: `base_acc = 27`
+**`cpsat`.** `base_acc` = credits of the `passed` courses that count in a group (`counts[c]`, a constant or
+a 0/1 variable; missing = always counts). Planned credits: `earned[i]`, the sum of `credit_of[c,i]`.
+- Example: `base_acc = 27`, `counts = {}`
 
-**ASP.** `rec_cr(H)` = sum of `credits` over `rec(C)`.
-- Example: `rec_cr(27)`
+**ASP.** `rec_cr(H)` = sum of `credits` over `rec(C)`; the milestone and level rules subtract
+`idle_rec(C,Cr)`, the passed courses that count in no group. Planned credits: `acc(C,S)`.
+- Example: `rec_cr(27)`, no `idle_rec` atom
 
-**`cpsat_main`.** Credits of `passed` (in `credits`, so in the curriculum) + `_free_outside_credits`.
+**`cpsat_main`.** Credits of `passed` (in `credits`, so in the curriculum).
 - Example: `base_acc = 27`
 
 **`cpsat_branch`.** Same as `cpsat_main`. Example: `m.base_acc = 27`.
@@ -211,14 +213,14 @@ OH goal; the pin rule itself reads `scenario["locked"]`. Every school rule appli
 ### Elective groups
 
 **`cpsat`.** `elective_groups = [(k, g) ...]` with `k` the position in `course_groups` (from 0, the
-compulsory group is 0); split into `origin_groups` and `free_groups` (`_free_slots`).
-- Example: `origin_groups = [(1, 'Tự chọn nhóm A (học kỳ 5)'), (2, '... nhóm B ...'),
-  (3, '... nhóm C ...'), (4, '... nhóm D ...')]`, `free_groups = [(5, 'Tự chọn tự do (ô trống)')]`
+compulsory group is 0); `pool[k]` = the courses that may count in group `k` (members and accepted).
+- Example: `elective_groups = [(1, 'Tự chọn nhóm A (học kỳ 5)'), ..., (5, 'Tự chọn tự do (o trong)')]`,
+  `pool[1] = ['CO3101', 'CO3103', 'CO3105', 'CO3119', 'CO3127']`
 
-**ASP.** `elective(G)`, `in_group(G,C)`, `min_credits(G,K)`, `max_credits(G,K)`. Groups are named
-`g1, g2, ...` from 1, so ASP `g(k+1)` is `cpsat` group `k`.
-- Example: `elective(g2) ... elective(g6)`, `min_credits(g4,15)`, `max_credits(g2,1)`,
-  `in_group(g6,"FREE_6_1")`
+**ASP.** `elective(G)`, `in_group(G,C)`, `min_credits(G,K)`; `guest(G,C)` marks a course accepted from
+elsewhere, `slots(G)` a block with free-elective slots, `small_slot(C)` a remainder slot. Groups are
+named `g1, g2, ...` from 1, so ASP `g(k+1)` is `cpsat` group `k`.
+- Example: `elective(g2) ... elective(g6)`, `min_credits(g4,15)`, `slots(g6)`, `in_group(g6,"FREE_6_1")`
 
 **`cpsat_main`.** One loop over `course_groups`. Root `listed` elective groups with
 `required_credits` give `excess_{k}` surplus variables; a `_free_slots` group takes the surplus when
@@ -228,7 +230,7 @@ there is exactly one; `required_count` is enforced (a course count).
 
 **`cpsat_branch`.** Fast path `_nhom_duong_nhanh` (`surplus_{k}`) or general path (`alloc[c,k]`);
 both enforce `required_count`.
-- Example: fast path, one surplus variable `surplus_2`
+- Example: fast path, `surplus_0 ... surplus_3` (one per origin group, since no group is capped now)
 
 ## 2. Decision variables and derived quantities
 
@@ -432,49 +434,31 @@ its own `sge(S,V)` over summer credits without internships.
 
 **`cpsat_branch`.** Same as `cpsat`.
 
-### Elective group minimum
+### Elective groups: minimum and allocation
 
-**`cpsat`.** Fast path: `sum credits*done >= required_credits` per origin group, the free group fed by
-`surplus_{k}`. General path: `allocate[c,k]` Booleans, `sum <= 1` per course,
-`sum credits*allocate >= required_credits`.
-- Example: fast path (`fast = True`). Group C (`k = 3`, 3-credit courses): credits of done members
-  ≥ 15, and `surplus_3 <=` those credits − 5·3. Free group (`k = 5`):
-  `3·done('FREE_6_1') + 3·done('FREE_6_2') + 3·done('FREE_6_3') + surplus_1 + ... + surplus_4 >= 9`
+The rules are 1–4 in `planner/model/allocation.py`; "prior" means passed or requested, "new" neither.
+
+**`cpsat`.** Fast path `_exact_counts`: when every group's courses have equal credits, only whole groups
+move to the one free block, and the prior courses fit, each group gets exactly the number of
+courses it needs. Otherwise `alloc_{c}_{k}` Booleans: `sum == counts[c]` for a prior course, `== done(c)`
+for a new one; `sum credits*alloc >= required_credits`; no allocated course redundant (rule 1); the two
+"prior first" constraints (rule 3); the slot constraints (rule 4).
+- Example: fast path. `sum done == 1` over each of groups A, B and D, `sum done >= 5` over group C, and
+  `done('FREE_6_1') + done('FREE_6_2') + done('FREE_6_3') + (sum of C − 5) == 3`
 
 **ASP.** `eta(C,G)` choice (at most one group per done course); `fmiss((cr,G))` when `min_credits` is
-not reached.
-- Example: `eta("CO3011",g4) eta("CO3011",g6)` (104 atoms), `min_credits(g4,15)`, `fmiss((cr,g4))`
+not reached; a headless constraint per rule 1, 3 and 4 over `has/2`, `has_new/2`, `idle/1`, `slots/1`.
+- Example: `eta("CO3011",g4) eta("CO3011",g6)`, `min_credits(g4,15)`, `fmiss((cr,g4))`
 
 **`cpsat_main`.** `sum credits*done >= required_credits` per group; `excess_k` passed to the free group.
 - Example: `3·done('FREE_6_1') + 3·done('FREE_6_2') + 3·done('FREE_6_3') + excess_0 + ... + excess_3 >= 9`
 
-**`cpsat_branch`.** Fast path (`surplus_k`) or general path (`alloc[c,k]`); also `required_count`.
-- Example: fast path, `surplus_2`
+**`cpsat_branch`.** Fast path (`surplus_k`) or general path (`alloc[c,k]`); also `required_count` and
+`max_credits`, which no input sets any more.
+- Example: fast path, `surplus_0 ... surplus_3`
 
-### Group upper bound (allocation)
-
-**`cpsat`.** General path only: `sum credits*allocate <= max_credits`.
-- Example: not used here (fast path)
-
-**ASP.** `:- elective(G), max_credits(G,K), K < #sum{ eta(C,G) }`.
-- Example: `max_credits(g2,1) max_credits(g3,1) max_credits(g5,3)`
-
-**`cpsat_main`.** None.
-
-**`cpsat_branch`.** General path only, as `cpsat`.
-
-### Capped group not exceeded (passed + planned)
-
-**`cpsat`.** `sum credits*done(c) <= max_credits` over the members of each capped origin group.
-- Example: groups A, B and D (`k = 1, 2, 4`)
-
-**ASP.** `viol(gmax,G,0)`.
-- Example: `viol(gmax,g2,0) viol(gmax,g3,0) viol(gmax,g5,0)`
-
-**`cpsat_main`.** None (it reads no `max_credits`).
-
-**`cpsat_branch`.** Same as `cpsat`, over every group with `max_credits` (`_quy_dinh_nhom`). Its fast
-path gives no surplus variable to a capped group, so only group C has one (`surplus_2`).
+`cpsat_main` and `cpsat_branch` are comparison copies and keep the rules of their own branches: the surplus
+of every group may reach the free group, and neither asks for remainder slots or a request.
 
 ### Total program credits
 
@@ -499,12 +483,14 @@ path gives no surplus variable to a capped group, so only group C has one (`surp
 
 **`cpsat_branch`.** Not stated.
 
-### Every planned open course counts toward a requirement
+### A planned elective that counts nowhere needs a request
 
-**`cpsat`.** Not stated (S2 makes an uncounted course costly).
+**`cpsat`.** Fast path: implied, every group is filled exactly. General path: `sum alloc == taken` for a
+new course. A new course in no group is fixed to 0.
 
-**ASP.** `viol(surplus,C,0) :- planned(C), open_c(C), not counted(C)`.
-- Example: `viol(surplus,"CH1003",0) viol(surplus,"CO1027",0)` (86 atoms)
+**ASP.** `viol(surplus,C,0) :- planned(C), new(C), not counted(C)`.
+- Example: `viol(surplus,"CO3011",0) viol(surplus,"CO3013",0)` (60 atoms); `asked("CO2003") asked("CO3005")
+  asked("MT1003")`
 
 **`cpsat_main`.** No.
 
@@ -973,8 +959,8 @@ has domain `0..12` (`cpsat`: `0..22`).
 
 **ASP.** `mode(generate/check/repair/explain)`; `viol`, `key(F,K)`, `on(F,K)`, `#external enf(F,K)`,
 `relaxed(F,K)`.
-- Example: `mode(generate)`, `gen`; `viol` families in the example: `cap, gmax, grad, m2, m3, m4,
-  pin, rtk, smin, surplus` (918 atoms)
+- Example: `mode(generate)`, `gen`; `viol` families in the example: `cap, grad, m2, m3, m4,
+  pin, rtk, smin, surplus` (889 atoms)
 
 **`cpsat_main`.** Generate only.
 
@@ -1042,23 +1028,20 @@ strict)`; timing and capability warnings.
 
 These come from reading the code. None has been tested.
 
-1. **An uncounted planned course.** ASP forbids planning an open course that counts toward no
-   requirement (`viol(surplus,...)`). `cpsat` has no such constraint: S2 makes it costly, but a goal
-   ranked above S2 (S4 wanted courses, for example) could make `cpsat` plan it.
-2. **The total requirement and the specialization minimum** are explicit families in ASP
+1. **The total requirement and the specialization minimum** are explicit families in ASP
    (`fmiss(total)`, `fmiss((major,H))`) and only implied by the group constraints in `cpsat`. Whether
    the implication always holds (for example a `major_min` larger than what the narrowed group
    demands) has not been checked.
 
 ## 7. Measured results
 
-`cpsat` passes the 107 solve rows of `evaluation/constraint_cases`.
+`cpsat` passes the 123 solve rows of `evaluation/constraint_cases`.
 
-On 2026-12-14, a session harness (not in the repository) ran `cpsat_branch` on the same 107 rows. It
-mapped `retakes` to `improve`, added `required_count: None` to each group, and used the goal order
-SM, S11, S1, S2. 104 rows matched the case answers. The 3 failures are `assumed_fail/04`, `05` and
+On 2026-12-14, a session harness (not in the repository) ran `cpsat_branch` on the 107 solve rows the
+suite had then. It mapped `retakes` to `improve`, added `required_count: None` to each group, and used the
+goal order SM, S11, S1, S2. 104 rows matched the case answers. The 3 failures are `assumed_fail/04`, `05` and
 `06`: the failed attempt was not checked against offering or prerequisites. Three probes of that run
-also broke a rule that the ASP planner keeps:
+also broke a rule that the ASP planner keeps (the first two now have constraint cases, next section):
 - a passed graduation course pinned for a retake before its milestone;
 - an assumed failure of a graduation course before its milestone;
 - a semester target above the student's cap.
@@ -1067,7 +1050,7 @@ The `required_count` behaviour is untested: the constraint cases have no course-
 
 `cpsat_main` has only been checked against `main`'s own solver on `main`'s 6 fixture scenarios
 (identical results). It has not been run on the constraint cases, whose input format (`retakes`,
-credit-only groups, free-elective candidates) it does not read.
+credit-only groups, courses accepted from other groups) it does not read.
 
 ## 8. `cpsat_branch`: notable differences and shortcomings
 
@@ -1076,37 +1059,37 @@ deviations the branch records itself) and the probes below. "Measured" marks a p
 
 ### Elective allocation: `_nhom_duong_nhanh` (fast path)
 
-`_quy_dinh_nhom` first enforces the compulsory courses and every capped group
-(`sum credits*done <= max_credits`). It then calls `_nhom_duong_nhanh`. The fast path applies when there
-is at most one free-elective group and every origin group (an elective group that is not the free one) has
-one credit value per course. Otherwise it returns `False` and the general path (`alloc[c,k]`) runs.
+`_quy_dinh_nhom` first enforces the compulsory courses. It then calls `_nhom_duong_nhanh`. The fast path
+applies when there is at most one free-elective group and every origin group (an elective group that is
+not the free one) has one credit value per course. Otherwise it returns `False` and the general path
+(`alloc[c,k]`) runs. The branch also reads `max_credits` on a group (a cap on its passed and planned
+credits); inputs no longer set it, since elective groups have no maximum (2026-12-16).
 
 For each origin group with credit value `per` and minimum `required_credits`:
 1. `need = max(ceil(required_credits / per), required_count)`, the number of whole courses it needs;
 2. `have = sum credits*done(c)` over its members, passed or planned;
 3. `have >= need*per`;
-4. if the group is capped and `need*per > max_credits`, the model is infeasible: no whole number of
-   courses fits;
-5. if the group is uncapped and a free group exists, `surplus_k <= have - need*per`: the credits beyond
-   the whole courses the group keeps.
+4. if a free group exists, `surplus_k <= have - need*per`: the credits beyond the whole courses the group
+   keeps.
 
 The free group then needs `sum credits*done` over its slots (`FREE_6_1..3`) and its candidates outside
 the origin groups, plus `sum surplus_k`, to reach its `required_credits`.
 
-Measured on the example input: the fast path runs. The origin groups are A (min 1, cap 1, 5 courses of
-1 credit), B (min 1, cap 1, 3 of 1), C (min 15, no cap, 44 of 3) and D (min 3, cap 3, 5 of 3). They share
-no course, and none holds a compulsory course. Only C gets a surplus variable, `surplus_2`. The index `k`
-counts origin groups only (C is the third), while `cpsat`'s `surplus_k` uses the position in
-`course_groups`.
+Measured on the example input: the fast path runs. The origin groups are A (min 1, 5 courses of
+1 credit), B (min 1, 3 of 1), C (min 15, 44 of 3) and D (min 3, 5 of 3). They share no course, and none
+holds a compulsory course. Each gets a surplus variable, `surplus_0` to `surplus_3`; the index counts
+origin groups only, while `cpsat` uses the position in `course_groups`.
 
 How it differs from `cpsat`'s fast path:
-- `cpsat` requires `have >= required_credits`; the branch requires `have >= need*per`, the requirement
-  rounded up to whole courses. On KHMT the two are equal (every minimum is a multiple of `per`).
+- Surplus of A, B and D reaches the free group: the branch ignores `surplus_transferable`. `cpsat` moves
+  only C's.
+- `cpsat` fills every group with exactly the courses it needs, so an elective that counts nowhere is never
+  planned unrequested. The branch only sets minima (`LECH_REPORT` item 3); its general path does require
+  each planned elective to count (`taken[c] <= sum alloc[c,·]`).
+- The branch always fills the free block with 3-credit slots; `cpsat` closes a gap of 1 or 2 credits with a
+  remainder slot.
 - The branch also enforces `required_count`, a course count. The project rules make elective groups
   credit-only; KHMT has no course count, so this has no effect here. Untested.
-- Neither fast path makes a planned elective count toward a group (`LECH_REPORT` item 3). The branch's
-  general path does (`taken[c] <= sum alloc[c,·]`); `cpsat` has no such constraint on either path
-  (section 6, item 1).
 - Neither fast path would stop a course in two origin groups from counting in both, but this cannot
   arise: `validate_input` rejects an input where a course belongs to two groups.
 
@@ -1180,24 +1163,29 @@ The check row `assumed_fail/07` (a plan with the failure before its prerequisite
 was not run: the harness has no `check` adapter for the branch, and the 104/107 count in section 7
 covers solve rows only. The other 104 rows were not rerun on 2026-12-15.
 
-### A requested retake of a passed course is not checked by every rule
+**`assumed_fail/08` and `09`** (added 2026-12-15, same harness). `B` is assumed failed in `261` and has
+corequisite `A`; `T` is assumed failed in `261` and has a milestone that needs `A`. Expected: `A` in `261`,
+the retake in `262`. `cpsat_branch` puts `A` in `262` in both, so the failed attempt lacks its corequisite or
+its milestone; the goal values match and only the validator catches it. Same cause as `05`.
 
-`m.improv` (requested retakes and pinned passed courses) has `x` variables, but `m.taken` covers open
-courses only. `_quy_dinh_quan_he` (prerequisites) and `_quy_dinh_moc_tin_chi` (graduation milestones)
-skip any course not in `m.taken`. A pinned passed graduation course can therefore sit before its
-milestone, which a probe in section 7 showed. `cpsat` includes `improve` in `taken`, so its milestone
-binds the retake.
+### `cpsat_branch` skips prerequisites and milestones for a retake of a passed course
 
-No constraint case covers this. `retake/06` has a milestone, but on another course, not on the retaken
-one. Probe on 2026-12-15 (scratch harness, not in the repository): `two-chain` with `A`, `B`, `T` of 3
-credits each, all required; `T` passed with a requested retake; `T`'s milestone 50 % (5 credits through
-its term, `T` excluded); at most 3 credits a term. Brute force: S1 = 3, S2 = 9, the retake of `T` in `271`
-after `A` and `B`. `cpsat` and ASP return such a plan. `cpsat_branch` returns `261: B`, `262: T`,
-`271: A`, with the same goal values. The validator rejects it: `T: can 5 TC tich luy den het ky hoc
-(khong tinh mon nay), moi co 3`.
+When a passed course is planned again (a requested retake or a pin), `cpsat_branch` checks its offering
+and load, but not its prerequisites, corequisites or its own credit milestone. `cpsat` checks them.
 
-Prerequisites rarely matter here: a passed course's prerequisites are normally passed too, and `cpsat`
-skips a prerequisite that is passed.
+Cause: `_quy_dinh_quan_he` and `_quy_dinh_moc_tin_chi` skip any course not in `m.taken`, which holds only
+courses not yet passed; the retakes are in `m.improv`. In `cpsat`, `taken` includes `improve`.
+
+This rarely matters. The course was passed, so its prerequisites and normally its milestone were met then,
+and earned credits are not lost, so they still hold at the retake. The probe in section 7 used a record that
+cannot normally occur: a graduation course passed before its milestone was met.
+
+The exception is a course taken in the same term and failed, because corequisites and milestones also
+count the courses of the same term. Constraint cases `retake/09` (corequisite) and `retake/10` (milestone)
+cover it. In both, `A` was failed in the term of the passed course, runs again from `262`, and the passed
+course does not run in `262`. Expected (brute force, `cpsat`, ASP): `A` in `262`, the retake in `271`.
+`cpsat_branch` (scratch harness, 2026-12-15, not in the repository) puts the retake in `261`, before `A`, and
+finishes in `262`; the validator rejects that plan.
 
 ### Load rules
 

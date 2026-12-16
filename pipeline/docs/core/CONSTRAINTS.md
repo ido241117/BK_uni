@@ -2,8 +2,9 @@
 
 Every rule the planner enforces (**hard constraints**), every preference it ranks plans by
 (**soft goals**), the assumptions behind a plan, and what it only reports. The rules are the
-planner's, not one solver's: CP-SAT (`planner/solvers/cp_sat/cpsat/solver.py`) and the ASP engine
-(`planner/solvers/asp/asp_set/`) implement the same list, and the validator (`evaluation/validate.py`)
+planner's, not one solver's: CP-SAT (`planner/solvers/cp_sat/cpsat/solver.py`), the ASP planner
+(`planner/solvers/asp/asp/`, the production engine) and the legacy ASP engine
+(`planner/solvers/asp/asp_set/`, kept only to compare versions) implement the same list, and the validator (`evaluation/validate.py`)
 re-checks the hard ones independently. Where a solver does not implement a rule, the table
 says so; the details and the plan to close each gap are in
 [PLANNER-PARITY.md](PLANNER-PARITY.md).
@@ -40,22 +41,22 @@ overridden on purpose.
 
 ## 1. Hard constraints
 
-IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is the production engine (`planner/solvers/asp/asp_set`); **ASP optimized** is the ASP planner `planner/solvers/asp/asp/planner.lp` (its own adapter; since 2026-12-03 one encoding with the generate, check, repair and explain modes; before, the study's `optimized.lp`, now in `evaluation/asp_speed_study/versions/`). Each constraint has accepted and rejected hand cases and most a solve case (`evaluation/constraint_cases/cases/PLAN.md`), run on the validator, every ASP version and CP-SAT. H6 has none: it is enforced as H4, and later cohorts no longer use it.
+IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. In the table, **ASP** is the legacy engine (`planner/solvers/asp/asp_set`, for version comparison only); **ASP optimized** is the ASP planner, the production engine, `planner/solvers/asp/asp/planner.lp` (its own adapter; since 2026-12-03 one encoding with the generate, check, repair and explain modes; before, the study's `optimized.lp`, now in `evaluation/asp_speed_study/versions/`). Each constraint has accepted and rejected hand cases and most a solve case (`evaluation/constraint_cases/cases/PLAN.md`), run on the validator, every ASP version and CP-SAT. H6 has none: it is enforced as H4, and later cohorts no longer use it.
 
 | ID | Constraint | Source | CP-SAT | ASP | ASP optimized | Validator |
 |---|---|---|---|---|---|---|
 | H1 | Each course is planned in at most one term | Obvious | ✓ | ✓ | ✓ | ✓ |
 | H2 | Every mandatory course is completed (passed, in progress and assumed passed, or planned) | Curriculum | ✓ | ✓ | ✓ | ✓ |
-| H3 | Each elective group reaches its credit minimum. A group with a course maximum in the curriculum (KHMT A, B, D) is capped in credits at that minimum (max = min): its passed and planned credits together never exceed the cap. A course beyond the cap breaks the regulation and is not surplus, so it never counts as a free elective; a record already above a cap leaves no valid plan. Course counts (`min_courses`, `max_courses`) stay in the curriculum JSON as data and are not a planner rule: the credits imply them (in KHMT each group's courses have equal credits) | Curriculum; team decision 2026-12-08 (counts redundant, capped groups exact) | ✓ | ✓ | ✓ | ✓ |
+| H3 | Each elective group reaches its credit minimum. There is **no maximum**: courses beyond the minimum are surplus. A course counts as a whole, in at most one group, and no counted course is redundant (without it the group would miss its minimum). A surplus course counts in another group that accepts it and still needs credits (H13); otherwise it is **unused**: recorded only, with no accumulated credits (H11, H12) and no GPA. Passed and requested courses fill a group before any other. An unused elective is planned only if the student requested it (pin, retake, wanted course, free choice). Which groups give up their surplus, and to whom, is data (`surplus_transferable`, `surplus_to`; KHMT: only C, to the free electives). The student may choose where a course counts (`block_overrides`); a choice the rules do not allow is applied with a warning | QĐ 285 Đ20.1, p.15; team decision 2026-12-16 (replaces the capped groups of 2026-12-08) | ✓ | ✓ | ✓ | ✓ |
 | H4 | Prerequisite: the related course is **passed** in an earlier term. An in-progress course assumed passed counts; a failed one does not | QĐ 285 Đ2.1, p.2 | ✓ | ✓ | ✓ | ✓ |
-| H5 | Corequisite (song hành): the related course is passed earlier **or** taken in the same term. Same term is allowed with a warning: the course is only credited once the corequisite passes. KHMT's SHT marker means song hành and maps CO4029–CO3335 here | QĐ 285 Đ2.1, p.2; reviewer-approved SHT mapping 2026-12-07 | ✓ | ✓ | ✓ | ✓ |
+| H5 | Corequisite (song hành): the related course is passed earlier **or** taken in the same term. Same term is allowed with a warning: the course is only credited once the corequisite passes. KHMT's SHT marker means song hành and maps CO4029–CO3335 here. Known gaps: section 7 | QĐ 285 Đ2.1, p.2; reviewer-approved SHT mapping 2026-12-07 | ✓ | ✓ | ✓ | ✓ |
 | H6 | Prior relation (HT/học trước): approved as a hard prerequisite and enforced as H4 (`normalize` turns `prior` into `prerequisite`). KHMT 2023 has CO3031 after CO2003 and PE1005 after PE1003 (not scheduled because PE courses are condition courses). The wider database has 50 `prior` relations over 96 programs | Reviewer decision 28/11, confirmed 2026-12-07; prerequisite meaning QĐ 285 Đ2.1, p.2 | ✓ | ✓ | via `normalize` (as H4) | ✓ |
 | H8 | A course is not planned in a term where it is not offered (details in 1.3) | Offering data, request | ✓ | ✓ | ✓ | ✓ |
 | H9 | A pinned course is in the term the student pinned it to (request `locked`); details in 1.4 | Request | ✓ | ✓ | ✓ | ✓ |
 | H10 | Everything is finished by a given term (request `graduate_by`). Without one, the horizon is at most 12 regular terms from enrollment; a skip that pushes past it gives UNSAT with the fix "do not skip term X" (no dedicated message) | Request; QĐ 285 Đ5.2 | ✓ | ✓ (horizon) | ✓ | ✓ |
 | H11 | **Hard course-level gate:** course level 1 for everyone; levels 1–2 from study year 2; levels 1–5 from study year 3. The course level is the first digit of the course code. Current HCMUT uses registration-specific M = 28 and `year_credit_thresholds = [28,56,84]`, so year starts at 28/56/84 accumulated credits for years 2/3/4 | Reviewer decision 2026-12-07, enforcing official QĐ 285 Đ15.4, p.12 and Đ24, p.17. QĐ 1260 Đ2.2, p.6 subsequently repeals Đ15.4; the project deliberately retains the documented rule | ✓ | ✓ | ✓ | ✓ |
 | H12 | Graduation courses: internship ≥ 65 %, specialized project ≥ 70 %, thesis ≥ **82.5 %** of the program's total credits, counted **through the course's own term, the course itself excluded**. Internship credits count through the main registration term up to that term, internship excluded. In-progress courses count as passed | QĐ 1260 Đ1.2c → Đ5.5, pp.3–4; PL7, p.36; PL9, p.40 | ✓ | ✓ | ✓ | ✓ |
-| H13 | Free-elective requirements are allocation groups: native `FREE_k` slots (3 credits), known outside courses and surplus origin electives can be assigned there, once per course. Surplus replaces slots instead of being added as extra compulsory courses. A zero-credit free pool still admits candidates. A capped group (H3) gives no surplus | Curriculum; reviewer testimony on surplus/outside courses, 2026-12-07 | ✓ | ✓ | ✓ | ✓ |
+| H13 | Free-elective requirements are allocation groups: native `FREE_k` slots (3 credits), known outside courses and transferable surplus electives can be assigned there, once per course. The block counts **credits, not slots**: when the missing credits are no multiple of 3, one remainder slot `FREE_k_r1` or `FREE_k_r2` (1 or 2 credits) closes the gap, so a planned slot never takes more credits than are missing. Surplus replaces slots. A course the block does not need is unused (H3) | Curriculum; reviewer testimony on surplus/outside courses, 2026-12-07; credits counted exactly 2026-12-16 | ✓ | ✓ | ✓ | ✓ |
 | H14 | A summer term holds courses only if the student opted into it (details in 1.2) | QĐ 285 Đ14.1, p.10; team | ✓ | ✓ | ✓ | ✓ |
 | H15 | Specialization: when the student declares a target major, the electives counted toward its parent group (KHMT group C, 15 credits) must come from that major's own list; without a declared major the general Computer Science list is used | KHMT 2023 curriculum, Bn.4, PDF pp.2–8, decision 4468/QĐ-ĐHBK | ✓ | ✓ | ✓ | (normalize) |
 | HC | Condition courses are never planned: `kind: condition` and **every 0-credit course** (ENG_GC, SA4001, PE1003, PE1005, MI1003 in KHMT) are external requirements (section 4). A 0-credit course outside the curriculum is never planned either and is no free-elective candidate | Team, 21/11 and 28/11 | ✓ | ✓ | ✓ | ✓ (agent records never register them either, 2026-12-03) |
@@ -65,6 +66,21 @@ IDs H1–H15 are used in code, tests and warnings. ✓ = implemented. **ASP** is
 | HM | A student-set minimum for a term (`semester_limits[term].min`) is hard | Request | ✓ | ✓ | ✓ | ✓ |
 | HI | Improvement retake (học cải thiện): a passed course is planned again only when the student requests it (request `retakes`); the solver chooses its term. It is then planned exactly once and treated as an open course: every per-term rule applies, it adds load (and tuition) but no degree credits. A requested retake that is also pinned has the student's term instead (H9). It may follow all remaining degree coursework; the request stays hard and gives an `improvement_retake` informational warning instead of moving degree courses later. Earliest-plan optimization still includes the retake's term | Request | ✓ | ✓ | ✓ | ✓ |
 
+
+**What each constraint restricts** (report section "Context and Constraint Analysis"; counts:
+`python -m profiling.constraint_analysis`). The report numbers the *regulation rules* Reg1–Reg17 separately
+from the constraint IDs above (its Reg7, the graduation-project rule, is H12 here).
+
+| To check it, look at | Constraint IDs | Report's regulation rule |
+|---|---|---|
+| One course in one term | H8, H9, H14, HS, HF | Reg10 |
+| Two courses | H4, H5, H6 | Reg4, Reg5 |
+| All earlier terms | H11, H12 | Reg8, Reg7 |
+| One term | H7, HM | — (school loads, Reg9, are soft) |
+| The whole plan | H1, H2, H3, H10, H13, H15, HI | Reg1, Reg2, Reg3, Reg11, Reg14 |
+
+HC (0-credit courses are never planned) and HA (an assumed failure is an extra attempt that meets every
+other constraint) fit no single row.
 
 ### 1.1 Credits per term: soft school references, hard student limits (H7)
 
@@ -179,7 +195,7 @@ legacy engine's definitions.
 | S6 | Number of recommended relations (`recommended`, KN) broken: the course is planned while the recommended course is neither passed nor planned earlier | Always | Broken pairs, "this plan does not follow recommendation X before Y" | ✓ | ✓ | ✓ |
 | S4 | Wanted courses (`preferences.wanted_courses`, not passed) left out | When wanted courses are given | Met / not met per course | ✓ | ✓ | ✓ |
 | S7 | Per summer with study: credits outside the 6–9 band (`summer_preferred_load`; CP-SAT: internship excluded) | With a summer opt-in | Credits of each summer and the deviation | ✓ | ✓ | ✓ |
-| S2 | Total planned credits: discourages unnecessary electives, including free electives, even when a surplus allocation is legal | Always (may be disabled) | Total credits | ✓ | ✓ | ✓ |
+| S2 | Total planned credits: the cheapest set of electives that completes the groups | Always (may be disabled) | Total credits | ✓ | ✓ | ✓ |
 | S11 | School-load deviation: regular shortfall below 11 before the last used term (empty terms count fully), plus regular excess above 25 and summer excess above 12. Fixed failed-attempt load is included. Ranks above S1, so an overloaded plan is never preferred merely for finishing earlier | Always | Underload/overload amounts with `low_credits` / `high_credits` warnings | ✓ | ✓ | ✓ |
 | S8 | Regular-term credits above 15–18 (`preferred_load`), and below it except in the last term | When the curriculum or request has a band (may be disabled) | Total deviation | ✓ | ✓ | ✓ |
 | S5 | Load of the heaviest term (balanced load) | `preferences.balanced_load` | Heaviest and lightest term | ✓ | ✓ | ✓ |
@@ -204,7 +220,7 @@ where the two plans differ, whatever the goals below say.
 | 3 | S6 recommendations kept | Advice only, unless "recommendations first" is selected |
 | 4 | S4 wanted courses | An explicit student wish |
 | 5 | S7 preferred summer load 6–9 | Active only with a summer opt-in |
-| 6 | S2 few total credits | Discourages unnecessary electives without forbidding legal surplus allocation |
+| 6 | S2 few total credits | Chooses among the sets of electives that complete the groups; an elective that counts nowhere is not planned unless requested (H3) |
 | 7 | S8 preferred regular load 15–18 | Tracks the separate planning band; school under/overload is already handled by S11 |
 | 8 | S5 balanced load | Only when asked (`preferences.balanced_load`) |
 | 9 | S10 few summer credits | Among otherwise equal plans, regular terms before summers |
@@ -289,7 +305,7 @@ valid plan.
 - The course-level gate is a **hard project rule**: QĐ 285 Đ15.4 and Đ24 support its exact shape
   and M = 28, although QĐ 1260 later repeals Đ15.4. The reviewer decided on 2026-12-07 to retain it.
   Current HCMUT uses accumulated credits with M = 28.
-- Summers: only opted-in summers, only courses offered there (H8), at most 12 credits; without
+- Summers: only opted-in summers, only courses offered there (H8), above 12 credits only with a warning (soft, S11); without
   an opt-in, no course goes in summer, the internship included.
 - Language standard, MOS, military and physical education not declared by the student are
   assumed met for warnings (the thesis warnings use `student.flags`).
@@ -332,7 +348,7 @@ valid plan.
 | A failed mandatory course must be retaken, or replaced by an equivalent when no longer taught | Đ3, p.3 | Hard: still planned |
 | A failed elective may be retaken **or replaced by another elective** | Đ3, p.3 | Not forced back; the group only needs its threshold |
 | Pass is grade D (4.0) or above; graduation courses need C (5.5) | Đ17.2, p.13; Đ18.3, p.14 | Outside the solver (pass/fail only) |
-| Electives beyond a group's requirement count only up to the requirement | Đ20.1, p.15 | S2 (no surplus); a capped group admits none (H3) |
+| Electives beyond a group's requirement count only up to the requirement | Đ20.1, p.15 | H3: surplus goes to an accepting group, else it is unused. The regulation counts the highest scores; with grades in the input the planner picks the counted courses with the best GPA |
 
 ### 6.3 Terms and duration
 
@@ -437,3 +453,29 @@ does not derive language standards; it reads what the student declares.
 | No regular courses in summer | Kept for regular courses (18/11), replaced by the student's summer opt-in (19/11), which since 2026-12-06 also governs the internship; no summer credit limit in the text | Đ14.1; Đ29.1 |
 | H6 "prior" / HT | Approved mapping: HT is prior study and is treated as a hard prerequisite | Reviewer decision 28/11, confirmed 2026-12-07; Đ2.1, p.2 |
 | H12 thresholds plus English | **Confirmed and extended**: the denominator is the total program credits; the thesis also needs 70 % of the training program and MOS (cohort ≥ 2021), and only Listening–Reading | Đ15.5; PL7, p.36; PL9, p.40 |
+
+## 7. Known gaps (not handled)
+
+Edge cases that the planner does not model. They are recorded here on purpose and deliberately left
+alone for now (team decision 2026-12-16): no solver, validator or test case addresses them.
+
+Both come from courses of the **same term**. Let B need corequisite A (H5), or let T be a graduation
+course whose credit milestone counts A through T's own term (H12).
+
+**Intended reading (team, 2026-12-16).** A failed course does not count as taken. A course whose
+corequisite or milestone depended on it is then not counted as passed either: it is on hold until the
+failed course is passed. QĐ 285 Đ2.1 says this for corequisites; that it also holds for milestones is
+the team's reading, not a quoted rule.
+
+| Gap | Situation | What the planner does | What is missing |
+|---|---|---|---|
+| G1 | The request assumes that A **and** B (or A and T) both fail in the same term (`assumed_fail`) | Returns no plan (UNSAT): the failed attempt of B needs A *credited* by that term, and a failed A is not. Checked 2026-12-16 for the corequisite on CP-SAT, the ASP planner and the legacy engine; for the milestone this follows from the code (not run) | Both registrations were legal, so the situation can happen. The right answer is a plan that takes both again |
+| G2 | The record has A failed and B (or T) passed in the same term | Counts B as passed at once: its credits count, it satisfies prerequisites, and it enters the GPA | B should be on hold until A is passed. The plan may therefore be too optimistic. Only a requested *retake* of B is checked against A again (cases `retake/09`, `retake/10`) |
+
+**Decision (team, 2026-12-16): warn only.** It is not settled whether the school suspends the dependent course's
+result or has it repeated, so the case is not modelled. The warning `corequisite` (`planner/model/report.py`) appears
+whenever a plan puts a course and its corequisite in the same term. Milestones have no such warning yet.
+
+**Until this is handled:** for G1, assume only one of the two courses failed, or enter the failed term as
+part of the record. For G2, check by hand any record with a passed course whose corequisite was failed in
+the same term.

@@ -1,10 +1,10 @@
 # Test cases and synthetic analysis: status and to-do (2026-12-02, updated 2026-12-03)
 
-> **Superseded numbers (2026-12-12).** The counts below are of 2026-12-03. Current: 119 cases, 168 rows,
+> **Superseded numbers (2026-12-16).** The counts below are of 2026-12-03. Current: 136 cases, 191 rows,
 > every row passing on CP-SAT, the ASP planner and the legacy engine with none n/a
 > (`evaluation/constraint_cases/results/report.md`). No row fails on any of the 27 ASP versions
-> (the 3 new versions: 20 rows n/a); the `grad` patch bug below is fixed
-> (`evaluation/asp_speed_study/results/version_grid.md`). 18 mutants, all caught
+> (the 3 new versions: 25 rows n/a); the `grad` patch bug below is fixed
+> (`evaluation/asp_speed_study/results/version_grid.md`). 23 mutants, all caught
 > (`evaluation/constraint_cases/results/mutation.md`).
 
 Where the project stands against `test-case-construction-plan.md` (a suggestion, not an

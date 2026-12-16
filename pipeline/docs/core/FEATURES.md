@@ -49,24 +49,22 @@ Status: **Supported** = implemented and tested; **Partial** = implemented with a
 `planner/model/normalize.py` reshapes data, adds no rules, and is idempotent, so both solvers,
 the validator and the reports see the same data. Steps:
 
-0. **Student block choices** (`student.block_overrides`, T46, 22/11): a course counts in the
-   block the student chose; a course outside the program joining a listed block becomes a member;
-   joining the free elective counts its credits there.
+0. **Student block choices** (`student.block_overrides`, T46, 22/11; extended 2026-12-16): a course
+   counts in the group the student chose, or in none (`"unused"`). Every choice is applied; one the
+   surplus rules do not allow gives the warning `surplus_ineligible`.
 1. **Condition courses** are removed from planning: `conditions` plus every 0-credit course. A
    0-credit catalogue course outside the curriculum is no free-elective candidate either. Their statuses are kept (`_condition_statuses`) for the external requirements.
 2. **Specialization** (H15): with a target major, the parent group keeps only the major's list;
    without one, the child groups are dropped. The child groups are kept for the ASP major report.
 3. **Total program credits** (`_total_credits`) = mandatory credits + each top-level elective
    group's threshold: the denominator of the graduation thresholds (H12).
-4. **Free-elective allocation** (H13): complete origin surplus and known outside courses,
-   including in-progress courses assumed passed, remain whole-course candidates against the full
-   remaining requirement. History is not first deducted and then allocated again. Only explicit
-   future `student.free_choices` occupy a separately required allocation outside the native slots.
-   The joint allocator places a course in at most one group; no fractional surplus moves between
-   blocks. Known outside candidates also work without `free_choices`, including a zero-credit free
-   pool. A capped group (max credits = min credits, from a curriculum course maximum) is never
-   exceeded: a course beyond it breaks the regulation and is no free-elective candidate. Raw outside history counts once toward credit
-   milestones, independently of how many free pools the input declares.
+4. **Surplus and free electives** (H3, H13): each elective group gets the list of courses it accepts
+   besides its members (`_candidates`): the surplus of the groups that name it, and for the free
+   block also known outside courses. The default destination of a transferable group is the free
+   block. `student.free_choices` must be planned and count through the free block. The block's slots
+   are built here, remainder slots included. The allocation itself is in `planner/model/allocation.py`
+   (whole courses, at most one group each) and is the same for every solver and the validator.
+   Outside courses count toward credit milestones only while they count in a group.
 
 <a id="f-03"></a>
 ### F-03. Plan the remaining terms
@@ -76,8 +74,8 @@ the validator and the reports see the same data. Steps:
   remaining terms are planned at once (CONSTRAINTS.md 1.1).
 - **Output per course**: `reason` (`required`, `elective`, `free_elective`, `wanted`, `retake`),
   `locked`, `block` (which requirement the course fills: each elective group fills its missing
-  part first, the surplus goes to the free elective; courses the student pinned or wanted take
-  the block first, 24/11) and `slot` (an elective the solver picked, shown as "block (x credits)"
+  part first, then its surplus goes to a group that accepts it, else the course is shown as not
+  counted; courses the student passed, pinned or wanted take the block first) and `slot` (an elective the solver picked, shown as "block (x credits)"
   with a drop-down, Q7). An assumed-failed attempt appears in its term with `assumed_fail: true`.
 - **Statuses**: `OPTIMAL`, `SAT_NOT_PROVEN_OPTIMAL`, `UNSAT`, `TIMEOUT`, `INPUT_ERROR`.
 - **Speed (measured)**: CP-SAT proves optimality on KHMT-size cases in under 3 s (0.4 s for the
@@ -87,11 +85,11 @@ the validator and the reports see the same data. Steps:
 <a id="f-04"></a>
 ### F-04. Degree audit
 
-Mandatory courses, elective groups by credits (capped groups exactly), specialization lists,
+Mandatory courses, elective groups by credits (minimum only), specialization lists,
 free-elective allocation, graduation-course thresholds, 0-credit courses as external requirements
-(CONSTRAINTS.md H2, H3, H12, H13, H15, HC). Every engine and the independent validator permits a
-surplus origin elective or known outside course to count as free instead of its origin, at most
-one group per course. The degree report independently checks a whole-course allocation witness;
+(CONSTRAINTS.md H2, H3, H12, H13, H15, HC). Every engine and the independent validator lets
+a transferable surplus elective or known outside course count as free, at most one group per course,
+and rejects a planned elective that counts nowhere unless the student requested it. The degree report independently checks a whole-course allocation witness;
 fractional or double counting is rejected.
 
 <a id="f-05"></a>
@@ -169,6 +167,9 @@ rule instances and chooses the elective counting with the fewest violations.
 | `corequisite` | A course in the same term as its corequisite | QĐ 285 Đ2.1 |
 | `low_credits` | Actual regular load below the school reference (including failed-attempt load), except the team's final-term underload exemption | Minimum: QĐ 1260 Đ1.2b → Đ5.3. Review: QĐ 285 Đ37.2. Soft violation with warning; no automatic suspension |
 | `high_credits` | Actual regular load above 25 or summer load above 12, including failed-attempt load | Regular maximum: QĐ 1260 Đ1.2b → Đ5.3; review: QĐ 285 Đ16.1. Summer reference: team policy. Soft violation with warning |
+| `surplus` | A passed or requested elective is beyond its group's credits: it counts in another group, or nowhere. `options` lists the choices; each is a `block_overrides` entry to solve again with, and `eligible: false` marks one the rules do not allow | QĐ 285 Đ20.1 |
+| `surplus_ineligible` | The student's choice moves a course to a group that does not accept it; the choice is kept | QĐ 285 Đ20.1 |
+| `surplus_gpa` | The student's choice gives a lower GPA than the automatic one | QĐ 285 Đ20.1 |
 | `skip_consecutive` | Two consecutive skipped regular terms | QĐ 285 Đ32.1 |
 | `target_over_law` | A soft credit target above 25 (regular) or 12 (summer); the target never raises a student's hard cap | Regular reference: QĐ 1260 Đ1.2b → Đ5.3. Summer reference: team policy. Actual overload also produces `high_credits` |
 | `offering_history` | A placement in a term part where the course has not run (soft history) | Team (not a regulation) |

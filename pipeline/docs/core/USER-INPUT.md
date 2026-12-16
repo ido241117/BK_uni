@@ -56,7 +56,7 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `courses` | `{code, name, credits}` |
 | `curriculum_courses` | `{course_code, recommended_year, recommended_term}` (the official plan's term; not a rule) |
 | `course_relations` | `{course_code, related_course_code, type}`: `prerequisite`, `corequisite` (hard), `recommended` (S6), `prior` (HT/prior study, reviewer-approved normalization to a hard prerequisite; SHT maps to corequisite); optional `source`: `curriculum` or `inferred` |
-| `course_groups` | `{name, kind: required/elective, required_count, required_credits, members, pool_scope: listed/any, pool_course_credits, parent, specialization, max_count}`. `pool_scope: any` supplies the free-elective requirement; normalization exposes native slots, surplus origin electives and known outside courses to free allocation. `parent` + `specialization` mark a major's list refining a group. `max_count` limits allocation to the origin group, never a surplus course assigned to free electives; it is enforced consistently |
+| `course_groups` | `{name, kind: required/elective, required_credits, members, pool_scope: listed/any, pool_course_credits, parent, specialization, surplus_transferable, surplus_to}`. `pool_scope: any` is the free-elective block. `parent` + `specialization` mark a major's list refining a group. An elective group has no maximum: `surplus_transferable` (default `true`) says whether its surplus courses may count elsewhere, `surplus_to` names the groups that accept them (default: the free-elective blocks) |
 | `offerings` | `{unknown_policy: "assume-open", records: [{course_code, semester_code, status: confirmed/not-offered}]}` |
 | `conditions` | Condition courses (external requirements); every 0-credit course is treated as one too |
 | `summer_excluded` | Courses never in summer (projects) |
@@ -73,8 +73,8 @@ One JSON object per case. Terms are HCMUT semester codes `YYS` (`241`, `242`, `2
 | `target_specialization` | Declared major (H15) |
 | `attempts` | Optional full record: `{attempt_id, course_code, semester_code, grade, result, course_kind}` per attempt (the ASP engine uses it for retakes and GPA) |
 | `external_progress` | Optional `{requirement, semester_code, amount}` |
-| `block_overrides` | `{course: block name}`: the student's block choice (T46) |
-| `free_choices` | Optional explicit choices typed into the free elective (T62). Additional catalogue-known outside courses can also be allocated to a free requirement without being listed here |
+| `block_overrides` | `{course: group name}` or `{course: "unused"}`: where the student wants the course to count. Always applied; the warnings `surplus_ineligible` and `surplus_gpa` report a choice the rules do not allow or that lowers the GPA |
+| `free_choices` | Optional courses typed into the free elective (T62). They are planned, and count through the free block by their credits; one assumed failed is not forced back. Known outside courses can also fill the block without being listed here |
 | `scores` | Optional `{code, score, letter}` from a myBK file (ASP GPA when the grading policy is present) |
 | `graduation_conditions` | Optional `{code, passed}` from a myBK file (`ENG_GC_600` maps to `ENG_GC`) |
 | `flags` | Optional `english_grad_reading`, `mos` (false gives the thesis warnings) |
