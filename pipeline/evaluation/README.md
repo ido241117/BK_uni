@@ -46,12 +46,13 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `plan_qua
 |---|---|
 | `python -m pytest evaluation/tests -q` | ~1.5 min |
 | `python -m evaluation.constraint_cases.run_cases` | case report on CP-SAT, ASP, legacy ASP |
+| `python -m evaluation.constraint_cases.run_cases branch` | the same cases on the CP-SAT of branch `cp_sat_solver` (comparison only) |
 | `python -m evaluation.asp_speed_study.version_grid` | every ASP version on the cases, ~2.5 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `report` (resumes; on hold 2026-12-16) | up to ~12 h (estimate) |
 | `python -m evaluation.solver_comparison.versus_cpsat run` then `report` | ~45 min |
 | `python -m evaluation.solver_comparison.all_goals run` then `report`, then `pin` | ~40 min |
 | `python -m evaluation.instance_set build` (once; refuses to overwrite the frozen file) | ~30 min (estimate) |
-| `python -m evaluation.solver_comparison.benchmark pilot`, then `run generate`, `run single`, `run rerun`, `run modes`, `report` | pilot ~5 min; generate up to ~5 h (plan §10) |
+| `python -m evaluation.solver_comparison.benchmark pilot`, then `run generate`, `run single`, `run rerun`, `run modes`, `run branch` (the CP-SAT of branch `cp_sat_solver`), `report` | pilot ~5 min; generate up to ~5 h (plan §10) |
 | `python -m evaluation.asp_speed_study.planner_edits run` then `report`; `planner_edits s8` | ~1 h (estimate; on hold 2026-12-16); ~5 min |
 | `python -m evaluation.asp_speed_study.explain_edits run` then `report` | ~15 min |
 | `python -m evaluation.constraint_cases.mutation` | ~20 min |
@@ -71,6 +72,7 @@ Set Programming", "Evaluation" and "Evaluation Results").
 | Result | File(s) | Written by | In git |
 |---|---|---|---|
 | Hand cases on CP-SAT, ASP planner, legacy ASP | `constraint_cases/results/report.md` | `constraint_cases.run_cases` | no |
+| Hand cases on the CP-SAT of branch `cp_sat_solver` | `constraint_cases/results/report-cpsat-branch.md` | `constraint_cases.run_cases branch` | no |
 | Ablation old / patched / new ASP | `asp_speed_study/results/ablation_runs.json`, `ablation.md` | `asp_speed_study.ablation run`, `report` | no |
 | Every study ASP version on the hand cases | `asp_speed_study/results/version_grid.md` | `asp_speed_study.version_grid` | no |
 | Explain mode on an infeasible input | `asp_speed_study/results/explain_speed.md` | `asp_speed_study.explain_speed` | no |

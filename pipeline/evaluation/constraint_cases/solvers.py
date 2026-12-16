@@ -141,10 +141,13 @@ class CpSat:
 
     unsupported: set[str] = set()
 
-    def solve(self, inst: dict, fx: dict, sc: dict) -> dict:
+    def run(self, fx: dict, sc: dict) -> dict:
         from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
+        return solve_cpsat(fx, sc, None, 30.0)
+
+    def solve(self, inst: dict, fx: dict, sc: dict) -> dict:
         with study_goals():
-            r = solve_cpsat(fx, sc, None, 30.0)
+            r = self.run(fx, sc)
             if r["status"] not in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL"):
                 return {"status": r["status"], "grad": "none", "value": None, "invalid": [],
                         "semesters": r["semesters"]}
@@ -161,7 +164,6 @@ class CpSat:
         are only offered. CP-SAT must still place every course legally: skipped terms stay empty,
         frozen terms admit only pins, and an unopened summer stays closed. It accepts the plan only
         when a solution satisfying these rules exists."""
-        from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
         future = [s for s in fx["semesters"] if s > fx["student"]["current_semester"]]
         sc = copy.deepcopy(sc)
         own = {(i["course_code"], i["semester_code"]) for i in sc.get("locked", [])}
@@ -184,10 +186,18 @@ class CpSat:
                                                          if (c, s) not in cells | failed]
         with study_goals():
             try:
-                r = solve_cpsat(fx, sc, None, 30.0)
+                r = self.run(fx, sc)
             except FixtureError:          # e.g. a cell in a term that is not a future term
                 return {"accepted": False, "status": "input error", "plan": None}
         got = {(c, s["semester_code"]) for s in r["semesters"] for c in s["courses"]}
         # CP-SAT never plans an unasked retake, so a plan with one is rejected
         accepted = r["status"] in ("OPTIMAL", "SAT_NOT_PROVEN_OPTIMAL") and got >= unasked
         return {"accepted": accepted, "status": r["status"], "plan": got if accepted else None}
+
+
+class CpSatBranch(CpSat):
+    """The CP-SAT solver of branch ``cp_sat_solver`` (copy in ``cp_sat/cpsat_branch``, comparison only)."""
+
+    def run(self, fx: dict, sc: dict) -> dict:
+        from planner.solvers.cp_sat.cpsat_branch.adapter import solve_branch
+        return solve_branch(fx, sc, None, 30.0)

@@ -6,6 +6,8 @@
     python -m evaluation.solver_comparison.benchmark run single         # A x S2, S8 alone x 2 solvers x seed 1, 60 s
     python -m evaluation.solver_comparison.benchmark run rerun          # 300 s for every (instance, config) still open
     python -m evaluation.solver_comparison.benchmark run modes          # ASP check on F; repair, explain on C and F
+    python -m evaluation.solver_comparison.benchmark run branch         # CP-SAT of branch cp_sat_solver: the runs of
+                                                                        # CP-SAT above, and family C (core, seed 1)
     python -m evaluation.solver_comparison.benchmark report             # -> results/benchmark.md
 
 Instances: ``evaluation/instance_set.py`` (frozen; never filtered by a result). Goals: ``core`` = S11, S1, S2
@@ -35,6 +37,7 @@ LIMIT, RERUN_LIMIT = 60.0, 300.0
 SEEDS = (1, 2, 3)
 WORKERS = 4
 SOLVERS = ("asp", "cpsat")
+BRANCH = "cpsat_branch"   # planner/solvers/cp_sat/cpsat_branch, comparison only; its runs have a block of their own
 CONFIGS = ("core", "full")
 SINGLE = ("S2", "S8")
 MODE_LIMIT, CHECK_LIMIT, K = 60.0, 5.0, 3
@@ -69,10 +72,13 @@ def run_one(job: tuple) -> dict:
            "seed": seed, "limit": limit}
     t0 = time.perf_counter()
     with goals(config):
-        if solver == "cpsat":
+        if solver in ("cpsat", BRANCH):
             from planner.model.result import plan_map
-            from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
-            r = solve_cpsat(fx, sc, time_limit=limit, seed=seed)
+            if solver == BRANCH:
+                from planner.solvers.cp_sat.cpsat_branch.adapter import solve_branch as solve_fn
+            else:
+                from planner.solvers.cp_sat.cpsat.solver import solve_cpsat as solve_fn
+            r = solve_fn(fx, sc, time_limit=limit, seed=seed)
             rec["seconds"] = round(time.perf_counter() - t0, 3)
             plan = plan_map(r) if r["semesters"] else None
             rows = r["semesters"] if plan else []
@@ -141,6 +147,10 @@ def jobs_for(block: str) -> list[tuple]:
         out = [(i.id, "check") for i in inst.values() if i.family == "F"]
         out += [(i.id, m) for i in inst.values() if i.family in ("C", "F") for m in ("repair", "explain")]
         return out
+    if block == "branch":
+        mirrored = [r for b in ("generate", "single", "rerun") for r in _read(b) if r.get("solver") == "cpsat"]
+        return ([(r["instance"], r["config"], BRANCH, r["seed"], r["limit"]) for r in mirrored]
+                + [(i.id, "core", BRANCH, 1, LIMIT) for i in inst.values() if i.family == "C"])
     if block == "pilot":
         return pilot_jobs()
     raise ValueError(block)
@@ -257,6 +267,68 @@ def agreement(runs: list[dict]) -> list[str]:
     return out
 
 
+def branch_lines(branch: list[dict]) -> list[str]:
+    """The branch's CP-SAT against this branch's CP-SAT on the same (instance, config, seed, limit)."""
+    ours = {_key(r)[:3] + _key(r)[4:]: r for b in ("generate", "single", "rerun") for r in _read(b)
+            if r.get("solver") == "cpsat"}
+    known: dict[tuple, list] = {}      # legal goal values of every solver per (instance, config)
+    for r in [*(x for b in ("generate", "single", "rerun") for x in _read(b)), *branch]:
+        if r["value"] is not None and not r["invalid"]:
+            known.setdefault((r["instance"], r["config"]), []).append(tuple(r["value"]))
+    L = ["| Limit s | Family | Config | Solver | Runs | Plans | Illegal | Proven | Best known value | Median s | PAR-2 s |",
+         "|---|---|---|---|---|---|---|---|---|---|---|"]
+    groups: dict[tuple, list] = {}
+    for r in branch:
+        groups.setdefault((r["limit"], r["family"], r["config"]), []).append(r)
+    for (limit, fam, cfg), rs in sorted(groups.items()):
+        pairs = {"CP-SAT branch": rs, "CP-SAT": [ours[k] for r in rs if (k := _key(r)[:3] + _key(r)[4:]) in ours]}
+        for name, xs in pairs.items():
+            if not xs:
+                continue
+            proven = [x["status"] in ("OPTIMAL", "UNSAT") for x in xs]
+            best = sum(x["value"] is not None and not x["invalid"]
+                       and tuple(x["value"]) == min(known[x["instance"], x["config"]]) for x in xs)
+            par2 = statistics.mean(x["seconds"] if p else 2 * x["limit"] for x, p in zip(xs, proven))
+            L.append(f"| {limit:.0f} | {fam} | {cfg} | {name} | {len(xs)} | {sum(x['value'] is not None for x in xs)} "
+                     f"| {sum(bool(x['invalid']) for x in xs)} | {sum(proven)} | {best} "
+                     f"| {statistics.median(x['seconds'] for x in xs):.2f} | {par2:.1f} |")
+    solvers = {"CP-SAT branch": branch, "CP-SAT": [*ours.values()]}
+    main = {name: [r for r in rs if r["limit"] == LIMIT and r["family"] in "ABD" and r["config"] in ("core", "full")]
+            for name, rs in solvers.items()}
+    L += ["", f"Families A, B and D together, {LIMIT:.0f} s. Unproven runs: position of the first goal worse than the "
+          "best known value (1 = the first goal).", "",
+          "| Config | Solver | Runs | Proven | Unproven, best known value | Unproven, first worse goal: runs |",
+          "|---|---|---|---|---|---|"]
+    L_lost: list[str] = []
+    for cfg in ("core", "full"):
+        for name, rs in main.items():
+            rs = [r for r in rs if r["config"] == cfg]
+            worse: dict[int, int] = {}      # 0 = equal to the best known value
+            for r in rs:
+                if r["status"] != "OPTIMAL":
+                    best = min(known[r["instance"], cfg])
+                    at = next((i for i, (a, b) in enumerate(zip(r["value"], best), 1) if a != b), 0)
+                    worse[at] = worse.get(at, 0) + 1
+            cells = ", ".join(f"{k}: {v}" for k, v in sorted(worse.items()) if k)
+            L.append(f"| {cfg} | {name} | {len(rs)} | {sum(r['status'] == 'OPTIMAL' for r in rs)} "
+                     f"| {worse.get(0, 0)} | {cells} |")
+            L_lost.append(f"{cfg}, {name}: {worse.get(1, 0) + worse.get(2, 0)} of {sum(worse.values())}")
+    L += ["", "Unproven runs already worse on one of the first two goals (S11, S1): " + "; ".join(L_lost) + "."]
+    for name, rs in solvers.items():
+        rs = [r for r in rs if r["limit"] == RERUN_LIMIT]
+        still = sorted(f"{r['instance']} {r['config']}" for r in rs if r["status"] != "OPTIMAL")
+        L.append(f"{name}, {RERUN_LIMIT:.0f} s: {len(rs) - len(still)} of {len(rs)} pairs proven; open: {', '.join(still)}.")
+    both = [(r, o) for r in branch if (o := ours.get(_key(r)[:3] + _key(r)[4:]))
+            and r["status"] == o["status"] == "OPTIMAL"]
+    equal = sum(r["value"] == o["value"] for r, o in both)
+    illegal = sorted({(r["instance"], r["config"], r["invalid"][0]) for r in branch if r["invalid"]})
+    return [*L, "", f"Both proven optimal: {len(both)} runs, equal goal values: {equal}.",
+            f"Runs of the branch without a plan and without a proof: "
+            f"{sum(r['value'] is None and r['status'] != 'UNSAT' for r in branch)}.",
+            f"Illegal plans: {len(illegal)} (instance, config, message)",
+            *[f"- {i} {c}: {m}" for i, c, m in illegal]]
+
+
 def report(blocks=("pilot", "generate", "single", "rerun", "modes")) -> Path:
     L = ["# Solver benchmark", "", f"Generated {datetime.now():%Y-%m-%d %H:%M} by "
          "`python -m evaluation.solver_comparison.benchmark report`. Do not edit by hand.", ""]
@@ -274,6 +346,12 @@ def report(blocks=("pilot", "generate", "single", "rerun", "modes")) -> Path:
                 L.append(f"| {r['instance']} | {r['mode']} | {len(r.get('found') or [])} | {r['seconds']} "
                          f"| {r.get('error') or r.get('explain_status') or r.get('repair_status') or ''} |")
             L.append("")
+    branch = _runs("branch")
+    if branch:
+        every = [r for b in ("generate", "single", "rerun") for r in _runs(b)] + branch
+        bad = agreement([r for r in every if not r["invalid"]])
+        L += ["## branch: CP-SAT of branch `cp_sat_solver` (comparison only)", "", *branch_lines(branch), "",
+              f"Contradictions with every other run (legal plans only): {len(bad)}", *[f"- {x}" for x in bad], ""]
     gen, rerun, modes = _runs("generate"), _runs("rerun"), _runs("modes")
     if gen:
         from evaluation.solver_comparison import tables
@@ -296,7 +374,7 @@ def report(blocks=("pilot", "generate", "single", "rerun", "modes")) -> Path:
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("what", choices=("pilot", "run", "report"))
-    ap.add_argument("block", nargs="?", choices=("generate", "single", "rerun", "modes"))
+    ap.add_argument("block", nargs="?", choices=("generate", "single", "rerun", "modes", "branch"))
     ap.add_argument("--workers", type=int, default=WORKERS)
     a = ap.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

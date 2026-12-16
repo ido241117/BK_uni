@@ -2,6 +2,7 @@
 brute force, and writes a report.
 
     python -m evaluation.constraint_cases.run_cases       # CP-SAT, ASP, legacy ASP -> results/report.md
+    python -m evaluation.constraint_cases.run_cases branch    # CP-SAT of branch cp_sat_solver -> results/report-cpsat-branch.md
 
 A solver is an adapter of ``solvers.py``. Other studies reuse ``run_case`` and ``write_report`` with
 their own adapters (``evaluation/asp_speed_study/version_grid.py``: every ASP version).
@@ -9,12 +10,13 @@ their own adapters (``evaluation/asp_speed_study/version_grid.py``: every ASP ve
 from __future__ import annotations
 
 import copy
+import sys
 from datetime import datetime
 from pathlib import Path
 
 from evaluation.constraint_cases.bruteforce import optimum
 from evaluation.constraint_cases.case_input import WITHOUT, case_name, case_paths, load, to_input, validator_problems
-from evaluation.constraint_cases.solvers import Asp, AspVersion, CpSat
+from evaluation.constraint_cases.solvers import Asp, AspVersion, CpSat, CpSatBranch
 from evaluation.goals import STUDY_GOALS as GOALS
 from evaluation.goals import study_goals
 from evaluation.validate import validate_plan
@@ -25,6 +27,9 @@ REPORT = Path(__file__).parent / "results" / "report.md"
 # label -> adapter. "ASP" is the ASP planner (planner/solvers/asp/asp/planner.lp: generate mode
 # for solve rows, check mode for check rows), "ASP legacy" the old engine (planner/solvers/asp/asp_set/core).
 SOLVERS = {"CP-SAT": CpSat(), "ASP": Asp(), "ASP legacy": AspVersion("old")}
+# Comparison only, in a report of its own: it has known gaps (planner/solvers/cp_sat/README.md).
+BRANCH = {"CP-SAT branch": CpSatBranch()}
+BRANCH_REPORT = REPORT.with_name("report-cpsat-branch.md")
 
 
 def goal_text(value: tuple | None) -> str:
@@ -200,8 +205,10 @@ def write_report(rows: list[dict], path: Path, *, title: str, command: str, main
 
 
 if __name__ == "__main__":
-    rows = run_all(SOLVERS)
-    write_report(rows, REPORT, title="Constraint case report", main={k: k for k in SOLVERS},
-                 command="python -m evaluation.constraint_cases.run_cases")
+    branch = sys.argv[1:] == ["branch"]
+    solvers, report = (BRANCH, BRANCH_REPORT) if branch else (SOLVERS, REPORT)
+    rows = run_all(solvers)
+    write_report(rows, report, title="Constraint case report", main={k: k for k in solvers},
+                 command="python -m evaluation.constraint_cases.run_cases" + (" branch" if branch else ""))
     failed = sum(any(e["problems"] for e in r["engines"].values()) for r in rows)
-    print(f"{len(rows)} rows, {len(SOLVERS)} solvers, {failed} rows with a failure. Report: {REPORT}")
+    print(f"{len(rows)} rows, {len(solvers)} solvers, {failed} rows with a failure. Report: {report}")
