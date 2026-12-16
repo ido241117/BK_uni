@@ -45,6 +45,7 @@ from Planner.asp.model.facts import (
     plan_semesters,
     preferences,
     preferred_load,
+    requested_courses,
     required_year,
     school_credit_limit,
     semester_year,
@@ -107,6 +108,9 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
         gid = f"g{k}"
         codes = sorted(effective_members(group))
         members.update(codes)
+        if group.get("_choices"):  # must be planned; counts through the free electives, not a group
+            out += [f"choice({_q(c)})." for c in codes]
+            continue
         out += [f"in_group({gid},{_q(c)})." for c in codes]
         if group["kind"] == "required":
             out.append(f"compulsory({gid}).")
@@ -118,8 +122,19 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
             total += group["required_credits"]
         if group.get("_free_slots") and not fixture.get("_free_split"):
             out += [f"next_unit({_q(a)},{_q(b)})." for a, b in zip(group["members"], group["members"][1:])]
-        if group.get("max_credits") is not None:
-            out.append(f"max_credits({gid},{group['max_credits']}).")
+        out += [f"guest({gid},{_q(c)})." for c in codes if c not in group["members"]]
+        if group.get("_free_slots"):
+            out.append(f"slots({gid}).")
+    # A passed or requested course may be in no group (its program dropped it): it is in the plan
+    # space and counts nowhere.
+    asked = requested_courses(fixture, scenario)
+    known = {cc["course_code"] for cc in fixture["curriculum_courses"]}
+    results = scenario.get("in_progress_results", {})
+    passed = {sc["course_code"] for sc in fixture["student"]["student_courses"]
+              if sc["status"] == "completed"
+              or (sc["status"] == "in-progress" and results.get(sc["course_code"]) == "pass")}
+    members |= (asked | passed) & known - set(fixture.get("conditions") or [])
+    out += [f"asked({_q(c)})." for c in sorted(asked & members)]
     out += [f"credits({_q(c)},{credits[c]})." for c in sorted(members)]
     out.append(f"total_req({total}).")
     for k, rel in enumerate(fixture["course_relations"], start=1):
@@ -133,9 +148,6 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
             out += [f"declared({h}).", f"major_min({spec['required_credits']})."]
             out += [f"major_list({h},{_q(c)})." for c in sorted(spec["members"]) if c in members]
 
-    # Histories include completed known outside courses once through effective_members below.
-    # Do not subtract the normalized raw-outside scalar from the milestones a second time.
-    outside = 0
     if level_enabled(fixture):
         thresholds = year_thresholds(fixture)
         for code in sorted(members):
@@ -146,7 +158,7 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
             if thresholds:
                 if need >= 2:
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    out.append(f"need_before({_q(code)},{max(0, floor - outside)}).")
+                    out.append(f"need_before({_q(code)},{floor}).")
                 continue
             first = next((i for i in range(t + 1, n + 1)
                           if semester_year(cal.code(i), fixture["curriculum"]["cohort"]) >= need), n + 1)
@@ -154,7 +166,7 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
                 out.append(f"not_before({_q(code)},{first}).")
     for code, need in sorted(graduation_needs(fixture).items()):
         if code in members:
-            out.append(f"need_upto({_q(code)},{max(0, need - outside)}).")
+            out.append(f"need_upto({_q(code)},{need}).")
 
     # -- offering (H8): offer/2 from the term types, offer_x/3 the term exceptions ---------------
     # facts.is_offered decides every pair; offer_x marks the pairs where it differs from the type
@@ -191,7 +203,6 @@ def build_facts(fixture: dict[str, Any], scenario: dict[str, Any],
             out.append(f"sem_min({i},{lo}).")
 
     # -- record (course statuses; an in-progress course is pending unless assumed failed) -----
-    results = scenario.get("in_progress_results", {})
     for sc in fixture["student"]["student_courses"]:
         code, status = sc["course_code"], sc["status"]
         if code not in members or status == "not-started":

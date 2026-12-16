@@ -3,7 +3,8 @@
 Last updated: 2026-12-16
 
 The solver behind `python -m Planner.cli --solver clingo`. Copied from branch `research-pipeline`,
-commit `db756bf`, with imports and data paths changed to fit this folder.
+commit `db756bf`, with imports and data paths changed to fit this folder. The elective rules below were
+copied later (2026-12-16) from that branch's working tree.
 
 | File | Role |
 |---|---|
@@ -12,6 +13,7 @@ commit `db756bf`, with imports and data paths changed to fit this folder.
 | `driver.py` | Python access to check, repair and explain. Not connected to the CLI or the web |
 | `run.py` | One web request: same JSON in and out as the CP-SAT path in `cp_sat/run.py` |
 | `model/` | The rules this solver follows, normalization, reports |
+| `model/allocation.py`, `model/surplus.py` | Which elective courses count, and the warnings about the others |
 | `validate.py` | Independent check of a plan against those rules |
 | `policy.py` | Tuition tiers, used only when the input has `policy.tuition` |
 
@@ -32,16 +34,33 @@ purpose, so the two solvers can return different plans for the same request.
 | Target credits above the student's own maximum | The maximum wins | The target wins |
 | Last term below the minimum load | No warning | Warning |
 | Elective group | Only `required_credits` counts; `required_count` is ignored, so a group with only a count requires nothing | Both are used |
+| Electives beyond a group's minimum | See "Elective groups" below | Passed, pinned and wanted ones all accumulate credits, also when no group needs them |
 | Required 0-credit course | A condition, never planned | Planned like any course |
 | `student.retakes` | Planned again | Ignored (the web pins a passed course to retake it, which both support) |
 
-## Free-elective slot (same in CP-SAT)
+## Elective groups (QĐ 285, art. 20.1)
+
+A group has a credit minimum and no maximum. `model/allocation.py` is the one definition; the encoding,
+the validator and the reports follow it.
+
+- A course beyond the minimum counts in another group that accepts it and still needs credits. Otherwise it
+  is unused: it adds load to its term, but no accumulated credits (levels, milestones) and no GPA.
+- The solver plans an unused course only when the student asked for it (pin, wanted, retake, free choice).
+- Passed and requested courses count before courses the solver picks.
+- `surplus_transferable` (default true) and `surplus_to` (group names, default every free block) say where a
+  group's surplus may go. The web does not send them yet, so every group passes its surplus to the free
+  electives there. In the 2023 Computer Science curriculum only the specialized electives should.
+- `student.block_overrides` is always applied; a choice the curriculum does not allow gives a warning.
+
+## Free-elective slot
+
+The slot itself is the same in CP-SAT; how surplus courses reduce it differs as described above.
 
 The free credits a student still needs are planned as 1-credit units in one term and returned as one slot
 (`FREE_<k>`). They split over terms only when no plan exists otherwise. Courses in `student.free_choices`
 (any course with credits, except required or passed ones) are planned as themselves and leave the slot
-that much smaller; a curriculum elective chosen this way no longer counts for its own group. Pinned or
-wanted electives beyond what their group needs also reduce the slot. Electives the solver adds itself do not.
+that much smaller; a curriculum elective chosen this way no longer counts for its own group. Passed, pinned or
+wanted electives beyond what their group needs also reduce the slot, if that group passes its surplus on.
 `pool_course_credits` is not used for planning.
 
 ## Goals

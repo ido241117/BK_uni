@@ -14,8 +14,8 @@ import math
 import re
 from typing import Any
 
-from Planner.asp.model.allocation import allocate_groups, over_cap
-from Planner.asp.model.facts import graduation_pairs, is_offered, with_pinned_retakes
+from Planner.asp.model.allocation import allocate_groups, allocations, compulsory_courses, effective_members
+from Planner.asp.model.facts import graduation_pairs, is_offered, requested_courses, with_pinned_retakes
 from Planner.asp.model.normalize import normalize
 
 
@@ -136,12 +136,13 @@ def validate_plan(
 
     # Cap do mon (QD 285 Dieu 15.4): nam hoc theo khoa, or with rules.year_by_credits by the
     # credits accumulated before the term (Q6), as both solvers do.
+    # Credit milestones: (credits needed, last term counted, course left out, message without the total).
+    # Only courses that count in a group accumulate (QD 285 Dieu 20.1), so they are checked with the
+    # allocation, at the end.
+    milestones: list[tuple[int, int, str | None, str]] = []
     if rules.get("course_level"):
         cohort = cur["cohort"]
         thresholds = rules.get("year_by_credits")
-        curriculum_codes = {cc["course_code"] for cc in fixture["curriculum_courses"]}
-        base_acc = (sum(credits[c] for c in passed if c in curriculum_codes)
-                    + fixture.get("_free_outside_credits", 0))
         for course, t, who in attempts:
             digits = [ch for ch in course if ch.isdigit()]
             head = course[: course.index(digits[0])] if digits else ""
@@ -152,10 +153,8 @@ def validate_plan(
             if thresholds:
                 if need >= 2:
                     floor = thresholds[min(need - 2, len(thresholds) - 1)]
-                    have = base_acc + sum(credits[c] for c, u in credited.items() if u < t)
-                    if have < floor:
-                        errors.append(f"{who}: level {level} needs {floor} accumulated credits before "
-                                      f"term {sem_of[t]}, has {have}")
+                    milestones.append((floor, t - 1, None, f"{who}: level {level} needs {floor} accumulated "
+                                       f"credits before term {sem_of[t]}, has "))
                 continue
             year = int(sem_of[t][:2]) - cohort % 100 + 1
             if year < need:
@@ -171,18 +170,12 @@ def validate_plan(
     # Mon tot nghiep (QD 285 Dieu 15.5): du TC tich luy den het ky hoc.
     thresholds = rules.get("graduation_thresholds", {})
     total_program = fixture.get("_total_credits")
-    in_curr = {cc["course_code"] for cc in fixture["curriculum_courses"]}
     for (kind, course), (c, u, who) in ((pair, a) for pair in graduation_pairs(fixture) for a in attempts):
         if c != course or kind not in thresholds or not total_program:
             continue
         need = math.ceil(thresholds[kind] * total_program - 1e-9)
-        have = (sum(credits[c] for c in passed if c in in_curr and c != course)
-                + sum(credits[c] for c, t in credited.items()
-                      if t <= u and c != course)
-                + fixture.get("_free_outside_credits", 0))
-        if have < need:
-            errors.append(f"{who}: can {need} TC tich luy den het ky hoc (khong tinh mon nay), "
-                          f"moi co {have}")
+        milestones.append((need, u, course, f"{who}: can {need} TC tich luy den het ky hoc (khong tinh mon nay), "
+                           "moi co "))
 
     # Tin chi moi ky.
     load: dict[int, int] = {}
@@ -208,18 +201,27 @@ def validate_plan(
             continue
         if group.get("_free_slots"):
             continue  # surplus candidates require the joint allocation check below
-        got = [c for c in members if c in done]
+        got = [c for c in effective_members(group) if c in done]  # with surplus from other groups
         if group["required_credits"] is not None:
             total = sum(credits[c] for c in got)
             if total < group["required_credits"]:
                 errors.append(
                     f"khoi '{group['name']}': {total}/{group['required_credits']} TC"
                 )
-        if over_cap(group, done, credits):
-            errors.append(f"group '{group['name']}': {sum(credits[c] for c in got)} credits taken "
-                          f"beyond its maximum of {group['max_credits']}")
-    if allocate_groups(fixture, done, require_compulsory=False) is None:
+    complete = allocate_groups(fixture, done, require_compulsory=False) is not None
+    # A group already reported short is no reason to report the others: ask it only for what it has.
+    short = {g["name"]: sum(credits[c] for c in effective_members(g) if c in done)
+             for g in fixture["course_groups"] if g["kind"] == "elective" and not g.get("_free_slots")}
+    lowered = {**fixture, "course_groups": [
+        {**g, "required_credits": min(g["required_credits"] or 0, short[g["name"]])} if g["name"] in short else g
+        for g in fixture["course_groups"]]}
+    if allocate_groups(lowered, done, require_compulsory=False) is None:
         for group in fixture["course_groups"]:
+            if group.get("_candidates") and not group.get("_free_slots"):
+                # A listed group that accepts surplus: enough courses, but they are needed elsewhere.
+                own = sum(credits[c] for c in group["members"] if c in done)
+                if own < (group["required_credits"] or 0) <= short[group["name"]]:
+                    errors.append(f"khoi '{group['name']}': {own}/{group['required_credits']} TC")
             if not group.get("_free_slots"):
                 continue
             # Native credits left after the joint check fails. Origin candidates
@@ -229,5 +231,43 @@ def validate_plan(
                 continue  # a zero-credit free allocation pool imposes no additional requirement
             have = sum(credits[c] for c in group["members"] if c in done)
             errors.append(f"khoi '{group['name']}': {have}/{need} TC tu chon tu do")
+
+    # Surplus (QD 285 Dieu 20.1): which courses count. A plan is valid when one allocation puts every
+    # unrequested course to use and meets every credit milestone.
+    compulsory = compulsory_courses(fixture)
+    grouped = {c for g in fixture["course_groups"] for c in effective_members(g)}
+    prior = passed | requested_courses(fixture, scenario)
+    loose = sorted(c for c in when if c not in grouped and c not in prior)
+    for course in loose:
+        errors.append(f"{course}: counts toward no group and was not requested")
+
+    def unmet(used: set[str]) -> list[str]:
+        out = []
+        for need, last, course, text in milestones:
+            have = (sum(credits[c] for c in passed if c in used and c != course)
+                    + sum(credits[c] for c, u in credited.items() if u <= last and c in used and c != course))
+            if have < need:
+                out.append(f"{text}{have}")
+        return out
+
+    if not complete:  # the groups are short: every course in a group still counts
+        return errors + unmet(done & grouped)
+    best = None
+    for found in allocations(fixture, done - set(loose), prior, same=lambda c: when.get(c, current)):
+        missing = unmet(done & compulsory | set(found))
+        if best is None or len(missing) < len(best):
+            best = missing
+        if not best:
+            break
+    if best is None:  # complete, but only with courses nobody asked for or with oversized slots
+        relaxed = min((set(a) for a in allocations(fixture, done, prior, strict=False,
+                                                   same=lambda c: when.get(c, current))),
+                      key=lambda a: len(done - a - prior - compulsory))
+        extra = sorted(c for c in done - relaxed - prior - compulsory if c not in loose)
+        errors += [f"{course}: counts toward no group and was not requested" for course in extra]
+        if not extra:
+            errors.append("planned electives take more credits than are still needed, and were not requested")
+        best = unmet(done & compulsory | relaxed)
+    errors += best
 
     return errors

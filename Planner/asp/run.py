@@ -12,19 +12,21 @@ import time
 from pathlib import Path
 from typing import Any
 
-from Planner.asp.model.allocation import effective_members, free_credits
+from Planner.asp.model.allocation import compulsory_courses, free_credits
 from Planner.asp.model.facts import (
     assumed_fails,
     base_credit_limits,
     is_summer,
     offered_terms,
     plan_semesters,
+    requested_courses,
 )
-from Planner.asp.model.normalize import normalize
+from Planner.asp.model.normalize import block_label, normalize
 from Planner.common import merge_free_units
 from Planner.relations import enrich
 from Planner.asp.model.report import warning_items
 from Planner.asp.model.student_requests import pin_rule_breaks
+from Planner.asp.model.surplus import best_allocation
 from Planner.asp.model.result import diff
 from Planner.asp.adapter import feasible, solve
 from Planner.asp.validate import validate_plan
@@ -32,43 +34,28 @@ from Planner.asp.validate import validate_plan
 GRADING_FILE = Path(__file__).resolve().parents[1] / "data" / "grading-policy.json"
 
 
-def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[str]) -> dict[str, str]:
-    """Moi mon tu chon trong lo trinh lap yeu cau nao (24/11, nguoi duyet chon cach A).
+NOT_COUNTED = "Không tính vào khối nào"
 
-    Cung luat dem voi ``normalize.py`` buoc 3: moi khoi tu chon (``listed``, khong phai khoi con chuyen
-    nganh) lap phan con thieu truoc (da dat + dang hoc gia dinh dau tinh truoc); phan du cua khoi tinh vao
-    tu chon tu do. Trong mot khoi, mon sinh vien ghim/chon nhan khoi truoc mon bo giai tam chon.
-    Tra ve {ma mon: ten khoi}; o ``FREE_`` luon thuoc khoi tu chon tu do.
+
+def _allocate_blocks(fixture: dict[str, Any], planned: list[str], chosen: set[str]) -> dict[str, str]:
+    """Khoi ma moi mon tu chon LAP yeu cau (nhan khoi tren giao dien, 24/11): {ma mon: ten khoi}.
+
+    The allocation of the record plus the planned courses (``Planner.asp.model.surplus``), the courses
+    in ``chosen`` (requested by the student) having priority. A course that counts in no block is
+    labelled ``NOT_COUNTED``, except a free choice: it keeps the name of the free block, where the
+    student put it (the page reads the name of the slot from it), and a warning says it does not count.
     """
-    credits = {c["code"]: c["credits"] for c in fixture["courses"]}
     student = fixture["student"]
-    done = {sc["course_code"] for sc in student["student_courses"] if sc["status"] == "completed"}
-    done |= set(student.get("_assumed_pass") or [])
-    free_name = next((g["name"].replace(" (o trong)", "") for g in fixture["course_groups"] if g.get("_free_slots")), None)
-    out: dict[str, str] = {}
-    for g in fixture["course_groups"]:
-        if g.get("_free_slots"):
-            for c in effective_members(g):
-                if c in planned or c.startswith("FREE_"):
-                    out.setdefault(c, free_name or g["name"])
-            continue
-        if g.get("_free_chosen"):  # mon sinh vien chon cho o tu chon tu do
-            out.update({c: free_name or g["name"] for c in g["members"]})
-            continue
-        if g["kind"] != "elective" or g.get("parent") or g.get("specialization"):
-            continue
-        members = set(g["members"])
-        here = sorted((c for c in planned if c in members), key=lambda c: (c not in chosen, c))
-        if g.get("required_credits"):
-            need = max(0, g["required_credits"] - sum(credits[c] for c in done if c in members))
-            for c in here:
-                if need > 0:
-                    out[c], need = g["name"], need - credits[c]
-                else:  # du: mon sinh vien chon tinh vao tu chon tu do, mon bo giai them thi khong
-                    out[c] = (free_name if c in chosen else None) or g["name"]
-        else:
-            for c in here:
-                out[c] = g["name"]
+    passed = {sc["course_code"] for sc in student["student_courses"] if sc["status"] == "completed"}
+    passed |= set(student.get("_assumed_pass") or [])
+    found = best_allocation(fixture, passed | set(planned), passed | chosen, passed) or {}
+    compulsory = compulsory_courses(fixture)
+    groups = fixture["course_groups"]
+    out = {c: block_label(groups[found[c]]) if c in found else NOT_COUNTED
+           for c in planned if c not in compulsory}
+    free = next((g for g in groups if g.get("_free_slots") and g["required_credits"]), None)
+    if free:
+        out.update({c: block_label(free) for g in groups if g.get("_choices") for c in g["members"] if c in out})
     return out
 
 
@@ -82,15 +69,7 @@ def _reason(fixture: dict[str, Any], scenario: dict[str, Any], code: str) -> str
         return "wanted"
     if code.startswith("FREE_"):
         return "free_elective"
-    if any(code in g["members"] for g in fixture["course_groups"] if g.get("_free_chosen")):
-        return "elective"
-    in_origin = any(code in g["members"] for g in fixture["course_groups"] if not g.get("_free_slots"))
-    if not in_origin and any(code in effective_members(g) for g in fixture["course_groups"] if g.get("_free_slots")):
-        return "elective"
-    for group in fixture["course_groups"]:
-        if code in group["members"] and group["kind"] == "elective":
-            return "elective"
-    return "required"
+    return "required" if code in compulsory_courses(fixture) else "elective"
 
 
 def _without(items: list[Any], k: int) -> list[Any]:
@@ -311,7 +290,7 @@ def run(payload: dict[str, Any], time_limit: float, snapshot: dict[str, Any] | N
     # 24/11: nhan khoi = yeu cau mon do LAP (_allocate_blocks), khong phai khoi goc cua mon.
     chosen = {c for c, _ in locked} | set((scenario.get("preferences") or {}).get("wanted_courses", []))
     planned = [c for s in result["semesters"] for c in s["courses"]]
-    block_of = _allocate_blocks(fixture, planned, chosen)
+    block_of = _allocate_blocks(fixture, planned, chosen | requested_courses(fixture, scenario))
     semesters = [
         {
             "semester_code": s["semester_code"],

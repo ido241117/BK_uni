@@ -56,7 +56,7 @@ def test_the_slot_disappears_when_filled(solver):
     _, rows = solve(solver, [("XX4444", 4, "262"), ("XX5555", 5, "261")])
     assert slot(rows) == []
     _, rows = solve(solver, [("XX4444", 4, "262"), ("XX6666", 6, "261")])     # 10 credits for a slot of 9
-    assert slot(rows) == []
+    assert slot(rows) == [] and rows["XX4444"]["block"] == rows["XX6666"]["block"] == FREE
 
 
 def test_a_curriculum_elective_can_fill_the_slot(solver):

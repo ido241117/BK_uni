@@ -29,6 +29,7 @@ from Planner.asp.model.facts import (
     summer_allowed,
     year_thresholds,
 )
+from Planner.asp.model.surplus import counted_courses
 
 
 def _passed(fixture: dict[str, Any], scenario: dict[str, Any]) -> set[str]:
@@ -54,14 +55,13 @@ def pin_rule_breaks(fixture: dict[str, Any], scenario: dict[str, Any], plan: dic
     """
     passed = _passed(fixture, scenario)
     credits = {c["code"]: c["credits"] for c in fixture["courses"]}
-    in_curr = {cc["course_code"] for cc in fixture["curriculum_courses"]}
-    base = (sum(credits.get(c, 0) for c in passed if c in in_curr)
-            + fixture.get("_free_outside_credits", 0))
+    used = counted_courses(fixture, scenario, plan)  # surplus electives accumulate nothing
+    base = sum(credits.get(c, 0) for c in passed if c in used)
 
     def earned(upto: str, inclusive: bool) -> int:
         """Credits passed before (or through) term ``upto``; a retaken passed course adds none."""
         return base + sum(credits.get(c, 0) for c, s in plan.items()
-                          if c != course and c not in passed and (s <= upto if inclusive else s < upto))
+                          if c != course and c not in passed and c in used and (s <= upto if inclusive else s < upto))
 
     out = []
     for rel in fixture["course_relations"]:

@@ -8,15 +8,12 @@ ba cung nhin mot du lieu. Cac buoc:
 2. Khoi con theo chuyen nganh (co ``parent``): neu sinh vien chon chuyen nganh
    (``student.target_specialization``), danh sach mon cua khoi goc thu lai con
    danh sach cua khoi con do (H15). Khong chon thi bo cac khoi con.
-3. Khoi tu chon tu do (``pool_scope = "any"``, H13) doi thanh khoi phan bo
-   tu chon gom cac o trong ``FREE_k``, moi o 1 TC, khong co
-   tien quyet. Mon du cua khoi tu chon goc va mon ngoai chuong trinh (da biet
-   trong catalogue) la ung vien cua khoi nay; moi mon chi lap mot khoi.
-   Mon da dat van giu nguyen so tin chi yeu cau cho den khi phan bo nguyen mon;
-   khong tru roi lai dung chinh mon do mot lan nua.
- Neu khong khai bao khoi tu do nhung con
-   mon da biet khong thuoc khoi nao, tao khoi phan bo 0 TC de mon do van duoc
-   ghim hoac dung cho muc tai mem.
+3. Khoi tu chon tu do (``pool_scope = "any"``, H13) gom cac don vi 1 TC ``FREE_k_jj`` (giao dien gop lai
+   thanh mot o) va cac ung vien ``_candidates``: mon du cua khoi khac va mon ngoai chuong trinh, chi khi
+   sinh vien da dat hoac yeu cau. Moi mon chi lap mot khoi; phan bo nguyen mon o ``allocation.py``.
+   Surplus of a group goes to the groups it names: ``surplus_transferable`` (default true) and
+   ``surplus_to`` (group names; default every free-elective block).
+   Neu khong co khoi tu do ma van co mon khong thuoc khoi nao, tao khoi 0 TC de mon do van ghim duoc.
 4. Ghi ``_total_credits`` = tong TC chuong trinh (bat buoc + nguong cac khoi
    goc), dung cho nguong mon tot nghiep (QD 285 Dieu 15.5).
 """
@@ -26,9 +23,28 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from Planner.asp.model.facts import FixtureError
+from Planner.asp.model.facts import FixtureError, requested_courses
 from Planner.common import free_units, take_free_choices
 
+
+def block_label(group: dict[str, Any]) -> str:
+    """Name of a group as the student knows it."""
+    return group["name"].replace(" (o trong)", "")
+
+
+def surplus_destinations(groups: list[dict[str, Any]], group: dict[str, Any]) -> list[dict[str, Any]]:
+    """The groups that accept the surplus courses of elective ``group``."""
+    if group["kind"] != "elective" or group.get("pool_scope") == "any" or group.get("parent") \
+            or not group.get("surplus_transferable", True):
+        return []
+    names = group.get("surplus_to")
+    if names is None:
+        return [g for g in groups if g.get("pool_scope") == "any"]
+    by_name = {g["name"]: g for g in groups}
+    for name in names:
+        if name not in by_name or by_name[name]["kind"] != "elective" or name == group["name"]:
+            raise FixtureError(f"surplus_to of group '{group['name']}': '{name}' is not another elective group")
+    return [by_name[name] for name in names]
 
 
 def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -65,6 +81,16 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
     by_group = {g["name"]: g for g in groups}
     overrides = {code: name for code, name in (fx["student"].get("block_overrides") or {}).items()
                  if name in by_group and code in credits}
+    # An ineligible choice is respected too; ``_overrides`` lets the report warn about it.
+    fx["_overrides"] = []
+    for code, name in overrides.items():
+        source = next((g for g in groups if code in g["members"] and not g.get("parent")), None)
+        if source is None:
+            eligible = by_group[name]["pool_scope"] == "any"
+        else:
+            eligible = source["name"] == name or any(g["name"] == name for g in surplus_destinations(groups, source))
+        fx["_overrides"].append({"course": code, "from": source["name"] if source else None, "to": name,
+                                 "eligible": eligible})
     for code, name in overrides.items():
         for g in groups:
             g["members"] = [c for c in g["members"] if c != code]
@@ -94,6 +120,8 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
                                   if r["course_code"] not in conditions and r["related_course_code"] not in conditions]
         fx["student"]["student_courses"] = [sc for sc in fx["student"]["student_courses"]
                                             if sc["course_code"] not in conditions]
+
+    destinations = {id(g): surplus_destinations(groups, g) for g in groups}  # before parents are renamed
 
     # 2. Chuyen nganh.
     target = fx["student"].get("target_specialization")
@@ -129,31 +157,27 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
         else:
             total += g["required_credits"] or 0
 
-    # Free allocation (H13): preserve complete courses and outside-catalogue courses as candidates.
-    # Never estimate historical surplus by credit subtraction: 4 courses of 4 credits (16 TC) do
-    # not become 15 TC origin + 1 TC free when all four are needed by the origin group. Allocate
-    # whole courses in every engine and independently in the validator.
+    # Free allocation (H13): whole courses only, never credits subtracted from the requirement: 4
+    # courses of 4 credits (16 TC) are not 15 TC for their own group plus 1 TC free.
     in_curriculum = {cc["course_code"] for cc in fx["curriculum_courses"]}
     completed = {sc["course_code"] for sc in fx["student"]["student_courses"] if sc["status"] == "completed"}
     completed |= set(fx["student"].get("_assumed_pass") or [])
-    outside_history = sum(credits.get(c, 0) for c in completed if c not in in_curriculum)
-    #    Giai doan 12 (T62, 23/11): mon NGOAI chuong trinh sinh vien go ma vao o tu chon tu do
-    #    (``student.free_choices``, backend ghim kem). Tru vao o trong sau mon da dat; mon nay thanh khoi
-    #    bat buoc rieng de bo giai xep dung cho ghim.
-    planned_free = take_free_choices(fx, completed)
-    planned_credits = sum(credits[c] for c in planned_free)
-    # A capped group's courses are never surplus (taking more breaks the regulation), so they
-    # are no free-elective candidates.
-    origin_electives = [c for g in groups
-                        if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed"
-                        and g.get("max_credits") is None
-                        for c in g["members"]]
+    # Courses the student chose for the free slot (T62): they must be planned and count like any other
+    # free elective. One assumed failed need not be retaken: other free credits can replace it.
+    choices = take_free_choices(fx, completed)
+    failed = {i["course_code"] for i in (scenario or {}).get("assumed_fail") or []}
+    planned_free = [c for c in choices if c not in failed]
+    # Surplus: each destination receives the members of the groups that name it.
+    incoming: dict[int, list[str]] = {id(g): [] for g in groups}
+    for g in groups:
+        for destination in destinations[id(g)]:
+            incoming[id(destination)] += g["members"]
     grouped = {c for g in groups for c in g["members"]}
     outside_candidates = [
         c["code"] for c in fx["courses"]
         # A 0-credit course is never a planning candidate (condition rule above), in the
         # curriculum or not.
-        if c["credits"] > 0 and c["code"] not in planned_free and c["code"] not in conditions
+        if c["credits"] > 0 and c["code"] not in choices and c["code"] not in conditions
         and c["code"] not in grouped and c["code"] not in to_listed
         and (c["code"] not in in_curriculum or c["code"] in to_free
              or not any(g["pool_scope"] == "any" for g in groups))
@@ -161,61 +185,37 @@ def normalize(fixture: dict[str, Any], scenario: dict[str, Any] | None = None) -
         # electives. An explicit student override still wins.
         and (c["code"] not in specialization_only or c["code"] in to_free)
     ]
-    # Only courses the student passed or chose reduce the free slot, and only once their own group is
-    # full. The solver's own picks stay possible as extra courses (the last free group below) but
-    # never fill the slot by themselves.
-    candidates = list(dict.fromkeys([*origin_electives, *outside_candidates]))
-    sc = scenario or {}
-    fixed = completed | {i["course_code"] for i in sc.get("locked") or []}
-    picked = fixed | set((sc.get("preferences") or {}).get("wanted_courses") or [])
-    spare = {c for c in candidates if c in fixed | to_free}
-    for g in groups:
-        if g["kind"] != "elective" or g["pool_scope"] != "listed" or g.get("max_credits") is not None:
-            continue
-        need = g["required_credits"] or 0
-        if sum(credits[c] for c in g["members"] if c in picked) <= need:
-            spare -= set(g["members"])
-        else:
-            spare |= picked & set(g["members"])
-        if need and sum(credits[c] for c in g["members"] if c in fixed) >= need:
-            g["members"] = [c for c in g["members"] if c in picked]
+    # Only courses the student passed or asked for take credits off the free slot: the solver's own
+    # picks never stand in for it.
+    own = completed | requested_courses(fx, scenario or {}) | to_free | set(choices)
     out_groups = []
     for k, g in enumerate(groups, start=1):
         if g["pool_scope"] != "any":
+            if incoming[id(g)]:
+                g["_candidates"] = list(dict.fromkeys(incoming[id(g)]))
             out_groups.append(g)
             continue
         need = g["required_credits"] or 0
-        # Completed surplus/outside history stays in the requirement as whole-course candidates.
-        # Deducting it here AND allocating it below would count the same passed course twice.
-        # Only explicit future free choices occupy a separately required group outside this pool.
-        used_planned = min(planned_credits, need)
-        planned_credits -= used_planned
-        fx["_free_need"] = fx.get("_free_need", 0) + need  # before passed courses and the student's choices
-        left = max(0, need - used_planned)
-        slots = free_units(k, left)
+        slots = free_units(k, need)
         for code in slots:
             fx["courses"].append({"code": code, "name": f"O tu chon tu do ({g['name']})", "credits": 1})
             fx["curriculum_courses"].append({"course_code": code, "recommended_year": None,
                                              "recommended_term": None})
+        candidates = dict.fromkeys([*incoming[id(g)], *outside_candidates, *choices])
         out_groups.append({"name": f"{g['name']} (o trong)", "kind": "elective",
-                           "required_credits": left, "pool_scope": "listed", "members": slots,
-                           "_free_slots": True,
-                           "_free_candidates": [c for c in candidates if c in spare]})
-    # Historical credits outside the curriculum count once toward levels/milestones, across all pools.
-    # Whole-course allocation, not this scalar, decides the unsatisfied free-elective requirements.
-    fx["_free_outside_credits"] = outside_history
-    if candidates if any(g["pool_scope"] == "any" for g in groups) else outside_candidates:
-        # Extra courses beyond every requirement: for a pin or a soft load goal (S2 keeps them out
-        # otherwise), also when the curriculum declares no free block.
+                           "required_credits": need, "pool_scope": "listed", "members": slots,
+                           "_free_slots": True, "_candidates": [c for c in candidates if c in own]})
+    if not any(g["pool_scope"] == "any" for g in groups) and (outside_candidates or choices):
+        # No free block: a catalogue course without a group counts nowhere. It can still be pinned.
         out_groups.append({"name": "Tu chon tu do (o trong)", "kind": "elective",
                            "required_credits": 0, "pool_scope": "listed", "members": [],
-                           "_free_slots": True, "_free_extra": True, "_free_candidates": candidates})
+                           "_free_slots": True, "_candidates": [*outside_candidates, *choices]})
+    for code in (c for c in choices if c not in in_curriculum):
+        fx["curriculum_courses"].append({"course_code": code, "recommended_year": None, "recommended_term": None})
     if planned_free:
-        for code in (c for c in planned_free if c not in in_curriculum):
-            fx["curriculum_courses"].append({"course_code": code, "recommended_year": None, "recommended_term": None})
-        out_groups.append({"name": "Tu chon tu do ban chon", "kind": "required",
-                           "required_credits": None, "pool_scope": "listed", "members": planned_free,
-                           "_free_chosen": True})
+        # ``_choices``: every member must be planned; its credits count through the free block.
+        out_groups.append({"name": "Tu chon tu do ban chon", "kind": "required", "_choices": True,
+                           "required_credits": None, "pool_scope": "listed", "members": planned_free})
     fx["course_groups"] = out_groups
     fx["_total_credits"] = total
     fx["_normalized"] = True
