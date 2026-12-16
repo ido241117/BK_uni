@@ -66,7 +66,7 @@ def facts() -> list[str]:
          "- Split credits: " + ", ".join(f"{k} {sum(cr[x] for x in v)} ({len(v)} courses)" for k, v in split.items()) + ".",
          "- Elective groups: " + "; ".join(
              f"{ELECTIVE_NAMES[g]} ({g}) {len(pool[g])} courses, min credits {groups[g]['min_credits']}, "
-             f"min courses {groups[g].get('min_courses')}, max courses {groups[g].get('max_courses')}, "
+             f"min courses {groups[g].get('min_courses')}, surplus transferable {groups[g].get('surplus_transferable', True)}, "
              f"credits per course {sorted(set(cr[x] for x in pool[g]))}" for g in elective_ids) + ".",
          f"- Sum of the lower bounds (compulsory credits plus elective minimums): {lower}.",
          f"- Elective (course, group) pairs, the variables y: {sum(len(v) for v in pool.values())}.",
