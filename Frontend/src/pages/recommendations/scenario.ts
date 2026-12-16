@@ -7,6 +7,12 @@ export const SOLVER_NAMES: Record<PlanSolver, string> = {
     greedy: 'Greedy',
 };
 
+/** Môn chọn cho ô tự chọn tự do; tên và TC để bảng hiện môn và trừ ô ngay, trước khi Giải. */
+export interface FreeChoice extends CourseAtSemester {
+    name?: string;
+    credits?: number;
+}
+
 /**
  * Mọi lựa chọn what-if của sinh viên trên trang Gợi ý (giai đoạn 12, mục 12.2 của docs/02-ke-hoach.md).
  * Lưu vào tài khoản (`PUT /plans/settings`). Chỉ bấm Giải mới gửi cho bộ giải (W6, W10).
@@ -35,11 +41,12 @@ export interface Scenario {
     assumedFail: CourseAtSemester[];
     /** E7, W2: "kỳ này có mở" (gỡ cảnh báo lịch sử mở lớp). */
     offered: CourseAtSemester[];
-    /** E10, T62: môn gõ mã vào ô tự chọn tự do. */
-    freeChoices: CourseAtSemester[];
+    /** E10, T62: môn bất kỳ chọn cho ô tự chọn tự do. */
+    freeChoices: FreeChoice[];
 }
 
 export const EMPTY_SCENARIO: Scenario = {
+    solver: 'cpsat',
     results: {}, summers: [], locked: [], notOffered: [], wanted: [], priorities: DEFAULT_PRIORITIES,
     skipped: [], targets: {}, assumedFail: [], offered: [], freeChoices: [],
 };
@@ -79,7 +86,7 @@ export const buildPayload = (s: Scenario, previousPlan?: Record<string, string> 
         semester_targets: s.targets,
         assumed_fail: complete(s.assumedFail),
         offered: complete(s.offered),
-        free_choices: complete(s.freeChoices),
+        free_choices: complete(s.freeChoices).map(({ course_code, semester_code }) => ({ course_code, semester_code })),
         preferences: { wanted_courses: s.wanted, order, disabled },
         ...(previousPlan ? { previous_plan: previousPlan } : {}),
     };

@@ -17,6 +17,7 @@ const PREFERENCE_LABEL: Record<string, string> = {
     S8: 'Kỳ chính 15–18 TC',
     S5: 'Các kỳ đều tải',
     S3: 'Ít đổi so với lộ trình trước',
+    R1: 'Ít đổi so với lộ trình trước',
     S10: 'Ưu tiên kỳ chính hơn kỳ hè',
 };
 
@@ -164,7 +165,7 @@ export const StatusBlock = ({ result, onApplyFix }: { result: PlanResult; onAppl
 };
 
 /** Nội dung ngăn kéo "Chi tiết kết quả": mọi thứ chỉ để đọc, đưa ra khỏi luồng chính của trang. */
-export const ResultDetails = ({ result, courseName }: { result: PlanResult; courseName: (code: string) => string }) => {
+export const ResultDetails = ({ result }: { result: PlanResult }) => {
     const alert = STATUS_ALERT[result.status] ?? STATUS_ALERT.INPUT_ERROR;
     return (
         <div className="stack">
@@ -201,7 +202,7 @@ export const ResultDetails = ({ result, courseName }: { result: PlanResult; cour
                 </Card>
             )}
 
-            {result.engine_report && <EngineReportCard report={result.engine_report} courseName={courseName} />}
+            {result.engine_report && <EngineReportCard report={result.engine_report} />}
 
             <Collapse
                 items={[

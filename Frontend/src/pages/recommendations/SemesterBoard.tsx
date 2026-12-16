@@ -1,7 +1,8 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
-import { Button, Checkbox, Input, InputNumber, Modal, Popover, Segmented, Select, Space, Tag, Tooltip, Typography } from 'antd';
+import { Button, Checkbox, InputNumber, Modal, Popover, Segmented, Select, Space, Tag, Tooltip, Typography } from 'antd';
 import { LuCalendarX, LuCircleAlert, LuCircleX, LuEllipsis, LuPin, LuPinOff, LuUndo2, LuX } from 'react-icons/lu';
-import type { CourseAtSemester, CourseSummary, PlanCourse, PlanResult, PlanWarningItem } from '@/types';
+import type { Course, CourseAtSemester, CourseSummary, PlanCourse, PlanResult, PlanWarningItem } from '@/types';
+import FreeCoursePicker from './FreeCoursePicker';
 import { isBlockSlot, moveHint } from './localHints';
 import type { Scenario } from './scenario';
 
@@ -13,7 +14,7 @@ const { Text } = Typography;
  * - Hàng đầu là kỳ hiện tại: các môn đang học, mỗi môn chọn Đậu / Rớt (30/11, thay thẻ ở ngăn bên).
  * - M6: chuyển môn bằng dropdown "Chuyển sang kỳ" khi bấm thẻ (30/11, thay kéo thả); kỳ không được bị khóa kèm lý do.
  * - Màu thẻ (viền + nền) theo trạng thái: chưa học · đang học · ghim · rớt; thẻ đang chọn thêm vòng sáng.
- * - M7, M8: bấm thẻ môn → ghim / bỏ ghim, "kỳ này không mở", giả định rớt, đổi môn cùng khối, gõ mã ở ô tự chọn tự do.
+ * - M7, M8: bấm thẻ môn → ghim / bỏ ghim, "kỳ này không mở", giả định rớt, đổi môn cùng khối, chọn môn bất kỳ cho ô tự chọn tự do.
  * - M9: rê chuột vào thẻ xem TC, loại môn, ghim, đã chuyển, giả định rớt, không mở.
  * - M5: cài đặt từng kỳ (nghỉ / học hè, muốn … TC) gom vào menu "⋯"; kỳ tắt thu thành một dòng.
  * - M12: cảnh báo ngay trên hàng kỳ (nút "Kỳ này có mở").
@@ -42,6 +43,8 @@ interface Props {
     inProgress: CourseSummary[];
     /** Mã môn ngoài chương trình (gắn nhãn "Ngoài CTĐT"). */
     outside: Set<string>;
+    /** Môn đã chọn cho ô tự do ở lần giải ra bảng này; bỏ một môn thì ô nhận lại TC ngay. */
+    solvedFree: CourseAtSemester[];
 }
 
 /** Trạng thái thẻ, ưu tiên màu: rớt > ghim > đang học > chưa học. */
@@ -118,10 +121,9 @@ const WARNING = 'var(--ant-color-warning-text, #ad6800)';
 const CARD_WIDTH = 150;
 
 const SemesterBoard = ({
-    result, semesters, scenario, onChange, courseName, blockChoices, passed, prerequisites, warnings, onConfirm, current, inProgress, outside,
+    result, semesters, scenario, onChange, courseName, blockChoices, passed, prerequisites, warnings, onConfirm, current, inProgress, outside, solvedFree,
 }: Props) => {
     const [selected, setSelected] = useState<string | null>(null);
-    const [freeCode, setFreeCode] = useState<Record<string, string>>({});
 
     // Vị trí theo kết quả giải, rồi áp các chỗ sinh viên vừa ghim mà chưa giải (bảng hiện ngay vị trí mới).
     const cards = new Map<string, { course: PlanCourse; semester: string; moved: boolean }>();
@@ -131,6 +133,42 @@ const SemesterBoard = ({
             if (c.assumed_fail) failedCards.push({ course: c, semester: s.semester_code });
             else cards.set(c.reason === 'free_elective' ? `${c.code}@${s.semester_code}` : c.code, { course: c, semester: s.semester_code, moved: false });
         }
+    }
+    // Ô tự chọn tự do: môn vừa chọn hiện thành thẻ, môn vừa bỏ mất thẻ, ô = TC cần trừ các môn đang chọn (chưa cần Giải).
+    const freeSlots = () => [...cards.entries()].filter(([, c]) => c.course.reason === 'free_elective');
+    const sumCredits = (list: [string, { course: PlanCourse }][]) => list.reduce((n, [, c]) => n + c.course.credits, 0);
+    const chosenCards = (codes: CourseAtSemester[]) => codes.map(f => [f.course_code, cards.get(f.course_code)] as const)
+        .filter((e): e is [string, { course: PlanCourse; semester: string; moved: boolean }] =>
+            Boolean(e[1]) && !isBlockSlot(e[1]!.course) && e[1]!.course.reason !== 'required');
+    const freeBlock = freeSlots()[0]?.[1].course.block ?? chosenCards(solvedFree)[0]?.[1].course.block ?? null;
+    // Kết quả cũ không có `free_credits`: coi như các môn đã chọn vừa khít ô.
+    const freeNeed = result.free_credits ?? sumCredits(freeSlots()) + sumCredits(chosenCards(solvedFree));
+    let freedAt: string | null = null;
+    for (const [code, card] of chosenCards(solvedFree)) {
+        if (scenario.freeChoices.some(f => f.course_code === code)) continue;
+        cards.delete(code);
+        freedAt = card.semester;
+    }
+    for (const f of scenario.freeChoices) {
+        const placed = cards.get(f.course_code);
+        if (f.credits == null || (placed && !isBlockSlot(placed.course))) continue;
+        if (placed) cards.set(`${f.course_code}@slot`, placed); // bộ giải đang tạm xếp môn này cho khối khác
+        cards.set(f.course_code, { semester: f.semester_code, moved: true, course: {
+            code: f.course_code, name: f.name, credits: f.credits, reason: 'elective', locked: true, slot: false, block: freeBlock,
+        } });
+    }
+    // Ô thường chỉ có một; nếu bộ giải phải chia ra nhiều kỳ thì trừ lần lượt, phần tăng thêm vào ô đầu.
+    let freeChange = Math.max(0, freeNeed - sumCredits(chosenCards(scenario.freeChoices))) - sumCredits(freeSlots());
+    for (const [key, card] of freeSlots()) {
+        const left = Math.max(0, card.course.credits + freeChange);
+        freeChange += card.course.credits - left;
+        if (left > 0) cards.set(key, { ...card, course: { ...card.course, credits: left } });
+        else cards.delete(key);
+    }
+    if (freeChange > 0 && freedAt) {
+        cards.set('free-slot', { semester: freedAt, moved: false, course: {
+            code: 'FREE', credits: freeChange, reason: 'free_elective', locked: false, slot: true, block: freeBlock,
+        } });
     }
     for (const l of scenario.locked) {
         const card = cards.get(l.course_code);
@@ -177,14 +215,24 @@ const SemesterBoard = ({
         locked: [...scenario.locked.filter(l => l.course_code !== from && l.course_code !== to), at(to, semester)],
         wanted: scenario.wanted.filter(w => w !== from),
     }, `Đổi ${from} → ${to} ở ${semester}`);
-    const addFree = (key: string, semester: string) => {
-        const code = (freeCode[key] ?? '').trim().toUpperCase();
-        if (!code) return;
-        set({ freeChoices: [...scenario.freeChoices.filter(f => f.course_code !== code), at(code, semester)] },
-            `Chọn ${code} cho ô tự chọn tự do ở ${semester}`);
-        setFreeCode(v => ({ ...v, [key]: '' }));
+    const addFree = ({ code, name, credits: tc }: Course, semester: string) => {
+        set({
+            freeChoices: [...scenario.freeChoices.filter(f => f.course_code !== code), { ...at(code, semester), name, credits: tc }],
+            locked: scenario.locked.filter(l => l.course_code !== code),
+        }, `Chọn ${code} cho ô tự chọn tự do ở ${semester}`);
         setSelected(null);
     };
+    /** Môn không thể lấp ô tự do: đã đạt, đã có trên bảng (bắt buộc hoặc bạn đã chọn), không có tín chỉ. */
+    const freeUnavailable = (c: Course) => {
+        const card = cards.get(c.code);
+        if (passed.has(c.code)) return 'đã đạt';
+        if (card && !isBlockSlot(card.course)) return 'đã có trong lộ trình';
+        return c.credits > 0 ? null : '0 TC';
+    };
+    const freeTerms = semesters.map(s => {
+        const off = isSummer(s) ? !scenario.summers.includes(s) : scenario.skipped.includes(s);
+        return { value: s, label: `${s}${isSummer(s) ? ' (hè)' : ''}${off ? (isSummer(s) ? ' · chưa bật hè' : ' · đang nghỉ') : ''}`, disabled: off };
+    });
     const removeFree = (code: string) => set({
         freeChoices: scenario.freeChoices.filter(f => f.course_code !== code),
         locked: scenario.locked.filter(l => l.course_code !== code),
@@ -223,7 +271,7 @@ const SemesterBoard = ({
             return <div style={{ maxWidth: 260 }}><div>{c.block}</div><div>{c.credits} TC · chưa chọn môn; bấm để chọn môn trong khối</div></div>;
         }
         const lines = [
-            free ? 'Ô tự chọn tự do: bấm để gõ mã môn bất kỳ' : courseName(c.code),
+            free ? 'Ô tự chọn tự do: bấm để chọn môn bất kỳ' : courseName(c.code),
             `${c.credits} TC · ${REASON_LABEL[c.reason] ?? c.reason}${c.block && !free ? ` (${c.block})` : ''}`,
         ];
         if (pinnedAt.get(c.code) === semester) lines.push('Đã ghim vào kỳ này');
@@ -239,7 +287,7 @@ const SemesterBoard = ({
     };
 
     /** Bảng thao tác khi bấm một môn (M6, M7, M8). */
-    const actions = (key: string, c: PlanCourse, semester: string) => {
+    const actions = (c: PlanCourse, semester: string) => {
         const free = c.reason === 'free_elective';
         const pinned = pinnedAt.get(c.code) === semester;
         const failedHere = scenario.assumedFail.some(a => a.course_code === c.code && a.semester_code === semester);
@@ -254,16 +302,8 @@ const SemesterBoard = ({
         }));
         if (free) {
             return (
-                <Space orientation="vertical" size={6} style={{ width: 260 }}>
-                    <Text type="secondary" style={{ fontSize: 12 }}>Ô tự chọn tự do · {c.credits} TC</Text>
-                    <Space.Compact style={{ width: '100%' }}>
-                        {/* Focus không cuộn trang (autoFocus làm trang nảy lên khi popover chưa kịp định vị). */}
-                        <Input ref={el => el?.focus({ preventScroll: true })} placeholder="Gõ mã môn, vd IM1013" value={freeCode[key] ?? ''}
-                            onChange={e => setFreeCode(v => ({ ...v, [key]: e.target.value }))}
-                            onPressEnter={() => addFree(key, semester)} aria-label={`Mã môn cho ô tự chọn tự do ở ${semester}`} />
-                        <Button type="primary" onClick={() => addFree(key, semester)}>Chọn</Button>
-                    </Space.Compact>
-                </Space>
+                <FreeCoursePicker credits={c.credits} semester={semester} semesters={freeTerms}
+                    unavailable={freeUnavailable} onPick={addFree} />
             );
         }
         if (isBlockSlot(c)) {
@@ -355,7 +395,7 @@ const SemesterBoard = ({
                 </div>
                 <Text type="secondary" style={{ fontSize: 12, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                    {free ? `${c.credits} TC · gõ mã môn bất kỳ` : slot ? `${c.block} · ${c.credits} TC` : courseName(c.code)}
+                    {free ? `Còn ${c.credits} TC · chọn môn bất kỳ` : slot ? `${c.block} · ${c.credits} TC` : courseName(c.code)}
                 </Text>
             </div>
         );
@@ -365,7 +405,7 @@ const SemesterBoard = ({
             <Popover
                 key={key} open={isSelected} trigger="click" placement="bottomLeft" destroyOnHidden
                 getPopupContainer={trigger => trigger.parentElement ?? document.body}
-                content={isSelected ? actions(key, c, semester) : null}
+                content={isSelected ? actions(c, semester) : null}
                 onOpenChange={v => { if (!v) setSelected(s => (s === key ? null : s)); }}
             >
                 <Tooltip title={isSelected ? null : details(c, semester, moved)} mouseEnterDelay={0.3}>{body}</Tooltip>

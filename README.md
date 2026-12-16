@@ -6,7 +6,7 @@ Hệ thống hỗ trợ sinh viên theo dõi chương trình đào tạo, kế h
 | --- | --- |
 | [Backend/](Backend/) | API NestJS + TypeORM + PostgreSQL ([README](Backend/README.md)) |
 | [Frontend/](Frontend/) | React 19 + Vite + antd ([README](Frontend/README.md)) |
-| [pipeline/](pipeline/) | Công cụ Python xử lý dữ liệu học vụ, không cần để chạy web |
+| [Planner/](Planner/) | Bộ giải lộ trình Python (CP-SAT, Clingo) và đọc file myBK, backend gọi khi xếp lộ trình ([README](Planner/README.md)) |
 
 ## Yêu cầu
 

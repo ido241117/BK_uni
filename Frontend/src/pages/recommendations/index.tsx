@@ -199,11 +199,12 @@ const RecommendationsPage = () => {
     // Tên môn: ưu tiên chương trình và môn của sinh viên; thiếu thì lấy tên backend gắn vào kết quả,
     // để bản lưu thuộc chương trình khác vẫn hiện tên.
     const nameByCode = useMemo(() => new Map([
+        ...scenario.freeChoices.filter(f => f.name).map(f => [f.course_code, f.name as string] as const),
         ...[result, ...plans.map(p => p.result)].flatMap(r => (r?.semesters ?? []).flatMap(s => s.courses))
             .filter(c => c.name).map(c => [c.code, c.name as string] as const),
         ...(myCoursesQuery.data ?? []).map(i => [i.course.code, i.course.name] as const),
         ...(coursesQuery.data ?? []).map(i => [i.course.code, i.course.name] as const),
-    ]), [coursesQuery.data, myCoursesQuery.data, result, plans]);
+    ]), [coursesQuery.data, myCoursesQuery.data, result, plans, scenario.freeChoices]);
     const courseName = (code: string) => nameByCode.get(code) ?? code;
 
     // Lộ trình đang xem được giải theo chương trình khác chương trình trong Hồ sơ (vd đổi Hồ sơ sau khi lưu bản).
@@ -548,7 +549,7 @@ const RecommendationsPage = () => {
                             warnings={warningItems}
                             onConfirm={confirmCondition}
                             current={current}
-                            inProgress={inProgress} outside={outsideCurriculum}
+                            inProgress={inProgress} outside={outsideCurriculum} solvedFree={solved.freeChoices}
                         />
                     </Card>
                 )}
@@ -708,7 +709,7 @@ const RecommendationsPage = () => {
             </Modal>
 
             <Drawer title="Chi tiết kết quả" open={detailsOpen} onClose={() => setDetailsOpen(false)} size={480}>
-                {shownResult && <ResultDetails result={shownResult} courseName={courseName} />}
+                {shownResult && <ResultDetails result={shownResult} />}
             </Drawer>
         </section>
     );

@@ -127,27 +127,27 @@ export interface PlanResult {
     infeasible_fixes?: PlanFix[];
     course_facts?: Record<string, PlanCourseFact>;
     credit_rules?: { main_max: number; summer_max: number };
-    /** Mã chương trình backend dùng để giải (kết quả cũ không có). */
+    /** TC ô tự chọn tự do khi chưa chọn môn nào cho ô (kết quả cũ không có). */
+    free_credits?: number | null;
+    /** 30/11: mã chương trình backend dùng để giải (kết quả cũ không có). */
     curriculum_code?: string;
     /** Mỗi yêu cầu của sinh viên: đáp ứng / trái luật nhưng giữ / một phần / không, kèm lý do. */
     requests?: PlanRequest[];
-    /** Chỉ bộ giải Clingo (engine ASP). */
+    /** Chỉ bộ giải Clingo (ASP), xem Planner/asp/README.md. */
     engine_report?: EngineReport | null;
 }
 
 export interface EngineReport {
     objective: { level: string; priority: number; value: number }[];
-    gaps: string[];
     gpa: Record<string, number>;
     gpa_required_avg?: number;
     gpa_best_case?: number;
     gpa_already_satisfied?: boolean;
     gpa_requirement_impossible?: boolean;
-    majors: { code: string; count: number; earned: boolean }[];
+    majors: { code: string; credits: number; earned: boolean }[];
     graduation_blocked: string[];
     external_missed: { requirement: string; year: number }[];
     external_pending: { requirement: string; year: number; missing: number }[];
-    offering_misses: { course: string; semester: string; missed_percent: number }[];
     fees: Record<string, number>;
     degree_complete: boolean;
     ready_to_graduate: boolean;
@@ -248,7 +248,7 @@ export interface MybkStudentInfo {
     gpa_4: string | null;
 }
 
-/** JSON của `python -m planner.mybk` (PDF) như đã lưu trong database. */
+/** JSON của `python -m Planner.mybk` (PDF) như đã lưu trong database. */
 export interface MybkProgressData {
     format: string;
     official_program_code: string | null;

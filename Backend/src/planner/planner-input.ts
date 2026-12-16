@@ -1,9 +1,9 @@
 import { PlanningPolicy } from './graduation-policy';
 /**
- * Ghép đầu vào cho bộ giải Python (`pipeline/planner/cli.py`) từ dữ liệu database.
+ * Ghép đầu vào cho bộ giải Python (`Planner/cli.py`) từ dữ liệu database.
  *
  * Hàm thuần, không đọc database, để test được. Quy tắc đổi từ database sang đầu vào bộ giải
- * giống `pipeline/planner/fetch_curriculum.py` (blackbox):
+ * theo mục 3 của `docs/03-thiet-ke.md`:
  * - Môn bắt buộc = môn của chương trình không thuộc khối tự chọn gốc nào.
  * - Khối con theo chuyên ngành giữ `parent`, `specialization`; khối `any` giữ nguyên.
  * - Loại khối trong dữ liệu xác định học phần tốt nghiệp và điều kiện ngoài lịch học.
@@ -43,7 +43,7 @@ export type PlannerSource = {
 export type PlannerStudentCourse = {
   course: PlannerCourse;
   status: string;
-  /** Điểm hệ 10 và điểm chữ như myBK ghi (lấy khi nhập file); engine ASP dùng tính GPA. */
+  /** Điểm hệ 10 và điểm chữ như myBK ghi (lấy khi nhập file); bộ giải ASP dùng tính GPA. */
   score?: string | null;
   letter_grade?: string | null;
   /** Đã từng đạt. Môn này mà đang "Đang học" là học cải thiện (đã đạt, rớt vẫn giữ điểm cũ). */
@@ -213,7 +213,7 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     const course = known.get(item.course_code);
     if (!course || conditions.includes(course.code)) continue;
     if (!allCourses.has(course.code)) allCourses.set(course.code, course);
-    if (!inCurriculum.has(course.code)) freeChoices.push(course.code);
+    if (!freeChoices.includes(course.code)) freeChoices.push(course.code);
     if (!locked.some((l) => l.course_code === course.code)) {
       locked.push({ course_code: course.code, semester_code: item.semester_code });
     }
@@ -241,7 +241,7 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     graduation_courses: graduation,
     summer_history: summerHistory,
     offering_history: offeringHistory,
-    // Lịch sử mở lớp đầy đủ theo môn: engine ASP dùng làm mục tiêu mềm "đúng kỳ thường mở lớp".
+    // Lịch sử mở lớp đầy đủ: dịch vụ giải trên deploy-pods (greedy, clingo) cần trường này.
     opened_semesters: openedByCode,
     summer_excluded: summerExcluded,
     offerings: { unknown_policy: 'assume-open', records: [] },

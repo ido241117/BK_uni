@@ -64,8 +64,8 @@ export class SolvePlanDto {
   offered?: { course_code: string; semester_code: string }[];
 
   @ApiPropertyOptional({
-    description: 'Giai đoạn 12 (T62): môn bất kỳ sinh viên gõ mã vào ô tự chọn tự do, [{course_code, semester_code}]. '
-      + 'Backend tra mã trong bảng môn; môn ngoài chương trình tính vào tự chọn tự do. Mã không có thì 400.',
+    description: 'Giai đoạn 12 (T62): môn bất kỳ sinh viên chọn cho ô tự chọn tự do, [{course_code, semester_code}]. '
+      + 'Backend tra mã trong bảng môn; TC của môn trừ vào ô, kể cả môn tự chọn trong chương trình. Mã không có thì 400.',
   })
   @IsOptional() @IsArray() @ArrayMaxSize(20)
   free_choices?: { course_code: string; semester_code: string }[];
