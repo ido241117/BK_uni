@@ -30,6 +30,26 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-16 22:10 (+07:00) · Claude · evaluation
+
+- **Area:** evaluation, docs
+- **Commit:** 5be0aa2 (solver copy), ea4f834 (evaluation)
+
+### What changed
+- `planner/solvers/cp_sat/cpsat_branch/`: copy refreshed from `2688f95` to `4f4498f` of branch `cp_sat_solver` (only the imports differ). New `adapter.py` maps this branch's input, goals, goal order and seed to it. Comparison only: not in the registry or the CLI.
+- `evaluation/constraint_cases/`: `run_cases branch` plays the cases on it. 184 of 191 rows pass; the 7 others are free electives counted in whole courses (4) and the parts of the surplus rule it does not have (3).
+- `evaluation/solver_comparison/benchmark.py`: block `branch` (704 runs, 3143 s with 4 workers) and its section in `benchmark.md`. 0 illegal plans, 0 contradictions, equal goal values on the 564 runs both CP-SAT solvers prove. The results of the ASP planner and CP-SAT did not change.
+- `docs/latex/main.tex`: the branch solver in the systems paragraph, the constraint cases, the solver benchmark (new table) and the discussion.
+
+### Tests
+- Added: `evaluation/tests/test_cpsat_branch.py`
+- Ran: `python -m pytest planner/tests evaluation/tests instances synthetic/tests -q`, result: 1 254 passed, 21 skipped
+
+### Docs updated
+- `docs/core/ENCODING-MAP.md` (section 8 rewritten), `planner/solvers/cp_sat/README.md`, `evaluation/README.md`, `evaluation/constraint_cases/README.md`, `evaluation/solver_comparison/README.md`, `docs/Solver benchmark plan.md`, `docs/latex/NUMBERS.md`
+
+---
+
 ## 2026-12-16 16:59 (+07:00) · Claude · docs
 
 - **Area:** docs

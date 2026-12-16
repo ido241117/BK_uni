@@ -316,6 +316,7 @@ Colab runs (user, 2026-12-12: Colab used again, T4, thinking on, settings of §7
   - [x] ~~`ablation.py`~~: skipped (user, 2026-12-11; 5 640 runs, up to about 12 h); the report labels the ablation results as the old run of 2026-12-04 on the deleted benchmark
   - [ ] `ablation.py` on family A: ON HOLD (user, 2026-12-16); it resumes after an interruption
 - [x] New elective-surplus rule, new instance set (2026-12-16): `benchmark`, `versus_cpsat`, `all_goals` (with `pin`), `explain_compare` and the preflight rerun; 0 invalid plans, 0 contradictions, preflight 80 of 80. The entries above describe the runs before the rule
+- [x] CP-SAT of branch `cp_sat_solver` (copy at `4f4498f`, comparison only; 2026-12-16, 4 workers, 3143 s, `results/benchmark_branch.jsonl`): every CP-SAT run of `generate`, `single` and `rerun` with the same seeds and limits, and family C with the core goals, 704 runs: 0 invalid plans, 0 contradictions, 20 of 20 infeasible inputs proven, equal values on the 564 runs both CP-SAT solvers prove. At 60 s it proves 276 of 291 core runs (CP-SAT 270) and 230 of 291 full runs (CP-SAT 260)
 - [ ] ON HOLD (user, 2026-12-16), current data may be outdated: cohort evaluation (condition A solved and scored; its break-even and report step, B and C not run), `planner_edits`, `ablation`
 
 **Report (§13)**
