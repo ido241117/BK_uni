@@ -1,0 +1,36 @@
+% Wireframe: importing progress from the myBK Excel file (UC03).
+\documentclass[11pt,border=4pt]{standalone}
+\input{wf-preamble}
+\begin{document}
+\begin{tikzpicture}
+  % dialog 1: choose the file
+  \draw[line width=0.9pt] (0,0) rectangle (7.6,-6.4);
+  \node[anchor=west, font=\normalsize\bfseries] at (0.25,-0.42) {Import progress from myBK};
+  \node[wfnote] at (0.25,-0.88) {The Excel file downloaded from myBK};
+  \draw[wfline, dashed, rounded corners=3pt] (0.3,-1.3) rectangle (7.3,-3.7);
+  \node[font=\scriptsize] at (3.8,-2.2) {Drop the Excel file (.xlsx) here};
+  \node[wfbtn, anchor=center] at (3.8,-2.9) {Choose file};
+  \node[wfnote] at (0.3,-4.15) {The file is only read; it is not stored.};
+  \node[wfprimary, anchor=east] (p1) at (7.3,-5.85) {Preview};
+  \node[wfbtn, anchor=east] at ([xshift=-0.15cm]p1.west) {Cancel};
+  % arrow
+  \draw[->, thick] (7.7,-3.2) -- (8.3,-3.2);
+  % dialog 2: review before saving
+  \begin{scope}[xshift=8.4cm]
+  \draw[line width=0.9pt] (0,0) rectangle (7.6,-6.4);
+  \node[anchor=west, font=\normalsize\bfseries] at (0.25,-0.42) {Review before saving};
+  \node[wfnote] at (0.25,-0.88) {Nothing is written yet};
+  \node[wftxt] at (0.3,-1.35) {\wfok\ Matches CS-2023-KHMT (from profile)};
+  \wfcardbox{0.3}{-1.7}{7.3}{-3.8}{Status changes (12)}
+  \node[wfbold] at (0.5,-2.4) {Code}; \node[wfbold] at (2.4,-2.4) {On web}; \node[wfbold] at (4.7,-2.4) {In file};
+  \wfhr{0.4}{7.2}{-2.6}
+  \node[wftxt] at (0.5,-2.85) {CO1005}; \node[wftxt] at (2.4,-2.85) {Not started}; \node[wftxt] at (4.7,-2.85) {Passed};
+  \node[wftxt] at (0.5,-3.15) {CO2003}; \node[wftxt] at (2.4,-3.15) {Not started}; \node[wftxt] at (4.7,-3.15) {In progress};
+  \node[wftxt] at (0.5,-3.5) {CO3093}; \node[wftxt] at (2.4,-3.5) {In progress}; \node[wftxt] at (4.7,-3.5) {Failed};
+  \node[wftxt] at (0.3,-4.2) {Unknown course codes (2): XX1001, YY2002};
+  \node[wftxt] at (0.3,-4.6) {Blocks differing from the curriculum (1)};
+  \node[wfprimary, anchor=east] (p2) at (7.3,-5.85) {Save import};
+  \node[wfbtn, anchor=east] at ([xshift=-0.15cm]p2.west) {Back};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

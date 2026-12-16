@@ -12,7 +12,7 @@
   \seqobj{3.6}{Frontend}
   \seqobj{7.2}{Backend}
   \seqobj{10.8}{Database}
-  \seqobj{14.4}{Solver}
+  \seqobj{14.4}{Solver service}
   \seqstart
 
   \Msg{0}{3.6}{Open roadmap}
@@ -33,7 +33,7 @@
   \Msg[1.0]{7.2}{10.8}{Read curriculum, course results,\\offering history, baseline plan}
   \Ret{10.8}{7.2}{Data}
   \Self{7.2}{Check course codes; build\\problem per data contract}
-  \Msg[0.6]{7.2}{14.4}{Problem}
+  \Msg[1.0]{7.2}{14.4}{Problem (data contract,\\service key)}
   \Fbegin{alt}
   \Ret[1.0]{14.4}{7.2}{Roadmap, placement reasons,\\preference status, warnings}
   \Ret{7.2}{3.6}{Roadmap}
@@ -46,10 +46,10 @@
   \Ret[0.75]{14.4}{7.2}{Timeout (solve run stopped)}
   \Ret{7.2}{3.6}{Timeout}
   \Ret{3.6}{0}{Report timeout, no result}
-  \Felse{-0.4}{14.9}{concurrent solve limit reached}
-  \Ret[0.75]{14.4}{7.2}{Busy}
-  \Ret{7.2}{3.6}{Busy}
-  \Ret{3.6}{0}{Report busy, suggest retry}
+  \Felse{-0.4}{14.9}{busy or unreachable}
+  \Ret[0.75]{14.4}{7.2}{Busy, or no answer}
+  \Ret{7.2}{3.6}{Unavailable}
+  \Ret{3.6}{0}{Report unavailable, suggest retry}
   \Fend{alt}{-0.4}{14.9}{alt}{roadmap found}
 
   \Lifelines{0,3.6,7.2,10.8,14.4}

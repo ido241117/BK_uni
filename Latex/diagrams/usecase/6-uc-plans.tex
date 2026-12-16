@@ -19,7 +19,7 @@
   \node[uc] (base)  at (17.2,1.5)  {Set as Baseline};
   \node[uc] (teach) at (17.2,-1.5) {Compare with\\Teaching Plan};
   \coordinate (top) at (11.4,2.4);
-  \ucsystem{(top)(plan)(cmp)(base)(teach)}{Personal Plans}
+  \ucsystem{(top)(plan)(save)(open)(cmp)(base)(teach)}{Personal Plans}
 
   \draw[assoc] (sv) -- (plan.west);
   \foreach \u in {save,open,cmp} \draw[gen] (\u.west) -- (plan);

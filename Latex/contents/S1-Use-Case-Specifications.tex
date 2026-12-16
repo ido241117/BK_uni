@@ -1,0 +1,365 @@
+\section{Use Case Specifications}
+\label{app:uc-specs}
+
+This appendix completes Section~\ref{subsec:uc-descriptions}, which describes only the core use case UC07 and its extension UC07a. The remaining use cases are grouped by functional area, each group with its use case diagram. The general access rule of Section~\ref{subsec:uc-descriptions} applies to every use case below.
+
+\subsection{Account and Access}
+\label{app:uc-account}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/2-uc-account.pdf}
+    \caption{Account and access use cases}
+    \label{fig:uc-account}
+\end{figure}
+Guests register or sign in; Students and Admins sign out.
+
+\subsubsection{UC01a --- Register Account}
+\label{uc:01a}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Register Account \\
+\hline
+\textbf{Related req.} & FR-1.1; NFR-3.3 \\
+\hline
+\textbf{Actor} & Guest \\
+\hline
+\textbf{Description} & Allows a person without an account to create one with an email address and a password. The new account has the Student role. \\
+\hline
+\textbf{Pre-conditions} & The email address is not used by any account. \\
+\hline
+\textbf{Post-conditions} & A new Student account exists, and its password is stored as a hash.\newline The user can sign in with this account. \\
+\hline
+\textbf{Normal flow} & 1. The Guest chooses to register.\newline 2. The Guest enters an email address and a password.\newline 3. The system checks that the information is valid and the email address is not in use.\newline 4. The system creates an account with the Student role.\newline 5. The system reports success and leads to sign-in. \\
+\hline
+\textbf{Alternate flow} & 3a. The email address already has an account: the system reports that the account exists and does not create a duplicate. \\
+\hline
+\textbf{Exception} & E1. Invalid information: the system indicates the fields to correct and creates no account.\newline E2. Save error: the system reports that the operation was not completed and does not report success. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC01b --- Sign In}
+\label{uc:01b}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Sign In \\
+\hline
+\textbf{Related req.} & FR-1.2; NFR-3.1, NFR-3.3 \\
+\hline
+\textbf{Actor} & Guest (a person who already has an account) \\
+\hline
+\textbf{Description} & Allows a user to authenticate in order to use the functions and data of the account's role. \\
+\hline
+\textbf{Pre-conditions} & The user has an account. \\
+\hline
+\textbf{Post-conditions} & A sign-in session is open. The user becomes a Student or an Admin according to the role of the account. \\
+\hline
+\textbf{Normal flow} & 1. The user chooses to sign in.\newline 2. The user enters an email address and a password.\newline 3. The system authenticates the information.\newline 4. The system determines the role of the account.\newline 5. The system opens a session and takes the user to the functions of that role. \\
+\hline
+\textbf{Alternate flow} & 1a. The user still has a valid session: the system restores it without asking to sign in again. \\
+\hline
+\textbf{Exception} & E1. Wrong credentials: the system refuses and reports an error without revealing whether the email address or the password was wrong.\newline E2. The session has expired or is invalid: the system asks the user to sign in again.\newline E3. Too many sign-in attempts in a short time: the system temporarily rejects further requests. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC01c --- Sign Out}
+\label{uc:01c}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Sign Out \\
+\hline
+\textbf{Related req.} & FR-1.2; NFR-3.3 \\
+\hline
+\textbf{Actor} & Student, Admin \\
+\hline
+\textbf{Description} & Allows a user to end the current sign-in session. \\
+\hline
+\textbf{Pre-conditions} & The user is signed in. \\
+\hline
+\textbf{Post-conditions} & The current session is no longer valid. Functions that need an account require signing in again. \\
+\hline
+\textbf{Normal flow} & 1. The user chooses to sign out.\newline 2. The system revokes the current session.\newline 3. The system reports success and takes the user to an area that needs no sign-in. \\
+\hline
+\textbf{Alternate flow} & None. \\
+\hline
+\textbf{Exception} & E1. The session had already expired: the system still treats the sign-out as successful. \\
+\hline
+\end{longtable}
+
+\subsection{Academic Profile and Progress}
+\label{app:uc-profile}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/3-uc-profile.pdf}
+    \caption{Academic profile and progress use cases}
+    \label{fig:uc-profile}
+\end{figure}
+A Student sets up the profile, then brings in progress either from the myBK file, with a preview before saving, or by editing it by hand.
+
+\subsubsection{UC02 --- Set Up Academic Profile}
+\label{uc:02}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Set Up Academic Profile \\
+\hline
+\textbf{Related req.} & FR-2.1; NFR-3.4 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to tell the system which curriculum they follow and which semester they are in. The curriculum determines the set of rules used by every later function. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in. \\
+\hline
+\textbf{Post-conditions} & The profile has a curriculum, and a current semester if the Student sets one.\newline Existing course results are not deleted. \\
+\hline
+\textbf{Normal flow} & 1. The Student opens the academic profile.\newline 2. The system shows the curricula by faculty, major and cohort. Curricula without data are shown but cannot be selected.\newline 3. The Student selects a curriculum (sub-use case \emph{Select Curriculum}).\newline 4. The Student sets the current semester, or lets the system compute it from the date.\newline 5. The system saves the profile and reports success. \\
+\hline
+\textbf{Alternate flow} & 3a. The Student switches to another curriculum while already having progress: the course results are kept course by course. The block each course counts toward is derived again from the new curriculum (FR-2.9). Courses not in the new curriculum are treated as outside the curriculum. \\
+\hline
+\textbf{Exception} & E1. The selected curriculum no longer exists: the system refuses and asks the Student to select again.\newline E2. Save error: the profile stays as before. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC03 --- Import Progress from myBK}
+\label{uc:03}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Import Progress from myBK \\
+\hline
+\textbf{Related req.} & FR-2.3, FR-2.4, FR-2.5; NFR-1.2, NFR-3.2, NFR-3.4, NFR-4.1 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to enter the results of many courses at once with the Excel file of academic results by curriculum that myBK lets them download, instead of declaring each course. The results are stored exactly as if declared by hand (UC04); the file is only a faster way to enter them. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum (UC02).\newline The Student has downloaded the Excel file from myBK. \\
+\hline
+\textbf{Post-conditions} & The results of the graded courses in the file, together with graduation conditions such as the English-language standard or the physical-education certificate, match the file.\newline In-progress courses declared by the Student (UC04) are unchanged. \\
+\hline
+\textbf{Normal flow} & 1. The Student gives the Excel file to the system.\newline 2. The system checks that the column headers follow the myBK template, then reads the course results and graduation conditions from the file.\newline 3. The system compares the file with the curriculum in the profile and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): courses whose status will change, unknown course codes, and mismatches with the curriculum such as total credits, or a course that the file places in a different block from the one derived from the curriculum.\newline 4. The Student confirms.\newline 5. In one transaction, the system writes the results of graded courses and graduation conditions, and keeps in-progress courses declared by the Student.\newline 6. The system reports the number of courses written. \\
+\hline
+\textbf{Alternate flow} & 3a. The file does not match the curriculum in the profile, for example different total credits or many courses outside the curriculum: the preview warns clearly, and the Student may cancel, select another curriculum (UC02) and import again.\newline 3b. A course in the file belongs to the ``outside the curriculum'' block: it is recorded as a course outside the curriculum.\newline 4a. The Student cancels: nothing is saved. \\
+\hline
+\textbf{Exception} & E1. The file is not an Excel file, or its column headers do not follow the template: the system indicates missing or unknown columns and saves nothing.\newline E2. No curriculum selected: the system asks the Student to set up the profile first (UC02).\newline E3. Save error: the transaction is rolled back and the course results stay as before. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC04 --- Adjust Academic Progress}
+\label{uc:04}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Adjust Academic Progress \\
+\hline
+\textbf{Related req.} & FR-2.2, FR-2.4; NFR-4.1 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to declare or correct progress when no myBK file has been imported, or when the file is incomplete, for example for the courses in progress this semester (the file contains only courses with results). \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. \\
+\hline
+\textbf{Post-conditions} & The course results contain exactly the changes the Student confirmed, or stay unchanged if the Student cancels. \\
+\hline
+\textbf{Normal flow} & 1. The system shows the courses of the curriculum by knowledge block, each with its current status.\newline 2. The Student corrects the status of the courses: in progress, passed or failed, or clears the result of a course (not taken).\newline 3. The system keeps the changes as a draft and shows what is unsaved.\newline 4. The Student saves.\newline 5. In one transaction, the system writes all changes and reports success. \\
+\hline
+\textbf{Alternate flow} & 2a. The Student adds an in-progress course by its course code, including a course outside the curriculum.\newline 2b. The Student has no progress yet: the Student fills the statuses from the teaching plan of the curriculum in one step, then corrects the other courses.\newline 4a. The Student discards the draft: nothing is saved. \\
+\hline
+\textbf{Exception} & E1. Unknown course code: the system refuses to add that course.\newline E2. Save error: the transaction is rolled back and no change is written. \\
+\hline
+\end{longtable}
+
+\subsection{Progress Viewing and Browsing}
+\label{app:uc-progress}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/4-uc-progress.pdf}
+    \caption{Progress viewing and browsing use cases}
+    \label{fig:uc-progress}
+\end{figure}
+A Student views progress as statistics or as course relations, and browses curricula and course details. Locked courses come with their reasons.
+
+\subsubsection{UC05 --- View Academic Progress}
+\label{uc:05}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & View Academic Progress \\
+\hline
+\textbf{Related req.} & FR-2.4, FR-2.8, FR-2.9; NFR-2.1, NFR-2.2 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to know what they have passed, what is missing, which courses they can take and which are still locked. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. \\
+\hline
+\textbf{Post-conditions} & No data is changed. \\
+\hline
+\textbf{Normal flow} & 1. The Student chooses to view progress.\newline 2. The system reads the Student's course results and the curriculum.\newline 3. The system computes the indicators: credits earned in each block against its requirement, GPA, completion of each specialization, credit thresholds for registering the internship, the specialized project and the thesis, and courses that need attention (failed, behind the teaching plan, blocking many later courses) (sub-use case \emph{View Study Statistics}).\newline 4. The system shows the result together with the curriculum used for the computation. \\
+\hline
+\textbf{Alternate flow} & 1a. The Student views the relations between courses (sub-use case \emph{View Course Relations}): the system shows all relations between the courses of the curriculum, each course with its state for the Student: passed, in progress, failed, available, locked.\newline 1b. The Student selects a locked course: the system shows which courses are missing and through which kind of relation (UC09).\newline 3a. The Student has no progress: the system considers no course taken and still shows the requirements of the curriculum. \\
+\hline
+\textbf{Exception} & E1. No curriculum selected: the system asks the Student to set up the profile first (UC02). \\
+\hline
+\end{longtable}
+
+\subsubsection{UC06 --- Browse Curricula and Courses}
+\label{uc:06}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Browse Curricula and Courses \\
+\hline
+\textbf{Related req.} & FR-2.6, FR-2.7; NFR-1.1, NFR-2.2 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to understand the structure of a curriculum and the details of a course before deciding to take it. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in. \\
+\hline
+\textbf{Post-conditions} & No data is changed. \\
+\hline
+\textbf{Normal flow} & 1. The Student chooses to view their curriculum (sub-use case \emph{View Curriculum}).\newline 2. The system shows the teaching plan by year and term, the knowledge blocks with their completion requirements, the specializations, and the graduation conditions that are not regular courses.\newline 3. The Student selects a course (sub-use case \emph{View Course Details}).\newline 4. The system shows the general information of the course, its outline, the semesters in which it has been offered, the courses required before it and the courses it unlocks in the curriculum.\newline 5. The system compares the course relations stated in the outline with those of the curriculum and shows the differences (sub-use case \emph{Compare Outline with Curriculum}). \\
+\hline
+\textbf{Alternate flow} & 3a. The Student searches for a course by code or name.\newline 4a. The course has no outline: the system shows the rest and reports that there is no outline.\newline 5a. Outline and curriculum agree: the system shows no differences. \\
+\hline
+\textbf{Exception} & E1. The course code does not exist: the system reports that it was not found. \\
+\hline
+\end{longtable}
+
+\subsection{Personal Plans and Explanations}
+\label{app:uc-plans}
+
+The use case diagram of this group is Figure~\ref{fig:uc-plans} in Section~\ref{subsubsec:uc-diagrams}.
+
+\subsubsection{UC08 --- Manage Personal Plans}
+\label{uc:08}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Manage Personal Plans \\
+\hline
+\textbf{Related req.} & FR-5.1--FR-5.6 \\
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Description} & Allows a Student to keep roadmaps as plans, reopen and edit them, choose one as the baseline and compare them. \\
+\hline
+\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. To save a plan, a roadmap must have just been generated (UC07). \\
+\hline
+\textbf{Post-conditions} & The plans and the baseline are stored in the Student's account. \\
+\hline
+\textbf{Normal flow} & 1. The Student names the roadmap being viewed and saves it as a plan (sub-use case \emph{Save Plan}).\newline 2. The system stores the plan together with the scenario that produced it. \\
+\hline
+\textbf{Alternate flow} & 1a. When saving, the Student sets the plan as the baseline (sub-use case \emph{Set as Baseline}): later solving runs try to keep the roadmap close to it (UC07, step 7).\newline 1b. The Student reopens a saved plan (sub-use case \emph{Reopen Plan}): the system restores its scenario and roadmap without solving again.\newline 1c. The Student edits a plan directly on the roadmap: moves a course to another semester, which pins it there; pins or unpins a course; replaces a course with another course of the same elective group; or changes the settings of a semester (skip it, study in summer, target credits). When the Student selects a course, the system shows the semesters it can be moved to and why the others are not allowed. The edited plan is checked only when the Student solves again (UC07).\newline 1d. The system reports the problems of a plan at the semester concerned, for example a semester above the credit limit or a course rarely offered in that semester.\newline 1e. The Student compares two plans (sub-use case \emph{Compare Plans}): the system compares the expected graduation semester, the number of main semesters outside the recommended credit range, the heaviest semester, summer credits, the number of required courses later than the teaching plan, the number of warnings, and the differences between the two scenarios.\newline 1f. The Student compares a plan with the teaching plan of the curriculum (sub-use case \emph{Compare with Teaching Plan}) using the same criteria.\newline 1g. The Student deletes a plan. \\
+\hline
+\textbf{Exception} & E1. The maximum number of plans is reached: the system replaces the oldest plan that is not the baseline and informs the Student.\newline E2. Save error: the system reports that the plan was not saved. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC09 --- Explain Results}
+\label{uc:09}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Explain Results \\
+\hline
+\textbf{Related req.} & FR-2.5, FR-2.9, FR-4.1, FR-4.6; NFR-2.1, NFR-2.2 \\
+\hline
+\textbf{Actor} & Student (through UC05 and UC07) \\
+\hline
+\textbf{Description} & Attaches a reason to every result of the system. Included by UC05 and UC07. A reason points to a concrete rule the Student can look up, never to the internal mechanism of the solver. \\
+\hline
+\textbf{Pre-conditions} & There is a result to explain: progress (UC05) or a roadmap (UC07). \\
+\hline
+\textbf{Post-conditions} & Each result has a reason referring to a rule, together with the assumptions used. \\
+\hline
+\textbf{Normal flow} & 1. The system receives a result to explain, from UC05 or UC07.\newline 2. For each item of the result, the system states its reason, referring to a rule the Student can look up.\newline 3. The system lists the assumptions used, for example a course without offering history is assumed to be offered, and the input data, for example which curriculum and the Student's current progress. \\
+\hline
+\textbf{Alternate flow} & 2a. Progress (UC05): for each locked course, the system states which courses are missing and through which kind of relation (prerequisite, prior, corequisite).\newline 2b. Roadmap (UC07): for each course, the system states why it is in that semester, for example its prerequisite was passed in the previous semester, it is offered in this semester, or a knowledge block is still incomplete; for each preference, it reports met, partly met or not met, with a reason.\newline 2c. Roadmap (UC07): the thesis is scheduled while a graduation condition, for example the English-language standard, is not yet met: the system reminds the Student at that semester. \\
+\hline
+\textbf{Exception} & E1. A reason cannot be linked to any object in the reference data: the system still shows it but marks it as not traceable, instead of dropping it. \\
+\hline
+\end{longtable}
+
+\subsection{Reference Data Administration}
+\label{app:uc-admin}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/7-uc-admin.pdf}
+    \caption{Reference data administration use cases}
+    \label{fig:uc-admin}
+\end{figure}
+An Admin imports curricula and course outlines from files in a standard format and makes targeted edits through the user interface.
+
+\subsubsection{UC10 --- Import Curriculum}
+\label{uc:10}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Import Curriculum \\
+\hline
+\textbf{Related req.} & FR-3.7; NFR-1.2, NFR-1.3, NFR-1.4 \\
+\hline
+\textbf{Actor} & Admin \\
+\hline
+\textbf{Description} & Allows an Admin to load a complete curriculum into the system, or update an existing one, from one file in a standard format. This is the main way to load and update the rule base. \\
+\hline
+\textbf{Pre-conditions} & The Admin is signed in and has a curriculum file in the standard format, produced by a data preparation tool outside the system. \\
+\hline
+\textbf{Post-conditions} & The curriculum in the system matches the file: general information, courses and recommended terms, knowledge blocks and completion requirements, specializations, course relations and graduation conditions. Courses not yet in the catalogue are added to it.\newline Other curricula are not affected. \\
+\hline
+\textbf{Normal flow} & 1. The Admin gives the curriculum file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system validates the whole content: every course has a valid code and number of credits; every block has a valid completion requirement and contains only courses of the curriculum; every relation points to courses of the curriculum; mandatory relations do not form a cycle; every block has a kind code (for example graduation, graduation condition).\newline 4. The system compares the file with the existing curriculum of the same code and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): what will be added, changed and removed.\newline 5. The Admin confirms.\newline 6. The system writes the whole curriculum in one transaction.\newline 7. The system reports the number of items added, changed and removed. \\
+\hline
+\textbf{Alternate flow} & 4a. The curriculum does not exist yet: the preview lists everything that will be created.\newline 4b. The file is identical to the existing curriculum: the system reports no change and writes nothing.\newline 5a. The Admin cancels: nothing is saved. \\
+\hline
+\textbf{Exception} & E1. Wrong format or format version: the system rejects the whole file.\newline E2. Content errors: the system lists \textbf{all} errors with their locations and writes nothing.\newline E3. The file removes a course for which Students have course results: the preview warns, the Students' course results are kept, and the course is treated as outside the curriculum.\newline E4. Write error: the transaction is rolled back and the curriculum stays as before. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC11 --- Edit Reference Data}
+\label{uc:11}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Edit Reference Data \\
+\hline
+\textbf{Related req.} & FR-3.1--FR-3.6; NFR-1.3, NFR-1.4, NFR-5.3 \\
+\hline
+\textbf{Actor} & Admin \\
+\hline
+\textbf{Description} & Allows an Admin to make a targeted edit, fixing one mistake or recording one new fact, without recreating a whole curriculum file. \\
+\hline
+\textbf{Pre-conditions} & The Admin is signed in. \\
+\hline
+\textbf{Post-conditions} & The edited item is updated. Other curricula are not affected. \\
+\hline
+\textbf{Normal flow} & 1. The Admin finds a course by code or name, or opens a curriculum.\newline 2. The system shows the current data; large lists are paginated.\newline 3. The Admin edits one item.\newline 4. The system validates and saves the change. \\
+\hline
+\textbf{Alternate flow} & 3a. Edit the information of a course or the semesters in which it was offered (sub-use case \emph{Edit Course and Offering History}).\newline 3b. Edit the recommended term of a course, or add a course to or remove it from a block (sub-use case \emph{Edit Curriculum Courses and Knowledge Blocks}).\newline 3c. Add, edit or remove a relation between two courses of a curriculum (sub-use case \emph{Edit Course Relations}).\newline 3d. Edit a graduation condition that is not a regular course (sub-use case \emph{Edit Graduation Conditions}), for example the English-language standard. \\
+\hline
+\textbf{Exception} & E1. A new mandatory relation forms a cycle: the system refuses.\newline E2. The data violates a constraint, for example a duplicate course in a curriculum or a malformed semester code: the system refuses and indicates the error. \\
+\hline
+\end{longtable}
+
+\subsubsection{UC12 --- Import Course Outlines}
+\label{uc:12}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\hline
+\textbf{Name} & Import Course Outlines \\
+\hline
+\textbf{Related req.} & FR-3.8; NFR-1.1 \\
+\hline
+\textbf{Actor} & Admin \\
+\hline
+\textbf{Description} & Allows an Admin to update course outlines in bulk from one file in a standard format, and to detect outlines that conflict with the curriculum. \\
+\hline
+\textbf{Pre-conditions} & The Admin is signed in and has an outline file in the standard format, produced by a data preparation tool outside the system. \\
+\hline
+\textbf{Post-conditions} & Outlines are added or updated by course code and version. No outline is deleted.\newline Courses and course relations are unchanged. \\
+\hline
+\textbf{Normal flow} & 1. The Admin gives the outline file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system checks each outline: course code, version, credits, total assessment weight.\newline 4. For each valid outline, the system creates it if new, updates it if its content differs, and skips it if its content is unchanged.\newline 5. The system reports the result: outlines received, created, updated, unchanged and skipped, with the reasons for skipping.\newline 6. The system compares the course relations stated in outlines with those of the curriculum and lists the conflicts (sub-use case \emph{Compare Outline with Curriculum}). \\
+\hline
+\textbf{Alternate flow} & 6a. The Admin reviews the conflicts and decides to fix a course relation (UC11) or to import the curriculum again (UC10). The system fixes nothing by itself. \\
+\hline
+\textbf{Exception} & E1. Wrong format or format version: the system rejects the whole file and writes nothing.\newline E2. Some outlines are invalid: the system \textbf{skips each of them as a whole} without trying to repair it, reports the reasons in the result, and still imports the rest.\newline E3. Write error: the transaction is rolled back and no outline of the file is written. \\
+\hline
+\end{longtable}

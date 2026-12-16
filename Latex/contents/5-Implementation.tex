@@ -1,7 +1,7 @@
 \section{Implementation}
 \label{sec:implementation}
 
-This section describes how the design of Section~\ref{sec:sys-design} is implemented in PODS. It only covers points that have a reason worth stating; each point is tied to an architectural decision (D1--D10, Sections~\ref{subsubsec:architecture-style} and~\ref{subsubsec:architecture-decisions}) or to a non-functional requirement. Individual APIs and pages are not described one by one, and the complete business flows are given by the sequence diagrams of Section~\ref{sec:sys-analysis}. This section reaches the solvers only through the data contract.
+This section describes how the design of Section~\ref{sec:sys-design} is implemented in PODS. It only covers points that have a reason worth stating; each point is tied to the architecture (Section~\ref{subsubsec:architecture-style}) or to a requirement. Individual APIs and pages are not described one by one, and the complete business flows are given by the sequence diagrams of Section~\ref{subsec:sequence} and Appendix~\ref{app:sequence}. This section reaches the solvers only through the data contract.
 
 \subsection{Technology Choices}
 \label{subsec:impl-technology}
@@ -43,11 +43,11 @@ Testing & Jest, Supertest, pg-mem (Backend); pytest (solver service) \\
 \textbf{Option} & \textbf{Assessment} \\
 \hline
 \endhead
-\textbf{Single-page application (chosen)} & Every page is behind sign-in, so search-engine optimization is irrelevant. The architecture places some computation in the browser to react instantly (Decision D8: lock state of courses, preliminary check of a move, plan comparison). The build output is static files, so no additional process has to run \\
+\textbf{Single-page application (chosen)} & Every page is behind sign-in, so search-engine optimization is irrelevant. The architecture places some computation in the browser to react instantly (lock state of courses, preliminary check of a move, plan comparison). The build output is static files, so no additional process has to run \\
 \hline
 Server-side rendering (Next.js) & Its main benefits are SEO and a fast first load, neither of which is needed. In exchange, an extra Node.js process must run for the Frontend \\
 \hline
-Server-rendered templates in the Backend & Every drag-and-drop on the roadmap board would need a round trip to the server, contrary to Decision D8 \\
+Server-rendered templates in the Backend & Every drag-and-drop on the roadmap board would need a round trip to the server, although these checks are meant to answer instantly in the browser \\
 \hline
 \end{longtable}
 \endgroup
@@ -69,7 +69,7 @@ Angular & Rich in built-in structure, but heavy for the size of the application 
 \end{longtable}
 \endgroup
 
-The remaining libraries are \textbf{TanStack Query}, which holds server data (caching, refetching, and the loading and error states required by NFR-7.2) so that no hand-written store is needed for it; \textbf{React Router}, for routing and for restricting routes by role (Decision D10); and \textbf{Vite} as the build tool.
+The remaining libraries are \textbf{TanStack Query}, which holds server data (caching, refetching, and the loading and error states required by NFR-7.2) so that no hand-written store is needed for it; \textbf{React Router}, for routing and for restricting routes by role; and \textbf{Vite} as the build tool.
 
 \subsubsection{Backend}
 \label{subsubsec:impl-backend-tech}
@@ -86,7 +86,7 @@ Plain Express & Lighter, but module structure, guards and input validation would
 \hline
 Spring Boot (Java) & Complete, but adds a third language to the system and uses more resources at this scale \\
 \hline
-FastAPI / Django (Python) & Same language as the solvers. However, the architecture places solving in a separate service (Decision D1), so a Python Backend still could not call the solvers directly without breaking the bound on concurrent runs (NFR-5.4). The rest of the Backend is transactional reads and writes plus authorization, where Nest already provides modules and guards. Sharing TypeScript with the Frontend also allows sharing data types \\
+FastAPI / Django (Python) & Same language as the solvers. However, the architecture places solving in a separate service, so a Python Backend still could not call the solvers directly without breaking the bound on concurrent runs (NFR-5.4). The rest of the Backend is transactional reads and writes plus authorization, where Nest already provides modules and guards. Sharing TypeScript with the Frontend also allows sharing data types \\
 \hline
 \end{longtable}
 \endgroup
@@ -131,7 +131,7 @@ MongoDB & No foreign keys: every link between curricula, blocks, groups and cour
 \subsubsection{Solver Service}
 \label{subsubsec:impl-solver-runtime}
 
-\textbf{Language: Python.} This is a \textbf{constraint, not a choice}. The solvers are developed in Python with OR-Tools (CP-SAT) and \texttt{clingo} (ASP), and the solver service must load them inside its worker processes (Decision D1), so it must be written in Python as well.
+\textbf{Language: Python.} This is a \textbf{constraint, not a choice}. The solvers are developed in Python with OR-Tools (CP-SAT) and \texttt{clingo} (ASP), and the solver service must load them inside its worker processes, so it must be written in Python as well.
 
 \paragraph{Framework}
 
@@ -145,14 +145,14 @@ MongoDB & No foreign keys: every link between curricula, blocks, groups and cour
 \hline
 Flask & Familiar and light, but has no built-in schema validation and generates no documentation; both need extra libraries. Synchronous by default \\
 \hline
-gRPC (\texttt{grpcio}) & Strict types and fast, but needs protobuf tooling at both ends for an API with a single operation (rejected in Decision D1) \\
+gRPC (\texttt{grpcio}) & Strict types and fast, but needs protobuf tooling at both ends for an API with a single operation \\
 \hline
 \texttt{http.server} from the standard library & No extra dependency, but routing, validation and error handling must all be written by hand \\
 \hline
 \end{longtable}
 \endgroup
 
-\textbf{Worker pool.} The workers are \texttt{multiprocessing} processes managed by the service itself, each connected to the main process by a two-way pipe, rather than a \texttt{ProcessPoolExecutor}. The reason is that \texttt{ProcessPoolExecutor} cannot stop one running task, so it could not guarantee NFR-5.2 in the way Decision D1 requires (terminate the worker that exceeds the limit and start a new one).
+\textbf{Worker pool.} The workers are \texttt{multiprocessing} processes managed by the service itself, each connected to the main process by a two-way pipe, rather than a \texttt{ProcessPoolExecutor}. The reason is that \texttt{ProcessPoolExecutor} cannot stop one running task, so it could not guarantee NFR-5.2 in the way the architecture requires (terminate the worker that exceeds the limit and start a new one).
 
 \textbf{Relation to the solver code.} The solver service is part of the application code, in \texttt{SolverService/}. It loads the solver code (the \texttt{planner} package) from a directory given by an environment variable (Section~\ref{subsec:impl-configuration}); it neither copies nor modifies that code. The Backend no longer needs Python and reads no file in the solver directory.
 
@@ -231,7 +231,7 @@ Modules call each other through NestJS dependency injection, within the same pro
 \end{longtable}
 \endgroup
 
-Dependencies go in \textbf{one direction only}, from student data to reference data, never the other way, and there is no cycle. This direction matches the split of the ERD into reference data and student data: reference data exists and can be validated without knowing about any student.
+Dependencies go in \textbf{one direction only}, from student data to reference data, never the other way, and there is no cycle. This direction matches the separation of reference data and student data in the ERD: reference data exists and can be validated without knowing about any student.
 
 \paragraph{Rule 1: writes go through the owning module}
 Only the module that owns a table writes to it. Another module that needs to change that data must call the owner's service. Validation, transactions and business rules of each table therefore live in one place. For example, importing progress from Excel writes course results, so it belongs to \texttt{student}, not to \texttt{planner}.
@@ -298,9 +298,9 @@ Admin & Courses and course outlines (targeted edits, outline file import) & UC11
 \end{longtable}
 \endgroup
 
-\textbf{Authorization in the Frontend (Decision D10).} After sign-in, the Frontend knows the user's role, and menus and routes are filtered by \textbf{role} only; there is no per-page permission table. This is a convenience; the real line of defence is the guards in the Backend.
+\textbf{Authorization in the Frontend.} After sign-in, the Frontend knows the user's role, and menus and routes are filtered by \textbf{role} only; there is no per-page permission table. This is a convenience; the real line of defence is the guards in the Backend.
 
-\textbf{Route-based code splitting (Decision D4).} The Admin pages are built into a separate code bundle that is loaded only when the user has the Admin role.
+\textbf{Route-based code splitting.} The Admin pages are built into a separate code bundle that is loaded only when the user has the Admin role.
 
 \subsubsection{Solver Service}
 \label{subsubsec:impl-solver-structure}
@@ -345,7 +345,7 @@ Each point below states the requirement or decision it serves, how it is impleme
 \subsubsection{Authentication and Authorization}
 \label{subsubsec:impl-auth}
 
-\textit{Serves Decisions D9 and D10 and NFR-3.}
+\textit{Serves NFR-3.}
 
 \paragraph{Sessions}
 \begin{itemize}
@@ -357,7 +357,7 @@ Each point below states the requirement or decision it serves, how it is impleme
 \paragraph{Checking every request}
 \begin{itemize}
     \item The authentication guard verifies the token signature and then checks that the session \textbf{still exists in the database and has not expired}.
-    \item Because the database is checked, the token is only a safe carrier for the session id. Signing out deletes the session row, so the token becomes invalid immediately even before it expires. This is why Decision D9 chose server-side sessions.
+    \item Because the database is checked, the token is only a safe carrier for the session id. Signing out deletes the session row, so the token becomes invalid immediately even before it expires. This is why server-side sessions were chosen.
     \item The user of a request is taken from the session. Personal-data APIs do not accept a user id as a parameter (NFR-3.2).
 \end{itemize}
 
@@ -425,7 +425,7 @@ Implementation: a guard extends NestJS's \texttt{ThrottlerGuard} and overrides h
 \subsubsection{Importing Progress from the myBK Excel File}
 \label{subsubsec:impl-excel-import}
 
-\textit{Serves UC03, Decision D6, NFR-3.4 and NFR-4.1.}
+\textit{Serves UC03, NFR-3.4 and NFR-4.1.}
 
 \paragraph{Receiving the file}
 The file is uploaded with the request and kept \textbf{in memory}, never written to disk; its size is limited and only one file is accepted. The Backend reads it with an Excel library for Node.js. Two options were considered, \texttt{exceljs} and SheetJS; \texttt{exceljs} was chosen because it is published normally on npm and reads the \texttt{.xlsx} format produced by myBK.
@@ -464,7 +464,7 @@ The import is compared with the stored curriculum to find what is added, changed
 \subsubsection{Calling the Solver}
 \label{subsubsec:impl-solver-call}
 
-\textit{Serves Decisions D1--D3 and D5, NFR-5.2, NFR-5.4 and NFR-6.1.}
+\textit{Serves NFR-5.2, NFR-5.4 and NFR-6.1.}
 
 \paragraph{Building the input}
 The Backend reads the curriculum, the course results, the offering history, the scenario and the baseline plan, and converts them into JSON according to the solver contract.
@@ -564,7 +564,7 @@ Progress adjustment & An unknown course code means no change is written & UC04, 
 \hline
 Curriculum import & All errors are returned at once; a cycle of mandatory relations is rejected; nothing is written on error; importing curriculum A leaves curriculum B unchanged & UC10, NFR-1.4 \\
 \hline
-Solver input & Contains no personal data; the counted block is derived correctly from curriculum and specialization; a solver name outside the allow list is rejected & D5, D3, FR-2.9 \\
+Solver input & Contains no personal data; the counted block is derived correctly from curriculum and specialization; a solver name outside the allow list is rejected & FR-2.9, NFR-3.6 \\
 \hline
 Roadmap solving & Data before and after a solving run are identical & NFR-4.2 \\
 \hline
@@ -590,7 +590,7 @@ The Backend tests need no Python. The test that calls a real solver service skip
 \endhead
 A missing or wrong token is rejected & Protection of the internal API \\
 \hline
-A solver name outside the allow list, a wrong contract version or a missing field returns 422, and no solver is called & D5, NFR-6.1 \\
+A solver name outside the allow list, a wrong contract version or a missing field returns 422, and no solver is called & NFR-6.1 \\
 \hline
 The fake solver sleeps beyond the hard limit: ``timeout'' arrives on time, the worker is terminated and replaced, and the next request still runs & NFR-5.2 \\
 \hline
@@ -611,82 +611,5 @@ pg-mem does not support every PostgreSQL feature, notably domains, \texttt{GENER
 \subsection{Configuration and Deployment}
 \label{subsec:impl-configuration}
 
-\subsubsection{Environment Variables}
-\label{subsubsec:impl-env}
+Each of the Backend and the Solver service reads its configuration from environment variables and \textbf{validates the whole configuration at start-up}, stopping immediately if anything is missing or invalid instead of running with dangerous defaults; secret keys and passwords exist only on the machine that runs the system. The two services are linked only by two settings on the Backend side, the URL of the Solver service and the shared service token, and the Backend waits slightly longer than the hard limit of the service, so that in the normal case the service itself answers ``timeout''. The complete list of variables and the steps to rebuild the system from scratch are given in Appendix~\ref{app:deployment}.
 
-The Backend reads its configuration from environment variables (a \texttt{.env} file, with a template in \texttt{.env.example}). At start-up it \textbf{validates the whole configuration} and stops immediately if anything is missing or invalid, instead of running with dangerous defaults (Table~\ref{tab:impl-env}).
-
-\begingroup\small
-\begin{longtable}{|P{0.30\textwidth}|P{0.34\textwidth}|P{0.26\textwidth}|}
-\caption{Backend environment variables}\label{tab:impl-env}\\
-\hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
-\hline
-\endhead
-\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD}, \texttt{DB\_NAME}, \texttt{DB\_SCHEMA} & PostgreSQL connection & Required \\
-\hline
-\texttt{DB\_SSL\_MODE} & Encryption of the database connection (enabled when the database is on another machine) & \\
-\hline
-\texttt{JWT\_ACCESS\_SECRET} & Key that signs session tokens & Required, at least 32 characters \\
-\hline
-\texttt{SESSION\_TTL\_SECONDS} & Session lifetime (default 86,400 seconds) & Integer, at most 30 days \\
-\hline
-\texttt{CORS\_ORIGINS} & Origins allowed to call the API & Required; must be HTTPS in production \\
-\hline
-\texttt{PORT}, \texttt{NODE\_ENV} & Port and environment & \texttt{NODE\_ENV} $\in$ \{development, test, production\} \\
-\hline
-\texttt{SOLVER\_URL} & Address of the solver service (default \texttt{http://127.0.0.1:8001}) & Required \\
-\hline
-\texttt{SOLVER\_TOKEN} & Service token sent with every solving request & Required, at least 32 characters \\
-\hline
-\texttt{SOLVER\_TIMEOUT\_MS} & How long the Backend waits for the solver service (default 65,000 ms) & Must exceed the hard limit of the service \\
-\hline
-\end{longtable}
-\endgroup
-
-The \textbf{solver service} reads its own configuration (a \texttt{.env} file in \texttt{SolverService/}) and also validates it at start-up (Table~\ref{tab:impl-env-solver}).
-
-\begingroup\small
-\begin{longtable}{|P{0.30\textwidth}|P{0.34\textwidth}|P{0.26\textwidth}|}
-\caption{Solver service environment variables}\label{tab:impl-env-solver}\\
-\hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
-\hline
-\endhead
-\texttt{PLANNER\_DIR} & Directory of the solver code & Required; the \texttt{planner} package must load \\
-\hline
-\texttt{SOLVER\_TOKEN} & Service token, same as in the Backend & Required, at least 32 characters \\
-\hline
-\texttt{SOLVER\_WORKERS} & Number of workers, which is also the maximum number of concurrent runs (default 2) & Integer $\geq 1$ \\
-\hline
-\texttt{SOLVER\_HARD\_LIMIT\_S} & Hard limit of each solving run (default 60 seconds) & Integer $> 0$ \\
-\hline
-\texttt{SOLVER\_HOST}, \texttt{SOLVER\_PORT} & Listening address (default \texttt{127.0.0.1:8001}) & Must not be a public address in production \\
-\hline
-\end{longtable}
-\endgroup
-
-The Frontend only has \texttt{VITE\_API\_URL} (the API path). During development, Vite forwards \texttt{/api} to the Backend, so the Frontend and the Backend share the same origin. The \texttt{.env} files are not committed: secret keys and database passwords exist only on the machine that runs the system.
-
-\subsubsection{Rebuilding the System}
-\label{subsubsec:impl-rebuild}
-
-A new environment is built from scratch in the following steps:
-\begin{enumerate}
-    \item \textbf{Database:} create an empty PostgreSQL database and run the migrations (\texttt{npm run migration:run} in \texttt{Backend/}).
-    \item \textbf{Solver service:} place the solver code in a directory. In \texttt{SolverService/}, create a \texttt{.venv}, install the libraries of the service and of the solvers (following the solver documentation), configure \texttt{.env} with \texttt{PLANNER\_DIR} pointing to the solver directory, and start it with Uvicorn. Check that \texttt{GET /health} reports all workers and both solvers.
-    \item \textbf{Backend:} configure \texttt{.env} (with \texttt{SOLVER\_URL} and a \texttt{SOLVER\_TOKEN} matching the solver service), install dependencies (\texttt{npm install}), build (\texttt{npm run build}) and start (\texttt{npm start}).
-    \item \textbf{Admin account:} create it with \texttt{npm run admin:create}.
-    \item \textbf{Reference data:} the Admin signs in and imports the curriculum files (UC10) and the course outline files (UC12).
-    \item \textbf{Frontend:} configure \texttt{.env} and build (\texttt{npm run build}). The \texttt{dist/} folder contains static files, served by a web server on the same origin as the API.
-\end{enumerate}
-
-After the rebuild, run \texttt{npm test} in \texttt{Backend/}, \texttt{pytest} in \texttt{SolverService/}, and the database constraint script (Section~\ref{subsubsec:impl-db-tests}).

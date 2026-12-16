@@ -1,0 +1,63 @@
+\section{Sequence Diagrams}
+\label{app:sequence}
+
+This appendix contains the sequence diagrams not shown in Section~\ref{subsec:sequence}. They follow the same conventions: messages are written in business terms, every request that needs an account carries the session, and authorization is drawn only in the reference data diagrams.
+
+\subsection{Set Up Academic Profile}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/1-seq-profile.pdf}
+    \caption{Sequence diagram: set up academic profile}
+    \label{fig:seq-profile}
+\end{figure}
+
+\subsection{Adjust Academic Progress}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/3-seq-adjust.pdf}
+    \caption{Sequence diagram: adjust academic progress}
+    \label{fig:seq-adjust}
+\end{figure}
+
+\subsection{View Academic Progress}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/4-seq-progress.pdf}
+    \caption{Sequence diagram: view academic progress}
+    \label{fig:seq-progress}
+\end{figure}
+
+\subsection{Manage Personal Plans}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/6-seq-plans.pdf}
+    \caption{Sequence diagram: manage personal plans}
+    \label{fig:seq-plans}
+\end{figure}
+
+\subsection{Import Curriculum}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/7-seq-import-curriculum.pdf}
+    \caption{Sequence diagram: import curriculum}
+    \label{fig:seq-curriculum}
+\end{figure}
+
+\subsection{Edit Reference Data}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/8-seq-edit.pdf}
+    \caption{Sequence diagram: edit reference data}
+    \label{fig:seq-edit}
+\end{figure}
+
+\subsection{Import Course Outlines}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/9-seq-import-outlines.pdf}
+    \caption{Sequence diagram: import course outlines}
+    \label{fig:seq-outlines}
+\end{figure}
+
+\textbf{Why is this acceptable although the source data is not yet clean?} A course outline is \textbf{not a rule} (NFR-1.1): it is used only for display and comparison, so a wrong outline cannot make a roadmap wrong. In addition, there are three layers of protection: each outline is checked at import time; an import never deletes outlines and never changes courses or course relations; and the comparison with the curriculum exposes mistakes.
+

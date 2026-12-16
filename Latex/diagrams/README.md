@@ -9,7 +9,8 @@ Every diagram in the report is built from a source in this folder. The PDF used 
 | `activity/` | 2 activity diagrams | TikZ standalone, style `act-style.tex` | `image/activity/` |
 | `architecture/` | overall architecture | TikZ standalone | `image/architecture/` |
 | `domain/` | 2 domain-model class diagrams | Python (`uml.py` + one script per diagram) → SVG | `image/domain/` |
-| `erd/` | 2 ERDs, Chen notation | Python (`chen.py` + one script per diagram) → SVG | `image/erd/` |
+| `erd/` | 1 ERD, Chen notation | Python (`chen.py` + `erd.py`) → SVG and `erd.drawio` | `image/erd/` |
+| `ui/` | UI flow + 10 black-and-white wireframes (`wf-*.tex`) | TikZ; wireframes are standalone with `wf-preamble.tex` and `wf-style.tex`; `ui-flow.tex` is `\input` by the report | `image/ui/` |
 
 The styles in this folder differ from `Latex/contents/usecase/style.tex`, which `main.tex` still inputs. Do not `\input` a diagram body into the report; include its PDF instead.
 
@@ -28,15 +29,16 @@ rm -f *.aux *.log
 cd Latex/diagrams
 T=$(mktemp -d)
 python domain/uml_reference_data.py $T && python domain/uml_student_data.py $T
-python erd/erd_reference_data.py $T   && python erd/erd_student_data.py $T
+python erd/erd.py $T
 for f in class-diagram-reference-data class-diagram-student-data; do
   inkscape $T/$f.svg --export-type=pdf --export-filename=../image/domain/$f.pdf; done
-for f in erd-reference-data erd-student-data; do
-  inkscape $T/$f.svg --export-type=pdf --export-filename=../image/erd/$f.pdf; done
+inkscape $T/erd.svg --export-type=pdf --export-filename=../image/erd/erd.pdf
 ```
+
+`erd.py` also writes `erd.drawio` with the same layout, black and white. To lay the ERD out by hand, open `erd/erd.drawio` in diagrams.net and export it to `image/erd/erd.pdf` (File → Export as → PDF, crop on). After that the `.drawio` file is the source: running `erd.py` into `erd/` would overwrite it.
 
 Notation:
 - **Class diagrams.** A filled diamond is composition, at the owner's end. A grey class with a dashed border and only a name belongs to the other diagram. Constraints are notes in `{ }`, attached by a dashed line.
-- **ERD (Elmasri–Navathe).** A double rectangle is a weak entity and a double diamond an identifying relationship. A solid underline marks a key and a dashed underline a partial key. A double ellipse is multi-valued and a dashed ellipse derived. A double line is total participation. A grey entity with a dashed border belongs to the other ERD.
+- **ERD (Elmasri–Navathe).** A double rectangle is a weak entity and a double diamond an identifying relationship. A solid underline marks a key and a dashed underline a partial key. A double ellipse is multi-valued and a dashed ellipse derived. A double line is total participation. COURSE sits in the middle; the curriculum is above it on the left, the course catalogue below it, and the student data on the right. Constraints the notation cannot draw are notes at the bottom right.
 
 The database schema these diagrams describe is in `database/01-schema.sql`.

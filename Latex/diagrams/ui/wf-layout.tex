@@ -1,0 +1,36 @@
+% Wireframe: common layout of every student page.
+\documentclass[11pt,border=4pt]{standalone}
+\input{wf-preamble}
+\begin{document}
+\begin{tikzpicture}
+  \draw[line width=0.9pt] (0,0) rectangle (16,-7);
+  % header bar
+  \draw[wfline] (0,-0.75) -- (16,-0.75);
+  \node[anchor=west, font=\normalsize\bfseries] at (0.25,-0.38) {PODS};
+  \node[wfbtn, anchor=east] (so) at (15.8,-0.38) {Sign out};
+  \node[wfbtn, anchor=east] (th) at ([xshift=-0.15cm]so.west) {Light / Dark};
+  \node[wftxt, anchor=east] at ([xshift=-0.2cm]th.west) {student@hcmut.edu.vn};
+  % sidebar
+  \draw[wfline] (4.0,-0.75) -- (4.0,-7);
+  \node[wfbold] at (0.25,-1.15) {Studying};
+  \fill[black] (0.15,-1.45) rectangle (3.85,-1.9);
+  \node[wftxt, text=white] at (0.35,-1.68) {Courses \& Plan};
+  \node[wftxt] at (0.35,-2.2) {Curriculum};
+  \node[wftxt] at (0.35,-2.65) {Course Recommendations};
+  \node[wftxt] at (0.35,-3.1) {Study Analytics};
+  \node[wftxt] at (0.35,-3.55) {Course Tree};
+  \node[wfbold] at (0.25,-4.15) {Account};
+  \node[wftxt] at (0.35,-4.55) {Personal Profile};
+  % content area
+  \node[anchor=west, font=\normalsize\bfseries] at (4.3,-1.25) {Page title};
+  \node[wfnote] at (4.3,-1.7) {What the figures of this page are based on};
+  \node[wfprimary, anchor=east] (ma) at (15.7,-1.3) {Main action};
+  \node[wfbtn, anchor=east] at ([xshift=-0.15cm]ma.west) {Secondary action};
+  \wfcardbox{4.3}{-2.2}{15.7}{-4.4}{Card}
+  \wftext{4.6}{-2.95}{6}  \wftext{4.6}{-3.35}{9}  \wftext{4.6}{-3.75}{7.5}
+  \wfcardbox{4.3}{-4.65}{9.9}{-6.7}{Card}
+  \wfimg{4.6}{-5.1}{9.6}{-6.45}
+  \wfcardbox{10.1}{-4.65}{15.7}{-6.7}{Card}
+  \wftext{10.4}{-5.35}{4.5} \wftext{10.4}{-5.75}{5}  \wftext{10.4}{-6.15}{3.5}
+\end{tikzpicture}
+\end{document}

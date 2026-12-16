@@ -1,0 +1,41 @@
+% Wireframe: Curriculum page, Knowledge blocks tab (UC06).
+\documentclass[11pt,border=4pt]{standalone}
+\input{wf-preamble}
+\begin{document}
+\begin{tikzpicture}
+  \wfframe{16}{7.9}{Curriculum}{Read only: no course status and no edit button}
+  \node[wfbtn, anchor=east] at (15.75,-0.45) {Change curriculum};
+  \wfcardbox{0.25}{-1.3}{15.75}{-3.05}{Summary}
+  \node[wftxt] at (0.5,-1.95) {Code: CS-2023-KHMT};
+  \node[wftxt] at (4.4,-1.95) {Major: Computer Science};
+  \node[wftxt] at (8.6,-1.95) {Cohort: 2023};
+  \node[wftxt] at (11.6,-1.95) {Duration: 4 years};
+  \node[wftxt] at (0.5,-2.55) {Credits to graduate: 128};
+  \node[wftxt] at (4.4,-2.55) {Credits per semester: min--max};
+  \node[wftxt] at (8.6,-2.55) {Specializations: 4};
+  \node[wftxt] at (11.6,-2.55) {Source: myBK, 02/12/2026};
+  % tabs
+  \node[wftxt] (t1) at (0.5,-3.5) {Introduction};
+  \node[wftxt, right=0.5cm of t1] (t2) {Teaching plan};
+  \node[wfbold, right=0.5cm of t2] (t3) {Knowledge blocks};
+  \node[wftxt, right=0.5cm of t3] (t4) {Specializations};
+  \node[wftxt, right=0.5cm of t4] (t5) {Graduation conditions};
+  \wfhr{0.25}{15.75}{-3.75}
+  \draw[line width=1.6pt] (t3.south west |- 0,-3.75) -- (t3.south east |- 0,-3.75);
+  % blocks table
+  \node[wfbold] at (0.5,-4.15) {Block}; \node[wfbold] at (6.0,-4.15) {Type}; \node[wfbold] at (7.9,-4.15) {Requirement};
+  \node[wfbold] at (10.4,-4.15) {Courses}; \node[wfbold] at (12.0,-4.15) {Suggested semester};
+  \wfhr{0.25}{15.75}{-4.4}
+  \node[wftxt] at (0.5,-4.75) {\wfright General education}; \node[wftxt] at (6.0,-4.75) {Required};
+  \node[wftxt] at (7.9,-4.75) {all courses}; \node[wftxt] at (10.4,-4.75) {12}; \node[wftxt] at (12.0,-4.75) {1--4};
+  \node[wftxt] at (0.5,-5.2) {\wfopen Major elective A}; \node[wftxt] at (6.0,-5.2) {Elective};
+  \node[wftxt] at (7.9,-5.2) {6 credits}; \node[wftxt] at (10.4,-5.2) {9}; \node[wftxt] at (12.0,-5.2) {5--6};
+  \foreach \y/\c in {-5.6/CO3011, -5.95/CO3013, -6.3/CO3015} {
+    \node[wftxt] at (1.0,\y) {\c}; \wftext{2.4}{\y}{3.2}; \node[wftxt] at (6.0,\y) {3 credits};
+  }
+  \node[wftxt] at (0.5,-6.75) {\wfright Specialization: Artificial Intelligence}; \node[wftxt] at (6.0,-6.75) {Elective};
+  \node[wftxt] at (7.9,-6.75) {12 credits}; \node[wftxt] at (10.4,-6.75) {10}; \node[wftxt] at (12.0,-6.75) {6--7};
+  \node[wftxt] at (0.5,-7.2) {\wfright Free elective}; \node[wftxt] at (6.0,-7.2) {Elective};
+  \node[wftxt] at (7.9,-7.2) {9 credits}; \node[wftxt] at (10.4,-7.2) {--}; \node[wftxt] at (12.0,-7.2) {--};
+\end{tikzpicture}
+\end{document}

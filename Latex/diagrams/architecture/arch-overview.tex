@@ -34,12 +34,12 @@
         {\scriptsize roadmap-board edits checked in the browser)}};
 
   \node[comp, minimum width=3.9cm, minimum height=2.2cm] (be) at (5.2,6.75)
-       {Backend Server\\[-1pt]{\scriptsize (NestJS)}};
+       {Backend Service\\[-1pt]{\scriptsize (NestJS)}};
 
   \node[comp, minimum width=3.7cm, minimum height=2.2cm] (re) at (10.6,6.75)
-       {Solver Service\\[-1pt]{\scriptsize (FastAPI)}\\[1pt]
-        {\scriptsize pool of pre-started workers:}\\[-2pt]
-        {\scriptsize CP-SAT or clingo}};
+       {Solver Service\\[-1pt]{\scriptsize (FastAPI, Google Cloud Run)}\\[1pt]
+        {\scriptsize one run per instance:}\\[-2pt]
+        {\scriptsize greedy, CP-SAT or clingo}};
 
   \node[ext, minimum width=4.2cm, minimum height=1.8cm] (src) at (-0.5,11.0)
        {myBK\\[-1pt]{\scriptsize (university system: curriculum}\\[-2pt]{\scriptsize API, course outlines)}};
@@ -54,7 +54,7 @@
 
   % ---------------- Flows ----------------
   \draw[flow] (4.6,10.35) -- (4.6,7.85) node[lbl, pos=0.45] {RESTful APIs\\(HTTPS, session cookie)};
-  \draw[flow] (7.15,7.15) -- (8.75,7.15) node[lbl, midway, above=1pt, fill=none] {HTTP/JSON};
+  \draw[flow] (7.15,7.15) -- (8.75,7.15) node[lbl, midway, above=1pt, fill=none] {HTTPS + key};
   \draw[flow] (8.75,6.35) -- (7.15,6.35) node[lbl, midway, below=1pt, fill=none] {JSON result};
   \draw[flow] (4.8,5.65) -- (db.north) node[lbl, midway] {SQL queries\\(TypeORM)};
   \draw[flow] (asp.north) -- (11.4,5.65) node[lbl, midway] {Loaded by\\the solvers};

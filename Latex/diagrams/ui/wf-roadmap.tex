@@ -1,0 +1,105 @@
+% Wireframe: Course Recommendation page, Roadmap tab (UC07, UC08).
+\documentclass[11pt,border=4pt]{standalone}
+\input{wf-preamble}
+\begin{document}
+\begin{tikzpicture}[
+    rc/.style={wfcourse},
+    now/.style={line width=1.3pt},
+    sel/.style={fill=black, text=white},
+    slot/.style={dashed},
+    dim/.style={draw=gray!60, text=gray!60},
+  ]
+  \wfframe{16}{13.15}{Course Recommendations}{Based on CS-2023-KHMT, current semester 251}
+  % tabs
+  \node[wfbold] (t1) at (0.3,-1.35) {Roadmap};
+  \node[wftxt, right=0.6cm of t1] {Saved plans \& Compare (3)};
+  \wfhr{0.25}{15.75}{-1.6}
+  \draw[line width=1.6pt] (t1.south west |- 0,-1.6) -- (t1.south east |- 0,-1.6);
+  % command bar
+  \draw[wfline] (0.25,-1.8) rectangle (15.75,-2.45);
+  \node[wfprimary] (sv) at (0.45,-2.12) {Solve};
+  \node[wfbtn, anchor=west] (un) at ([xshift=0.15cm]sv.east) {Undo};
+  \node[wftag, anchor=west] at ([xshift=0.3cm]un.east) {Solved $\cdot$ optimal};
+  \node[wfbtn, anchor=east] (sa) at (15.55,-2.12) {Save as plan\ldots};
+  \node[wfbtn, anchor=east] at ([xshift=-0.15cm]sa.west) {Viewing: unsaved roadmap\wfdown};
+  % summary row
+  \node[wftxt] at (0.3,-2.9) {Graduation: \textbf{272} (one semester earlier)};
+  \node[wftxt] at (6.0,-2.9) {Heaviest semester: \textbf{21} credits};
+  \node[wftxt] at (10.0,-2.9) {Summer: \textbf{6} credits};
+  \node[wfbtn, anchor=east] at (15.75,-2.9) {Result details (2)};
+  % semester board
+  \wfcardbox{0.25}{-3.3}{11.2}{-12.9}{Semester board}
+  \node[wfnote] at (0.45,-3.95) {thick: in progress \quad $\bullet$ pinned \quad dashed: elective slot \quad *: moved, not solved yet};
+  \foreach \y in {-4.35,-5.65,-6.7,-7.25,-8.65,-9.7,-10.3,-11.4} \wfhr{0.35}{11.1}{\y};
+  % 251 (current)
+  \node[wfbold] at (0.45,-4.8) {251 (now)}; \node[wftxt] at (0.45,-5.2) {16 credits};
+  \foreach \c/\x in {CO2011/3.1, CO2003/5.15, CO2013/7.2} {
+    \node[rc, now] at (\x,-4.8) {\c};
+    \node[font=\scriptsize] at (\x,-5.35) {Pass | Fail};
+  }
+  % 252
+  \node[wfbold] at (0.45,-5.95) {252}; \node[wftxt] at (0.45,-6.35) {18 credits};
+  \node[rc, sel] at (3.1,-6.17) {CO2017};
+  \node[rc] at (5.15,-6.17) {CO3001};
+  \node[rc, slot] at (7.2,-6.17) {Elective\\Major A};
+  \node[rc] at (9.25,-6.17) {CO3005*};
+  \node[font=\scriptsize] at (10.85,-6.17) {$\vdots$};
+  % 253 summer
+  \node[wfbold] at (0.45,-6.98) {253 summer};
+  \node[wfbtn, minimum height=0.36cm, inner sep=1.8pt] at (2.3,-6.98) {+ Take this summer};
+  % 261
+  \node[wfbold] at (0.45,-7.6) {261}; \node[wftxt] at (0.45,-8.0) {17 credits};
+  \node[rc] at (3.1,-7.75) {$\bullet$ CO3011};
+  \node[rc] at (5.15,-7.75) {CO3013};
+  \node[rc, slot] at (7.2,-7.75) {Elective\\Specialization};
+  \node[font=\scriptsize] at (10.85,-7.75) {$\vdots$};
+  \draw[wfline] (2.15,-8.17) rectangle (11.0,-8.53);
+  \node[wftxt] at (2.25,-8.35) {\textbf{!} CO3011 is rarely offered in term 1};
+  \node[wfbtn, anchor=east, minimum height=0.3cm, inner sep=1.2pt] at (10.95,-8.35) {Offered this semester};
+  % 262 (dimmed: cannot receive the selected course)
+  \node[wfbold] at (0.45,-8.97) {262}; \node[wftxt] at (0.45,-9.37) {15 credits};
+  \node[rc, dim] at (3.1,-9.17) {CO3015};
+  \node[rc, dim] at (5.15,-9.17) {CO3021};
+  \node[wfnote, text=gray] at (6.3,-8.98) {CO2017 cannot move here:};
+  \node[wfnote, text=gray] at (6.3,-9.36) {CO3005 needs it first};
+  % 263 summer
+  \node[wfbold] at (0.45,-10.0) {263 summer};
+  \node[wfbtn, minimum height=0.36cm, inner sep=1.8pt] at (2.3,-10.0) {+ Take this summer};
+  % 271
+  \node[wfbold] at (0.45,-10.65) {271}; \node[wftxt] at (0.45,-11.05) {14 credits};
+  \node[rc] at (3.1,-10.85) {CO4337};
+  \node[rc, slot] at (5.15,-10.85) {Free\\elective};
+  % actions on the selected course
+  \node[wfbold] at (0.45,-11.9) {Selected CO2017:};
+  \node[wfbtn] (a1) at (3.1,-11.9) {Move};
+  \node[wfbtn, anchor=west] (a2) at ([xshift=0.12cm]a1.east) {Pin};
+  \node[wfbtn, anchor=west] (a3) at ([xshift=0.12cm]a2.east) {Not offered here};
+  \node[wfbtn, anchor=west] (a4) at ([xshift=0.12cm]a3.east) {Assume failed};
+  \node[wfbtn, anchor=west] at ([xshift=0.12cm]a4.east) {Swap in group};
+  \node[wfnote] at (0.45,-12.45) {Allowed semesters stay highlighted; the others are dimmed with a reason.};
+  % solver input panel
+  \wfcardbox{11.4}{-3.3}{15.75}{-12.9}{Solver input}
+  \node[wfbtn, anchor=east, minimum height=0.32cm, inner sep=1.5pt] at (15.6,-3.58) {Hide};
+  \wfcardbox{11.55}{-4.0}{15.6}{-5.85}{Unsolved changes (2)}
+  \node[wftxt] at (11.7,-4.6) {CO3005 moved to 252}; \node[font=\scriptsize] at (15.3,-4.6) {$\circlearrowleft$};
+  \node[wftxt] at (11.7,-5.0) {CO3011 pinned to 261}; \node[font=\scriptsize] at (15.3,-5.0) {$\circlearrowleft$};
+  \node[wfbtn, anchor=east, minimum height=0.32cm, inner sep=1.5pt] at (15.5,-5.5) {Discard all};
+  \wfcardbox{11.55}{-6.1}{15.6}{-9.95}{Goals}
+  \node[wftxt] at (11.7,-6.7) {Finish before};
+  \node[wfbtn, anchor=east] at (15.5,-6.7) {274\wfdown};
+  \node[wfnote] at (11.7,-7.2) {Priority, highest first};
+  \foreach \t [count=\i] in {Graduate early, 15--18 credits, No extra electives, Few summers} {
+    \pgfmathsetmacro{\y}{-7.2-0.45*\i}
+    \node[wftxt] at (11.7,\y) {\i\ \t};
+    \node[font=\scriptsize] at (14.65,\y) {$\uparrow\downarrow$};
+    \node[font=\scriptsize] at (15.25,\y) {$\blacksquare$};
+  }
+  \node[wfbtn, anchor=east, minimum height=0.32cm, inner sep=1.5pt] at (15.5,-9.6) {Reset};
+  \wfcardbox{11.55}{-10.2}{15.6}{-11.9}{Wanted courses}
+  \node[wftag] (w1) at (11.7,-10.85) {CO3021};
+  \node[wftag, anchor=west] at ([xshift=0.12cm]w1.east) {CO4031};
+  \node[wfbtn, minimum height=0.32cm, inner sep=1.5pt] at (11.7,-11.4) {+ Add course};
+  \node[wfnote] at (11.55,-12.15) {Edits change only the};
+  \node[wfnote] at (11.55,-12.55) {scenario; only Solve solves.};
+\end{tikzpicture}
+\end{document}
