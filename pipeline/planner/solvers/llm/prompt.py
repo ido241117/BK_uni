@@ -4,15 +4,9 @@ No LLM writes scenario text: every line comes from the fixture and the scenario 
 so the prompt and the solver input cannot disagree. Rules are stated as in ``docs/CONSTRAINTS.md``
 (H1-H15, HS); the goal order is S11 (school-load deviation), then S1 (earliest graduation), then S2 (planned credits).
 
-Two versions (``docs/llm-solver-construction-plan.md`` section 4):
-
-- ``render`` = ``v1-frozen``: the prompt stored in ``evaluation/solver_vs_llm/frozen/testset.json``,
-  kept byte-for-byte for provenance. It takes the summer list and the transfer list as extra
-  arguments, names only the first plannable term and asks for JSON only.
-- ``render_v2`` = ``v2``: the same template with three changes (``V2_CHANGES``): every plannable term is
-  listed, the answer may follow reasoning and must end with one JSON object, and every value comes
-  from the planner input (summer courses and free-slot credits from the fixture; transfers are not
-  part of the planner input, so they appear only as passed courses).
+One version (``adapter.PROMPT_VERSION``): the test set stores the prompt the model receives
+(``evaluation/solver_vs_llm/frozen/testset.json``). Every value comes from the planner input;
+transferred courses are not part of it, so they appear only as passed courses.
 """
 
 from __future__ import annotations
@@ -26,7 +20,7 @@ from planner.model.normalize import normalize
 TEMPLATE = """You are planning the remaining study of one student in a university program.
 
 ## Program rules
-- Every required course must be passed; each elective group must reach its course count and credits.
+- Every required course must be passed; each elective group must reach its credits.
 - A prerequisite must be passed in an earlier term; a corequisite must be passed earlier or taken in the same term.
 - A course is planned at most once. A failed course must be taken again.
 - School reference loads: main terms {main_min}–{main_max} credits and summer terms at most {summer_max} credits. Underload/overload is allowed, costs S11 deviation and warrants a warning; it is not by itself invalid.
@@ -35,7 +29,7 @@ TEMPLATE = """You are planning the remaining study of one student in a universit
 - Offering: {offering_rule}
 - Graduation courses need a share of the {total} program credits passed, counted through the course's own term, the course itself excluded: internship {intern} ({intern_pct}%), specialized project {project} ({project_pct}%), thesis {thesis} ({thesis_pct}%).
 - Free-elective slots are the codes starting with FREE_ ({free_credits} credits each, no prerequisites).
-- Free allocation also admits known courses outside the curriculum and surplus origin electives: a whole course is allocated to at most one group, never counted twice. A group with a maximum (max credits = min credits) admits no course beyond it, not even as a free elective. A free-allocation pool may require 0 credits.
+- Free allocation also admits known courses outside the curriculum and surplus origin electives: a whole course is allocated to at most one group, never counted twice. A group admits only the courses listed for it. A course beyond a group's required credits counts nowhere unless another group lists it: it adds no credits to the totals, and a plan that contains one is invalid. Passed courses count first. FREE_ slots whose code ends in r1 or r2 have 1 or 2 credits: use at most one, to fill a gap exactly.
 - Group C electives must come from the student's specialization list; an outside-major course can count only as free, not toward group C's 15 specialized credits.
 - Skipped terms stay empty.
 
@@ -50,10 +44,10 @@ TEMPLATE = """You are planning the remaining study of one student in a universit
 
 ## Student
 - Program: {program}; specialization: {major}.
-- Current term (finished): {current}. Plan terms from {first_term} on.
+- Current term (finished): {current}.
+- Terms you may plan, in order (no other term exists): {horizon}
 - Passed: {passed}
 - Failed, not yet passed: {failed}
-- Transferred (counted as passed, no grade): {transfer}
 - Summers the student will study: {summers}
 - Skipped terms: {skipped}
 - Interests: {interests}
@@ -64,32 +58,8 @@ Find a plan that keeps every hard requirement. First minimize S11 deviation from
 If no plan exists, say so and name the rule that cannot be met.
 
 ## Answer format
-JSON only: {{"semesters": [{{"semester_code": "...", "courses": ["..."]}}]}} or {{"infeasible": true, "reason": "..."}}
+You may reason first. End your answer with exactly one JSON object and nothing after it. Use only course codes listed above and term codes from "Terms you may plan"; list each course at most once; do not report goal values. The JSON object is either {{"semesters": [{{"semester_code": "...", "courses": ["..."]}}]}} or {{"infeasible": true, "reason": "..."}}
 """
-
-
-# v2 = v1 with these replacements, applied in order (each must match once).
-V2_CHANGES = (
-    ("- Current term (finished): {current}. Plan terms from {first_term} on.\n",
-     "- Current term (finished): {current}.\n"
-     "- Terms you may plan, in order (no other term exists): {horizon}\n"),
-    ("- Transferred (counted as passed, no grade): {transfer}\n", ""),
-    ("## Answer format\nJSON only: ",
-     "## Answer format\nYou may reason first. End your answer with exactly one JSON object and nothing after it. "
-     "Use only course codes listed above and term codes from \"Terms you may plan\"; list each course at most once; "
-     "do not report goal values. The JSON object is either "),
-)
-
-
-def _apply(template: str, changes) -> str:
-    for old, new in changes:
-        if template.count(old) != 1:
-            raise ValueError(f"prompt change does not match once: {old[:40]!r}")
-        template = template.replace(old, new)
-    return template
-
-
-TEMPLATE_V2 = _apply(TEMPLATE, V2_CHANGES)
 
 
 def _rels(fx: dict[str, Any]) -> dict[str, dict[str, list[str]]]:
@@ -132,28 +102,20 @@ def _offering_rules(fx: dict[str, Any], scenario: dict[str, Any]) -> tuple[str, 
     return rule, "\n".join(records) or "none"
 
 
-def render(fixture: dict[str, Any], scenario: dict[str, Any], transferred=(), summer_ok=frozenset()) -> str:
-    """``v1-frozen`` prompt of one case. ``transferred``: passed courses that came by transfer credit;
-    ``summer_ok``: course codes offered in summer."""
-    return TEMPLATE.format(**_fields(normalize(fixture), scenario, transferred, summer_ok))
-
-
 def summer_courses(fx: dict[str, Any]) -> frozenset[str]:
     """Courses whose offering allows a summer term (H8 term types, minus ``summer_excluded``)."""
     excluded = set(fx.get("summer_excluded") or [])
     return frozenset(c["code"] for c in fx["courses"] if "3" in offered_types(fx, c["code"]) and c["code"] not in excluded)
 
 
-def render_v2(fixture: dict[str, Any], scenario: dict[str, Any]) -> str:
-    """``v2`` prompt of one case, from the planner input only."""
+def render(fixture: dict[str, Any], scenario: dict[str, Any]) -> str:
+    """The prompt of one case, from the planner input only."""
     fx = normalize(fixture)
     free = sorted({c["credits"] for c in fx["courses"] if c["code"].startswith("FREE_")})
-    fields = _fields(fx, scenario, (), summer_courses(fx), free_credits="/".join(map(str, free)) or "-")
-    fields["horizon"] = " ".join(plan_semesters(fx)) or "none"
-    return TEMPLATE_V2.format(**fields)
+    return TEMPLATE.format(**_fields(fx, scenario, "/".join(map(str, free)) or "-"))
 
 
-def _fields(fx: dict[str, Any], scenario: dict[str, Any], transferred, summer_ok, free_credits=3) -> dict[str, Any]:
+def _fields(fx: dict[str, Any], scenario: dict[str, Any], free_credits: str) -> dict[str, Any]:
     rules, cur = fx["rules"], fx["curriculum"]
     th = rules.get("graduation_thresholds", {})
     grad = fx.get("graduation_courses") or {}
@@ -162,6 +124,7 @@ def _fields(fx: dict[str, Any], scenario: dict[str, Any], transferred, summer_ok
     failed = sorted(c["course_code"] for c in st["student_courses"] if c["status"] == "failed")
     members = {c for g in fx["course_groups"] for c in effective_members(g)}
     rels = _rels(fx)
+    summer_ok = summer_courses(fx)
     lines = []
     for c in sorted(fx["courses"], key=lambda c: c["code"]):
         if c["code"] not in members or c["code"] in passed:
@@ -182,10 +145,8 @@ def _fields(fx: dict[str, Any], scenario: dict[str, Any], transferred, summer_ok
             if left:
                 groups.append(f"- Required: {' '.join(left)}")
         else:
-            maximum = f"; at most {g['max_credits']} credits" if g.get("max_credits") is not None else ""
             groups.append(f"- {g['name']}: {g['required_credits']} credits, "
-                          f"from {' '.join(effective_members(g))}{maximum}")
-    terms = plan_semesters(fx)
+                          f"from {' '.join(effective_members(g))}")
     max_cr = scenario.get("max_credits")
     student_load_rule = (f"- Student hard limit: at most {max_cr} credits every term; targets cannot override it.\n"
                          if max_cr is not None else "")
@@ -203,9 +164,8 @@ def _fields(fx: dict[str, Any], scenario: dict[str, Any], transferred, summer_ok
         thesis=grad.get("thesis", "-"), thesis_pct=pct(th.get("thesis")),
         free_credits=free_credits, catalog="\n".join(lines), groups="\n".join(groups),
         program=cur.get("name") or cur.get("code"), major=st.get("target_specialization") or "none declared (fall-back: any group C courses count)",
-        current=st["current_semester"], first_term=terms[0] if terms else "-",
+        current=st["current_semester"], horizon=" ".join(plan_semesters(fx)) or "none",
         passed=" ".join(passed) or "none", failed=" ".join(failed) or "none",
-        transfer=" ".join(sorted(transferred)) or "none",
         summers=" ".join(scenario.get("summer_opt_in") or []) or "none",
         skipped=" ".join(scenario.get("skip_semesters") or []) or "none",
         interests=", ".join(scenario.get("interests") or []) or "none stated",

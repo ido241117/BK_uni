@@ -14,15 +14,15 @@ from evaluation.solver_vs_llm.factors import (LEVELS, combinations, covers_all_p
 def test_prompt_exposes_free_allocations_and_their_constraints():
     inst = {"terms": ["251", "252", "261"], "current": "252",
             "courses": {"A": 3, "X": 3, "Z": 3}, "required": ["A"], "outside": ["X"],
-            "electives": [{"name": "D", "credits": 3, "max_credits": 3, "members": ["Z"]}],
+            "electives": [{"name": "D", "credits": 3, "transferable": False, "members": ["Z"]}],
             "free": {"credits": 0, "per": 3}, "min_load": 0, "max_load": 30}
     fx, sc = to_input(inst)
     text = render(fx, sc)
     assert "- X, 3" in text
-    assert "D: 3 credits, from Z; at most 3 credits" in text
-    assert "admits no course beyond it, not even as a free elective" in text
+    assert "D: 3 credits, from Z" in text
+    assert "counts nowhere unless another group lists it" in text
     assert "at most one group" in text
-    assert "A free-allocation pool may require 0 credits" in text
+    assert "Free (o trong): 0 credits, from X" in text  # D is not transferable: Z is not listed
     assert "First minimize S11 deviation" in text
 
 
@@ -134,7 +134,7 @@ def test_prompt_states_the_case_and_no_rule_the_solvers_lack(small_pool):
     row = state_pool(cur, students, sems, tx).iloc[-1].to_dict()
     st = students[row["student"]]
     fx, sc = scenario_of(cur, st, row, {"load": "light", "interests": "stated"}, "272")
-    text = render(fx, sc, [], {"CO2001"})
+    text = render(fx, sc)
     assert f"Current term (finished): {row['current']}" in text
     assert "at most 14 credits" in text and "finish by 272" in text
     assert "- CO2001, 3, summer" in text or "CO2001" in row["passed"]

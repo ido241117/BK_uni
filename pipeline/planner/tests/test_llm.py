@@ -13,7 +13,7 @@ from evaluation.goals import study_goals
 from planner.model.facts import FixtureError
 from planner.solvers.llm.adapter import solve
 from planner.solvers.llm.parse import parse_answer
-from planner.solvers.llm.prompt import render_v2
+from planner.solvers.llm.prompt import render
 from planner.solvers.llm.transport import (Completion, FakeTransport, LlamaServerTransport, ReplayTransport,
                                            prompt_sha256)
 from planner.solvers.registry import common_result, get_solver
@@ -127,7 +127,7 @@ def test_prompt_and_seed_reach_the_transport():
     with study_goals():
         r = solve(fx, sc, t, seed=11)
     prompt, seed = t.calls[0]
-    assert seed == 11 and prompt == render_v2(fx, sc) and r["solver_details"]["prompt_sha256"] == prompt_sha256(prompt)
+    assert seed == 11 and prompt == render(fx, sc) and r["solver_details"]["prompt_sha256"] == prompt_sha256(prompt)
     assert "Terms you may plan, in order (no other term exists): 261 262" in prompt
 
 
@@ -184,5 +184,5 @@ def test_llama_server_transport_joins_reasoning_and_reads_usage():
 
 def test_v2_states_skipped_terms_deadline_and_cap():
     fx, sc = tiny()
-    p = render_v2(fx, {**sc, "skip_semesters": ["261"], "graduate_by": "262", "max_credits": 14})
+    p = render(fx, {**sc, "skip_semesters": ["261"], "graduate_by": "262", "max_credits": 14})
     assert "- Skipped terms: 261" in p and "- Deadline: finish by 262" in p and "at most 14 credits every term" in p

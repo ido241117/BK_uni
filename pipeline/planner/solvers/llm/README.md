@@ -6,7 +6,7 @@ benchmark context: `docs/Solver benchmark plan.md` §7.
 
 | File | Role |
 |---|---|
-| `prompt.py` | The one template. `render` = `v1-frozen` (the prompts stored in the test set, kept byte-for-byte); `render_v2` = `v2` (full horizon, values from the planner input, reasoning then one JSON object) |
+| `prompt.py` | The one prompt template, filled by `render` from the planner input: rules, courses, student, goal, full horizon; the answer may reason first and ends with one JSON object. Version: `adapter.PROMPT_VERSION` |
 | `parse.py` | Strict parser: one terminal JSON object, no repair; outcomes `plan`, `infeasible_claim`, `parse_error`, `schema_error`, `token_limit` |
 | `transport.py` | `LlamaServerTransport` (llama.cpp `llama-server`), `ReplayTransport` (stored answers), `FakeTransport` (tests). Standard library only; shipped in the Colab bundle |
 | `adapter.py` | Scope check, prompt, transport, parse, validator gate, `make_result`, `solver_details` |

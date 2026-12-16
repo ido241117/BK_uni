@@ -3,7 +3,7 @@
 The question set for comparing the solvers with an LLM (`docs/llm-solver-construction-plan.md`).
 Formerly `evaluation/partial_record_testset`.
 
-**Frozen.** `frozen/testset.json` was built on 2026-12-09 (seed 2026) and is not changed by any result; rerunning `build.py` would overwrite it. The earlier build of 2026-12-03 was deleted on 2026-12-09.
+**Frozen.** `frozen/testset.json` was rebuilt on 2026-12-16 (seed 2026) under the elective-surplus rule and is not changed by any result; rerunning `build.py` would overwrite it. The build of 2026-12-09 is in git (commit a8d795f); the stored LLM answers belong to it.
 
 Part B of `docs/test-case-construction-plan.md`, built from the synthetic records
 (`synthetic/`, plan-free agent). Each case is a **partial student record**: a record cut
@@ -13,7 +13,8 @@ the CP-SAT data, the ASP facts and the LLM prompt, so every solver answers the s
 ```
 cd pipeline
 python -m synthetic.run --pool main --n 200 --seed 1 --workers 4     # records (steps 1-2)
-python -m evaluation.solver_vs_llm.build --pool main                       # about 14 min
+python -m evaluation.solver_vs_llm.build --pool main                       # ~76 min (2026-12-09)
+python -m evaluation.solver_vs_llm.restore [case id]                  # print one case's LLM prompt
 python -m pytest evaluation/tests/test_solver_vs_llm.py -q
 python -m evaluation.solver_vs_llm.report                    # figures -> results/report.md
 ```
@@ -30,10 +31,11 @@ their mutation; every discard with its reason) and `frozen/review.md` (the 22 re
 | `llm_trials.py` | The LLM trials, fixed before any answer: seeds, 30-case repeat subset, 5 pilot cases |
 | `colab/export.py`, `colab/run_bundle.py` | The Colab bundle (prompts, protocol, notebook, resumable runner) |
 | `score_llm.py` | Scores the returned answers: validator, recomputed (S11, S1, S2), labels, Wilson intervals |
-| `preflight.py` | Exact-solver preflight: re-solves the 80 restored cases with CP-SAT and the optimized ASP (`solve_both`, 30 s) and compares them with the frozen results; writes `preflight/preflight.json` (2026-12-10: 80 of 80 agree); `--cpsat-only` re-solves with CP-SAT alone into `preflight_cpsat.json` |
+| `preflight.py` | Exact-solver preflight: re-solves the 80 restored cases with CP-SAT and the optimized ASP (`solve_both`, 30 s) and compares them with the frozen results; writes `preflight/preflight.json` (2026-12-16: 80 of 80 pass, one unproven CP-SAT plan differs); `--cpsat-only` re-solves with CP-SAT alone into `preflight_cpsat.json` |
 
-The prompt template moved to the LLM solver (`planner/solvers/llm/prompt.py`, `render` = `v1-frozen`); the
-stored prompts are reproduced byte-for-byte from the restored cases (`evaluation/tests/test_llm_cases.py`).
+The test set stores, for every case, the prompt the model receives (`planner/solvers/llm/prompt.py`, `render`;
+version in `settings.prompt_version`); the trials, the scorer and the tests render it again from the restored
+case. Until 2026-12-16 the file stored an older JSON-only variant (`v1-frozen`), now removed.
 
 ## LLM trials (Colab, free T4)
 
@@ -42,6 +44,9 @@ python -m evaluation.solver_vs_llm.colab.export          # -> colab/bundle/llm_b
 # upload to MyDrive/llm/, run llm_colab.ipynb: smoke test, pilot (5 dev cases), then the held-out run
 python -m evaluation.solver_vs_llm.score_llm results/llm/pilot.jsonl     # after copying the results here
 ```
+
+Answers go to `MyDrive/llm/results-<prompt version>/`, so answers to an older prompt are never resumed; the
+runner also stops if an output file holds answers to other prompts.
 
 Trials: 10 dev (prompt work and pilot), 70 held-out primary (60 test + 10 infeasible), 60 repeats (30 test
 cases x 2) = 130 held-out. The held-out run starts only after the pilot is reviewed and the protocol frozen.

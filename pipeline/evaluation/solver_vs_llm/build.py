@@ -43,6 +43,7 @@ import pandas as pd
 
 from evaluation.goals import STUDY_GOALS
 from evaluation.solver_vs_llm.factors import LOAD_CREDITS, combinations, fails_level, progress_level
+from planner.solvers.llm.adapter import PROMPT_VERSION
 from planner.solvers.llm.prompt import render
 
 PIPELINE = Path(__file__).resolve().parents[2]
@@ -232,10 +233,6 @@ def build(pool: str) -> dict:
     students = make_students(cfg, n, pool_seed, cur)
     by_id = {s.id: s for s in students}
     _, sems, tx = read_records(path)
-    # offered in summer and allowed there (projects never go in summer, docs/CONSTRAINTS.md 1.2)
-    summer_ok = {c["id"] for c in json.loads((PIPELINE / cfg["run"]["curriculum"]).read_text(encoding="utf-8"))["courses"]
-                 if 3 in (c.get("offered_terms") or [1, 2, 3]) and 3 in (c.get("allowed_terms") or [1, 2, 3])}
-
     def solve_both_(fx, sc):
         return solve_both(fx, sc, TIME_LIMIT)
     states = state_pool(cur, students, sems, tx)
@@ -320,7 +317,7 @@ def build(pool: str) -> dict:
     def prompt_of(st_row, sc):
         st = by_id[st_row["student"]]
         fx, _ = scenario_of(cur, st, st_row, {"load": "preferred", "interests": "stated"})
-        return render(fx, sc, [x for x in st_row["transferred"].split("|") if x], summer_ok)
+        return render(fx, sc)
 
     final = [c for c in unique if c.get("split") in ("test", "dev")]
     for c in final:
@@ -332,7 +329,7 @@ def build(pool: str) -> dict:
     return {
         "settings": {"pool": pool, "pool_n": n, "pool_seed": pool_seed, "seed": SEED, "n_combos": N_COMBOS,
                      "per_tier": PER_TIER, "dev": DEV, "n_infeasible": N_INFEASIBLE, "time_limit": TIME_LIMIT,
-                     "goals": list(STUDY_GOALS), "solvers": {"cpsat": f"ortools {ortools.__version__}",
+                     "goals": list(STUDY_GOALS), "prompt_version": PROMPT_VERSION, "solvers": {"cpsat": f"ortools {ortools.__version__}",
                                                               "opt": f"clingo {clingo.__version__}"},
                      "tier_cuts_remaining_required": [float(x) for x in cuts],
                      "synthetic_config_sha256": hashlib.sha256((path / "pool.json").read_bytes()).hexdigest()[:16],

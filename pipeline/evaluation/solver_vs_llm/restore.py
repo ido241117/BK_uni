@@ -2,7 +2,9 @@
 
     from evaluation.solver_vs_llm.restore import load_cases
     for case in load_cases():           # 70 feasible (60 test, 10 dev) + 10 infeasible
-        case.id, case.split, case.fixture, case.scenario, case.prompt_v1
+        case.id, case.split, case.fixture, case.scenario, case.prompt
+
+    python -m evaluation.solver_vs_llm.restore [case id]     # print one case's LLM prompt (default: the first)
 
 The frozen file stores each case's state (passed, failed, transferred, current term) and its exact
 scenario, not the fixture. The fixture is rebuilt from the state and the source pool
@@ -21,7 +23,6 @@ from pathlib import Path
 from typing import Any
 
 FROZEN = Path(__file__).parent / "frozen" / "testset.json"
-PIPELINE = Path(__file__).resolve().parents[2]
 
 
 class RestoreError(RuntimeError):
@@ -35,9 +36,7 @@ class Case:
     tier: str
     fixture: dict[str, Any]
     scenario: dict[str, Any]
-    transferred: tuple[str, ...]
-    summer_ok: frozenset[str]
-    prompt_v1: str                  # the prompt stored in the frozen file
+    prompt: str                     # the LLM prompt stored in the frozen file
     reference: dict[str, Any] = field(default_factory=dict)   # frozen solver results of the case
     summer_user: bool = False
 
@@ -57,22 +56,18 @@ def _context(pool: str, expected_hash: str):
     cfg, n, seed = load_pool(path)
     cur = Curriculum(cfg)
     by_id = {s.id: s for s in make_students(cfg, n, seed, cur)}
-    courses = json.loads((PIPELINE / cfg["run"]["curriculum"]).read_text(encoding="utf-8"))["courses"]
-    summer_ok = frozenset(c["id"] for c in courses
-                          if 3 in (c.get("offered_terms") or [1, 2, 3]) and 3 in (c.get("allowed_terms") or [1, 2, 3]))
-    return cur, by_id, summer_ok
+    return cur, by_id
 
 
 def load_cases(path: Path = FROZEN) -> list[Case]:
     from evaluation.solver_vs_llm.build import scenario_of
     data = json.loads(path.read_text(encoding="utf-8"))
     st = data["settings"]
-    cur, by_id, summer_ok = _context(st["pool"], st["synthetic_config_sha256"])
+    cur, by_id = _context(st["pool"], st["synthetic_config_sha256"])
 
     def make(cid, split, tier, row, scenario, prompt, result):
         fx, _ = scenario_of(cur, by_id[row["student"]], row, {"load": "preferred", "interests": "stated"})
-        transferred = tuple(x for x in row["transferred"].split("|") if x)
-        return Case(cid, split, tier, fx, scenario, transferred, summer_ok, prompt, result,
+        return Case(cid, split, tier, fx, scenario, prompt, result,
                     bool(scenario.get("summer_opt_in")))
 
     out = [make(c["id"], c["split"], c["tier"], c["state"], c["scenario"], c["prompt"], c["result"])
@@ -83,3 +78,18 @@ def load_cases(path: Path = FROZEN) -> list[Case]:
     if len(set(ids)) != len(ids):
         raise RestoreError("duplicate case ids in the frozen file")
     return out
+
+
+def main() -> None:
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8")
+    data = json.loads(FROZEN.read_text(encoding="utf-8"))
+    prompts = {c["id"]: c["prompt"] for c in data["cases"] + data["infeasible"]}
+    case = sys.argv[1] if len(sys.argv) > 1 else next(iter(prompts))
+    if case not in prompts:
+        raise SystemExit(f"no case {case!r}; cases: {' '.join(prompts)}")
+    print(f"# case {case}\n\n{prompts[case]}")
+
+
+if __name__ == "__main__":
+    main()

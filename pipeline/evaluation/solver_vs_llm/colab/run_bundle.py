@@ -22,13 +22,16 @@ sys.path.insert(0, str(Path(__file__).parent))
 from transport import SAMPLING, SAMPLING_NO_THINK, LlamaServerTransport, prompt_sha256  # noqa: E402
 
 
-def done_trials(out: Path) -> set[str]:
+def done_trials(out: Path, rows: list[dict]) -> set[str]:
+    prompts = {r["trial_id"]: r["prompt_sha256"] for r in rows}
     if not out.exists():
         return set()
     done = set()
     for line in out.read_text(encoding="utf-8").splitlines():
         if line.strip():
             r = json.loads(line)
+            if "completion" in r and prompts.get(r["trial_id"], r["prompt_sha256"]) != r["prompt_sha256"]:
+                raise SystemExit(f"{out}: {r['trial_id']} answers another prompt (old bundle?); use a new --out file")
             if "completion" in r and not r["completion"].get("error"):
                 done.add(r["trial_id"])
     return done
@@ -63,7 +66,7 @@ def main(argv=None) -> None:
         rows = [r for r in rows if r["replicate"] <= a.max_replicate]
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    done = done_trials(out)
+    done = done_trials(out, rows)
     todo = [r for r in rows if r["trial_id"] not in done]
     lock = threading.Lock()
     with lock, out.open("a", encoding="utf-8") as f:

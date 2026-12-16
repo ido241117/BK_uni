@@ -8,7 +8,7 @@ import pytest
 from evaluation.constraint_cases.case_input import to_input
 from evaluation.solver_vs_llm.restore import Case
 from evaluation.solver_vs_llm.score_llm import category, markdown, score_trial, summarize, wilson
-from planner.solvers.llm.prompt import render, render_v2
+from planner.solvers.llm.prompt import render
 from planner.solvers.llm.transport import Completion, prompt_sha256
 
 PLAN = '{"semesters": [{"semester_code": "261", "courses": ["A"]}, {"semester_code": "262", "courses": ["B"]}]}'
@@ -25,14 +25,14 @@ def cases():
 
 def test_every_stored_prompt_is_reproduced_byte_for_byte(cases):
     assert len(cases) == 80
-    assert [c.id for c in cases if render(c.fixture, c.scenario, c.transferred, c.summer_ok) != c.prompt_v1] == []
+    assert [c.id for c in cases if render(c.fixture, c.scenario) != c.prompt] == []
 
 
 def test_v2_lists_the_full_horizon_and_every_not_offered_pair(cases):
     from planner.model.facts import plan_semesters
     from planner.model.normalize import normalize
     for c in cases:
-        p = render_v2(c.fixture, c.scenario)
+        p = render(c.fixture, c.scenario)
         assert "Terms you may plan, in order (no other term exists): " + " ".join(plan_semesters(normalize(c.fixture))) in p
         for rec in c.scenario.get("not_offered") or []:
             assert f"- {rec['course_code']} in {rec['semester_code']}: student not offered" in p
@@ -60,7 +60,7 @@ def test_bundle_prompts_are_the_solvers_prompts(cases):
     assert (len(dev), len(held)) == (10, 130)
     for r in dev + held:
         c = by_id[r["case_id"]]
-        assert r["prompt"] == render_v2(c.fixture, c.scenario) and r["prompt_sha256"] == prompt_sha256(r["prompt"])
+        assert r["prompt"] == render(c.fixture, c.scenario) and r["prompt_sha256"] == prompt_sha256(r["prompt"])
 
 
 # --- scorer labels on a tiny instance ----------------------------------------------------------
@@ -69,13 +69,13 @@ def tiny_case(split="test", value=None, proven=True):
     fx, sc = to_input({"terms": ["251", "252", "261", "262"], "current": "252", "courses": {"A": 3, "B": 3},
                        "required": ["A", "B"], "prereq": [["B", "A"]], "min_load": 0, "max_load": 30})
     ref = {"cpsat": {"value": value}, "reference": "cpsat", "proven": proven}
-    return Case("tiny", split, "low", fx, sc, (), frozenset(), "", ref)
+    return Case("tiny", split, "low", fx, sc, "", ref)
 
 
 def record(text, finish="stop"):
     c = tiny_case()
     return {"trial_id": "tiny#r0", "case_id": "tiny", "replicate": 0, "seed": 1,
-            "prompt_sha256": prompt_sha256(render_v2(c.fixture, c.scenario)),
+            "prompt_sha256": prompt_sha256(render(c.fixture, c.scenario)),
             "completion": Completion(text, finish).to_json()}
 
 

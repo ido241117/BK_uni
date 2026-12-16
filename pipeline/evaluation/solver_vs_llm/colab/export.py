@@ -3,7 +3,7 @@
     cd pipeline
     python -m evaluation.solver_vs_llm.colab.export            # -> evaluation/solver_vs_llm/colab/bundle/llm_bundle.zip
 
-The prompts are rendered by the solver's own ``render_v2`` from the restored frozen cases, so a
+The prompts are rendered by the solver's own ``render`` from the restored frozen cases, so a
 replayed answer is found again by the scorer through the same prompt hash. Re-export after any change
 to the prompt; the held-out run uses the bundle exported after the pilot froze the protocol.
 """
@@ -22,11 +22,12 @@ from evaluation.solver_vs_llm.restore import FROZEN, frozen_sha256, load_cases
 from planner.solvers.llm import transport as transport_module
 from planner.solvers.llm.adapter import PROMPT_VERSION
 from planner.solvers.llm.parse import PARSER_VERSION
-from planner.solvers.llm.prompt import render_v2
+from planner.solvers.llm.prompt import render
 from planner.solvers.llm.transport import SAMPLING, prompt_sha256
 
 HERE = Path(__file__).parent
 OUT = HERE / "bundle"
+RESULTS_DIR = f"results-{PROMPT_VERSION}"   # under MyDrive/llm/
 MODEL = {"repo": "Qwen/Qwen3-8B-GGUF", "file": "Qwen3-8B-Q4_K_M.gguf"}
 CTX_PER_SLOT = 20480        # prompt (about 2.5k tokens) + 16,384 output tokens, with margin
 PARALLEL = 2                # llama-server slots on a free T4 (16 GB): model ~5 GB + 2 x ~3 GB KV cache
@@ -155,7 +156,7 @@ def prompt_rows(cases) -> tuple[list[dict], list[dict]]:
     dev, held = [], []
     for t in trials(cases):
         c = by_id[t.case_id]
-        p = render_v2(c.fixture, c.scenario)
+        p = render(c.fixture, c.scenario)
         row = {"trial_id": t.trial_id, "case_id": t.case_id, "group": t.group, "replicate": t.replicate,
                "seed": t.seed, "prompt_version": PROMPT_VERSION, "prompt_sha256": prompt_sha256(p),
                "pilot": t.case_id in pilot, "prompt": p}
@@ -172,11 +173,13 @@ def notebook() -> dict:
     code = lambda s: {"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s}  # noqa: E731
     cells = [
         md("# LLM trials on a free Colab T4\n\nRuntime > Change runtime type > **T4 GPU**. Upload `llm_bundle.zip` "
-           "to `MyDrive/llm/`. Run the cells in order. Answers go to `MyDrive/llm/results/` after every trial, so "
+           "to `MyDrive/llm/`. Run the cells in order. Answers go to "
+           f"`MyDrive/llm/{RESULTS_DIR}/` after every trial, so "
            "a disconnected session continues where it stopped: rerun all cells (the llama.cpp binary and the model are "
            "cached on Drive).\n\n**Order:** smoke test -> pilot (5 dev cases) -> send the pilot file back for review -> "
            "held-out run only after the protocol is frozen."),
         code("DRIVE = '/content/drive/MyDrive/llm'\n"
+             f"RESULTS = DRIVE + '/{RESULTS_DIR}'   # one folder per prompt version: old answers are never resumed\n"
              f"PARALLEL = {PARALLEL}            # llama-server slots = parallel requests\n"
              f"CTX_PER_SLOT = {CTX_PER_SLOT}\n"
              f"MODEL_REPO, MODEL_FILE = {MODEL['repo']!r}, {MODEL['file']!r}\n"
@@ -185,7 +188,7 @@ def notebook() -> dict:
              "FORCE_BUILD = False        # True: skip the prebuilt binary and compile from source (slow on Colab)\n"),
         code("from google.colab import drive\ndrive.mount('/content/drive')\n"
              "import os, zipfile, subprocess, json, hashlib, time, urllib.request\n"
-             "os.makedirs(DRIVE + '/results', exist_ok=True)\n"
+             "os.makedirs(RESULTS, exist_ok=True)\n"
              "zipfile.ZipFile(DRIVE + '/llm_bundle.zip').extractall('/content/bundle')\n"
              "print(open('/content/bundle/README.md').read()[:400])\n"
              "!nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv"),
@@ -214,20 +217,20 @@ def notebook() -> dict:
         code(SERVER_CELL),
         md("## 1. Smoke test: one dev trial"),
         code("!python /content/bundle/run_bundle.py --prompts /content/bundle/prompts_dev.jsonl "
-             "--out {DRIVE}/results/smoke.jsonl --only smoke --url {URL} --manifest /content/manifest.json\n"
-             "last = [json.loads(l) for l in open(DRIVE + '/results/smoke.jsonl') if 'completion' in l][-1]\n"
+             "--out {RESULTS}/smoke.jsonl --only smoke --url {URL} --manifest /content/manifest.json\n"
+             "last = [json.loads(l) for l in open(RESULTS + '/smoke.jsonl') if 'completion' in l][-1]\n"
              "if last['completion'].get('error'):\n"
              "    print('transport error:', last['completion']['error'])\n"
              "print(last['completion']['finish_reason'], last['completion']['completion_tokens'], 'tokens')\n"
              "print(last['completion']['text'][-1500:])"),
-        md("## 2. Pilot: 5 dev cases, one answer each\n\nSend `MyDrive/llm/results/pilot.jsonl` back for review "
+        md(f"## 2. Pilot: 5 dev cases, one answer each\n\nSend `MyDrive/llm/{RESULTS_DIR}/pilot.jsonl` back for review "
            "before anything else; the seconds per answer give the held-out run time."),
         code("!python /content/bundle/run_bundle.py --prompts /content/bundle/prompts_dev.jsonl "
-             "--out {DRIVE}/results/pilot.jsonl --only pilot --workers {PARALLEL} --url {URL} --manifest /content/manifest.json"),
+             "--out {RESULTS}/pilot.jsonl --only pilot --workers {PARALLEL} --url {URL} --manifest /content/manifest.json"),
         md("## 3. Held-out run: 130 trials\n\n**Only after the pilot review froze the protocol** (and with the bundle "
            "exported after that). Rerun this cell after a disconnect; finished trials are skipped."),
         code("!python /content/bundle/run_bundle.py --prompts /content/bundle/prompts_heldout.jsonl "
-             "--out {DRIVE}/results/heldout.jsonl --workers {PARALLEL} --url {URL} --manifest /content/manifest.json"),
+             "--out {RESULTS}/heldout.jsonl --workers {PARALLEL} --url {URL} --manifest /content/manifest.json"),
         code("server.terminate()"),
     ]
     return {"cells": cells, "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4"},
@@ -248,7 +251,7 @@ Built by `python -m evaluation.solver_vs_llm.colab.export` from the frozen test 
 | `run_bundle.py`, `transport.py` | Runner (resumable) and the solver's own transport |
 
 Steps: upload `llm_bundle.zip` to `MyDrive/llm/`, open `llm_colab.ipynb` in Colab with a T4 runtime, run the
-cells in order. Results: `MyDrive/llm/results/*.jsonl`; bring them back to
+cells in order. Results: `MyDrive/llm/{results_dir}/*.jsonl`; bring them back to
 `pipeline/evaluation/solver_vs_llm/results/llm/` and score them with
 `python -m evaluation.solver_vs_llm.score_llm`.
 """
@@ -266,7 +269,7 @@ def export(out: Path = OUT) -> Path:
     shutil.copy(transport_module.__file__, files / "transport.py")
     shutil.copy(HERE / "run_bundle.py", files / "run_bundle.py")
     (files / "llm_colab.ipynb").write_text(json.dumps(notebook(), indent=1), encoding="utf-8")
-    (files / "README.md").write_text(README.format(n_dev=len(dev), n_held=len(held)), encoding="utf-8")
+    (files / "README.md").write_text(README.format(results_dir=RESULTS_DIR, n_dev=len(dev), n_held=len(held)), encoding="utf-8")
     protocol = {"prompt_version": PROMPT_VERSION, "parser_version": PARSER_VERSION, "sampling": SAMPLING,
                 "model": MODEL, "ctx_per_slot": CTX_PER_SLOT, "parallel": PARALLEL,
                 "frozen_testset": {"path": str(FROZEN.relative_to(FROZEN.parents[3])), "sha256": frozen_sha256()},

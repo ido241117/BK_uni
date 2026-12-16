@@ -34,10 +34,10 @@ from planner.model.facts import FixtureError, check_capabilities, goal_order, pl
 from planner.model.normalize import normalize
 from planner.model.result import make_result
 from planner.solvers.llm.parse import PARSER_VERSION, parse_answer
-from planner.solvers.llm.prompt import render_v2
+from planner.solvers.llm.prompt import render
 from planner.solvers.llm.transport import prompt_sha256
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v2.1"  # v2 with the surplus rule of 2026-12-16
 FIELDS = frozenset({"not_offered", "graduate_by", "max_credits", "summer_opt_in", "skip_semesters", "interests"})
 GOALS = ("S11", "S1", "S2")
 SOLVER = "llm"
@@ -69,7 +69,7 @@ def solve(fixture: dict[str, Any], scenario: dict[str, Any], transport, seed: in
     validate_input(fx, scenario)
     check_scope(fx, scenario)
     t0 = time.perf_counter()
-    prompt = render_v2(fixture, scenario)
+    prompt = render(fixture, scenario)
     completion = transport.complete(prompt, seed)
     details: dict[str, Any] = {"prompt_version": PROMPT_VERSION, "parser_version": PARSER_VERSION,
                                "prompt_sha256": prompt_sha256(prompt), "seed": int(seed),
