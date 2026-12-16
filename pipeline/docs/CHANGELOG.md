@@ -30,6 +30,27 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-17 01:20 (+07:00) · Claude · evaluation
+
+- **Area:** evaluation, docs
+- **Commit:** 65e39b8 (evaluation)
+
+### What changed
+- Tests and reports are grouped by mode: generate and check, then repair and explain, for the ASP planner, CP-SAT and the solver of branch `cp_sat_solver`.
+- `evaluation/mode_cases/`: 11 new small cases without a plan (`11`-`21`) and a hand answer `[fixes]` for every case without a plan. `cpsat_repair.py` (new) runs the CLI's CP-SAT routine on either CP-SAT solver and on brute force. `run_cases.py` (new) writes `results/report.md`. All answers equal the brute force; 11 of the 13 reference repairs are covered by a CP-SAT fix.
+- `evaluation/solver_comparison/explain_compare.py`: family C only (the small cases moved to `mode_cases`); new `run-branch`. The branch solver gives the same fixes as CP-SAT on all 20 inputs.
+- `evaluation/constraint_cases/run_cases.py`: the summary counts generate rows and check rows apart. `case_input.py`: new case field `reported_not_offered`.
+- `docs/latex/main.tex`: Q1 holds every correctness test (the goal-agreement check moved there); Q2 has four evaluations; the test set is part of the LLM comparison.
+
+### Tests
+- Added: `test_modes_check.py`, `test_modes_repair_explain.py` (replace `test_modes_cases.py`)
+- Ran: `python -m pytest planner/tests evaluation/tests instances -q`, result: 1 230 passed, 21 skipped
+
+### Docs updated
+- `evaluation/README.md`, `evaluation/mode_cases/README.md`, `evaluation/solver_comparison/README.md`, `evaluation/constraint_cases/cases/PLAN.md`, `docs/latex/NUMBERS.md`
+
+---
+
 ## 2026-12-16 22:10 (+07:00) · Claude · evaluation
 
 - **Area:** evaluation, docs
