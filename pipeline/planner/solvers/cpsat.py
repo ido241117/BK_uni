@@ -93,7 +93,6 @@ TANG = [
 # xin hoc lai mon chua dat thi bat buoc xep.
 LECH_REPORT = [
     "So TC muon (ST) nang tran SINH VIEN tu dat len muon + 2 (Pods 23/11); report: target khong nang tran.",
-    "Quan he prior bi bo qua (facts.IGNORED_RELATIONS); report: prior tinh nhu tien quyet (M3).",
     "Tu chon tu do: o FREE_ nguyen mon (thieu 1 TC van xep o 3 TC); report dem theo TC con thieu.",
     "Phan du chi sang khoi tu do; report cho khoi khac nhan (surplus_to) va mon 'khong tinh' khong cong TC.",
     "Phan vuot muc truong la muc rieng SM dung dau (sau ST); report: gop vao S11. Pods de S11 sau S2 (08/12).",
@@ -351,7 +350,7 @@ def _quy_dinh_quan_he(m: _MoHinh) -> None:
         # Hoc cai thien (``improv``) cung theo luat cung; khuyen nghi chi xet mon chua dat.
         if c not in (m.taken if kind == "recommended" else m.planned) or r in m.passed:
             continue
-        if kind == "prerequisite":  # H4. "prior" bi bo qua (facts.IGNORED_RELATIONS, 18/11): xem LECH_REPORT
+        if kind in ("prerequisite", "prior"):  # H4. 16/12: "prior" (hoc truoc) tinh nhu tien quyet, theo report (M3)
             for i in m.sems:
                 model.add(lan_hoc[c, i] <= m.before(r, i))
         elif kind == "corequisite":  # H5: r dat truoc hoac hoc cung ky

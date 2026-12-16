@@ -148,3 +148,11 @@ def test_duong_tong_quat_cung_khong_them_mon_thua():
         c["credits"] = 2
     r = giai(fx, semester_targets={"261": 12})
     assert r["status"] == "OPTIMAL" and len(plan_map(r)) == 2
+
+
+# --- 4. Quan he hoc truoc ("prior") --------------------------------------------------------------
+
+def test_hoc_truoc_tinh_nhu_tien_quyet():
+    fx = de_bai(["A", "B"], [("B", "A", "prior")])
+    assert plan_map(giai(fx)) == {"A": "261", "B": "262"}
+    assert giai(fx, locked=[o("B", "261")])["status"] == "UNSAT"

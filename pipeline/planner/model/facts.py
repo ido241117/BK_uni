@@ -10,8 +10,8 @@ import math
 import re
 from typing import Any
 
-# Rang buoc cung. "prior" (hoc truoc) bi BO theo quyet dinh 18/11: chap nhan
-# trong dau vao nhung khong xet. "recommended" (khuyen nghi) la mong muon mem S6.
+# Rang buoc cung. "prior" (hoc truoc): CP-SAT tinh nhu tien quyet (16/12, theo report); engine ASP va
+# validator van khong xet (quyet dinh 18/11). "recommended" (khuyen nghi) la mong muon mem S6.
 HARD_RELATIONS = ("prerequisite", "corequisite")
 SOFT_RELATIONS = ("recommended",)
 IGNORED_RELATIONS = ("prior",)
@@ -455,7 +455,7 @@ def assumptions(fixture: dict[str, Any], scenario: dict[str, Any]) -> list[str]:
     ]
     notes.append("Mọi môn xếp trong tương lai được giả định sẽ đậu")
     notes.append("Môn không có thông tin mở lớp được giả định là có mở")
-    notes.append("Quan hệ học trước (HT) không được xét")
+    notes.append("Quan hệ học trước (HT) được tính như tiên quyết")
     notes.append("Khuyến nghị (KN) là mong muốn, không bắt buộc: có thể bị phá, xem phần mong muốn")
     notes.append("Kỳ khuyến nghị trong chương trình không bắt buộc")
     notes.append("Kỳ chính cố gắng đủ 11 TC nhưng không học thừa để đủ; kỳ nào dưới 11 TC có ghi chú để trao đổi phòng đào tạo")
