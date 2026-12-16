@@ -126,9 +126,10 @@ def normalize(fixture: dict[str, Any]) -> dict[str, Any]:
                            if credits.get(c) and c not in in_curriculum and c not in completed})
     planned_credits = sum(credits[c] for c in planned_free)
     #    Mon khoi co tran (max_credits) khong bao gio la phan du (hoc qua tran la vi pham).
+    #    16/12: khoi ghi ``surplus_transferable: false`` thi phan du khong sang tu do. Khong ghi = duoc, nhu cu.
     origin_electives = [c for g in groups
                         if g["kind"] == "elective" and g.get("pool_scope", "listed") == "listed"
-                        and g.get("max_credits") is None
+                        and g.get("max_credits") is None and g.get("surplus_transferable") is not False
                         for c in g["members"]]
     grouped = {c for g in groups for c in g["members"]}
     outside_candidates = [

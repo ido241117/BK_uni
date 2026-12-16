@@ -13,7 +13,7 @@ with one paragraph per solver:
 - **`cpsat_main`**: `main`'s original `solve_cpsat.py` (commit `1d4f035`, last changed on `main`
   2026-11-24), kept in `planner/solvers/cp_sat/cpsat_main/solver.py`. It is also the CP-SAT of
   `feature/ui-redesign` and `feature/goi-y-hoc-phan`.
-- **`cpsat_branch`**: the CP-SAT of branch `cp_sat_solver` (commit `2688f95`), kept in
+- **`cpsat_branch`**: the CP-SAT of branch `cp_sat_solver` (commit `4f4498f`), kept in
   `planner/solvers/cp_sat/cpsat_branch/solver.py`. It splits the model into one function per layer
   (`_quy_dinh_*` school rules, `_ho_so_*` record, `_ngoai_sinh_*` external events, `_yeu_cau_*`
   student requests, `_chien_luoc_*` strategy), sharing the model object `m` (`_MoHinh`).
@@ -41,7 +41,8 @@ student data:
   balanced load.
 
 `cpsat_main` and `cpsat_branch` read `required_count` on every group, so the script adds
-`required_count: None`. `cpsat_branch` reads `improve` instead of `retakes`.
+`required_count: None`. `cpsat_branch` reads `improve` instead of `retakes`. In the evaluation,
+`cpsat_branch/adapter.py` does this mapping.
 
 The solvers number terms differently. The CP-SAT planners number only the terms to plan; ASP numbers
 the whole calendar. In the example, ASP term `S` is CP-SAT term `i = S - 2`:
@@ -194,8 +195,8 @@ OH goal; the pin rule itself reads `scenario["locked"]`. Every school rule appli
 `rules.pins_absolute`, `free(c,i)` is False on a pinned cell, so school rules skip it.
 - Example: `pins = {'CO2003': 2}`, `absolute = False`
 
-**`cpsat_branch`.** Pins without a pin in the assumed failure's term; every rule applies
-(`pins_absolute` removed).
+**`cpsat_branch`.** Same; a pin in the assumed failure's term is kept in `m.pins` only so that a frozen
+term keeps the failed attempt. Every rule applies (`pins_absolute` removed).
 - Example: `m.pins = {'CO2003': 2}`
 
 ### Compulsory courses
@@ -230,7 +231,7 @@ there is exactly one; `required_count` is enforced (a course count).
 
 **`cpsat_branch`.** Fast path `_nhom_duong_nhanh` (`surplus_{k}`) or general path (`alloc[c,k]`);
 both enforce `required_count`.
-- Example: fast path, `surplus_0 ... surplus_3` (one per origin group, since no group is capped now)
+- Example: fast path, `surplus_2` only (C; A, B and D have `surplus_transferable: false`)
 
 ## 2. Decision variables and derived quantities
 
@@ -326,7 +327,8 @@ bind the failed attempt too.
 failed attempt.
 - Example: `fails = {'LA1005': 3}`, `retake_load = {3: 2, ...}`
 
-**`cpsat_branch`.** Same as `cpsat_main`.
+**`cpsat_branch`.** `m.fails`; `m.attempts()` returns every `x[c,i]` plus the constant 1 for each failed
+attempt, and the school rules are written over it.
 - Example: `m.fails = {'LA1005': 3}`, `m.fail_load = {3: 2, ...}`
 
 ### Attempt number
@@ -453,12 +455,14 @@ not reached; a headless constraint per rule 1, 3 and 4 over `has/2`, `has_new/2`
 **`cpsat_main`.** `sum credits*done >= required_credits` per group; `excess_k` passed to the free group.
 - Example: `3·done('FREE_6_1') + 3·done('FREE_6_2') + 3·done('FREE_6_3') + excess_0 + ... + excess_3 >= 9`
 
-**`cpsat_branch`.** Fast path (`surplus_k`) or general path (`alloc[c,k]`); also `required_count` and
-`max_credits`, which no input sets any more.
-- Example: fast path, `surplus_0 ... surplus_3`
+**`cpsat_branch`.** Fast path (`surplus_k`, plus `_khong_xep_mon_thua`) or general path (`alloc[c,k]`).
+`surplus_transferable: false` keeps a surplus in its group; `surplus_to` and the choice "unused" are not
+read. Also `required_count` and `max_credits`, which no input sets any more.
+- Example: fast path, `surplus_2`
 
-`cpsat_main` and `cpsat_branch` are comparison copies and keep the rules of their own branches: the surplus
-of every group may reach the free group, and neither asks for remainder slots or a request.
+`cpsat_main` and `cpsat_branch` are comparison copies and keep the rules of their own branches. Neither
+fills a gap of 1 or 2 free credits with a remainder slot. In `cpsat_main` the surplus of every group may
+reach the free group and no request is asked for.
 
 ### Total program credits
 
@@ -494,7 +498,9 @@ new course. A new course in no group is fixed to 0.
 
 **`cpsat_main`.** No.
 
-**`cpsat_branch`.** General path only: `taken[c] <= sum alloc[c,·]` for open non-compulsory courses.
+**`cpsat_branch`.** Fast path: `_khong_xep_mon_thua` bounds the credits of the unrequested electives by what
+the groups still miss. General path: `taken[c] <= sum alloc[c,·]`, and an unrequested course must be needed
+by its group.
 
 ### Prerequisite (M3)
 
@@ -508,7 +514,7 @@ new course. A new course in no group is fixed to 0.
 
 **`cpsat_main`.** `x[c,i] <= before(r,i)`, only where `free(c,i)`; the failed attempt is not bound.
 
-**`cpsat_branch`.** `x[c,i] <= before(r,i)`; the failed attempt is not bound.
+**`cpsat_branch`.** `attempts()[c,i] <= before(r,i)`: failed attempts and retakes are bound too.
 
 ### Corequisite (M4)
 
@@ -520,7 +526,7 @@ new course. A new course in no group is fixed to 0.
 
 **`cpsat_main`.** `x[c,i] <= before(r,i,inclusive=True)`, only where `free(c,i)`.
 
-**`cpsat_branch`.** `x[c,i] <= before(r,i,inclusive=True)`.
+**`cpsat_branch`.** `attempts()[c,i] <= before(r,i,inclusive=True)`.
 
 ### `prior` relation
 
@@ -530,7 +536,8 @@ new course. A new course in no group is fixed to 0.
 
 **`cpsat_main`.** Ignored.
 
-**`cpsat_branch`.** Ignored (`facts.IGNORED_RELATIONS`).
+**`cpsat_branch`.** Same constraint as a prerequisite. The branch's own ASP engine and validator still
+ignore it (`facts.IGNORED_RELATIONS`).
 
 ### Offering (H8)
 
@@ -550,7 +557,7 @@ under `rules.offering_soft`.
 
 **`cpsat_branch`.** `_quy_dinh_mo_mon`: a `not-offered` record is always hard; `offering_history` hard
 unless `offering_soft`; `confirmed` records and reports override the history. Not offered by the
-student: `_ngoai_sinh_khong_mo`, `x == 0`.
+student: `_ngoai_sinh_khong_mo`. Both are written over `attempts()`.
 
 ### Summer only when opted in (H14)
 
@@ -606,8 +613,8 @@ course's own credits excluded, on every attempt (retakes and failed attempts too
 
 **`cpsat_main`.** `acc_before(i) >= need` on `x[g,i]`: credits before the term only; open courses only.
 
-**`cpsat_branch`.** `acc_before(i) + acc_load[i] - credits[g] >= need`: through the term; open courses
-only; only on `x[g,i]`.
+**`cpsat_branch`.** `acc_before(i) + acc_load[i] - own >= need`: through the term, on every attempt of
+`attempts()`; `own` is 0 for a failed attempt, which adds no credits.
 
 ### Retake only after the assumed failure
 
@@ -631,7 +638,7 @@ only; only on `x[g,i]`.
 
 **`cpsat_main`.** Not checked.
 
-**`cpsat_branch`.** Not checked.
+**`cpsat_branch`.** The school and request rules above use `attempts()`, so they bind it.
 
 ### Passed course not replanned unless asked (P4)
 
@@ -1037,169 +1044,66 @@ These come from reading the code. None has been tested.
 
 `cpsat` passes the 123 solve rows of `evaluation/constraint_cases`.
 
-On 2026-12-14, a session harness (not in the repository) ran `cpsat_branch` on the 107 solve rows the
-suite had then. It mapped `retakes` to `improve`, added `required_count: None` to each group, and used the
-goal order SM, S11, S1, S2. 104 rows matched the case answers. The 3 failures are `assumed_fail/04`, `05` and
-`06`: the failed attempt was not checked against offering or prerequisites. Three probes of that run
-also broke a rule that the ASP planner keeps (the first two now have constraint cases, next section):
-- a passed graduation course pinned for a retake before its milestone;
-- an assumed failure of a graduation course before its milestone;
-- a semester target above the student's cap.
+`cpsat_branch` (commit `4f4498f`), through `cpsat_branch/adapter.py`, passes 184 of the 191 rows (2026-12-16,
+`python -m evaluation.constraint_cases.run_cases branch`, `results/report-cpsat-branch.md`). Section 8 explains
+the 7 others. `evaluation/tests/test_cpsat_branch.py` fails when this set of rows changes.
 
-The `required_count` behaviour is untested: the constraint cases have no course-count field.
+The branch's `required_count` behaviour is untested: the constraint cases have no course-count field.
 
 `cpsat_main` has only been checked against `main`'s own solver on `main`'s 6 fixture scenarios
 (identical results). It has not been run on the constraint cases, whose input format (`retakes`,
 credit-only groups, courses accepted from other groups) it does not read.
 
-## 8. `cpsat_branch`: notable differences and shortcomings
+## 8. `cpsat_branch`: remaining differences
 
-These are read from `planner/solvers/cp_sat/cpsat_branch/solver.py`, its own `LECH_REPORT` list (the
-deviations the branch records itself) and the probes below. "Measured" marks a probe that was run.
+The branch was changed on 2026-12-16 (commits `48d0f91` to `4f4498f`; note in Vietnamese on the branch:
+`pipeline/docs/CPSAT-THAY-DOI-2026-12-16.md`). Since then the rules bind an assumed failure and a retake of a
+passed course, `prior` counts as a prerequisite, `surplus_transferable: false` is respected, and no unneeded
+elective is planned. The differences below remain; the branch lists four of them in `LECH_REPORT`.
+
+### Free electives are counted in whole courses
+
+The branch fills the free block with 3-credit slots (`FREE_6_1..3`). A gap of 1 or 2 credits still takes a
+whole slot; `cpsat` closes it with a remainder slot of that size. Constraint cases `free-elective/13`, `24` and
+`25` get a plan with too many credits, which the validator rejects; `free-elective/10`, a legal plan with a
+remainder slot, is rejected.
+
+### Surplus goes only to the free electives
+
+The branch does not read `surplus_to` (another group that accepts the surplus), nor the student's choice that a
+course counts nowhere. `free-elective/19`, a legal plan that uses `surplus_to`, is rejected. Two
+illegal plans are accepted: in `free-elective/21` a surplus course that counts nowhere still accumulates credits
+toward a milestone, and in `free-elective/26` a course the student set to "unused" still fills its group.
 
 ### Elective allocation: `_nhom_duong_nhanh` (fast path)
 
-`_quy_dinh_nhom` first enforces the compulsory courses. It then calls `_nhom_duong_nhanh`. The fast path
-applies when there is at most one free-elective group and every origin group (an elective group that is
-not the free one) has one credit value per course. Otherwise it returns `False` and the general path
-(`alloc[c,k]`) runs. The branch also reads `max_credits` on a group (a cap on its passed and planned
-credits); inputs no longer set it, since elective groups have no maximum (2026-12-16).
+`_quy_dinh_nhom` first enforces the compulsory courses, then calls `_nhom_duong_nhanh`. The fast path applies
+when there is at most one free-elective group and every origin group (an elective group that is not the free
+one) has one credit value per course. Otherwise it returns `False` and the general path (`alloc[c,k]`) runs.
 
 For each origin group with credit value `per` and minimum `required_credits`:
 1. `need = max(ceil(required_credits / per), required_count)`, the number of whole courses it needs;
 2. `have = sum credits*done(c)` over its members, passed or planned;
 3. `have >= need*per`;
-4. if a free group exists, `surplus_k <= have - need*per`: the credits beyond the whole courses the group
-   keeps.
+4. if a free group exists and the group's surplus may move, `surplus_k <= have - need*per`.
 
-The free group then needs `sum credits*done` over its slots (`FREE_6_1..3`) and its candidates outside
-the origin groups, plus `sum surplus_k`, to reach its `required_credits`.
+The free group then needs `sum credits*done` over its slots and its candidates outside the origin groups, plus
+`sum surplus_k`, to reach its `required_credits`. Last, `_khong_xep_mon_thua` bounds the credits of electives
+that the student neither passed nor requested by what the groups still miss. The surplus index counts origin
+groups only, while `cpsat` uses the position in `course_groups`.
 
-Measured on the example input: the fast path runs. The origin groups are A (min 1, 5 courses of
-1 credit), B (min 1, 3 of 1), C (min 15, 44 of 3) and D (min 3, 5 of 3). They share no course, and none
-holds a compulsory course. Each gets a surplus variable, `surplus_0` to `surplus_3`; the index counts
-origin groups only, while `cpsat` uses the position in `course_groups`.
+The branch also enforces `required_count`, a course count. The project rules make elective groups credit-only;
+KHMT has no course count, so this has no effect here. Untested.
 
-How it differs from `cpsat`'s fast path:
-- Surplus of A, B and D reaches the free group: the branch ignores `surplus_transferable`. `cpsat` moves
-  only C's.
-- `cpsat` fills every group with exactly the courses it needs, so an elective that counts nowhere is never
-  planned unrequested. The branch only sets minima (`LECH_REPORT` item 3); its general path does require
-  each planned elective to count (`taken[c] <= sum alloc[c,·]`).
-- The branch always fills the free block with 3-credit slots; `cpsat` closes a gap of 1 or 2 credits with a
-  remainder slot.
-- The branch also enforces `required_count`, a course count. The project rules make elective groups
-  credit-only; KHMT has no course count, so this has no effect here. Untested.
-- Neither fast path would stop a course in two origin groups from counting in both, but this cannot
-  arise: `validate_input` rejects an input where a course belongs to two groups.
-
-### The assumed failure is not checked
-
-`_ho_so_gia_dinh_rot` forbids `x[c,i]` for `i <= f`, the term of the failure, and adds the failure's
-credits to `fail_load[f]`. Every term rule (offering, closed summer, level, prerequisite, deadline,
-skipped and frozen terms, milestones) is written over `x` only, so the failed attempt itself is never
-checked. `cpsat` writes the same rules over `attempt(c,i) = x[c,i] + [fails[c] == i]`.
-
-Measured (example input with `LA1005`'s assumed failure moved; 10 s limit each):
-
-| Failure term | `cpsat` | `cpsat_branch` |
-|---|---|---|
-| `242` (the example) | SAT_NOT_PROVEN_OPTIMAL | SAT_NOT_PROVEN_OPTIMAL |
-| `263` (skipped term) | UNSAT | SAT_NOT_PROVEN_OPTIMAL |
-| `243` (closed summer) | UNSAT | SAT_NOT_PROVEN_OPTIMAL |
-| `273` (frozen term) | UNSAT | UNSAT |
-
-The `273` row does not separate the two: the branch is infeasible there for another reason (not
-investigated). The constraint cases `assumed_fail/04`, `05` and `06` fail for the same cause (next subsection).
-
-The failure earns no credits, which is correct. `acc_load[i]` sums the credits of open courses' `x`
-only; `fail_load` enters the load `m.load[i]`, never `acc_load`, so `acc_before` and the milestones do
-not count it. The later retake is an `x` of an open course, so it earns the credits.
-
-### Constraint cases `cpsat_branch` fails
-
-All three are solve rows in `evaluation/constraint_cases/cases/assumed_fail/` on the base `two-chain`:
-two compulsory courses `A` and `B` of 3 credits each, nothing studied, current term `252`. The future
-terms are `261`, `262`, `271` and `272`; summers are closed and a regular term holds at most 6 credits.
-Each case is solved under the goals S11, S1, S2 (the branch adds SM first). The expected answer is
-checked by brute force over every plan.
-
-Rerun on 2026-12-15 with a scratch harness (not in the repository). It mirrors the `CpSat` adapter
-in `evaluation/constraint_cases/solvers.py` and maps the input as section 7 describes. Case `03`
-(the failure loads its term) and the "without" rows of `04`–`06` pass on both solvers.
-
-**`assumed_fail/04-failure-where-not-offered`.** Input: `A` is assumed failed in `261`, and `A` is
-not offered in `261`.
-- Expected: no valid plan. A course cannot be failed in a term where it does not run (decision
-  2026-12-12). Brute force finds 0 valid plans; `cpsat` returns UNSAT.
-- `cpsat_branch`: OPTIMAL, graduation `262`, S1 = 2, S2 = 6, plan `262: A, B`.
-- Why: `_quy_dinh_mo_mon` closes `x['A', 261]`, but the failure is not an `x`. It only enters
-  `fail_load[261]`, so nothing checks the offering of `261` for it.
-- Validator: `A (assumed failure): khong mo ky 261`.
-
-**`assumed_fail/05-failure-before-prerequisite`.** Input: `B` needs `A`; `B` is assumed failed in
-`261`.
-- Expected: no valid plan. `261` is the first future term and `A` has no attempt in the record, so
-  `B` cannot be taken, and so cannot be failed, in `261`. Brute force finds 0 valid plans; `cpsat`
-  returns UNSAT.
-- `cpsat_branch`: OPTIMAL, graduation `262`, S1 = 2, S2 = 6, plan `261: A`, `262: B`.
-- Why: `_quy_dinh_quan_he` writes `x[B,i] <= before(A,i)`, which binds only the planned retake of `B`
-  in `262` (and `A` in `261` satisfies it). The failed attempt in `261` has no such constraint.
-- Validator: `B (assumed failure): chua dat tien quyet A`.
-
-**`assumed_fail/06-prerequisite-planned-before-failure`.** Input: `B` needs `A`; `B` is assumed
-failed in `262`.
-- Expected: graduation `271`, S2 = 6, `B` on attempt 2. `A` must be credited before the failed `B`
-  in `262`, so `A` is in `261` and `B` passes in `271`. Brute force: 1 of 2 valid plans is optimal;
-  `cpsat` returns it.
-- `cpsat_branch`: OPTIMAL, graduation `271`, S1 = 3, S2 = 6, the same goal values, but plan
-  `262: A`, `271: B`. `A` sits in the same term as the failed `B`, so the failed attempt was taken
-  without its prerequisite.
-- Why: as in `05`. Only the retake in `271` is bound, and `A` in `262` satisfies it.
-- Validator: `B (assumed failure): chua dat tien quyet A`. The goal values match, so only the
-  validator catches this case.
-
-The check row `assumed_fail/07` (a plan with the failure before its prerequisite must be rejected)
-was not run: the harness has no `check` adapter for the branch, and the 104/107 count in section 7
-covers solve rows only. The other 104 rows were not rerun on 2026-12-15.
-
-**`assumed_fail/08` and `09`** (added 2026-12-15, same harness). `B` is assumed failed in `261` and has
-corequisite `A`; `T` is assumed failed in `261` and has a milestone that needs `A`. Expected: `A` in `261`,
-the retake in `262`. `cpsat_branch` puts `A` in `262` in both, so the failed attempt lacks its corequisite or
-its milestone; the goal values match and only the validator catches it. Same cause as `05`.
-
-### `cpsat_branch` skips prerequisites and milestones for a retake of a passed course
-
-When a passed course is planned again (a requested retake or a pin), `cpsat_branch` checks its offering
-and load, but not its prerequisites, corequisites or its own credit milestone. `cpsat` checks them.
-
-Cause: `_quy_dinh_quan_he` and `_quy_dinh_moc_tin_chi` skip any course not in `m.taken`, which holds only
-courses not yet passed; the retakes are in `m.improv`. In `cpsat`, `taken` includes `improve`.
-
-This rarely matters. The course was passed, so its prerequisites and normally its milestone were met then,
-and earned credits are not lost, so they still hold at the retake. The probe in section 7 used a record that
-cannot normally occur: a graduation course passed before its milestone was met.
-
-The exception is a course taken in the same term and failed, because corequisites and milestones also
-count the courses of the same term. Constraint cases `retake/09` (corequisite) and `retake/10` (milestone)
-cover it. In both, `A` was failed in the term of the passed course, runs again from `262`, and the passed
-course does not run in `262`. Expected (brute force, `cpsat`, ASP): `A` in `262`, the retake in `271`.
-`cpsat_branch` (scratch harness, 2026-12-15, not in the repository) puts the retake in `261`, before `A`, and
-finishes in `262`; the validator rejects that plan.
-
-### Load rules
+### Load and goals
 
 - A semester target raises the student's own cap: `hi = max(hi, target + 2)` (`_quy_dinh_tai_ky`,
-  `LECH_REPORT` item 1). `cpsat` keeps the cap; a probe in section 7 showed the branch exceed it.
-- The school maximum (25 regular, 12 summer) is a separate goal SM ranked first; `cpsat` counts it inside
-  S11 (`LECH_REPORT` item 4).
-
-### `prior` relation
-
-The branch's own `model/facts.py` lists `prior` in `IGNORED_RELATIONS`, so a `prior` relation is dropped
-(`LECH_REPORT` item 2). `cpsat` and ASP treat it as a prerequisite through the shared `normalize`.
+  `LECH_REPORT` item 1). `cpsat` keeps the cap.
+- The school maximum (25 regular, 12 summer) is a separate goal `SM` ranked first; `cpsat` counts it inside S11
+  (`LECH_REPORT` item 4). The adapter adds `SM` to S11.
+- The order of the goals differs (section 4). The adapter passes this branch's order.
 
 ### Input format
 
-The branch reads `improve` where this branch reads `retakes`, and `required_count` on every group
-(section 7 and the example script map both).
+The branch reads `improve` where this branch reads `retakes`, and `required_count` on every group. The adapter
+maps both.
