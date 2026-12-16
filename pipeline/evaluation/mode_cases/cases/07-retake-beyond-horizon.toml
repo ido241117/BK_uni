@@ -17,3 +17,8 @@ because = "Every requirement is met; only the retake request cannot be met. Givi
 [explain]
 expect  = [[["rtk", "A"]]]
 because = "The request alone has no plan (decision 2026-12-02: no valid plan, the request is not dropped silently)."
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = []
+blocking = []
+because  = "CP-SAT cannot drop a requested retake, and no school rule blocks it."

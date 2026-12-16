@@ -29,3 +29,8 @@ or by breaking its prerequisite (m3). The minimal plans' violations are {skip}, 
 {pin, m3} of each chain together; a set hits all of them only if it holds skip and both
 families of one chain.
 """
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["enable_summer", "253"]]
+blocking = []
+because  = "Dropping one lock leaves the other conflict; CP-SAT drops one decision at a time."

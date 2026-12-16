@@ -26,3 +26,8 @@ because = """
 E1 in 253 breaks only m1(E1), E2 in 253 only m1(E2). Planning no elective breaks group E.
 The same holds for the degree total: Z is in no group, so its credits count nowhere.
 """
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = []
+blocking = []
+because  = "The offering blocks, and it is in none of the three rule groups CP-SAT relaxes."

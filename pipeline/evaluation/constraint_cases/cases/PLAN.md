@@ -135,7 +135,7 @@ validator and CP-SAT, which do not read it, so none is written.
 | 60 | reject | | An elective outside the declared specialization's list does not count: the plan is rejected | written: `specialization/02-outside-course-rejected` |
 
 Check, repair and explain have their own cases in `../../mode_cases/cases/` (hand answer = brute-force
-reference = planner.lp, `../../tests/test_modes_cases.py`).
+reference = planner.lp, `../../tests/test_modes_check.py` and `test_modes_repair_explain.py`).
 
 ## Every hard constraint (A1, added 2026-12-02)
 

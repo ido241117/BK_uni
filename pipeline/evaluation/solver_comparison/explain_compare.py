@@ -1,7 +1,8 @@
-"""Explanation and repair on infeasible inputs: the ASP planner's modes against the CLI's CP-SAT heuristic.
+"""Explanation and repair on full-size infeasible inputs: the ASP planner's modes against the CLI's CP-SAT heuristic.
 
     cd pipeline
-    python -m evaluation.solver_comparison.explain_compare run [--only mode|C] [--ids ID ...]
+    python -m evaluation.solver_comparison.explain_compare run [--ids ID ...]
+    python -m evaluation.solver_comparison.explain_compare run-branch   # the CP-SAT heuristic on the branch solver
     python -m evaluation.solver_comparison.explain_compare report      # -> results/explain_compare.md
 
 Two methods, run on the same inputs:
@@ -11,14 +12,12 @@ Two methods, run on the same inputs:
   to give up, explanations = minimal unsatisfiable sets of constraint instances), with the settings of
   ``benchmark.py run modes`` (K, MODE_LIMIT, CHECK_LIMIT).
 * CP-SAT heuristic: ``planner.cli._explain_unsat`` as the CLI runs it after an UNSAT answer, with the
-  CLI's default time limit. It drops the student's choices one at a time (``_knobs``) and keeps each
-  choice whose removal gives a plan; if none does, it relaxes three groups of school constraints one at
-  a time (``_blocking_rules``). Its fixes are translated into the planner's family keys where the
-  planner has a family for them (``FIX_KEYS``); the others are kept under their own name.
+  CLI's default time limit (``evaluation/mode_cases/cpsat_repair.py``). ``run-branch`` runs the same heuristic on the CP-SAT solver of
+  branch ``cp_sat_solver`` (comparison only).
 
-Inputs: the mode cases (``mode_cases/cases``) that have no plan, with the brute-force reference
-(``mode_cases/reference.py``) as ground truth; and family C of the frozen instance set (20 inputs, no
-plan by construction), with its construction labels as ground truth. Goals: ``study_goals`` for both.
+Inputs: family C of the frozen instance set (20 inputs, no plan by construction), with its construction
+labels as ground truth. Goals: ``study_goals`` for both. Whether the answers are right is tested on the
+small mode cases (``python -m evaluation.mode_cases.run_cases``).
 """
 from __future__ import annotations
 
@@ -26,46 +25,16 @@ import argparse
 import json
 import sys
 import time
-import tomllib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
 RESULTS = Path(__file__).parent / "results"
 OUT = RESULTS / "explain_compare.jsonl"
+OUT_BRANCH = RESULTS / "explain_compare_branch.jsonl"
 REPORT = RESULTS / "explain_compare.md"
-CASES = Path(__file__).resolve().parents[1] / "mode_cases" / "cases"
 K, MODE_LIMIT, CHECK_LIMIT = 3, 60.0, 5.0          # as benchmark.py run modes
-CASE_K = 50                                       # mode cases: every answer (as test_modes_cases)
-CLI_LIMIT = 30.0                                  # planner/cli.py --time-limit default
 WORKERS = 4
-
-# Blocking-rule labels of planner.cli._blocking_rules -> the planner families they relax.
-BLOCK_FAMILIES = {"cấp độ môn": ("nb", "m2"), "ngưỡng tín chỉ": ("m2",), "tiên quyết, song hành": ("m3", "m4")}
-
-
-def fix_keys(fix: dict) -> list[list]:
-    """A CLI fix -> the planner family instances it gives up ('*': every instance of the family).
-    A fix the planner has no family for keeps its own kind ('deadline', 'not_offered', ...)."""
-    k = fix["kind"]
-    if k == "unpin":
-        return [["pin", fix["course"], fix["semester"]]]
-    if k in ("unskip", "enable_summer"):
-        return [["skip", fix["semester"]]]
-    if k == "remove_assumed_fail":
-        return [["afl", fix["course"]]]
-    if k == "remove_max_credits":
-        return [["cap", "*"]]
-    if k == "remove_semester_limits":
-        return [["cap", "*"], ["smin", "*"]]
-    if k == "remove_frozen":
-        return [["frz", "*"]]
-    if k == "remove_graduate_by":
-        return [["deadline"]]
-    if k == "remove_not_offered":
-        return [["not_offered", fix["course"], fix["semester"]]]
-    return [[k] + [fix[x] for x in ("course", "semester") if x in fix]]
-
 
 def flat(key) -> list:
     """A reference / engine key -> a JSON list: ("pin", ("B", "261")) -> ["pin", "B", "261"]."""
@@ -75,103 +44,113 @@ def flat(key) -> list:
 
 # --- one input -----------------------------------------------------------------------------
 
-def inputs(only: str | None) -> list[tuple[str, str]]:
-    from evaluation.mode_cases import reference as ref
-    from evaluation.constraint_cases.case_input import to_input
-    out = []
-    if only in (None, "mode"):
-        for p in sorted(CASES.glob("*.toml")):
-            case = tomllib.loads(p.read_text(encoding="utf-8"))
-            inst = ref.Instance(*to_input(case["instance"]))
-            if frozenset() not in ref.all_violation_sets(inst):      # no plan breaks nothing
-                out.append(("mode", p.stem))
-    if only in (None, "C"):
-        from evaluation.instance_set import load
-        out += [("C", i.id) for i in load() if i.family == "C"]
-    return out
-
-
-def _load(kind: str, iid: str):
-    if kind == "mode":
-        from evaluation.constraint_cases.case_input import to_input
-        case = tomllib.loads((CASES / f"{iid}.toml").read_text(encoding="utf-8"))
-        fx, sc = to_input(case["instance"])
-        return fx, sc, None
+def family_c() -> dict:
     from evaluation.instance_set import load
-    inst = next(i for i in load() if i.id == iid)
-    return inst.fixture, inst.scenario, inst.labels
+    return {i.id: i for i in load() if i.family == "C"}
 
 
-def run_one(job: tuple[str, str]) -> dict:
+def run_one(iid: str) -> dict:
     import copy
     from evaluation.goals import study_goals
     from evaluation.mode_cases.engine_modes import EngineModes
-    from planner import cli
-    from planner.solvers.cp_sat.cpsat.solver import solve_cpsat
-    kind, iid = job
-    fx, sc, labels = _load(kind, iid)
-    rec = {"kind": kind, "id": iid, "labels": labels}
+    inst = family_c()[iid]
+    fx, sc = inst.fixture, inst.scenario
+    rec = {"kind": "C", "id": iid, "labels": inst.labels}
     with study_goals():
         # --- ASP planner modes
-        k = CASE_K if kind == "mode" else K
         t0 = time.perf_counter()
         em = EngineModes(copy.deepcopy(fx), copy.deepcopy(sc))
-        reps = em.repairs(k, time_limit=MODE_LIMIT)
+        reps = em.repairs(K, time_limit=MODE_LIMIT)
         rec["asp_repair"] = {"found": [sorted(map(flat, r)) for r in reps],
                              "status": em.planner.repair_status, "seconds": round(time.perf_counter() - t0, 3)}
         t0 = time.perf_counter()
         em = EngineModes(copy.deepcopy(fx), copy.deepcopy(sc))
-        found = em.planner.explanations(k, check_limit=CHECK_LIMIT, time_limit=MODE_LIMIT)
+        found = em.planner.explanations(K, check_limit=CHECK_LIMIT, time_limit=MODE_LIMIT)
         rec["asp_explain"] = {"found": [sorted(map(flat, em._keys(m))) for m in found],
                               "status": em.planner.explain_status, "seconds": round(time.perf_counter() - t0, 3)}
-        # --- CP-SAT heuristic, as the CLI runs it: only after an UNSAT answer
-        t0 = time.perf_counter()
-        first = solve_cpsat(copy.deepcopy(fx), copy.deepcopy(sc), None, CLI_LIMIT)
-        h = {"status": first["status"], "solve_s": round(time.perf_counter() - t0, 3)}
-        if first["status"] == "UNSAT":
-            calls = {"n": 0}
-            real = cli.solve_cpsat
-
-            def counted(*a, **kw):
-                calls["n"] += 1
-                return real(*a, **kw)
-            seen: list[list[str]] = []
-            real_blocking = cli._blocking_rules
-
-            def recorded(*a, **kw):          # the CLI's own call, recorded (called only when no fix works)
-                out = real_blocking(*a, **kw)
-                seen.append(out)
-                return out
-            cli.solve_cpsat, cli._blocking_rules = counted, recorded
-            try:
-                t0 = time.perf_counter()
-                _, fixes = cli._explain_unsat(copy.deepcopy(fx), copy.deepcopy(sc), CLI_LIMIT)
-                h["seconds"] = round(time.perf_counter() - t0, 3)
-            finally:
-                cli.solve_cpsat, cli._blocking_rules = real, real_blocking
-            blocking = seen[0] if seen else []
-            h["calls"] = calls["n"]
-            h["knobs"] = [f["kind"] for f, _ in cli._knobs(fx, sc)]
-            h["fixes"] = [{"kind": f["kind"], "keys": fix_keys(f), "breaks": f.get("breaks", [])} for f in fixes]
-            h["blocking"] = blocking
-        rec["cpsat_heuristic"] = h
+        rec["cpsat_heuristic"] = heuristic(fx, sc, "CP-SAT")
     return rec
+
+
+def heuristic(fx: dict, sc: dict, solver: str) -> dict:
+    """The CLI's routine: only after an UNSAT answer. Call under ``study_goals``."""
+    import copy
+    from evaluation.mode_cases.cpsat_repair import CLI_LIMIT, SOLVERS, cpsat
+    solve = SOLVERS[solver]
+    t0 = time.perf_counter()
+    first = solve(copy.deepcopy(fx), copy.deepcopy(sc), None, CLI_LIMIT)
+    h = {"status": first["status"], "solve_s": round(time.perf_counter() - t0, 3)}
+    if first["status"] == "UNSAT":
+        from planner import cli
+        calls = {"n": 0}
+
+        def counted(*a, **kw):
+            calls["n"] += 1
+            return solve(*a, **kw)
+        t0 = time.perf_counter()
+        answer = cpsat(fx, sc, counted)
+        h["seconds"] = round(time.perf_counter() - t0, 3)
+        h["calls"] = calls["n"]
+        h["knobs"] = [f["kind"] for f, _ in cli._knobs(fx, sc)]
+        h["fixes"] = [{"kind": f["kind"], "breaks": f.get("breaks", [])} for f in answer["fixes"]]
+        h["blocking"] = answer["blocking"]
+    return h
+
+
+def run_branch_one(iid: str) -> dict:
+    from evaluation.goals import study_goals
+    inst = family_c()[iid]
+    with study_goals():
+        return {"kind": "C", "id": iid, "labels": inst.labels,
+                "cpsat_heuristic": heuristic(inst.fixture, inst.scenario, "CP-SAT branch")}
+
+
+def run_branch() -> None:
+    import multiprocessing as mp
+    with ProcessPoolExecutor(WORKERS, mp_context=mp.get_context("spawn")) as ex:
+        recs = list(ex.map(run_branch_one, family_c()))
+    OUT_BRANCH.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in recs), encoding="utf-8")
+    print(f"{len(recs)} inputs -> {OUT_BRANCH}")
+
+
+def branch_lines(ours: list[dict]) -> list[str]:
+    """The heuristic on the branch solver against the heuristic on CP-SAT, input by input."""
+    import statistics
+    if not OUT_BRANCH.exists():
+        return []
+    recs = [json.loads(x) for x in OUT_BRANCH.read_text(encoding="utf-8").splitlines()]
+    kinds = lambda r: [f["kind"] for f in r["cpsat_heuristic"].get("fixes", [])]
+    mine = {r["id"]: r for r in ours}
+    differ = [r["id"] for r in recs if kinds(r) != kinds(mine[r["id"]])]
+    causes = [(c, bool(set(kinds(r)) & cause_keys(c)["fix"])) for r in recs
+              for c in (r["labels"]["causes"] if r["labels"]["cause"] == "two_causes" else [r["labels"]])]
+    by = {name: f"{sum(n for c, n in causes if c['cause'] == name)} of {sum(c['cause'] == name for c, _ in causes)}"
+          for name in dict.fromkeys(c["cause"] for c, _ in causes)}
+    s = [r["cpsat_heuristic"].get("seconds", 0.0) for r in recs]
+    calls = [r["cpsat_heuristic"].get("calls", 0) for r in recs]
+    return ["## The CP-SAT heuristic on the branch solver", "",
+            f"Inputs: {len(recs)}; proven without a plan: {sum(r['cpsat_heuristic']['status'] == 'UNSAT' for r in recs)}. "
+            f"Causes named: {sum(n for _, n in causes)} of {len(causes)} "
+            f"({'; '.join(f'{k} {v}' for k, v in by.items())}). At least one fix on {sum(bool(kinds(r)) for r in recs)}; "
+            f"a rule group named on {sum(bool(r['cpsat_heuristic'].get('blocking')) for r in recs)}.",
+            f"Solver calls per input {min(calls)} to {max(calls)}; median seconds {statistics.median(s):.1f} (max {max(s):.1f}).",
+            f"Inputs where its fixes differ from those on CP-SAT: {len(differ)}",
+            *[f"- {i}: branch {kinds(next(r for r in recs if r['id'] == i))}, CP-SAT {kinds(mine[i])}" for i in differ], ""]
 
 
 # --- run ---------------------------------------------------------------------------------
 
-def run(only: str | None, ids: list[str] | None) -> None:
+def run(ids: list[str] | None) -> None:
     import multiprocessing as mp
     RESULTS.mkdir(exist_ok=True)
     done = set()
     if OUT.exists():
-        done = {(r["kind"], r["id"]) for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines())
-                if "id" in r}
-    jobs = [j for j in inputs(only) if j not in done and (not ids or j[1] in ids)]
+        done = {r["id"] for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines()) if "id" in r}
+    jobs = [j for j in family_c() if j not in done and (not ids or j in ids)]
     print(f"{len(jobs)} inputs to run ({len(done)} already done), {WORKERS} workers", flush=True)
     with OUT.open("a", encoding="utf-8") as f:
         f.write(json.dumps({"run_header": {"started": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                                           "workers": WORKERS, "cli_limit": CLI_LIMIT, "mode_limit": MODE_LIMIT,
+                                           "workers": WORKERS, "mode_limit": MODE_LIMIT,
                                            "k": K}}) + "\n")
         with ProcessPoolExecutor(WORKERS, mp_context=mp.get_context("spawn")) as ex:
             futs = {ex.submit(run_one, j): j for j in jobs}
@@ -188,34 +167,6 @@ def run(only: str | None, ids: list[str] | None) -> None:
 
 
 # --- scoring -----------------------------------------------------------------------------
-
-def _set(items) -> frozenset:
-    return frozenset(tuple(x) if isinstance(x, list) else x for x in items)
-
-
-def score_mode(rec: dict) -> dict:
-    """Against the brute-force reference of the mode case."""
-    from evaluation.mode_cases import reference as ref
-    from evaluation.constraint_cases.case_input import to_input
-    case = tomllib.loads((CASES / f"{rec['id']}.toml").read_text(encoding="utf-8"))
-    inst = ref.Instance(*to_input(case["instance"]))
-    vsets = ref.all_violation_sets(inst)
-    R = {frozenset(tuple(flat(k)) for k in r) for r in ref.repairs(inst, vsets)}
-    E = {frozenset(tuple(flat(k)) for k in m) for m in ref.explanations(inst, vsets)}
-    asp_R = {_set(map(tuple, r)) for r in rec["asp_repair"]["found"]}
-    asp_E = {_set(map(tuple, m)) for m in rec["asp_explain"]["found"]}
-    h = rec["cpsat_heuristic"]
-    fixes = {_set(map(tuple, f["keys"])) for f in h.get("fixes", [])}
-    ref_fams = {k[0] for m in E for k in m}
-    named = {fam for b in h.get("blocking", []) for lab, fams in BLOCK_FAMILIES.items() if lab in b for fam in fams}
-    return {"ref_repairs": len(R), "ref_repair_sizes": sorted(len(r) for r in R), "ref_explanations": len(E),
-            "asp_repairs_exact": asp_R == R, "asp_explanations_exact": asp_E == E,
-            "h_fixes": len(fixes), "h_fixes_in_ref": sum(f in R for f in fixes),
-            "h_ref_repairs_found": sum(r in fixes for r in R),
-            "ref_repairs_size1": sum(len(r) == 1 for r in R),
-            "h_blocking_families": sorted(named), "ref_school_families": sorted(ref_fams - {"pin", "skip", "cap", "smin",
-                                                                                             "frz", "afl", "rtk", "p4"})}
-
 
 def cause_keys(c: dict) -> dict:
     """What names the constructed cause, per method: (CLI fix kinds, planner family keys)."""
@@ -254,34 +205,14 @@ def score_c(rec: dict) -> dict:
 
 def report() -> None:
     import statistics
-    rows = [r for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines()) if "id" in r]
-    latest = {(r["kind"], r["id"]): r for r in rows}
-    L = ["# Explanation and repair: ASP planner modes vs the CLI's CP-SAT heuristic", "",
+    rows = [r for r in map(json.loads, OUT.read_text(encoding="utf-8").splitlines()) if r.get("kind") == "C"]
+    latest = {r["id"]: r for r in rows}
+    L = ["# Explanation and repair on family C: ASP planner modes vs the CLI's CP-SAT heuristic", "",
          "Generated by `python -m evaluation.solver_comparison.explain_compare report` from `explain_compare.jsonl`.",
-         f"ASP: K={K} answers per mode on family C ({CASE_K} on mode cases), {MODE_LIMIT:.0f} s per mode, "
+         f"ASP: K={K} answers per mode, {MODE_LIMIT:.0f} s per mode, "
          f"{CHECK_LIMIT:.0f} s per explain check. CP-SAT heuristic: `planner.cli._explain_unsat`, "
-         f"{CLI_LIMIT:.0f} s per CP-SAT call (CLI default). Goals: study goals.", ""]
-    mode = [r for (k, _), r in sorted(latest.items()) if k == "mode"]
-    if mode:
-        L += ["## Mode cases (brute-force reference)", "",
-              "| Case | Ref. repairs (sizes) | ASP repairs = ref. | CP-SAT fixes | fixes that are ref. repairs | "
-              "ref. repairs found by CP-SAT | Ref. explanations | ASP explanations = ref. | school families in ref. "
-              "explanations | families named by CP-SAT blocking |", "|---|---|---|---|---|---|---|---|---|---|"]
-        for r in mode:
-            s = score_mode(r)
-            L.append(f"| {r['id']} | {s['ref_repairs']} ({', '.join(map(str, s['ref_repair_sizes']))}) | "
-                     f"{'yes' if s['asp_repairs_exact'] else 'no'} | {s['h_fixes']} | {s['h_fixes_in_ref']} | "
-                     f"{s['h_ref_repairs_found']} | {s['ref_explanations']} | "
-                     f"{'yes' if s['asp_explanations_exact'] else 'no'} | {', '.join(s['ref_school_families']) or '-'} | "
-                     f"{', '.join(s['h_blocking_families']) or '-'} |")
-        tot = [score_mode(r) for r in mode]
-        L += ["", f"Totals: {len(mode)} cases; reference repairs {sum(s['ref_repairs'] for s in tot)} "
-                  f"(size 1: {sum(s['ref_repairs_size1'] for s in tot)}); "
-                  f"ASP repairs exact in {sum(s['asp_repairs_exact'] for s in tot)}, explanations exact in "
-                  f"{sum(s['asp_explanations_exact'] for s in tot)}; CP-SAT fixes {sum(s['h_fixes'] for s in tot)}, "
-                  f"of them reference repairs {sum(s['h_fixes_in_ref'] for s in tot)}; reference repairs found by "
-                  f"CP-SAT {sum(s['h_ref_repairs_found'] for s in tot)}.", ""]
-    cc = [r for (k, _), r in sorted(latest.items()) if k == "C"]
+         "30 s per CP-SAT call (CLI default). Goals: study goals.", ""]
+    cc = [r for _, r in sorted(latest.items())]
     if cc:
         L += ["## Family C (construction labels)", "",
               "| Instance | Cause(s) | CP-SAT fixes (kinds) | CP-SAT blocking | CP-SAT names cause | CP-SAT calls | "
@@ -332,6 +263,7 @@ def report() -> None:
                   f"{sum(1 for r in cc if not r['cpsat_heuristic'].get('fixes') and not r['cpsat_heuristic'].get('blocking'))}; "
                   f"ASP returned no repair: {sum(1 for r in cc if not r['asp_repair']['found'])}, "
                   f"no explanation: {sum(1 for r in cc if not r['asp_explain']['found'])}.", ""]
+    L += branch_lines(cc)
     REPORT.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
 
@@ -339,11 +271,15 @@ def report() -> None:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("run", "report"))
-    ap.add_argument("--only", choices=("mode", "C"))
+    ap.add_argument("cmd", choices=("run", "run-branch", "report"))
     ap.add_argument("--ids", nargs="*")
     a = ap.parse_args()
-    run(a.only, a.ids) if a.cmd == "run" else report()
+    if a.cmd == "run":
+        run(a.ids)
+    elif a.cmd == "run-branch":
+        run_branch()
+    else:
+        report()
 
 
 if __name__ == "__main__":

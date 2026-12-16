@@ -9,7 +9,7 @@ Run every command from `pipeline/`.
 | `goals.py` | (shared) The goal order S11, S1, S2 that every solver and the scorer use here | | |
 | `run_scenarios.py` | What does the planner return on each scenario of a request file? | `--fixture <requests.json>` (none in `instances/hcmut` at present) | printed results |
 | `constraint_cases/` | Does each solver get the hand answer on small cases, one rule per case? | `cases/<rule>/*.toml` | `results/report.md` |
-| `mode_cases/` | Are the ASP engine's check, repair and explain answers right? | `cases/*.toml`, brute-force reference | pytest |
+| `mode_cases/` | Check: are the violations of a draft right (ASP)? Repair and explain: are the answers right for an input without a plan (ASP's modes; the CP-SAT routine on our model and the branch solver)? | `cases/*.toml`, brute force | `results/report.md`, pytest |
 | `instance_set.py` | (shared) The solver benchmark's instance set (docs/Solver benchmark plan.md): generators for families A (realistic), B (requests), C (infeasible), D (variants D1, D2, D4, D5, D6) and F (check drafts), with labels of what was injected; `build` freezes `frozen/instance_set.json`, `load()` rebuilds and hash-checks the fixtures. Built 2026-12-16 under the elective-surplus rule (127 instances) | pool `main`, `solver_vs_llm/frozen/testset.json` (states left out) | `frozen/instance_set.json` |
 | `asp_speed_study/` | Which encoding changes make ASP fast? (old vs patched vs new ASP); how fast is explain mode? | `instance_set.py`, `constraint_cases/` | `results/ablation.md`, `results/version_grid.md`, `results/explain_speed.md` |
 | `solver_comparison/` | Optimized ASP vs CP-SAT: same optimum? how fast? The ASP planner with every goal vs CP-SAT and legacy ASP: same optimum? The solver benchmark (`benchmark.py`: pilot, generate, single goal, 300 s reruns, modes) | `instance_set.py` | `results/versus_cpsat.md`, `results/all_goals.md`, `results/benchmark.md` |
@@ -21,7 +21,7 @@ Run every command from `pipeline/`.
 
 - **One rule, hand-checked answer** → `constraint_cases/`. Solver-neutral: a solver joins by adding
   an adapter in `constraint_cases/solvers.py`.
-- **Check / repair / explain modes** → `mode_cases/`.
+- **Violations of a draft; repair and explain of an input without a plan** → `mode_cases/`.
 - **Realistic size, no hand answer, speed or agreement** → `instance_set.py` (none at present), run by
   `asp_speed_study/` or `solver_comparison/`.
 - **Many realistic partial records with controlled factors** → `solver_vs_llm/`.
@@ -47,6 +47,8 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `plan_qua
 | `python -m pytest evaluation/tests -q` | ~1.5 min |
 | `python -m evaluation.constraint_cases.run_cases` | case report on CP-SAT, ASP, legacy ASP |
 | `python -m evaluation.constraint_cases.run_cases branch` | the same cases on the CP-SAT of branch `cp_sat_solver` (comparison only) |
+| `python -m evaluation.mode_cases.run_cases` | the mode cases: check; repair and explain |
+| `python -m evaluation.solver_comparison.explain_compare run`, `run-branch`, `report` | repair and explanation on family C; `run-branch` ~2 min |
 | `python -m evaluation.asp_speed_study.version_grid` | every ASP version on the cases, ~2.5 min |
 | `python -m evaluation.asp_speed_study.ablation run` then `report` (resumes; on hold 2026-12-16) | up to ~12 h (estimate) |
 | `python -m evaluation.solver_comparison.versus_cpsat run` then `report` | ~45 min |
@@ -73,6 +75,8 @@ Set Programming", "Evaluation" and "Evaluation Results").
 |---|---|---|---|
 | Hand cases on CP-SAT, ASP planner, legacy ASP | `constraint_cases/results/report.md` | `constraint_cases.run_cases` | no |
 | Hand cases on the CP-SAT of branch `cp_sat_solver` | `constraint_cases/results/report-cpsat-branch.md` | `constraint_cases.run_cases branch` | no |
+| Check; repair and explain on the small cases | `mode_cases/results/report.md` | `mode_cases.run_cases` | no |
+| Repair and explanation on family C | `solver_comparison/results/explain_compare.jsonl`, `explain_compare_branch.jsonl`, `explain_compare.md` | `solver_comparison.explain_compare run`, `run-branch`, `report` | no |
 | Ablation old / patched / new ASP | `asp_speed_study/results/ablation_runs.json`, `ablation.md` | `asp_speed_study.ablation run`, `report` | no |
 | Every study ASP version on the hand cases | `asp_speed_study/results/version_grid.md` | `asp_speed_study.version_grid` | no |
 | Explain mode on an infeasible input | `asp_speed_study/results/explain_speed.md` | `asp_speed_study.explain_speed` | no |

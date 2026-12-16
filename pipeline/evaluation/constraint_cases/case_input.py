@@ -167,6 +167,9 @@ def to_input(inst: dict) -> tuple[dict, dict]:
     if inst.get("offered"):  # the student reports a course as offered (overrides offered_terms)
         scenario["offered"] = [{"course_code": c, "semester_code": s} for c, terms in inst["offered"].items()
                                for s in terms]
+    if inst.get("reported_not_offered"):  # the student reports a course as not offered
+        scenario["not_offered"] = [{"course_code": c, "semester_code": s}
+                                   for c, terms in inst["reported_not_offered"].items() for s in terms]
     if inst.get("retakes"):
         scenario["retakes"] = list(inst["retakes"])
     if inst.get("locked"):

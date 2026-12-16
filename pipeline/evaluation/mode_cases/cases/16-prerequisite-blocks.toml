@@ -1,0 +1,36 @@
+claim = "Only the prerequisite blocks: no student decision helps."
+
+[instance]
+terms    = ["251", "252", "253", "261"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 6
+min_load = 0
+prereq   = [["B", "A"]]
+offered_terms = { A = [1, 2], B = [1, 2] }
+
+[repair]
+expect  = []
+because = """
+Neither course runs in summer, so opening 253 does not help; the prerequisite is hard.
+"""
+
+[explain]
+expect  = [
+  [["m3", "B", "A"], ["skip", "253"], ["grad", "comp", "Required"]],
+  [["m3", "B", "A"], ["skip", "253"], ["grad", "total"]],
+  [["m3", "B", "A"], ["m1", "A"], ["grad", "comp", "Required"]],
+  [["m3", "B", "A"], ["m1", "A"], ["grad", "total"]],
+]
+because = """
+Both in 261 breaks the prerequisite. A in 253 breaks skip(253) and the offering of A together. Leaving B out
+breaks the group and the total.
+"""
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = []
+blocking = ["prerequisite"]
+because  = """
+Opening 253 gives no plan. Without the prerequisite both courses fit in 261.
+"""

@@ -33,3 +33,8 @@ carry no draft family: (B,261) is locked, (A,253) and (B,253) lie in the closed 
 Moving A to 253 changes the draft cell (A,261) and opens 253; moving B to 262 changes the cell
 (B,262) and gives up the lock. A in 262 still breaks the prerequisite (hard).
 """
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["unpin", "B", "261"], ["enable_summer", "253"]]
+blocking = []
+because  = "Each repair is one decision."

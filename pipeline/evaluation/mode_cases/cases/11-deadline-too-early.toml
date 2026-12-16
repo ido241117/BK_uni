@@ -1,0 +1,35 @@
+claim = "A deadline one term too early: open the summer or drop the deadline."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 6
+min_load = 0
+prereq   = [["B", "A"]]
+graduate_by = "261"
+
+[repair]
+expect  = [[["skip", "253"]]]
+because = """
+B needs A in an earlier term. Up to 261 the only earlier term is summer 253, closed. The deadline is
+the end of the calendar, not a decision the ASP planner can give up.
+"""
+
+[explain]
+expect  = [
+  [["skip", "253"], ["m3", "B", "A"], ["grad", "comp", "Required"]],
+  [["skip", "253"], ["m3", "B", "A"], ["grad", "total"]],
+]
+because = """
+A in 253 and B in 261 break only skip(253); both in 261 only the prerequisite; leaving B out breaks the
+compulsory group and the degree total.
+"""
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["remove_graduate_by"], ["enable_summer", "253"]]
+blocking = []
+because  = """
+Without the deadline: A in 261, B in 262. With 253 open: A in 253, B in 261.
+"""

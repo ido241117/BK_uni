@@ -1,0 +1,32 @@
+claim = "Only the course level blocks: a third-year course before the third year."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { L3001 = 3 }
+required = ["L3001"]
+max_load = 6
+min_load = 0
+course_level = true        # cohort 2025: level 3 from 271
+
+[repair]
+expect  = []
+because = """
+Every term left lies in the first two years of cohort 2025; the level is hard.
+"""
+
+[explain]
+expect  = [
+  [["nb", "L3001"], ["grad", "comp", "Required"]],
+  [["nb", "L3001"], ["grad", "total"]],
+]
+because = """
+The course breaks its level in every term, and leaving it out breaks the requirements.
+"""
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = []
+blocking = ["level"]
+because  = """
+Without the level rule the course fits in 261.
+"""

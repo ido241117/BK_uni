@@ -1,0 +1,33 @@
+claim = "Only the credit milestone blocks: the graduation course runs before the credits can be earned."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, T = 3 }
+required = ["A", "T"]
+max_load = 6
+min_load = 0
+milestone = { T = 0.5 }    # 3 of 6 credits by the end of T's term, T excluded: A
+offered_terms = { A = [2], T = [1] }
+
+[repair]
+expect  = []
+because = """
+T runs only in 261 and A only in 262; offering and milestone are hard.
+"""
+
+[explain]
+expect  = [
+  [["m2", "T"], ["m1", "A"], ["m1", "T"], ["grad", "comp", "Required"]],
+  [["m2", "T"], ["m1", "A"], ["m1", "T"], ["grad", "total"]],
+]
+because = """
+T in 261 with A in 262 breaks the milestone, both in 261 the offering of A, both in 262 that of T.
+"""
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = []
+blocking = ["milestone"]
+because  = """
+Neither course runs in summer. Without the milestone: T in 261, A in 262.
+"""

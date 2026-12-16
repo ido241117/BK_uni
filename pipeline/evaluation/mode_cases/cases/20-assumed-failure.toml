@@ -1,0 +1,19 @@
+claim = "A course assumed to fail in the next term leaves no term for its successor."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 6
+min_load = 0
+prereq   = [["B", "A"]]
+assumed_fail = { A = "261" }
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["remove_assumed_fail", "A"]]
+blocking = []
+because  = """
+A is taken and failed in 261 and passes in 262 at the earliest, after which no term is left for B. Opening
+253 does not help: A is passed only after the failure. The mode reference does not model assumed failures.
+"""

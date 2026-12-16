@@ -195,11 +195,16 @@ def write_report(rows: list[dict], path: Path, *, title: str, command: str, main
                  if r["engines"][v]["problems"]]
         lines.append("| " + " | ".join([r["case"], r["kind"], r["claim"], r["expected"], r["bruteforce"],
                                        *cells, "pass" if not probs else "FAIL: " + "; ".join(probs)]) + " |")
-    lines += ["", "## Every solver", "", "| Solver | Rows passed | n/a | Failed rows |", "|---|---|---|---|"]
+    lines += ["", "## Every solver", "", "| Solver | Generate rows passed | Check rows passed | Rows passed | n/a | Failed rows |",
+              "|---|---|---|---|---|---|"]
     for v in labels:
         bad = [f"{r['case']} ({'; '.join(r['engines'][v]['problems'])})" for r in rows if r["engines"][v]["problems"]]
         na = sum(r["engines"][v]["text"] == "n/a" for r in rows)
-        lines.append(f"| `{v}` | {len(rows) - na - len(bad)}/{len(rows) - na} | {na} | {', '.join(bad) or '-'} |")
+        parts = []
+        for part in ([r for r in rows if r["kind"] != "check"], [r for r in rows if r["kind"] == "check"]):
+            stated = [r for r in part if r["engines"][v]["text"] != "n/a"]
+            parts.append(f"{sum(not r['engines'][v]['problems'] for r in stated)}/{len(stated)}")
+        lines.append(f"| `{v}` | {parts[0]} | {parts[1]} | {len(rows) - na - len(bad)}/{len(rows) - na} | {na} | {', '.join(bad) or '-'} |")
     path.parent.mkdir(exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

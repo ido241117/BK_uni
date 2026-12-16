@@ -1,0 +1,33 @@
+claim = "A maximum of 3 credits per term for 9 credits in two terms."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3, C = 3 }
+required = ["A", "B", "C"]
+max_load = 6
+min_load = 0
+max_credits = 3
+
+[repair]
+expect  = [[["cap", "261"]], [["cap", "262"]], [["skip", "253"]]]
+because = """
+Two terms of 3 credits hold 6 of the 9 credits. The third course goes over the cap of 261 or of 262, or
+into summer 253.
+"""
+
+[explain]
+expect  = [
+  [["skip", "253"], ["cap", "261"], ["cap", "262"], ["grad", "comp", "Required"]],
+  [["skip", "253"], ["cap", "261"], ["cap", "262"], ["grad", "total"]],
+]
+because = """
+Each way to place the third course breaks one of the three; leaving it out breaks the requirements.
+"""
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["remove_max_credits"], ["enable_summer", "253"]]
+blocking = []
+because  = """
+CP-SAT drops the maximum for every term at once, the ASP planner for one term.
+"""

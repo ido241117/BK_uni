@@ -1,0 +1,17 @@
+claim = "A term minimum above all credits left."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 6
+min_load = 0
+term_min = { 261 = 9 }
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["remove_semester_limits"]]
+blocking = []
+because  = """
+A and B are 6 credits, so 261 cannot reach 9. The mode reference does not model a term minimum.
+"""

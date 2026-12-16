@@ -1,0 +1,19 @@
+claim = "A frozen empty term leaves one open term for a chain of two courses."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 6
+min_load = 0
+prereq   = [["B", "A"]]
+frozen   = ["261"]
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["remove_frozen"], ["enable_summer", "253"]]
+blocking = []
+because  = """
+Nothing is locked in 261, so it stays empty. A needs a term before B in 262: 261 or 253.
+The mode reference does not model frozen terms.
+"""

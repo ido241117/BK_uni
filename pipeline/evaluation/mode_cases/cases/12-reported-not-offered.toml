@@ -1,0 +1,33 @@
+claim = "Two reports that a course does not run close its last two terms: any one of them can go."
+
+[instance]
+terms    = ["251", "252", "253", "261", "262"]
+current  = "252"
+courses  = { A = 3, B = 3 }
+required = ["A", "B"]
+max_load = 6
+min_load = 0
+reported_not_offered = { A = ["261", "262"] }
+
+[repair]
+expect  = [[["skip", "253"]]]
+because = """
+A runs in no open term; 253 is closed. An offering is hard for the ASP planner.
+"""
+
+[explain]
+expect  = [
+  [["skip", "253"], ["m1", "A"], ["grad", "comp", "Required"]],
+  [["skip", "253"], ["m1", "A"], ["grad", "total"]],
+]
+because = """
+A in 253 breaks skip(253), A in 261 or 262 its offering; without A the group and the total are unmet.
+"""
+
+[fixes]   # one student decision dropped at a time (planner/cli.py, _explain_unsat)
+expect   = [["remove_not_offered", "A", "261"], ["remove_not_offered", "A", "262"], ["enable_summer", "253"]]
+blocking = []
+because  = """
+Without one report A runs in that term; with 253 open it runs there. CP-SAT can drop a report, the ASP
+planner cannot.
+"""
