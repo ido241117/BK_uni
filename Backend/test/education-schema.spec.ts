@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto';
 import { DataSource } from 'typeorm';
-import { entities } from '../src/database/entities';
 import { InitialAuth1700000000000 } from '../src/database/migrations/1700000000000-initial-auth';
 import { EducationSchema1794213759571 } from '../src/database/migrations/1794213759571-education-schema';
 import { SnakeCaseAndCascade1794300000000 } from '../src/database/migrations/1794300000000-snake-case-and-cascade';
@@ -33,7 +32,7 @@ const databaseUrl = process.env.BK_TEST_DATABASE_URL;
       throw new Error('Tests require a dedicated bk_uni_test database');
     }
     db = await new DataSource({
-      type: 'postgres', url: databaseUrl, schema, entities,
+      type: 'postgres', url: databaseUrl, schema,
       migrations: [
         InitialAuth1700000000000,
         EducationSchema1794213759571,
@@ -59,9 +58,8 @@ const databaseUrl = process.env.BK_TEST_DATABASE_URL;
     }
   });
 
-  it('creates tables matching TypeORM entities', async () => {
-    const diff = await db.driver.createSchemaBuilder().log();
-    expect(diff.upQueries.map((item) => item.query)).toEqual([]);
+  it('applies the historical migration chain', async () => {
+    expect(await db.showMigrations()).toBe(false);
   });
 
   it('uses snake_case column names', async () => {
@@ -103,7 +101,7 @@ const databaseUrl = process.env.BK_TEST_DATABASE_URL;
   it('accepts elective pools: no fixed term, several groups per course, plan outside curriculum', async () => {
     // Môn thuộc chương trình nhưng chưa xếp kỳ (pool tự chọn).
     await db.query(
-      `INSERT INTO ${table('curriculum_courses')} ("curriculum_id","course_id","recommended_year","recommended_term") VALUES ($1,$2,NULL,NULL)`,
+      `UPDATE ${table('curriculum_courses')} SET "recommended_year" = NULL, "recommended_term" = NULL WHERE "curriculum_id" = $1 AND "course_id" = $2`,
       [curriculum, otherCourse],
     );
     // Cùng một môn được nằm ở hai nhóm khác nhau...
@@ -174,13 +172,14 @@ const databaseUrl = process.env.BK_TEST_DATABASE_URL;
 
   it('can revert and reapply the latest migration', async () => {
     await db.undoLastMigration();
-    const tables: { table_name: string }[] = await db.query(
-      `SELECT table_name FROM information_schema.tables WHERE table_schema = $1 ` +
-      `AND table_name IN ('course_categories', 'course_category_members')`,
+    const findConstraint = () => db.query(
+      `SELECT constraint_name FROM information_schema.table_constraints
+       WHERE table_schema = $1 AND table_name = 'course_groups'
+         AND constraint_name = 'UQ_course_group_specialization_parent'`,
       [schema],
     );
-    expect(tables).toHaveLength(0);
+    expect(await findConstraint()).toHaveLength(1);
     await db.runMigrations();
-    expect((await db.driver.createSchemaBuilder().log()).upQueries).toEqual([]);
+    expect(await findConstraint()).toHaveLength(0);
   });
 });

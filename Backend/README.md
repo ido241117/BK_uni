@@ -2,24 +2,25 @@
 
 Backend NestJS, TypeORM và PostgreSQL. Cấu trúc và cách đặt tên dựa trên dự án MOVE; nghiệp vụ tài khoản và dữ liệu học tập được điều chỉnh theo PODS.
 
-Tài liệu bàn giao API cho frontend: [API-FRONTEND.md](./API-FRONTEND.md).
-Luồng tạo một chương trình đào tạo hoàn chỉnh qua API: [TAO-CHUONG-TRINH-DAO-TAO.md](./TAO-CHUONG-TRINH-DAO-TAO.md).
-
 ## Chạy dự án
 
-Yêu cầu Node.js 20 trở lên và PostgreSQL 13 trở lên. Tạo một database PostgreSQL và schema dành riêng cho ứng dụng, sau đó:
+API duy nhất nằm trong `Backend/` ở gốc repo. Dùng Node.js 20.19+ và PostgreSQL 15+.
 
-1. Chạy `npm install`.
-2. Sao chép `.env.example` thành `.env`, điền thông tin database và `JWT_ACCESS_SECRET` ngẫu nhiên, tối thiểu 32 ký tự. Không đưa `.env` vào Git.
-3. Chạy `npm run migration:run`.
-4. Chạy `npm run dev`; API ở `http://localhost:3000/api`, Swagger ở `http://localhost:3000/docs`.
-5. (Tùy chọn) Tạo tài khoản Admin để thử các API quản trị: `npm run admin:create`. Tài khoản test đã tạo sẵn và cách tạo thêm được ghi ở [TEST-ACCOUNTS.md](./TEST-ACCOUNTS.md).
-
-`DB_SCHEMA` mặc định là `public`; với database dùng chung, tạo schema riêng trước khi chạy migration và cấu hình tên schema trong `.env`. Backend và migration dùng cùng cấu hình. `DB_SSL_MODE=local` chỉ cho phép host localhost/127.0.0.1/::1; `DB_SSL_MODE=require` bắt buộc TLS cho kết nối online.
-
-Với Supabase Session Pooler, điền host, port, user và database từ **Connect → Session pooler**, đặt `DB_SSL_MODE=require` và schema riêng. Chế độ này mã hóa đường truyền nhưng **không xác minh CA hoặc hostname**, nên chỉ phù hợp môi trường demo như yêu cầu; không dùng cấu hình này cho production hoặc dữ liệu nhạy cảm. Cần xác minh chứng chỉ máy chủ và dùng tài khoản database giới hạn quyền trước khi triển khai thật. Schema riêng không thay thế phân quyền hay sao lưu, và không nên đưa schema này vào Supabase Data API.
+1. Chạy `npm ci` rồi tạo `.env` từ `.env.example` nếu chưa có. Đặt `DB_NAME=bk_uni_3`, `DB_SCHEMA=bk_uni`, `PORT=3210` và cấu hình tài khoản PostgreSQL.
+2. Chỉ với DB mới, tạo database `bk_uni_3` rồi chạy `src/database/baseline/01-schema.sql` và `src/database/baseline/06-student-planner-settings.sql` theo thứ tự trên database đó. Nhập CTĐT (danh mục môn), sau đó chạy `src/database/baseline/07-planning-rules.sql` để tạo và gán luật lập lộ trình cho các mã môn đã có. File 07 chạy lại được, nên nhập thêm CTĐT thì chạy lại để gán luật cho mã mới.
+3. Chạy `npm run db:check`. Baseline là nguồn định nghĩa schema; các migration trong `src/database/migrations/` thuộc hệ thống cũ và không được đăng ký.
+4. Cấu hình [Pods](../Pods/README.md), dùng cùng `SOLVER_TOKEN` ở hai dịch vụ. Chạy `npm run dev`. Frontend gọi `/api` qua proxy tới `http://localhost:3210`.
 
 Chạy `npm run build`, `npm test` và `npm run lint` để kiểm tra. Mặc định test dùng PostgreSQL giả lập trong bộ nhớ (`pg-mem`). Để kiểm thử PostgreSQL thật, đặt `BK_TEST_DATABASE_URL` trỏ tới một database **rỗng, chỉ dành cho test** có tên `bk_uni_test` rồi chạy `npm test`; test tạo schema riêng, bảng và thay đổi dữ liệu trong database đó. Không chạy test này với database đang dùng. `npm run migration:revert` hoàn tác migration mới nhất và có thể xóa dữ liệu: chỉ chạy khi đã sao lưu và chủ động muốn hoàn tác.
+
+## Quy tắc và nhập dữ liệu
+
+- Quản trị viên nhập CTĐT theo [định dạng JSON `bkuni.curriculum` v1](src/curriculum/curriculum-format.ts). Gửi tài liệu đến `POST /api/curricula/import/preview` để kiểm tra, sau đó gửi `{ document, revision }` đến `POST /api/curricula/import/commit` với `revision` nhận từ bước xem trước. Xem [ví dụ trong kiểm thử](test/curriculum-format.spec.ts).
+- `bk_uni.graduation_rules` lưu ngưỡng theo loại môn. Thống kê và lập lộ trình đọc trực tiếp khi xử lý yêu cầu.
+- `bk_uni.course_planning_rules` lưu loại tốt nghiệp và cờ loại trừ học kỳ hè theo mã môn. Bảng và dữ liệu luật nằm trong `baseline/07-planning-rules.sql`; chạy file này sau khi đã nạp danh mục môn.
+- Admin vào **Quản lý môn học → Nhập đề cương** để gửi một tệp `bkuni.course-outlines` phiên bản 1, tối đa 25 MB và 5.000 đề cương. Kết quả ghi rõ lý do bỏ qua, không lưu lịch sử nhập.
+- `npm run admin:create` yêu cầu mật khẩu do người vận hành cung cấp qua `ADMIN_PASSWORD` hoặc tùy chọn `--password`.
+- Giới hạn trong một phút dùng chung trong từng nhóm, gồm đăng nhập và đăng ký (10), giải (10), nhập Excel (10), nhập CTĐT và đề cương (60), còn lại (120). Bộ đếm lưu trong tiến trình NestJS.
 
 ## API hiện có
 
@@ -79,4 +80,3 @@ Các entity được đăng ký tập trung trong `src/database/entities.ts`; c�
 - **Xóa theo tầng:** mọi khóa ngoại dùng `ON DELETE CASCADE`; xóa môn, chương trình, nhóm, môn trong chương trình hoặc quy định sẽ xóa theo các bản ghi con. Riêng `student_profiles.curriculum_id` dùng `ON DELETE SET NULL` để xóa chương trình không xóa hồ sơ sinh viên.
 - Chưa tạo bảng gợi ý (`recommendation_runs`, `recommendation_items`) vì input/output của chức năng gợi ý chưa được chốt. Khi chốt, cần thêm entity, migration và API tương ứng.
 - Các quy tắc liên bảng như số môn phải chọn so với số thành viên nhóm, các môn tự chọn cùng số tín chỉ, nhóm bắt buộc có số môn bằng số thành viên, đồ thị tiên quyết không có chu trình **chưa được database hoặc service thực thi** (service chỉ kiểm tra cấu trúc khối: khối phải có `required_count` hoặc `required_credits`; khối `any` phải có `required_credits` và không có thành viên; năm/kỳ khuyến nghị phải cùng có hoặc cùng `null`). Đây là lựa chọn có chủ đích để giai đoạn đầu nhận được mọi dữ liệu đầu vào; khi bổ sung cần kiểm tra trong transaction.
-- Database khởi tạo trống, dữ liệu trong `Design/data` chỉ dùng cho prototype giao diện. Muốn nạp chương trình mẫu qua API, dùng `npm run curriculum:create -- --data=scripts/cs-2023-khmt.json` (xem [TAO-CHUONG-TRINH-DAO-TAO.md](./TAO-CHUONG-TRINH-DAO-TAO.md)).

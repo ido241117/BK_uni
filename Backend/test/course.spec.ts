@@ -75,7 +75,7 @@ describe('Course API', () => {
       data: { code: 'CO2003', name: 'Cấu trúc dữ liệu và giải thuật', credits: 4 },
     });
     expect(response.body.data.id).toMatch(/^[0-9a-f-]{36}$/);
-    expect(Object.keys(response.body.data)).toEqual(expect.arrayContaining(['created_at', 'updated_at', 'updated_by']));
+    expect(Object.keys(response.body.data).sort()).toEqual(['code', 'credits', 'id', 'name']);
     expect(response.body.data).not.toHaveProperty('createdAt');
   });
 
@@ -175,21 +175,13 @@ describe('Course API', () => {
     expect(await openedSemesters.count({ where: { course_id: id } })).toBe(0);
   });
 
-  it('stores the catalog fields and can clear them', async () => {
-    const created = await createCourse({
+  it('rejects a description outside the catalog schema', async () => {
+    await createCourse({
       code: 'CO2005',
       name: 'Lập trình hướng đối tượng',
       credits: 3,
       description: '  Kiến thức nền tảng  ',
-    }).expect(201);
-    expect(created.body.data).toMatchObject({ description: 'Kiến thức nền tảng' });
-
-    const cleared = await request(server())
-      .patch(`/api/courses/${created.body.data.id}`)
-      .set('Origin', origin)
-      .send({ description: null })
-      .expect(200);
-    expect(cleared.body.data).toMatchObject({ description: null });
+    }).expect(400);
   });
 
   it('rejects the standard semester fields that belong to the curriculum', async () => {

@@ -23,7 +23,6 @@ const normalizeCredentials = (credentials: Credentials) => ({
     password: credentials.password,
 });
 
-/** Đăng ký không tạo phiên: phải gọi `login` riêng (theo API-FRONTEND.md 3 & 5.1). */
 export const register = async (credentials: Credentials) =>
     parseAccount(await queryMethod.post<unknown>(
         '/auth/register',

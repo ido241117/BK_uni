@@ -1,8 +1,8 @@
 import { Alert, Form } from 'antd';
 import { Link, useNavigate } from 'react-router';
 import { ConfirmPasswordField, FormField, ISolidBtn, PasswordField } from '@/components';
-import { register } from '@/apis/auth';
 import { useAsyncAction } from '@/hooks';
+import { useAuthStore } from '@/stores';
 import { emailRules } from '@/utils/auth-validation';
 
 interface RegisterForm {
@@ -13,12 +13,12 @@ interface RegisterForm {
 
 const RegisterPage = () => {
     const navigate = useNavigate();
+    const signUp = useAuthStore(state => state.signUp);
 
     const submit = useAsyncAction(
-        ({ email, password }: RegisterForm) => register({ email, password }),
+        ({ email, password }: RegisterForm) => signUp({ email, password }),
         {
-            // Đăng ký không tạo phiên (API-FRONTEND.md 3) → quay về trang đăng nhập.
-            onSuccess: () => navigate('/login', { replace: true, state: { registered: true } }),
+            onSuccess: () => navigate('/profile', { replace: true }),
         },
     );
 

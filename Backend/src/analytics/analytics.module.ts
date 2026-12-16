@@ -10,17 +10,16 @@ import { CurriculumSpecialization } from '../curriculum/entities/curriculum-spec
 import { CurriculumCourse } from '../curriculum/entities/curriculum-course.entity';
 import { Curriculum } from '../curriculum/entities/curriculum.entity';
 import { CourseOutline } from '../outline/entities/course-outline.entity';
-import { StudentCourse } from '../student/entities/student-course.entity';
+import { StudentCourseResult } from '../student/entities/student-course-result.entity';
 import { StudentProfile } from '../student/entities/student-profile.entity';
-import { StudentProgressImport } from '../student/entities/student-progress-import.entity';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
-      StudentProfile, StudentCourse, Curriculum, CurriculumCourse, CourseCategory, CourseCategoryMember,
-      CourseRelation, CourseOutline, StudentProgressImport, CurriculumSpecialization, CourseGroup, CourseGroupMember,
+      StudentProfile, StudentCourseResult, Curriculum, CurriculumCourse, CourseCategory, CourseCategoryMember,
+      CourseRelation, CourseOutline, CurriculumSpecialization, CourseGroup, CourseGroupMember,
     ]),
     AuthModule,
   ],

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { RateGroup } from '../auth/guards/identity-throttle.guard';
 import { Request, Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -15,18 +15,25 @@ export class AuthController {
   constructor(private readonly auth: AuthService, private readonly config: ConfigService) {}
 
   @Post('register')
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RateGroup('signin')
   @ApiOperation({ summary: 'Đăng ký tài khoản sinh viên' })
-  register(@Body() dto: RegisterDto) {
-    return this.auth.register(dto);
+  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
+    const { token, ttl, user } = await this.auth.register(dto);
+    this.setSessionCookie(res, token, ttl);
+    return user;
   }
 
   @Post('login')
   @HttpCode(200)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RateGroup('signin')
   @ApiOperation({ summary: 'Đăng nhập' })
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const { token, user, ttl } = await this.auth.login(dto);
+    this.setSessionCookie(res, token, ttl);
+    return user;
+  }
+
+  private setSessionCookie(res: Response, token: string, ttl: number) {
     res.cookie('accessToken', token, {
       httpOnly: true,
       secure: this.config.get<string>('NODE_ENV') === 'production',
@@ -34,7 +41,6 @@ export class AuthController {
       path: '/',
       maxAge: ttl * 1000,
     });
-    return user;
   }
 
   @Get('me')

@@ -90,6 +90,7 @@ const CategoriesTab = ({ curriculumId }: CurriculumTabProps) => {
         form.resetFields();
         form.setFieldsValue({
             name: category.name,
+            code: category.code,
             course_ids: category.members.map(member => member.course_id),
         });
         setOpen(true);
@@ -98,6 +99,7 @@ const CategoriesTab = ({ curriculumId }: CurriculumTabProps) => {
     const submit = (values: CurriculumCategoryPayload) => {
         const payload: CurriculumCategoryPayload = {
             name: values.name.trim(),
+            code: values.code?.trim().toUpperCase() || null,
             course_ids: values.course_ids ?? [],
         };
 
@@ -257,6 +259,13 @@ const CategoriesTab = ({ curriculumId }: CurriculumTabProps) => {
                             { required: true, whitespace: true, message: 'Nhập tên nhóm học phần.' },
                             { max: 255, message: 'Tên nhóm tối đa 255 ký tự.' },
                         ]}
+                    />
+
+                    <FormField
+                        name="code"
+                        label="Mã khối myBK"
+                        placeholder="TOTNGHIEP"
+                        rules={[{ pattern: /^[A-Za-z0-9_]{1,40}$/, message: 'Chỉ dùng chữ, số và dấu gạch dưới.' }]}
                     />
 
                     <Form.Item

@@ -1,3 +1,4 @@
+import OutlineImport from './OutlineImport';
 import { useEffect, useState } from 'react';
 import {
     Alert,
@@ -6,7 +7,6 @@ import {
     Input,
     InputNumber,
     Modal,
-    Popconfirm,
     Select,
     Space,
     Tag,
@@ -21,7 +21,6 @@ import {
     LuPlus,
     LuRefreshCw,
     LuSearch,
-    LuTrash2,
 } from 'react-icons/lu';
 import {
     FormField,
@@ -35,7 +34,6 @@ import {
 } from '@/components';
 import {
     createCourse,
-    deleteCourse,
     getOpenedSemesters,
     listCourses,
     replaceOpenedSemesters,
@@ -51,7 +49,7 @@ const CREDITS_MIN = 0;
 const CREDITS_MAX = 30;
 
 /** Mã học kỳ dạng YYK: 2 số cuối năm học + kỳ 1..3 (ví dụ 251, 252, 253). */
-const SEMESTER_CODE_PATTERN = /^\d{2}[123]$/;
+const SEMESTER_CODE_PATTERN = /^[1-9][0-9][123]$/;
 
 /** Giá trị form: thông tin môn + danh sách học kỳ đã mở (lưu bằng API riêng). */
 type CourseFormValues = CoursePayload & { opened_semesters: string[] };
@@ -95,9 +93,9 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
     /** Lưu môn rồi thay danh sách học kỳ đã mở nếu có thay đổi. */
     const save = useApiMutation<Course, CourseFormValues>({
         mutationFn: async ({ opened_semesters: codes, ...payload }) => {
-            const saved = course ? await updateCourse(course.id, payload) : await createCourse(payload);
-            const previous = course ? savedCodes : [];
-            if (!sameCodes(codes, previous)) await replaceOpenedSemesters(saved.id, codes);
+            if (course) return updateCourse(course.id, { ...payload, ...(sameCodes(codes, savedCodes) ? {} : { semester_codes: codes }) });
+            const saved = await createCourse(payload);
+            if (codes.length) await replaceOpenedSemesters(saved.id, codes);
             return saved;
         },
         successMessage: isEditing ? 'Đã cập nhật môn học.' : 'Đã tạo môn học.',
@@ -116,7 +114,6 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
             code: values.code.trim(),
             name: values.name.trim(),
             credits: values.credits,
-            description: values.description?.trim() || null,
             opened_semesters: [...new Set((values.opened_semesters ?? []).map(code => code.trim()))],
         });
     };
@@ -144,21 +141,20 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
                         code: course.code,
                         name: course.name,
                         credits: course.credits,
-                        description: course.description,
                         opened_semesters: [],
                     }
-                    : { credits: 4, description: null, opened_semesters: [] }}
+                    : { credits: 4, opened_semesters: [] }}
                 onFinish={handleFinish}
             >
                 <FormField
                     name="code"
                     label="Mã môn học"
                     placeholder="CO2003"
-                    hint="Mã môn tối đa 50 ký tự và không được trùng với môn đã có."
-                    inputProps={{ maxLength: 50, disabled: saving }}
+                    hint="Mã môn tối đa 20 ký tự và không được trùng với môn đã có."
+                    inputProps={{ maxLength: 20, disabled: saving }}
                     rules={[
                         { required: true, whitespace: true, message: 'Nhập mã môn học.' },
-                        { max: 50, message: 'Mã môn học tối đa 50 ký tự.' },
+                        { max: 20, message: 'Mã môn học tối đa 20 ký tự.' },
                     ]}
                 />
 
@@ -188,14 +184,6 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
                     />
                 </Form.Item>
 
-                <FormField
-                    name="description"
-                    label="Mô tả ngắn"
-                    placeholder="Kiến thức nền tảng"
-                    hint="Hiển thị dưới tên môn trong danh sách học phần. Không bắt buộc."
-                    inputProps={{ maxLength: 255, disabled: saving }}
-                    rules={[{ max: 255, message: 'Mô tả tối đa 255 ký tự.' }]}
-                />
 
                 <Form.Item
                     name="opened_semesters"
@@ -238,7 +226,6 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
 
 const AdminCoursesPage = () => {
     const { page, pageSize, filters } = usePageLocation<{ search?: string }>();
-    const queryClient = useQueryClient();
 
     const [search, setSearch] = useState(filters?.search ?? '');
     const debouncedSearch = useDebounce(search, 400);
@@ -256,12 +243,6 @@ const AdminCoursesPage = () => {
         }),
         { placeholderData: previous => previous },
     );
-
-    const deleteMutation = useApiMutation<null, string>({
-        mutationFn: deleteCourse,
-        successMessage: 'Đã xoá môn học và toàn bộ dữ liệu con.',
-        onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['courses'] }),
-    });
 
     const openCreateForm = () => {
         setEditingCourse(null);
@@ -282,7 +263,7 @@ const AdminCoursesPage = () => {
             <section>
                 <PageHeader
                     title="Quản lý môn học"
-                    subtitle="Tạo, sửa, xoá môn học và quản lý học kỳ đã mở."
+                    subtitle="Thêm, sửa môn học và quản lý học kỳ đã mở."
                 />
                 <Alert
                     type="error"
@@ -337,27 +318,6 @@ const AdminCoursesPage = () => {
                         label={`Sửa môn ${record.code}`}
                         onClick={() => openEditForm(record)}
                     />
-                    <Popconfirm
-                        title="Xoá môn học?"
-                        description={(
-                            <span>
-                                Xoá <strong>{record.code}</strong> sẽ xoá toàn bộ dữ liệu con: học kỳ đã mở,
-                                môn trong chương trình, trạng thái môn, dòng kế hoạch học tập, thành viên nhóm
-                                môn và quan hệ tiên quyết liên quan. Không thể hoàn tác.
-                            </span>
-                        )}
-                        okText="Xoá môn"
-                        cancelText="Huỷ"
-                        okButtonProps={{ danger: true }}
-                        onConfirm={() => deleteMutation.mutate(record.id)}
-                    >
-                        <IconBtn
-                            danger
-                            icon={<LuTrash2 />}
-                            label={`Xoá môn ${record.code}`}
-                            loading={deleteMutation.isPending && deleteMutation.variables === record.id}
-                        />
-                    </Popconfirm>
                 </Space>
             ),
         },
@@ -367,11 +327,14 @@ const AdminCoursesPage = () => {
         <section>
             <PageHeader
                 title="Quản lý môn học"
-                subtitle="Tạo, sửa, xoá môn học và quản lý danh sách học kỳ đã mở của từng môn."
+                subtitle="Thêm, sửa môn học và quản lý danh sách học kỳ đã mở của từng môn."
                 extra={(
-                    <ISolidBtn icon={<LuPlus />} onClick={openCreateForm}>
-                        Thêm môn học
-                    </ISolidBtn>
+                    <Space wrap>
+                        <OutlineImport />
+                        <ISolidBtn icon={<LuPlus />} onClick={openCreateForm}>
+                            Thêm môn học
+                        </ISolidBtn>
+                    </Space>
                 )}
             />
 

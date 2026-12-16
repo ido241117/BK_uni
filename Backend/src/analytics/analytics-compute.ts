@@ -1,9 +1,7 @@
 import {
   BlockCourse, BlockGroup, BlockProgress, byCourseId, computeCurriculumBlocks,
 } from './curriculum-blocks';
-import {
-  GRADUATION_CONDITION_CODES, graduationKind, isCategory, NOT_SCHEDULED_CODES, PLANNER_RULES,
-} from '../planner/planner-input';
+import { PlanningPolicy } from '../planner/graduation-policy';
 
 /**
  * Trang Phân tích học tập: hàm thuần tính mọi chỉ số từ dữ liệu đã đọc (không đụng database).
@@ -31,11 +29,12 @@ export type OutlineFacts = {
 };
 
 export type AnalyticsInput = {
+  policy: PlanningPolicy;
   curriculum: { code: string; name: string; total_credits: number | null; cohort: number } | null;
   admission_year: number | null;
   current_semester: string;
   curriculum_courses: (AnalyticsCourse & { recommended_year: number | null; recommended_term: number | null })[];
-  categories: { name: string; course_ids: string[] }[];
+  categories: { name: string; kind?: string; course_ids: string[] }[];
   relations: { course_id: string; related_course_id: string; type: string }[];
   student_courses: AnalyticsStudentCourse[];
   outlines: Map<string, OutlineFacts>;
@@ -106,7 +105,6 @@ const GRADUATION_LABEL = {
   thesis: 'Luận văn / Đồ án tốt nghiệp',
 } as const;
 
-const PE_CODES = NOT_SCHEDULED_CODES.filter((c) => c.startsWith('PE'));
 /** Quan hệ chặn đăng ký: tiên quyết (phải đạt) và học trước (phải đã học). */
 const BLOCKING = new Set(['prerequisite', 'prior']);
 
@@ -134,7 +132,7 @@ export function semesterCodeOf(cohort: number, year: number, term: number): stri
 const TYPE_ORDER = ['DC', 'CSN', 'CN', 'TK', 'DA', 'DACN', 'TTNT', 'TNg', 'LV', FREE_TYPE.code, UNKNOWN_TYPE.code];
 
 /**
- * Tín chỉ theo kiểu môn so với yêu cầu, dựng trên đúng các khối của `curriculumProgress` (03/12):
+ * Tín chỉ theo kiểu môn so với yêu cầu, dựng trên đúng các khối của `curriculumProgress`:
  *  - khối môn bắt buộc: từng môn vào kiểu trong đề cương của nó;
  *  - khối liệt kê: cả khối vào kiểu chiếm đa số trong các môn của khối;
  *  - khối `any` (tự chọn tự do): thanh riêng.
@@ -183,11 +181,10 @@ export function typeProgress(input: AnalyticsInput, progress: ReturnType<typeof 
 
 export function computeAnalytics(input: AnalyticsInput) {
   const conditionIds = new Set(input.categories
-    .filter((c) => isCategory(c.name, 'conditions') || c.name.toLowerCase().includes('quốc phòng'))
+    .filter((c) => c.kind === 'graduation_condition')
     .flatMap((c) => c.course_ids));
   /** Môn tính tín chỉ và điểm trung bình: bỏ điều kiện tốt nghiệp, GDTC, GDQP, môn 0 TC. */
-  const counted = (c: AnalyticsCourse) => c.credits > 0 && !conditionIds.has(c.course_id)
-    && !GRADUATION_CONDITION_CODES.includes(c.code) && !PE_CODES.includes(c.code);
+  const counted = (c: AnalyticsCourse) => c.credits > 0 && !conditionIds.has(c.course_id);
 
   const rows = input.student_courses.filter(counted);
   const sumCredits = (list: AnalyticsCourse[]) => list.reduce((s, c) => s + c.credits, 0);
@@ -199,8 +196,8 @@ export function computeAnalytics(input: AnalyticsInput) {
   /** Tín chỉ tích lũy: theo chương trình như trang Môn học; chưa chọn chương trình thì cộng mọi môn đã đạt. */
   const earned = progress ? progress.plan.completed_credits : sumCredits(completed);
 
-  // GPA tích lũy, trọng số theo tín chỉ. Môn rớt chưa học lại tính điểm F như myBK (đối chiếu DB local 03/12:
-  // bỏ môn rớt thì lệch myBK ~0,5; tính vào thì khớp).
+  // GPA tích lũy, trọng số theo tín chỉ. Môn rớt chưa học lại tính điểm F như myBK
+  // (bỏ môn rớt thì lệch myBK ~0,5; tính vào thì khớp).
   const graded = [...completed, ...failed].map((r) => ({ ...r, letter: letterOf(r), score10: parseScore(r.score) }))
     .filter((r) => r.letter);
   const with10 = graded.filter((r) => r.score10 != null);
@@ -217,15 +214,15 @@ export function computeAnalytics(input: AnalyticsInput) {
 
   // Mốc tín chỉ để được đăng ký học phần tốt nghiệp (QĐ 285, cùng ngưỡng với bộ giải).
   const total = progress ? progress.plan.planned_credits : null;
-  const graduationIds = new Set(input.categories.filter((c) => isCategory(c.name, 'graduation'))
+  const graduationIds = new Set(input.categories.filter((c) => c.kind === 'graduation')
     .flatMap((c) => c.course_ids));
   const kinds = new Map<keyof typeof GRADUATION_LABEL, string[]>();
   for (const c of input.curriculum_courses.filter((cc) => graduationIds.has(cc.course_id))) {
-    const kind = graduationKind(c.name);
+    const kind = input.policy.graduationKind(c.code);
     if (kind) kinds.set(kind, [...(kinds.get(kind) ?? []), c.code]);
   }
   const thresholds = total ? [...kinds.entries()].map(([kind, codes]) => {
-    const ratio = PLANNER_RULES.graduation_thresholds[kind];
+    const ratio = input.policy.thresholds[kind];
     const needed = Math.ceil(ratio * total);
     return { kind, label: GRADUATION_LABEL[kind], ratio, needed_credits: needed, met: earned >= needed,
       missing_credits: Math.max(0, needed - earned), course_codes: codes.sort() };

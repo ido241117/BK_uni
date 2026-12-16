@@ -2,10 +2,7 @@ import { Column, Entity, JoinColumn, OneToOne } from 'typeorm';
 import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
 import { User } from '../../user/entities/user.entity';
 
-/**
- * T43: trạng thái trang Gợi ý của một sinh viên (kịch bản what-if, lộ trình đang xem, các bản đã lưu), mỗi tài khoản
- * một dòng. Đây là trạng thái giao diện do frontend định nghĩa nên lưu nguyên một object JSON; bộ giải không đọc.
- */
+/** UI metadata and legacy settings. Relational plans and scenarios live in planner/roadmap.entities.ts. */
 @Entity('student_planner_settings')
 export class StudentPlannerSettings extends BaseEntityCustom {
   @Column({ type: 'uuid', unique: true })

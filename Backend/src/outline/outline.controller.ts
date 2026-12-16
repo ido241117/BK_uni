@@ -1,8 +1,7 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { RateGroup } from '../auth/guards/identity-throttle.guard';
 import { AdminOnly, SignedIn } from '../auth/decorators/access.decorator';
-import { AuthenticatedRequest } from '../auth/types/authenticated-request';
 import { ImportOutlinesDto, OutlineDiscrepancyQueryDto, OutlineSemesterQueryDto } from './dto/outline.dto';
 import { OutlineImportService } from './outline-import.service';
 import { OutlineService } from './outline.service';
@@ -20,19 +19,12 @@ export class OutlineController {
 
   @Post('import')
   @AdminOnly()
-  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RateGroup('adminImport')
   @ApiOperation({
     summary: 'Nhập một file bkuni.course-outlines (chỉ thêm/cập nhật theo course_code + version, không xóa, không sửa courses/course_relations)',
   })
-  import(@Req() req: AuthenticatedRequest, @Body() dto: ImportOutlinesDto) {
-    return this.importer.importDocument(dto, { channel: 'api', userId: req.user.id });
-  }
-
-  @Get('imports')
-  @AdminOnly()
-  @ApiOperation({ summary: '50 lần nhập đề cương gần nhất' })
-  imports() {
-    return this.outlines.listImports();
+  import(@Body() dto: ImportOutlinesDto) {
+    return this.importer.importDocument(dto);
   }
 
   @Get('discrepancies')

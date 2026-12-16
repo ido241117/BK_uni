@@ -1,10 +1,11 @@
+import { APP_GUARD } from '@nestjs/core';
+import { IdentityThrottleGuard } from './auth/guards/identity-throttle.guard';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { AuthModule } from './auth/auth.module';
-import { CourseModule } from './course/course.module';
 import { CurriculumModule } from './curriculum/curriculum.module';
 import { OutlineModule } from './outline/outline.module';
 import { PlannerModule } from './planner/planner.module';
@@ -31,19 +32,14 @@ import { entities } from './database/entities';
         entities,
       }),
     }),
-    // TODO(dev): đang TẮT rate limit để import dữ liệu hàng loạt (bỏ ThrottlerGuard ở `providers` bên dưới,
-    // nên cả giới hạn chung lẫn @Throttle của login/outline đều không có hiệu lực).
-    // Trước khi deploy: đặt lại { ttl: 60000, limit: 120 } và thêm lại
-    // `{ provide: APP_GUARD, useClass: ThrottlerGuard }` vào `providers`.
-    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100000 }]),
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
     AuthModule,
-    CourseModule,
     CurriculumModule,
     StudentModule,
     OutlineModule,
     PlannerModule,
     AnalyticsModule,
   ],
-  providers: [],
+  providers: [{ provide: APP_GUARD, useClass: IdentityThrottleGuard }],
 })
 export class AppModule {}

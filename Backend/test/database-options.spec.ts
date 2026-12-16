@@ -5,12 +5,12 @@ const config = {
   DB_PORT: '5432',
   DB_USERNAME: 'postgres',
   DB_PASSWORD: 'password',
-  DB_NAME: 'bk_uni',
+  DB_NAME: 'bk_uni_3',
 };
 
 describe('Database options', () => {
-  it('uses the public schema for a local database', () => {
-    expect(getDatabaseOptions(config)).toMatchObject({ schema: 'public', ssl: false, port: 5432 });
+  it('uses the bk_uni schema for a local database', () => {
+    expect(getDatabaseOptions(config)).toMatchObject({ schema: 'bk_uni', extra: { options: '-c search_path=bk_uni' }, ssl: false, port: 5432 });
   });
 
   it('requires TLS for the remote demo database', () => {
@@ -23,6 +23,8 @@ describe('Database options', () => {
     expect(() => getDatabaseOptions({ ...config, DB_HOST: 'pooler.example.com' })).toThrow();
     expect(() => getDatabaseOptions({ ...config, DB_SSL_MODE: 'disable' })).toThrow();
     expect(() => getDatabaseOptions({ ...config, DB_SCHEMA: 'public;DROP TABLE users' })).toThrow();
+    expect(() => getDatabaseOptions({ ...config, DB_NAME: 'bk_uni_2' })).toThrow();
+    expect(() => getDatabaseOptions({ ...config, DB_SCHEMA: 'public' })).toThrow();
     expect(() => getDatabaseOptions({ ...config, DB_PORT: 'invalid' })).toThrow();
   });
 });

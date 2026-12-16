@@ -1,7 +1,7 @@
-/** Hợp đồng `POST /api/plans/solve` (docs/03-thiet-ke.md, mục 6). */
+/** Hợp đồng `POST /api/plans/solve`. */
 import type { StudentCourseStatus } from './student';
 
-export type PlanSolver = 'cpsat' | 'clingo';
+export type PlanSolver = 'cpsat' | 'clingo' | 'greedy';
 export type PlanStatus = 'OPTIMAL' | 'SAT_NOT_PROVEN_OPTIMAL' | 'UNSAT' | 'TIMEOUT' | 'INPUT_ERROR';
 export type PlanCourseReason = 'required' | 'elective' | 'wanted' | 'retake' | 'free_elective';
 
@@ -23,35 +23,34 @@ export interface SolvePlanPayload {
         wanted_courses?: string[];
         balanced_load?: boolean;
         recommendations_first?: boolean;
-        /** Sprint 11: thứ tự ưu tiên do sinh viên sắp, chỉ gồm mục đang bật. */
+        /** Thứ tự ưu tiên do sinh viên sắp, chỉ gồm mục đang bật. */
         order?: PlanPriorityId[];
-        /** Giai đoạn 12: S2, S8 mặc định bật; nằm ở đây là tắt. */
+        /** S2, S8 mặc định bật; nằm ở đây là tắt. */
         disabled?: PlanPriorityId[];
     };
     student_flags?: { english_grad_reading?: boolean; mos?: boolean };
     use_inferred_relations?: boolean;
     previous_plan?: Record<string, string>;
-    /** Kỳ sinh viên nghỉ (bảo lưu, đi làm…): môn không ghim không xếp vào (22/11). */
+    /** Kỳ sinh viên nghỉ (bảo lưu, đi làm…): môn không ghim không xếp vào. */
     skip_semesters?: string[];
-    /** Kỳ khóa: giữ đúng các môn đã ghim, không xếp thêm (22/11). */
+    /** Kỳ khóa: giữ đúng các môn đã ghim, không xếp thêm. */
     frozen_semesters?: string[];
-    /** Số TC muốn từng kỳ; bộ giải được lệch tới 2 TC và báo lại (22/11). */
+    /** Số TC muốn từng kỳ; bộ giải được lệch tới 2 TC và báo lại. */
+    target_semester_credits?: number;
     semester_targets?: Record<string, number>;
-    /** Clingo only: interest tags the student picked (names from GET /plans/interest-tags). */
-    interests?: string[];
-    /** Giai đoạn 12 (W1): giả định rớt môn ở kỳ trong lộ trình; học lại ở kỳ sau. */
+    /** Giả định rớt môn ở kỳ trong lộ trình; học lại ở kỳ sau. */
     assumed_fail?: CourseAtSemester[];
-    /** Giai đoạn 12 (W2): sinh viên báo môn có mở ở kỳ (gỡ cảnh báo lịch sử mở lớp). */
+    /** Sinh viên báo môn có mở ở kỳ (gỡ cảnh báo lịch sử mở lớp). */
     offered?: CourseAtSemester[];
-    /** Giai đoạn 12 (T62): môn gõ mã vào ô tự chọn tự do, ghim vào kỳ của ô. */
+    /** Môn gõ mã vào ô tự chọn tự do, ghim vào kỳ của ô. */
     free_choices?: CourseAtSemester[];
 }
 
-/** Mục ưu tiên sinh viên sắp (sprint 11): S1 ra trường sớm, S6 kế hoạch giảng dạy, S4 môn mình chọn,
+/** Mục ưu tiên sinh viên sắp: S1 ra trường sớm, S6 kế hoạch giảng dạy, S4 môn mình chọn,
  *  S5 đều tải, S10 hạn chế hè, OH lịch sử mở lớp, S3 giữ gần mốc. */
 export type PlanPriorityId = 'S1' | 'S6' | 'S4' | 'S5' | 'S10' | 'OH' | 'S3' | 'S2' | 'S8';
 
-/** Một yêu cầu của sinh viên và bộ giải đáp ứng tới đâu (bảng `requests`, 22/11). */
+/** Một yêu cầu của sinh viên và bộ giải đáp ứng tới đâu (bảng `requests`). */
 export interface PlanRequest {
     kind: 'pin' | 'target' | 'skip' | 'frozen' | 'wanted' | 'graduate_by' | 'not_offered' | 'assumed_fail' | 'offered';
     item: string;
@@ -59,28 +58,23 @@ export interface PlanRequest {
     detail: string;
 }
 
-/** An interest tag with the courses of the student's program that carry it (GET /plans/interest-tags). */
-export interface InterestTag {
-    tag: string;
-    courses: string[];
-}
 
 export interface PlanCourse {
     code: string;
-    /** 30/11: tên môn backend gắn vào (kết quả cũ không có). */
+    /** Tên môn backend gắn vào (kết quả cũ không có). */
     name?: string;
     credits: number;
     reason: PlanCourseReason;
     locked: boolean;
-    /** Khối tự chọn chứa môn (22/11). */
+    /** Khối tự chọn chứa môn. */
     block?: string | null;
     /** `true`: môn bộ giải tạm chọn trong khối (sinh viên chưa ghim/chọn) → hiện thành ô khối. */
     slot?: boolean;
-    /** Giai đoạn 12 (W1): lần học sinh viên giả định rớt (tính TC của kỳ, không đạt). */
+    /** Lần học sinh viên giả định rớt (tính TC của kỳ, không đạt). */
     assumed_fail?: boolean;
 }
 
-/** Cách gỡ khi không giải được (giai đoạn 12, M11): bấm là áp dụng vào kịch bản. */
+/** Cách gỡ khi không giải được: bấm là áp dụng vào kịch bản. */
 export interface PlanFix {
     kind: 'unpin' | 'unskip' | 'remove_not_offered' | 'remove_target' | 'remove_assumed_fail' | 'assume_pass'
         | 'enable_summer' | 'remove_graduate_by' | 'remove_frozen' | 'remove_max_credits' | 'remove_semester_limits';
@@ -89,7 +83,7 @@ export interface PlanFix {
     semester?: string;
 }
 
-/** Dữ liệu để trang tự tô kỳ được / không được khi chọn môn, không gọi bộ giải (giai đoạn 12, M6). */
+/** Dữ liệu để trang tự tô kỳ được / không được khi chọn môn, không gọi bộ giải. */
 export interface PlanCourseFact {
     prerequisites: string[];
     corequisites: string[];
@@ -122,7 +116,7 @@ export interface PlanResult {
     preferences_report?: PlanPreferenceReport[];
     assumptions?: string[];
     warnings?: string[];
-    /** 22/11: cảnh báo gắn với môn / kỳ, lời nhẹ nhàng; `confirm` = sinh viên tự xác nhận được. */
+    /** Cảnh báo gắn với môn / kỳ, lời nhẹ nhàng; `confirm` = sinh viên tự xác nhận được. */
     warning_items?: PlanWarningItem[];
     unverified_prerequisites?: string[];
     inferred_relations?: { course_code: string; related_course_code: string; type: string; inferred_from: string }[];
@@ -133,11 +127,11 @@ export interface PlanResult {
     infeasible_fixes?: PlanFix[];
     course_facts?: Record<string, PlanCourseFact>;
     credit_rules?: { main_max: number; summer_max: number };
-    /** 30/11: mã chương trình backend dùng để giải (kết quả cũ không có). */
+    /** Mã chương trình backend dùng để giải (kết quả cũ không có). */
     curriculum_code?: string;
     /** Mỗi yêu cầu của sinh viên: đáp ứng / trái luật nhưng giữ / một phần / không, kèm lý do. */
     requests?: PlanRequest[];
-    /** Chỉ bộ giải Clingo (engine ASP), xem pipeline/planner/ASP-ADAPTER.md mục 6. */
+    /** Chỉ bộ giải Clingo (engine ASP). */
     engine_report?: EngineReport | null;
 }
 
@@ -155,15 +149,12 @@ export interface EngineReport {
     external_pending: { requirement: string; year: number; missing: number }[];
     offering_misses: { course: string; semester: string; missed_percent: number }[];
     fees: Record<string, number>;
-    course_tags?: Record<string, string[]>;
-    /** Planned courses carrying each interest the student picked ([] when none was planned). */
-    interests?: Record<string, string[]>;
     degree_complete: boolean;
     ready_to_graduate: boolean;
     ground_and_solve_ms?: number;
 }
 
-/* ------------------------- File tiến độ myBK (giai đoạn 8) ------------------------- */
+/* ------------------------- File tiến độ myBK ------------------------- */
 
 export interface MybkCurriculumMatch {
     curriculum_id: string;
@@ -222,7 +213,7 @@ export interface MybkPreview {
     not_passed: MybkCourseRow[];
 }
 
-/* ------------------------- Tiến độ myBK đã lưu (giai đoạn 9, T28–T29) ------------------------- */
+/* ------------------------- Tiến độ myBK đã lưu ------------------------- */
 
 /** Một dòng môn trong file PDF tiến độ myBK. Điểm và ghi chú có lưu nhưng trang chưa hiện. */
 export interface MybkProgressCourse {
@@ -271,7 +262,7 @@ export interface MybkProgressData {
     checks?: { id: string; ok: boolean; detail: string }[];
 }
 
-/** `POST /api/plans/mybk/review` (T32): xem trước file, không ghi gì. */
+/** `POST /api/plans/mybk/review`: xem trước file, không ghi gì. */
 export interface MybkReview {
     file: MybkProgressData;
     program: {
@@ -298,7 +289,7 @@ export interface PlanWarningItem {
     course?: string;
     semester?: string;
     confirm?: 'english' | 'mos' | 'offered';
-    /** Điều quy định (giai đoạn 12, T56). */
+    /** Điều quy định. */
     rule?: string | null;
     /** Câu cũ (trùng một dòng trong `warnings`). */
     text: string;
@@ -321,9 +312,9 @@ export interface MybkAdjustPayload {
     items: { course_id: string; status: StudentCourseStatus }[];
     /** Xóa trạng thái các môn này (môn ngoài file thêm nhầm). */
     remove_course_ids?: string[];
-    /** Ghi chú riêng của sinh viên (`student_courses.note`); `note` rỗng thì xóa (22/11). */
+    /** Ghi chú riêng của sinh viên (`student_courses.note`); `note` rỗng thì xóa. */
     notes?: { course_id: string; note: string }[];
-    /** T46: khối sinh viên chọn cho môn: id khối, "required" (khối Bắt buộc), hoặc null = về khối mặc định. */
+    /** Khối sinh viên chọn cho môn: id khối, "required" (khối Bắt buộc), hoặc null = về khối mặc định. */
     block_choices?: { course_id: string; group_id: string | null }[];
 }
 
@@ -331,6 +322,4 @@ export interface MybkAdjustPayload {
 export interface MybkImportResult extends MybkProgress {
     written_courses: number;
     unknown_codes: string[];
-    /** Chương trình vừa đặt vào hồ sơ (khi gửi `apply_curriculum`). */
-    curriculum: { id: string; code: string; name: string; source_code: string | null } | null;
 }

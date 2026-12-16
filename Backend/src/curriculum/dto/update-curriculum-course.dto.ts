@@ -8,6 +8,7 @@ export class UpdateCurriculumCourseDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(8)
   recommended_year?: number | null;
 
   @ApiPropertyOptional({ nullable: true, example: 1 })
@@ -15,6 +16,6 @@ export class UpdateCurriculumCourseDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(3)
+  @Max(2)
   recommended_term?: number | null;
 }

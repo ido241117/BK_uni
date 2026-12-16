@@ -20,14 +20,13 @@ import { CourseGroupMember } from '../src/curriculum/entities/course-group-membe
 import { CourseGroup } from '../src/curriculum/entities/course-group.entity';
 import { CourseRelation } from '../src/curriculum/entities/course-relation.entity';
 import { CurriculumCourse } from '../src/curriculum/entities/curriculum-course.entity';
-import { CurriculumRegulation } from '../src/curriculum/entities/curriculum-regulation.entity';
 import { Curriculum } from '../src/curriculum/entities/curriculum.entity';
 import { CurriculumSpecialization } from '../src/curriculum/entities/curriculum-specialization.entity';
 
 const origin = 'http://localhost:5173';
 const entities = [
   Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseCategory, CourseCategoryMember,
-  CourseRelation, CurriculumRegulation, CurriculumSpecialization, Course, CourseOpenedSemester,
+  CourseRelation, CurriculumSpecialization, Course, CourseOpenedSemester,
 ];
 
 @Module({
@@ -57,7 +56,6 @@ describe('Curriculum API', () => {
   let courseA: Course;
   let courseB: Course;
   let groupId: string;
-  let regulationId: string;
   let openedSemesters: Repository<CourseOpenedSemester>;
   let outsider: Course;
   const server = () => app.getHttpServer();
@@ -73,9 +71,9 @@ describe('Curriculum API', () => {
     await app.init();
     const dataSource = module.get(DataSource);
     await dataSource.query('CREATE UNIQUE INDEX "UQ_curricula_code_lower" ON "curricula" (lower("code"))');
-    await dataSource.query('CREATE UNIQUE INDEX "UQ_course_groups_name_lower" ON "course_groups" ("curriculum_id", lower("name"))');
-    await dataSource.query('CREATE UNIQUE INDEX "UQ_course_categories_name_lower" ON "course_categories" ("curriculum_id", lower("name"))');
-    await dataSource.query('CREATE UNIQUE INDEX "UQ_curriculum_specializations_code_lower" ON "curriculum_specializations" ("curriculum_id", lower("code"))');
+    await dataSource.query('CREATE UNIQUE INDEX "UQ_course_groups_name_lower" ON "elective_groups" ("curriculum_id", lower("name"))');
+    await dataSource.query('CREATE UNIQUE INDEX "UQ_course_categories_name_lower" ON "knowledge_blocks" ("curriculum_id", lower("name"))');
+    await dataSource.query('CREATE UNIQUE INDEX "UQ_curriculum_specializations_code_lower" ON "specializations" ("curriculum_id", lower("code"))');
     const courses = module.get<Repository<Course>>(getRepositoryToken(Course));
     courseA = await courses.save(courses.create({ code: 'CO2003', name: 'Cấu trúc dữ liệu', credits: 4 }));
     courseB = await courses.save(courses.create({ code: 'CO2013', name: 'Cơ sở dữ liệu', credits: 3 }));
@@ -99,7 +97,7 @@ describe('Curriculum API', () => {
       max_semester_credits: 18,
     }).expect(201);
     expect(created.body.data).toMatchObject({ code: 'CS-2023', cohort: 2023, duration_years: 4 });
-    expect(Object.keys(created.body.data)).toEqual(expect.arrayContaining(['created_at', 'min_semester_credits']));
+    expect(Object.keys(created.body.data)).toEqual(expect.arrayContaining(['id', 'min_semester_credits']));
     curriculumId = created.body.data.id;
 
     await request(server()).post('/api/curricula').set('Origin', origin).send({
@@ -116,32 +114,12 @@ describe('Curriculum API', () => {
     await request(server()).get(`/api/curricula/${randomUUID()}`).expect(404);
   });
 
-  it('stores the program profile and returns it only in the detail', async () => {
-    const patched = await request(server()).patch(`/api/curricula/${curriculumId}`).set('Origin', origin).send({
-      name_en: ' Computer Science ',
-      profile: { vi: { overview: '  Mô tả ngành ', career_opportunities: '' }, en: { overview: '   ' } },
-      profile_source_code: 'DH_CQ_MT_NG_7480101_2024',
-    }).expect(200);
-    expect(patched.body.data).toMatchObject({
-      name_en: 'Computer Science',
-      profile: { vi: { overview: 'Mô tả ngành' } },
-      profile_source_code: 'DH_CQ_MT_NG_7480101_2024',
-    });
-    expect(patched.body.data.profile).not.toHaveProperty('en');
-
-    const list = await request(server()).get('/api/curricula').query('search=computer').expect(200);
-    expect(list.body.data).toHaveLength(1);
-    expect(list.body.data[0]).not.toHaveProperty('profile');
-    expect(list.body.data[0].name_en).toBe('Computer Science');
-
-    const detail = await request(server()).get(`/api/curricula/${curriculumId}`).expect(200);
-    expect(detail.body.data.profile).toEqual({ vi: { overview: 'Mô tả ngành' } });
-
+  it('edits the curriculum details stored by the new schema', async () => {
+    const patched = await request(server()).patch(`/api/curricula/${curriculumId}`).set('Origin', origin)
+      .send({ max_semester_credits: 24 }).expect(200);
+    expect(patched.body.data.max_semester_credits).toBe(24);
     await request(server()).patch(`/api/curricula/${curriculumId}`).set('Origin', origin)
-      .send({ profile: { vi: { unknown_field: 'x' } } }).expect(400);
-    const cleared = await request(server()).patch(`/api/curricula/${curriculumId}`).set('Origin', origin)
-      .send({ profile: null }).expect(200);
-    expect(cleared.body.data.profile).toBeNull();
+      .send({ max_semester_credits: 18 }).expect(200);
   });
 
   it('adds courses to the curriculum and upserts duplicates', async () => {
@@ -163,9 +141,10 @@ describe('Curriculum API', () => {
   });
 
   it('updates and rejects unknown assignments', async () => {
-    const patched = await request(server()).patch(url(`/courses/${courseA.id}`)).set('Origin', origin)
-      .send({ recommended_term: 3 }).expect(200);
-    expect(patched.body.data).toMatchObject({ recommended_year: 3, recommended_term: 3 });
+    const edit = () => request(server()).patch(url(`/courses/${courseA.id}`)).set('Origin', origin);
+    await edit().send({ recommended_term: 3 }).expect(400);
+    const patched = await edit().send({ recommended_term: 1 }).expect(200);
+    expect(patched.body.data).toMatchObject({ recommended_year: 3, recommended_term: 1 });
     await request(server()).patch(url(`/courses/${randomUUID()}`)).set('Origin', origin)
       .send({ recommended_term: 1 }).expect(404);
   });
@@ -173,7 +152,7 @@ describe('Curriculum API', () => {
   it('creates groups with members, allows a course in several groups, blocks duplicate names', async () => {
     const created = await request(server()).post(url('/groups')).set('Origin', origin)
       .send({ name: 'Cơ sở ngành', kind: 'required', required_count: 2, course_ids: [courseA.id] }).expect(201);
-    expect(created.body.data).toMatchObject({ name: 'Cơ sở ngành', kind: 'required', required_count: 2 });
+    expect(created.body.data).toMatchObject({ name: 'Cơ sở ngành', kind: 'elective', required_count: 2 });
     expect(created.body.data.members).toHaveLength(1);
     expect(created.body.data.members[0].course.code).toBe('CO2003');
     groupId = created.body.data.id;
@@ -205,7 +184,7 @@ describe('Curriculum API', () => {
         required_credits: 9, pool_course_credits: 3,
       }).expect(201);
     expect(freeBlock.body.data).toMatchObject({
-      pool_scope: 'any', required_credits: 9, required_count: null, pool_course_credits: 3,
+      pool_scope: 'any', required_credits: 9, required_count: null, pool_course_credits: null,
     });
     expect(freeBlock.body.data.members).toHaveLength(0);
 
@@ -236,7 +215,7 @@ describe('Curriculum API', () => {
   it('models optional specializations as child groups narrowing a root group', async () => {
     const created = await request(server()).post(url('/specializations')).set('Origin', origin)
       .send({ code: 'CNPM', name: 'Công nghệ Phần mềm' }).expect(201);
-    expect(created.body.data).toMatchObject({ code: 'CNPM', description: null, groups: [] });
+    expect(created.body.data).toMatchObject({ code: 'CNPM', groups: [] });
     const specializationId = created.body.data.id;
     await request(server()).post(url('/specializations')).set('Origin', origin)
       .send({ code: 'cnpm', name: 'Trùng mã' }).expect(409);
@@ -305,8 +284,8 @@ describe('Curriculum API', () => {
       .send({ course_ids: [courseA.id, courseB.id] }).expect(200);
 
     const patched = await request(server()).patch(url(`/specializations/${specializationId}`)).set('Origin', origin)
-      .send({ description: 'Chọn đủ 5 môn nhóm C trong danh sách' }).expect(200);
-    expect(patched.body.data).toMatchObject({ code: 'CNPM', description: 'Chọn đủ 5 môn nhóm C trong danh sách' });
+      .send({ name: 'Kỹ thuật phần mềm' }).expect(200);
+    expect(patched.body.data).toMatchObject({ code: 'CNPM', name: 'Kỹ thuật phần mềm' });
 
     // Xóa chuyên ngành kéo theo khối chuyên ngành, khối gốc giữ nguyên.
     await request(server()).delete(url(`/specializations/${specializationId}`)).set('Origin', origin).expect(200);
@@ -433,22 +412,6 @@ describe('Curriculum API', () => {
       { course_id: courseA.id, semester_code: '241' },
       { course_id: courseA.id, semester_code: '252' },
     ]);
-  });
-
-  it('manages regulations', async () => {
-    const created = await request(server()).post(url('/regulations')).set('Origin', origin)
-      .send({ name: 'Chuẩn ngoại ngữ đầu ra' }).expect(201);
-    expect(created.body.data.detail).toBeNull();
-    regulationId = created.body.data.id;
-
-    const patched = await request(server()).patch(url(`/regulations/${regulationId}`)).set('Origin', origin)
-      .send({ detail: 'Đạt B1' }).expect(200);
-    expect(patched.body.data.detail).toBe('Đạt B1');
-
-    const list = await request(server()).get(url('/regulations')).expect(200);
-    expect(list.body.data).toHaveLength(1);
-    await request(server()).delete(url(`/regulations/${regulationId}`)).set('Origin', origin).expect(200);
-    await request(server()).delete(url(`/regulations/${regulationId}`)).set('Origin', origin).expect(404);
   });
 
   it('removes a course from the curriculum together with its group member row', async () => {

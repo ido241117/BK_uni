@@ -106,25 +106,17 @@ export interface CourseOutlineVersion {
     level_code: string | null;
     course_type_code: string | null;
     faculty_code: string | null;
-    created_at: string;
-    updated_at: string;
 }
 
+/** Điều kiện môn do đề cương khai (bảng `course_outline_relations`). */
 export interface CourseOutlinePrerequisite {
-    id: string;
-    outline_id: string;
-    type: CourseRelationType | null;
-    type_raw: string | null;
+    type: CourseRelationType;
     related_course_code: string;
 }
 
 export interface CourseOutlineDetail extends CourseOutlineVersion {
+    /** Bản có định dạng (`**đậm**`, `*nghiêng*`) nếu tệp nhập có, không thì bản thường. */
     content: OutlineContent;
-    /**
-     * Cùng cấu trúc với `content`, văn bản giữ `**đậm**` / `*nghiêng*`. `null` (hoặc vắng, khi backend cũ) khi
-     * đề cương không có định dạng hoặc database chưa có cột `content_rich`: khi đó dùng `content`.
-     */
-    content_rich?: OutlineContent | null;
     prerequisites: CourseOutlinePrerequisite[];
 }
 

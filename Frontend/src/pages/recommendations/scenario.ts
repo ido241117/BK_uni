@@ -1,11 +1,20 @@
-import type { CourseAtSemester, PlanFix, SolvePlanPayload } from '@/types';
+import type { CourseAtSemester, PlanFix, PlanSolver, SolvePlanPayload } from '@/types';
 import { normalizePriorities, priorityPayload, DEFAULT_PRIORITIES, type PriorityItem } from './priorities';
+
+export const SOLVER_NAMES: Record<PlanSolver, string> = {
+    cpsat: 'CP-SAT',
+    clingo: 'Clingo',
+    greedy: 'Greedy',
+};
 
 /**
  * Mọi lựa chọn what-if của sinh viên trên trang Gợi ý (giai đoạn 12, mục 12.2 của docs/02-ke-hoach.md).
  * Lưu vào tài khoản (`PUT /plans/settings`). Chỉ bấm Giải mới gửi cho bộ giải (W6, W10).
  */
 export interface Scenario {
+    solver?: PlanSolver;
+    maxCredits?: number;
+    targetCredits?: number;
     graduateBy?: string;
     /** E1, E6: đậu/rớt môn đang học. */
     results: Record<string, 'pass' | 'fail'>;
@@ -41,6 +50,8 @@ const list = <T>(v: unknown): T[] => (Array.isArray(v) ? v as T[] : []);
 export const normalizeScenario = (raw: unknown): Scenario => {
     const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<Scenario>;
     return {
+        solver: s.solver === 'greedy' || s.solver === 'clingo' ? s.solver : 'cpsat',
+        maxCredits: s.maxCredits, targetCredits: s.targetCredits,
         graduateBy: typeof s.graduateBy === 'string' ? s.graduateBy : undefined,
         results: s.results && typeof s.results === 'object' ? s.results : {},
         summers: list(s.summers), locked: list(s.locked), notOffered: list(s.notOffered), wanted: list(s.wanted),
@@ -56,13 +67,15 @@ const complete = (items: CourseAtSemester[]) => items.filter(i => i.course_code 
 export const buildPayload = (s: Scenario, previousPlan?: Record<string, string> | null): SolvePlanPayload => {
     const { order, disabled } = priorityPayload(s.priorities);
     return {
-        solver: 'cpsat', // Q13 (22/11): sinh viên chỉ dùng CP-SAT
+        solver: s.solver ?? 'cpsat',
+        ...(s.maxCredits ? {max_credits: s.maxCredits} : {}),
         ...(s.graduateBy ? { graduate_by: s.graduateBy } : {}),
         in_progress_results: s.results,
         locked: complete(s.locked),
         not_offered: complete(s.notOffered),
         summer_opt_in: s.summers,
         skip_semesters: s.skipped,
+        target_semester_credits: s.targetCredits,
         semester_targets: s.targets,
         assumed_fail: complete(s.assumedFail),
         offered: complete(s.offered),
@@ -90,6 +103,7 @@ export const applyFix = (s: Scenario, fix: PlanFix): Scenario => {
         case 'assume_pass': return fix.course ? { ...s, results: { ...s.results, [fix.course]: 'pass' } } : s;
         case 'enable_summer': return fix.semester && !s.summers.includes(fix.semester)
             ? { ...s, summers: [...s.summers, fix.semester] } : s;
+        case 'remove_max_credits': return { ...s, maxCredits: undefined };
         case 'remove_graduate_by': return { ...s, graduateBy: undefined };
         default: return s;
     }
@@ -99,6 +113,9 @@ export const applyFix = (s: Scenario, fix: PlanFix): Scenario => {
 export const describeScenario = (s: Scenario, label: (id: string) => string): [string, string][] => {
     const pairs = (items: CourseAtSemester[]) => items.map(i => `${i.course_code} (${i.semester_code})`).join(', ') || 'không';
     return [
+        ['Bộ giải', SOLVER_NAMES[s.solver ?? 'cpsat']],
+        ['Trần tín chỉ', String(s.maxCredits ?? 'Theo CTĐT')],
+        ['Mục tiêu kỳ chính', String(s.targetCredits ?? 'Tự động')],
         ['Học hè', s.summers.join(', ') || 'không'],
         ['Nghỉ kỳ', s.skipped.join(', ') || 'không'],
         ['Số TC muốn', Object.entries(s.targets).map(([k, v]) => `${k}: ${v}`).join(', ') || 'không'],
@@ -142,6 +159,9 @@ const LIST_LABEL: Record<ListField, [(v: string) => string, (v: string) => strin
 /** Liệt kê từng chỗ khác giữa `base` (kịch bản đã giải) và `cur`, mỗi chỗ hoàn tác riêng được. */
 export const scenarioChanges = (base: Scenario, cur: Scenario): ScenarioChange[] => {
     const out: ScenarioChange[] = [];
+    if ((base.solver ?? 'cpsat') !== (cur.solver ?? 'cpsat')) {
+        out.push({key:'solver',kind:'solver',label:'Đổi bộ giải',revert:s=>({...s,solver:base.solver})});
+    }
     for (const field of Object.keys(PAIR_LABEL) as PairField[]) {
         const before = new Set(base[field].map(pairKey));
         const after = new Set(cur[field].map(pairKey));
@@ -185,6 +205,11 @@ export const scenarioChanges = (base: Scenario, cur: Scenario): ScenarioChange[]
         if (was === now) continue;
         out.push({ key: `results:${code}`, kind: 'results', label: `${code}: ${now === 'pass' ? 'đậu' : 'rớt'}`,
             revert: s => ({ ...s, results: { ...s.results, [code]: was } }) });
+    }
+    for (const kind of ['maxCredits','targetCredits'] as const) {
+        if (base[kind] !== cur[kind]) out.push({key: kind, kind,
+            label: kind === 'maxCredits' ? 'Đổi trần tín chỉ' : 'Đổi mục tiêu kỳ chính',
+            revert: s => ({ ...s, [kind]: base[kind] })});
     }
     if (base.graduateBy !== cur.graduateBy) {
         out.push({ key: 'graduateBy', kind: 'graduateBy', label: cur.graduateBy ? `Học xong trước ${cur.graduateBy}` : 'Bỏ hạn tốt nghiệp',

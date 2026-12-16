@@ -10,9 +10,9 @@ export function getDatabaseOptions(env: Record<string, unknown>): PostgresConnec
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error('DB_PORT must be an integer between 1 and 65535');
   }
-  const schema = env.DB_SCHEMA ?? 'public';
-  if (typeof schema !== 'string' || !/^[a-z_][a-z0-9_]{0,62}$/.test(schema)) {
-    throw new Error('DB_SCHEMA must be a lowercase PostgreSQL identifier');
+  const schema = env.DB_SCHEMA ?? 'bk_uni';
+  if (env.DB_NAME !== 'bk_uni_3' || schema !== 'bk_uni') {
+    throw new Error('Expected DB_NAME=bk_uni_3 and DB_SCHEMA=bk_uni');
   }
   const sslMode = env.DB_SSL_MODE ?? 'local';
   if (sslMode !== 'local' && sslMode !== 'require') {
@@ -29,6 +29,7 @@ export function getDatabaseOptions(env: Record<string, unknown>): PostgresConnec
     password: env.DB_PASSWORD as string,
     database: env.DB_NAME as string,
     schema,
+    extra: { options: '-c search_path=bk_uni' },
     ssl: sslMode === 'require' ? { rejectUnauthorized: false } : false,
     synchronize: false,
     uuidExtension: 'pgcrypto',

@@ -1,4 +1,4 @@
-import type { BaseRecord, PageParams } from './common';
+import type { PageParams } from './common';
 
 /** Thông tin môn tối thiểu mà các endpoint khác nhúng kèm. */
 export interface CourseSummary {
@@ -6,18 +6,11 @@ export interface CourseSummary {
     code: string;
     name: string;
     credits: number;
-    description: string | null;
 }
 
-export interface Course extends BaseRecord {
-    code: string;
-    name: string;
-    credits: number;
-    /** Mô tả ngắn hiển thị dưới tên môn. */
-    description: string | null;
-}
+export type Course = CourseSummary;
 
-export interface CourseOpenedSemester extends BaseRecord {
+export interface CourseOpenedSemester {
     course_id: string;
     semester_code: string;
 }
@@ -30,5 +23,4 @@ export interface CoursePayload {
     code: string;
     name: string;
     credits: number;
-    description?: string | null;
 }

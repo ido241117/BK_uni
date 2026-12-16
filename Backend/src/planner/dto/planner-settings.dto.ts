@@ -1,12 +1,11 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsObject } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsObject, IsOptional, IsUUID } from 'class-validator';
 
-/**
- * T43 (22/11): cài đặt lộ trình của sinh viên trên trang Gợi ý (ghim, khóa kỳ, nghỉ kỳ, số TC muốn từng kỳ,
- * học hè, thứ tự ưu tiên, mốc what-if…). Lưu nguyên object ở bảng `student_planner_settings`
- * để đổi máy vẫn còn; nội dung do trang Gợi ý quản lý, bộ giải kiểm tra khi giải.
- */
 export class PlannerSettingsDto {
+  @ApiPropertyOptional({description:'Phiên bản trả về từ lần đọc hoặc lưu gần nhất'})
+  @IsOptional() @IsUUID()
+  revision?: string;
+
   @ApiProperty({ description: 'Cài đặt trang Gợi ý (object, tối đa 200 KB khi đổi sang JSON)' })
   @IsObject()
   settings!: Record<string, unknown>;

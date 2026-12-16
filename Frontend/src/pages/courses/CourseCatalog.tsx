@@ -48,7 +48,6 @@ const CourseCatalog = () => {
             render: (name: string, row) => (
                 <div>
                     <Link to={courseLink(row.code)}>{name}</Link>
-                    {row.description && <div><Text type="secondary" style={{ fontSize: 12 }}>{row.description}</Text></div>}
                 </div>
             ),
         },

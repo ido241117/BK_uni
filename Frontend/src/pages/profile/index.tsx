@@ -1,231 +1,93 @@
-import { useEffect } from 'react';
-import { Alert, Card, DatePicker, Descriptions, Form, Input, InputNumber, Typography } from 'antd';
+import { Alert, Card, Descriptions, Form, Input, Select } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
-import type { Dayjs } from 'dayjs';
-import { LuCalendarRange } from 'react-icons/lu';
-import { Link } from 'react-router';
-import { FormField, IOutLinedBtn, ISolidBtn, PageHeader, TablePageSkeleton } from '@/components';
-import { listAllCurricula } from '@/apis/curriculum';
+import { ISolidBtn, PageHeader, TablePageSkeleton } from '@/components';
+import { listAllCurricula, listSpecializations } from '@/apis/curriculum';
 import { getMyProfile, saveMyProfile } from '@/apis/student';
 import { useApiMutation, useApiQuery, useCurrentUser } from '@/hooks';
-import { ROLE_LABEL, type StudentProfile, type StudentProfilePayload } from '@/types';
+import { ROLE, ROLE_LABEL, type StudentProfile, type StudentProfilePayload } from '@/types';
 import CurriculumPicker from './CurriculumPicker';
 
-const { Paragraph, Text } = Typography;
+const AcademicSettings = ({ profile }: { profile: StudentProfile }) => {
+    const queryClient = useQueryClient();
+    const specializations = useApiQuery(
+        ['curricula', profile.curriculum_id, 'specializations'],
+        () => listSpecializations(profile.curriculum_id, false),
+    );
+    const save = useApiMutation<StudentProfile, StudentProfilePayload>({
+        mutationFn: saveMyProfile,
+        successMessage: 'Đã lưu hồ sơ học tập.',
+        onSuccess: result => {
+            queryClient.setQueryData(['my-profile'], result);
+        },
+    });
 
-interface ProfileFormValues {
-    full_name?: string;
-    student_number?: string;
-    phone?: string;
-    birth_date?: Dayjs | null;
-    admission_year?: number | null;
-    address?: string;
-    credit_target?: number | null;
-}
-
-/** Chuỗi trắng ⇒ `null` để backend xoá giá trị (API-FRONTEND.md 5.7). */
-const textOrNull = (value?: string): string | null => {
-    const trimmed = value?.trim();
-    return trimmed ? trimmed : null;
+    return (
+        <Card title="Thông tin học tập">
+            <Form<StudentProfilePayload>
+                layout="vertical"
+                initialValues={profile}
+                onFinish={values => save.mutate({
+                    specialization_id: values.specialization_id ?? null,
+                    current_semester: values.current_semester?.trim() || null,
+                })}
+            >
+                <Form.Item name="specialization_id" label="Chuyên ngành">
+                    <Select
+                        allowClear
+                        disabled={specializations.isError}
+                        loading={specializations.isLoading}
+                        options={specializations.data?.map(item => ({ value: item.id, label: item.name }))}
+                        placeholder="Chọn chuyên ngành"
+                    />
+                </Form.Item>
+                {specializations.isError && <Alert type="error" title="Không tải được danh sách chuyên ngành." />}
+                <Form.Item
+                    name="current_semester"
+                    label="Học kỳ hiện tại"
+                    rules={[{ pattern: /^[1-9][0-9][123]$/, message: 'Nhập mã học kỳ myBK, ví dụ 261.' }]}
+                >
+                    <Input inputMode="numeric" maxLength={3} placeholder="Ví dụ 261" />
+                </Form.Item>
+                <ISolidBtn htmlType="submit" loading={save.isPending}>Lưu thông tin học tập</ISolidBtn>
+            </Form>
+        </Card>
+    );
 };
-
-const toFormValues = (profile: StudentProfile | null): ProfileFormValues => ({
-    full_name: profile?.full_name ?? undefined,
-    student_number: profile?.student_number ?? undefined,
-    phone: profile?.phone ?? undefined,
-    birth_date: profile?.birth_date ? dayjs(profile.birth_date) : null,
-    admission_year: profile?.admission_year ?? undefined,
-    address: profile?.address ?? undefined,
-    credit_target: profile?.credit_target ?? undefined,
-});
-
-/** Không gửi `curriculum_id`: chương trình lưu riêng ở modal chọn chương trình (PATCH bỏ qua trường vắng). */
-const toPayload = (values: ProfileFormValues): StudentProfilePayload => ({
-    full_name: textOrNull(values.full_name),
-    student_number: textOrNull(values.student_number),
-    phone: textOrNull(values.phone),
-    birth_date: values.birth_date ? values.birth_date.format('YYYY-MM-DD') : null,
-    admission_year: values.admission_year ?? null,
-    address: textOrNull(values.address),
-    credit_target: values.credit_target ?? null,
-});
 
 const ProfilePage = () => {
     const user = useCurrentUser();
-    const queryClient = useQueryClient();
-    const [form] = Form.useForm<ProfileFormValues>();
+    const isStudent = user?.role === ROLE.STUDENT;
+    const profile = useApiQuery(['my-profile'], getMyProfile, { enabled: isStudent });
+    const curricula = useApiQuery(['curricula', 'profile-options'], () => listAllCurricula(), { enabled: isStudent });
 
-    const profileQuery = useApiQuery(['my-profile'], getMyProfile);
-    const curriculaQuery = useApiQuery(['curricula', 'profile-options'], () => listAllCurricula());
-
-    const profile = profileQuery.data ?? null;
-
-    // Nạp lại form khi hồ sơ về (kể cả `null` ⇒ form trống) và sau mỗi lần lưu.
-    // `resetFields` trước để trường đã xoá trên server về đúng trạng thái rỗng.
-    useEffect(() => {
-        if (!profileQuery.isSuccess) return;
-        form.resetFields();
-        form.setFieldsValue(toFormValues(profile));
-    }, [form, profile, profileQuery.isSuccess]);
-
-    const saveProfile = useApiMutation<StudentProfile, StudentProfilePayload>({
-        mutationFn: payload => saveMyProfile(payload),
-        successMessage: 'Đã lưu hồ sơ sinh viên.',
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-profile'] }),
-    });
-
-    if (profileQuery.isLoading) {
-        return <TablePageSkeleton rows={5} />;
-    }
+    if (profile.isLoading) return <TablePageSkeleton rows={5} />;
 
     return (
         <section>
-            <PageHeader
-                title="Hồ sơ cá nhân"
-                subtitle="Cập nhật thông tin sinh viên và chương trình đào tạo đang theo học."
-                extra={(
-                    <Link to="/courses">
-                        <IOutLinedBtn icon={<LuCalendarRange />}>Môn học & kế hoạch</IOutLinedBtn>
-                    </Link>
-                )}
-            />
-
+            <PageHeader title="Hồ sơ cá nhân" />
             <div className="stack">
-                {/* Chọn chương trình tự lưu trong modal rồi sang /curriculum; không thuộc form bên dưới (30/11). */}
-                <Card title="Chương trình đào tạo">
-                    <CurriculumPicker
-                        value={profile?.curriculum_id ?? null}
-                        curricula={curriculaQuery.data ?? []}
-                        loading={curriculaQuery.isLoading}
-                    />
-                    <Paragraph type="secondary" style={{ margin: '8px 0 0' }}>
-                        Chọn ngành và khóa theo bảng chương trình đào tạo của trường. Dùng ở trang Môn học & kế hoạch, Chương trình đào tạo và Gợi ý học phần.
-                    </Paragraph>
-                </Card>
-
+                {isStudent && (
+                    <Card title="Chương trình đào tạo">
+                        {profile.isError || curricula.isError ? (
+                            <Alert type="error" title="Không tải được hồ sơ hoặc danh sách chương trình đào tạo." />
+                        ) : (
+                            <CurriculumPicker
+                                value={profile.data?.curriculum_id ?? null}
+                                curricula={curricula.data ?? []}
+                                loading={curricula.isLoading}
+                            />
+                        )}
+                    </Card>
+                )}
+                {isStudent && profile.data && (
+                    <AcademicSettings key={profile.data.curriculum_id} profile={profile.data} />
+                )}
                 <Card title="Tài khoản đăng nhập">
                     <Descriptions column={{ xs: 1, sm: 2 }} size="middle">
-                        <Descriptions.Item label="Email">
-                            <Text strong>{user?.email ?? '—'}</Text>
-                        </Descriptions.Item>
-                        <Descriptions.Item label="Vai trò">
-                            {user ? ROLE_LABEL[user.role] : '—'}
-                        </Descriptions.Item>
+                        <Descriptions.Item label="Email">{user?.email ?? '—'}</Descriptions.Item>
+                        <Descriptions.Item label="Vai trò">{user ? ROLE_LABEL[user.role] : '—'}</Descriptions.Item>
                     </Descriptions>
-                    <Paragraph type="secondary" style={{ margin: '12px 0 0' }}>
-                        Email dùng để đăng nhập và chưa đổi được ở phiên bản này.
-                    </Paragraph>
                 </Card>
-
-                {profileQuery.isError && (
-                    <Alert
-                        type="error"
-                        showIcon
-                        title="Không tải được hồ sơ"
-                        description="Vui lòng tải lại trang để thử lại."
-                    />
-                )}
-
-                {!profile && !profileQuery.isError && (
-                    <Alert
-                        type="info"
-                        showIcon
-                        title="Bạn chưa tạo hồ sơ, điền và lưu để tạo mới"
-                        description="Hồ sơ giúp hệ thống biết chương trình đào tạo của bạn để lập kế hoạch học tập."
-                    />
-                )}
-
-                <Form<ProfileFormValues>
-                    form={form}
-                    layout="vertical"
-                    requiredMark={false}
-                    onFinish={values => saveProfile.mutate(toPayload(values))}
-                >
-                    <Card title={profile ? 'Thông tin sinh viên' : 'Tạo hồ sơ sinh viên'}>
-                        <div className="stack">
-                            <div
-                                style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                                    gap: 16,
-                                }}
-                            >
-                                <FormField
-                                    name="full_name"
-                                    label="Họ và tên"
-                                    placeholder="Nguyễn Minh Anh"
-                                    hint="Ghi đúng như trên giấy tờ."
-                                />
-
-                                <FormField
-                                    name="student_number"
-                                    label="Mã số sinh viên"
-                                    placeholder="2312345"
-                                    hint="Mã số không được trùng với sinh viên khác."
-                                />
-
-                                <FormField
-                                    name="phone"
-                                    label="Số điện thoại"
-                                    placeholder="0901234567"
-                                    inputProps={{ inputMode: 'tel', maxLength: 20 }}
-                                />
-
-                                <Form.Item name="birth_date" label="Ngày sinh">
-                                    <DatePicker
-                                        size="large"
-                                        format="DD/MM/YYYY"
-                                        placeholder="Chọn ngày sinh"
-                                        style={{ width: '100%' }}
-                                        disabledDate={date => date.isAfter(dayjs(), 'day')}
-                                    />
-                                </Form.Item>
-
-                                <Form.Item name="admission_year" label="Năm nhập học">
-                                    <InputNumber
-                                        size="large"
-                                        min={1950}
-                                        max={2100}
-                                        precision={0}
-                                        placeholder="2023"
-                                        style={{ width: '100%' }}
-                                    />
-                                </Form.Item>
-
-                                <Form.Item name="credit_target" label="Mục tiêu tín chỉ">
-                                    <InputNumber
-                                        size="large"
-                                        min={0}
-                                        max={300}
-                                        precision={0}
-                                        placeholder="18"
-                                        style={{ width: '100%' }}
-                                    />
-                                </Form.Item>
-                            </div>
-
-                            <Form.Item name="address" label="Địa chỉ liên hệ">
-                                <Input.TextArea
-                                    autoSize={{ minRows: 2, maxRows: 4 }}
-                                    placeholder="Phường 14, Quận 10, TP. Hồ Chí Minh"
-                                />
-                            </Form.Item>
-
-                            <div>
-                                <ISolidBtn htmlType="submit" loading={saveProfile.isPending}>
-                                    {profile ? 'Lưu thay đổi' : 'Tạo hồ sơ'}
-                                </ISolidBtn>
-
-                                {profile && (
-                                    <p className="hint" style={{ margin: '8px 0 0' }}>
-                                        Cập nhật lần cuối: {new Date(profile.updated_at).toLocaleString('vi-VN')}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-                    </Card>
-                </Form>
             </div>
         </section>
     );

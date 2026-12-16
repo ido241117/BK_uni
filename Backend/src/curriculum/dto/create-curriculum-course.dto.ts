@@ -16,17 +16,18 @@ export class CreateCurriculumCourseDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  @Max(8)
   recommended_year?: number | null;
 
   @ApiPropertyOptional({
     nullable: true,
     example: 1,
-    description: 'Học kỳ khuyến nghị 1..3; phải đi cùng recommended_year',
+    description: 'Học kỳ khuyến nghị 1..2; phải đi cùng recommended_year',
   })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(3)
+  @Max(2)
   recommended_term?: number | null;
 }

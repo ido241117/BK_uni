@@ -3,16 +3,16 @@ import { useMemo } from 'react';
 import { useParams } from 'react-router';
 import { PageHeader } from '@/components';
 import { getCourseByCode, getOpenedSemesters } from '@/apis/course';
-import { getCurriculum, listCourseRelations, listCurriculumCategories, listCurriculumCourses } from '@/apis/curriculum';
+import { listCurriculumCategories } from '@/apis/curriculum';
 import { getCourseOutlineByCode } from '@/apis/outline';
 import { getMyProfile, listMyCourses } from '@/apis/student';
 import { useApiQuery, useCurrentRole } from '@/hooks';
 import OpenedSemesterChart from './components/OpenedSemesterChart';
-import { PhysicalEducationCourses } from './components/PhysicalEducationCourses';
-import { isGenericPhysicalEducation } from './physical-education';
-import { CourseOutlineSection, type CurriculumRelationView, type RelationGraph } from './components/outline/CourseOutlineSection';
+import { CourseOutlineSection } from './components/outline/CourseOutlineSection';
+import { PrerequisitesTab } from './components/outline/PrerequisitesTab';
 import {
     ROLE,
+    STUDENT_COURSE_STATUS,
     STUDENT_COURSE_STATUS_COLOR as STATUS_COLOR,
     STUDENT_COURSE_STATUS_LABEL,
 } from '@/types';
@@ -23,7 +23,7 @@ const CourseDetailPage = () => {
     const { code = '' } = useParams<{ code: string }>();
     const role = useCurrentRole();
     const isStudent = role === ROLE.STUDENT;
-    // Không có nút Quay lại / Danh sách môn (bỏ 30/11): người dùng về bằng nút back của trình duyệt.
+    // Không có nút Quay lại / Danh sách môn: người dùng về bằng nút back của trình duyệt.
 
     const courseQuery = useApiQuery(['course', code], () => getCourseByCode(code), {
         enabled: Boolean(code),
@@ -49,7 +49,7 @@ const CourseDetailPage = () => {
         { enabled: isStudent },
     );
 
-    // Nhóm học phần và điều kiện môn là dữ liệu theo chương trình của sinh viên, không nằm trên môn dùng chung.
+    // Nhóm học phần và màu phân loại theo chương trình của sinh viên.
     const profileQuery = useApiQuery(['my-profile'], getMyProfile, { enabled: isStudent });
     const curriculumId = profileQuery.data?.curriculum_id ?? undefined;
     const categoriesQuery = useApiQuery(
@@ -57,22 +57,6 @@ const CourseDetailPage = () => {
         () => listCurriculumCategories(curriculumId!),
         { enabled: isStudent && Boolean(curriculumId) },
     );
-    const curriculumQuery = useApiQuery(['curriculum', curriculumId], () => getCurriculum(curriculumId!), {
-        enabled: isStudent && Boolean(curriculumId),
-    });
-    // Cả đồ thị quan hệ của chương trình (một lần gọi) để vẽ chuỗi điều kiện nhiều bậc, không chỉ bậc kề.
-    const relationsQuery = useApiQuery(
-        ['curriculum-relations', curriculumId],
-        () => listCourseRelations(curriculumId!),
-        { enabled: isStudent && Boolean(curriculumId) },
-    );
-    // Tên môn cho các nút trong cây (dùng chung cache với trang Chương trình đào tạo).
-    const curriculumCoursesQuery = useApiQuery(
-        ['curriculum-courses', curriculumId],
-        () => listCurriculumCourses(curriculumId!),
-        { enabled: isStudent && Boolean(curriculumId) },
-    );
-
     const categoryNames = useMemo(() => {
         if (!course) return [];
         return (categoriesQuery.data ?? [])
@@ -80,27 +64,13 @@ const CourseDetailPage = () => {
             .map(category => category.name);
     }, [categoriesQuery.data, course]);
 
-    const courseId = course?.id;
-    const relations = relationsQuery.data;
-    const curriculumRelations = useMemo<CurriculumRelationView[] | undefined>(() => {
-        if (!isStudent || !curriculumId || !relations) return undefined;
-        return relations
-            .filter(relation => relation.course_id === courseId)
-            .map(relation => ({ related_course_code: relation.related_course_code.toUpperCase(), type: relation.type }));
-    }, [isStudent, curriculumId, relations, courseId]);
-    const relationGraph = useMemo<RelationGraph | undefined>(() => {
-        if (!isStudent || !curriculumId || !relations) return undefined;
-        const names: Record<string, string> = {};
-        for (const item of curriculumCoursesQuery.data ?? []) names[item.course.code.toUpperCase()] = item.course.name;
-        return {
-            edges: relations.map(relation => ({
-                course: relation.course_code.toUpperCase(),
-                requires: relation.related_course_code.toUpperCase(),
-                type: relation.type,
-            })),
-            names,
-        };
-    }, [isStudent, curriculumId, relations, curriculumCoursesQuery.data]);
+    const studiedCodes = useMemo(() => {
+        if (!isStudent || !myCoursesQuery.data) return undefined;
+        return new Set(myCoursesQuery.data
+            .filter(item => item.passed_before || item.status === STUDENT_COURSE_STATUS.COMPLETED
+                || item.status === STUDENT_COURSE_STATUS.FAILED)
+            .map(item => item.course.code.toUpperCase()));
+    }, [isStudent, myCoursesQuery.data]);
 
     const currentStatus = myCoursesQuery.data?.find(item => item.course_id === course?.id);
 
@@ -126,6 +96,16 @@ const CourseDetailPage = () => {
             ? <Paragraph type="secondary">Môn học chưa được mở ở học kỳ nào.</Paragraph>
             : <OpenedSemesterChart semesterCodes={semesters.map(semester => semester.semester_code)} />;
     const displayCode = course?.code ?? outline!.course_code;
+    const prerequisitesTab = (
+        <PrerequisitesTab
+            code={displayCode}
+            courseId={course?.id}
+            curriculumId={curriculumId}
+            profileLoading={isStudent && profileQuery.isLoading}
+            profileError={isStudent && profileQuery.isError}
+            studiedCodes={studiedCodes}
+        />
+    );
     const displayName = course?.name ?? outline?.selected?.name_vi ?? outline?.versions.at(-1)?.name_vi ?? '';
     const credits = course?.credits ?? outline?.selected?.credits ?? outline?.versions.at(-1)?.credits;
     // Tên trong danh mục thường là "Tên Việt / English name": tách để tên tiếng Anh làm phụ đề.
@@ -136,15 +116,6 @@ const CourseDetailPage = () => {
             {outlineQuery.isError ? 'Không tải được đề cương.' : 'Môn học này chưa có đề cương trong hệ thống.'}
         </Paragraph>
     );
-    // GDTC 1/2 (PE1003/PE1005) là mã chung: thêm tab liệt kê các học phần thể chất thực tế được học.
-    const peTabs = isGenericPhysicalEducation(displayCode)
-        ? [{
-            key: 'physical-education',
-            label: 'Các môn thể chất',
-            children: <PhysicalEducationCourses statuses={isStudent ? myCoursesQuery.data ?? [] : undefined} />,
-        }]
-        : [];
-
     return (
         <section>
             <PageHeader
@@ -170,7 +141,6 @@ const CourseDetailPage = () => {
                             </div>
                         )}
                     </div>
-                    {course?.description && <Paragraph className="course-hero-description">{course.description}</Paragraph>}
                     {isStudent && course && (
                         <dl className="outline-facts-grid course-hero-facts">
                             <div>
@@ -202,42 +172,30 @@ const CourseDetailPage = () => {
                             </div>
                         </dl>
                     )}
-                    {course && (
-                        <div className="outline-facts-source course-hero-updated">
-                            Cập nhật lần cuối {new Date(course.updated_at).toLocaleString('vi-VN')}
-                        </div>
-                    )}
                 </Card>
 
                 {outline && (
                     <CourseOutlineSection
                         key={outline.course_code}
                         data={outline}
-                        curriculumRelations={curriculumRelations}
-                        relationGraph={relationGraph}
-                        curriculumCode={curriculumQuery.data?.code}
+                        prerequisitesTab={prerequisitesTab}
                         openedSemesters={course ? openedSemesters : undefined}
-                        extraTabs={peTabs}
                     />
                 )}
 
-                {/* Không có đề cương nhưng là GDTC 1/2: gom đề cương trống, học kỳ đã mở và các môn thể chất vào một khung tab. */}
-                {!outline && peTabs.length > 0 && (
+                {!outline && (
                     <Card>
-                        <Tabs
-                            items={[
-                                ...peTabs,
-                                { key: 'outline', label: 'Đề cương', children: noOutline },
-                                ...(course ? [{ key: 'opened', label: 'Học kỳ đã mở', children: openedSemesters }] : []),
-                            ]}
-                        />
+                        <Tabs items={[
+                            { key: 'outline', label: 'Đề cương môn học', children: noOutline },
+                            {
+                                key: 'prerequisites',
+                                label: 'Điều kiện môn',
+                                children: prerequisitesTab,
+                            },
+                            { key: 'opened', label: 'Học kỳ đã mở', children: openedSemesters },
+                        ]} />
                     </Card>
                 )}
-
-                {!outline && peTabs.length === 0 && <Card title="Đề cương môn học">{noOutline}</Card>}
-
-                {/* Có đề cương thì "Học kỳ đã mở" là một tab trong khung đề cương; không có thì giữ thẻ riêng. */}
-                {course && !outline && peTabs.length === 0 && <Card title="Học kỳ đã mở">{openedSemesters}</Card>}
             </Space>
         </section>
     );

@@ -8,9 +8,9 @@ import { ROLE } from './enum/role';
 export class UserService {
   constructor(@InjectRepository(User) private readonly users: Repository<User>) {}
 
-  async createStudent(email: string, password: string): Promise<User> {
+  async createStudent(email: string, password: string, repository = this.users): Promise<User> {
     try {
-      return await this.users.save(this.users.create({ email, password, role: ROLE.STUDENT }));
+      return await repository.save(repository.create({ email, password, role: ROLE.STUDENT }));
     } catch (error) {
       if (error instanceof QueryFailedError && (error.driverError as { code?: string }).code === '23505') {
         throw new ConflictException('Email đã được đăng ký.');
@@ -22,7 +22,7 @@ export class UserService {
   findByEmailWithPassword(email: string): Promise<User | null> {
     return this.users.createQueryBuilder('user')
       .addSelect('user.password')
-      .where('user.email = :email', { email })
+      .where('LOWER(user.email) = :email', { email })
       .getOne();
   }
 }

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min,
+  ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsObject, IsOptional, Matches, Max, Min,
 } from 'class-validator';
 
 const SEMESTER = /^\d{2}[123]$/;
@@ -11,13 +11,17 @@ const SEMESTER = /^\d{2}[123]$/;
  * Nội dung chi tiết của các object (mã môn, mã kỳ) do bộ giải kiểm tra và trả `INPUT_ERROR` nếu sai.
  */
 export class SolvePlanDto {
-  @ApiPropertyOptional({ enum: ['cpsat', 'clingo'], default: 'cpsat' })
-  @IsOptional() @IsIn(['cpsat', 'clingo'])
-  solver?: 'cpsat' | 'clingo';
+  @ApiPropertyOptional({ enum: ['cpsat', 'clingo', 'greedy'], default: 'cpsat' })
+  @IsOptional() @IsIn(['cpsat', 'clingo', 'greedy'])
+  solver?: 'cpsat' | 'clingo' | 'greedy';
 
   @ApiPropertyOptional({ description: 'Hạ mức tín chỉ tối đa cho mọi kỳ (11–25)' })
   @IsOptional() @IsInt() @Min(1) @Max(25)
   max_credits?: number;
+
+  @ApiPropertyOptional({ description: 'Mục tiêu mặc định cho các kỳ chính chưa đặt số tín chỉ riêng' })
+  @IsOptional() @IsInt() @Min(1) @Max(25)
+  target_semester_credits?: number;
 
   @ApiPropertyOptional({ description: 'Giới hạn riêng từng kỳ, vd {"262": {"max": 12}}' })
   @IsOptional() @IsObject()
@@ -50,13 +54,6 @@ export class SolvePlanDto {
   @ApiPropertyOptional({ description: 'Số TC sinh viên muốn từng kỳ, vd {"262": 15}; được lệch tới 2 TC và báo lại (22/11)' })
   @IsOptional() @IsObject()
   semester_targets?: Record<string, number>;
-
-  @ApiPropertyOptional({
-    description: 'Interest tags the student picked (ASP engine only), names from GET /plans/interest-tags, '
-      + 'e.g. ["security"]. Planned electives with these tags are preferred at the lowest priority.',
-  })
-  @IsOptional() @IsArray() @ArrayMaxSize(50) @IsString({ each: true }) @IsNotEmpty({ each: true }) @MaxLength(100, { each: true })
-  interests?: string[];
 
   @ApiPropertyOptional({ description: 'Giai đoạn 12 (W1): giả định rớt môn trong lộ trình, [{course_code, semester_code}]; học lại ở kỳ sau' })
   @IsOptional() @IsArray() @ArrayMaxSize(100)

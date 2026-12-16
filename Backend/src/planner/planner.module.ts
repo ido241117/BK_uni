@@ -1,3 +1,4 @@
+import { roadmapEntities } from '../planner/roadmap.entities';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
@@ -9,27 +10,25 @@ import { CourseGroupMember } from '../curriculum/entities/course-group-member.en
 import { CourseGroup } from '../curriculum/entities/course-group.entity';
 import { CourseRelation } from '../curriculum/entities/course-relation.entity';
 import { CurriculumCourse } from '../curriculum/entities/curriculum-course.entity';
-import { CurriculumRegulation } from '../curriculum/entities/curriculum-regulation.entity';
 import { CurriculumSpecialization } from '../curriculum/entities/curriculum-specialization.entity';
 import { Curriculum } from '../curriculum/entities/curriculum.entity';
-import { StudentCourse } from '../student/entities/student-course.entity';
+import { StudentCourseResult } from '../student/entities/student-course-result.entity';
 import { StudentProfile } from '../student/entities/student-profile.entity';
 import { StudentPlannerSettings } from '../student/entities/student-planner-settings.entity';
-import { StudentProgressImport } from '../student/entities/student-progress-import.entity';
 import { PlannerController } from './planner.controller';
-import { PlannerRunner } from './planner.runner';
+import { SolverClient } from './solver.client';
 import { PlannerService } from './planner.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
-      StudentProfile, StudentCourse, Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseRelation,
+      StudentProfile, StudentCourseResult, Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseRelation,
       CourseCategory, CourseCategoryMember, CurriculumSpecialization, CourseOpenedSemester, Course,
-      StudentProgressImport, StudentPlannerSettings, CurriculumRegulation,
+      StudentPlannerSettings, ...roadmapEntities,
     ]),
     AuthModule,
   ],
   controllers: [PlannerController],
-  providers: [PlannerService, PlannerRunner],
+  providers: [PlannerService, SolverClient],
 })
 export class PlannerModule {}

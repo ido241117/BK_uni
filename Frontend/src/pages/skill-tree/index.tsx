@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Button, Card, Checkbox, Col, Collapse, Empty, Row, Segmented, Select, Space, Switch, Tag, Tooltip, Typography } from 'antd';
 import { LuExternalLink, LuInfo } from 'react-icons/lu';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ISolidBtn, PageHeader, TablePageSkeleton } from '@/components';
 import { getCurriculum, listAllCurricula, listCourseGroups, listCourseRelations, listCurriculumCourses } from '@/apis/curriculum';
 import { getMyProfile, listMyCourses } from '@/apis/student';
@@ -16,7 +16,7 @@ import {
 const { Text } = Typography;
 
 /**
- * Trang Cây môn học (03/12): toàn bộ điều kiện môn của chương trình sinh viên chọn ở Hồ sơ, dạng cây kỹ năng.
+ * Trang Cây môn học: toàn bộ điều kiện môn của chương trình sinh viên chọn ở Hồ sơ, dạng cây kỹ năng.
  * Chỉ đọc API sẵn có (chương trình, môn, khối, quan hệ, trạng thái môn của tài khoản); không ghi gì.
  * Logic dựng và xếp ở `skill-tree.ts`; vẽ ở `SkillTreeCanvas.tsx`.
  */
@@ -24,6 +24,7 @@ const { Text } = Typography;
 const STATE_ORDER: TreeState[] = ['completed', 'in-progress', 'failed', 'available', 'locked'];
 
 const SkillTreePage = () => {
+    const navigate = useNavigate();
     const profileQuery = useApiQuery(['my-profile'], getMyProfile);
     const ownCurriculumId = profileQuery.data?.curriculum_id ?? undefined;
     // Xem chương trình khác chỉ để tham khảo (không đổi Hồ sơ); lưu trên URL để mở nhiều tab so sánh.
@@ -58,8 +59,12 @@ const SkillTreePage = () => {
         return buildGraph({ courses: coursesQuery.data, groups: groupsQuery.data, relations: relationsQuery.data, statuses });
     }, [coursesQuery.data, groupsQuery.data, relationsQuery.data, statusesQuery.data]);
 
+    // Giữ điều kiện GDTC trong chi tiết môn, nhưng bỏ các mũi tên nội bộ GDTC khỏi sơ đồ.
+    const diagramEdges = useMemo(() => (graph?.edges ?? []).filter(e =>
+        !(e.from.toUpperCase().startsWith('PE') && e.to.toUpperCase().startsWith('PE')),
+    ), [graph]);
     /** Tự chọn theo độ dày: nhiều loại nhất mà cây vẫn ≤ AUTO_MAX_CROSSINGS chỗ cắt (xem `autoRelationTypes`). */
-    const auto = useMemo(() => (graph ? autoRelationTypes(graph.nodes, graph.edges) : null), [graph]);
+    const auto = useMemo(() => (graph ? autoRelationTypes(graph.nodes, diagramEdges) : null), [graph, diagramEdges]);
     const isAuto = !manual || manual.curriculumId !== curriculumId;
     const types = useMemo(
         () => (isAuto ? auto?.types ?? [] : manual!.types),
@@ -68,9 +73,9 @@ const SkillTreePage = () => {
 
     const layout = useMemo(() => {
         if (!graph) return null;
-        const shown = graph.edges.filter(e => types.includes(e.type));
+        const shown = diagramEdges.filter(e => types.includes(e.type));
         return layoutTree(graph.nodes, hideRedundant ? withoutRedundant(shown) : shown, { pinSemester });
-    }, [graph, types, hideRedundant, pinSemester]);
+    }, [graph, diagramEdges, types, hideRedundant, pinSemester]);
 
     const header = (
         <PageHeader
@@ -121,6 +126,11 @@ const SkillTreePage = () => {
     const node = selected ? graph.nodes.find(n => n.code === selected) : null;
     const requires = node ? graph.edges.filter(e => e.to === node.code) : [];
     const unlocks = node ? graph.edges.filter(e => e.from === node.code) : [];
+    const [nameVi, ...nameEn] = node?.name.split(' / ') ?? [];
+    const relationSections = [
+        { label: 'Cần học trước', edges: requires, endpoint: 'from' },
+        { label: 'Mở khóa', edges: unlocks, endpoint: 'to' },
+    ] as const;
     const nameOf = new Map(graph.nodes.map(n => [n.code, n.name]));
     const counts = STATE_ORDER.map(s => [s, layout.nodes.filter(n => n.state === s).length] as const);
     const isolatedByBlock = [...layout.isolated.reduce((map, n) => map.set(n.block, [...(map.get(n.block) ?? []), n]), new Map<string, typeof layout.isolated>())]
@@ -164,7 +174,7 @@ const SkillTreePage = () => {
                                     label: (
                                         <span className="chain-legend-item">
                                             <svg width="22" height="10" aria-hidden><line x1="0" y1="5" x2="22" y2="5" className={`chain-edge is-${t}`} /></svg>
-                                            {COURSE_RELATION_TYPE_LABEL[t]} ({graph.edges.filter(e => e.type === t).length})
+                                            {COURSE_RELATION_TYPE_LABEL[t]} ({diagramEdges.filter(e => e.type === t).length})
                                         </span>
                                     ),
                                 }))}
@@ -210,7 +220,7 @@ const SkillTreePage = () => {
                 </Card>
 
                 <Row gutter={[16, 16]}>
-                    <Col xs={24} xl={node ? 18 : 24}>
+                    <Col xs={24} xl={node ? 16 : 24} xxl={node ? 17 : 24}>
                         <Card size="small" styles={{ body: { padding: 12 } }}>
                             {layout.nodes.length
                                 ? <SkillTreeCanvas layout={layout} selected={selected} onSelect={setSelected} />
@@ -218,38 +228,53 @@ const SkillTreePage = () => {
                         </Card>
                     </Col>
                     {node && (
-                        <Col xs={24} xl={6}>
+                        <Col xs={24} xl={8} xxl={7}>
                             <Card size="small" title={node.code} className="tree-panel"
-                                extra={<Link to={`/courses/${encodeURIComponent(node.code)}`}>Chi tiết <LuExternalLink style={{ verticalAlign: -2 }} /></Link>}>
-                                <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-                                    <Text strong>{node.name}</Text>
-                                    <Space wrap size={[4, 4]}>
+                                extra={
+                                    <Button size="small" type="primary" icon={<LuExternalLink />}
+                                        onClick={() => navigate(`/courses/${encodeURIComponent(node.code)}`)}>
+                                        Chi tiết
+                                    </Button>
+                                }>
+                                <div className="tree-panel-overview">
+                                    <h3>{nameVi}</h3>
+                                    {nameEn.length > 0 && <Text type="secondary">{nameEn.join(' / ')}</Text>}
+                                    <div className="tree-panel-meta">
                                         <span className={`tree-legend is-${node.state}`}>{STATE_LABEL[node.state]}</span>
                                         <Tag>{node.credits} TC</Tag>
                                         <Tag>{node.semester ? `HK${node.semester}` : 'Không xếp kỳ'}</Tag>
                                         <Tag>{node.block}</Tag>
-                                    </Space>
+                                    </div>
                                     {node.missing.length > 0 && (
                                         <Alert type="warning" showIcon title={`Còn thiếu: ${node.missing.join(', ')}`} />
                                     )}
-                                    <div>
-                                        <Text type="secondary">Cần học trước ({requires.length})</Text>
-                                        {requires.length ? requires.map(e => (
-                                            <div key={e.from + e.type}><a onClick={() => setSelected(e.from)}>{e.from}</a> {nameOf.get(e.from)} · <Text type="secondary">{COURSE_RELATION_TYPE_LABEL[e.type]}</Text></div>
-                                        )) : <div><Text type="secondary">Không có</Text></div>}
+                                </div>
+                                {relationSections.map(({ label, edges, endpoint }) => (
+                                    <section key={endpoint} className="tree-panel-section">
+                                        <h4>{label} <Text type="secondary">({edges.length})</Text></h4>
+                                        {edges.length ? (
+                                            <ul className="tree-panel-relations">
+                                                {edges.map(edge => {
+                                                    const code = edge[endpoint];
+                                                    return (
+                                                        <li key={`${code}:${edge.type}`}>
+                                                            <div className="tree-panel-meta">
+                                                                <Button type="link" size="small" onClick={() => setSelected(code)}>{code}</Button>
+                                                                <Tag>{COURSE_RELATION_TYPE_LABEL[edge.type]}</Tag>
+                                                            </div>
+                                                            <span>{nameOf.get(code)}</span>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        ) : <Text type="secondary">Không có</Text>}
+                                    </section>
+                                ))}
+                                {[...requires, ...unlocks].some(e => e.conflict) && (
+                                    <div className="tree-panel-section">
+                                        <Text type="secondary">Cây xếp quan hệ hai chiều theo kỳ khuyến nghị.</Text>
                                     </div>
-                                    <div>
-                                        <Text type="secondary">Mở khóa ({unlocks.length})</Text>
-                                        {unlocks.length ? unlocks.map(e => (
-                                            <div key={e.to + e.type}><a onClick={() => setSelected(e.to)}>{e.to}</a> {nameOf.get(e.to)} · <Text type="secondary">{COURSE_RELATION_TYPE_LABEL[e.type]}</Text></div>
-                                        )) : <div><Text type="secondary">Không có</Text></div>}
-                                    </div>
-                                    {[...requires, ...unlocks].some(e => e.conflict) && (
-                                        <Text type="secondary" style={{ fontSize: 12 }}>
-                                            Dữ liệu có quan hệ hai chiều cùng loại với môn này; cây giữ chiều theo kỳ khuyến nghị.
-                                        </Text>
-                                    )}
-                                </Space>
+                                )}
                             </Card>
                         </Col>
                     )}

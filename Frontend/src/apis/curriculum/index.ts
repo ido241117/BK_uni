@@ -15,7 +15,6 @@ import type {
     CurriculumPayload,
     CurriculumQueryParams,
     CurriculumRegulation,
-    CurriculumRegulationPayload,
     CurriculumSpecialization,
 } from '@/types';
 
@@ -114,8 +113,8 @@ export const replaceCourseCategories = (curriculumId: string, courseId: string, 
 
 /* -------------------------------- Chuyên ngành ----------------------------- */
 
-export const listSpecializations = (curriculumId: string) =>
-    queryMethod.get<CurriculumSpecialization[]>(`/curricula/${curriculumId}/specializations`);
+export const listSpecializations = (curriculumId: string, includeGroups = true) =>
+    queryMethod.get<CurriculumSpecialization[]>(`/curricula/${curriculumId}/specializations?include_groups=${includeGroups}`);
 
 /* ------------------------------- Học kỳ mở lớp ----------------------------- */
 
@@ -130,6 +129,13 @@ export const listCourseRelations = (curriculumId: string, courseId?: string) =>
         params: courseId ? { course_id: courseId } : undefined,
     });
 
+export const getDirectCourseRelations = (curriculumId: string, courseId: string) =>
+    queryMethod.get<{
+        in_curriculum: boolean;
+        edges: { course: string; requires: string; type: CourseRelation['type'] }[];
+        names: Record<string, string>;
+    }>(`/curricula/${curriculumId}/courses/${courseId}/direct-relations`);
+
 /** Thay quan hệ của một môn; trường không gửi thì giữ nguyên. */
 export const replaceCourseRelations = (
     curriculumId: string,
@@ -142,14 +148,3 @@ export const replaceCourseRelations = (
 export const listRegulations = (curriculumId: string) =>
     queryMethod.get<CurriculumRegulation[]>(`/curricula/${curriculumId}/regulations`);
 
-export const createRegulation = (curriculumId: string, payload: CurriculumRegulationPayload) =>
-    queryMethod.post<CurriculumRegulation>(`/curricula/${curriculumId}/regulations`, payload);
-
-export const updateRegulation = (
-    curriculumId: string,
-    regulationId: string,
-    payload: Partial<CurriculumRegulationPayload>,
-) => queryMethod.patch<CurriculumRegulation>(`/curricula/${curriculumId}/regulations/${regulationId}`, payload);
-
-export const removeRegulation = (curriculumId: string, regulationId: string) =>
-    queryMethod.delete(`/curricula/${curriculumId}/regulations/${regulationId}`);

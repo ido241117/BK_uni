@@ -1,4 +1,21 @@
 @layer components {
+    .progress-course-title {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+    .progress-course-blocks { display: flex; align-items: center; gap: 8px; }
+    .progress-course-blocks > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .progress-course-blocks > button { flex: none; }
+    .progress-course-block-list {
+        max-width: min(320px, 75vw);
+        margin: 0;
+        padding-inline-start: 18px;
+        list-style: disc;
+        overflow-wrap: anywhere;
+    }
     .page-header {
         display: flex;
         flex-wrap: wrap;
@@ -265,10 +282,8 @@
     .outline-outcome-table tr.is-head .outline-outcome-code { color: var(--brand); }
     .outline-outcome-table tr.is-child .outline-outcome-code { color: var(--text-secondary); }
 
-    /* Sơ đồ chuỗi điều kiện (tab Điều kiện môn, 30/11): card đặt tuyệt đối theo cột, SVG vẽ đường nối phía sau. */
-    .chain-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); }
+    /* Nét nối dùng trong cây môn học. */
     .chain-legend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .chain-legend-dash { width: 28px; border-top: 2px dashed var(--text-muted); }
     .chain-scroll { overflow-x: auto; padding-bottom: 4px; }
     .chain-canvas { position: relative; margin-inline: auto; }
     .chain-svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
@@ -277,36 +292,46 @@
     .chain-edge.is-prior { stroke: #d46b08; }
     .chain-edge.is-corequisite { stroke: #722ed1; }
     .chain-edge.is-recommended { stroke: var(--text-muted); }
-    .chain-edge.is-outline-only { stroke-dasharray: 6 4; }
     .chain-arrow.is-prerequisite { fill: #cf1322; }
     .chain-arrow.is-prior { fill: #d46b08; }
     .chain-arrow.is-corequisite { fill: #722ed1; }
     .chain-arrow.is-recommended { fill: var(--text-muted); }
-    .chain-card {
+    .direct-course-heading {
+        position: absolute;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .direct-course-card {
         position: absolute;
         box-sizing: border-box;
         display: flex;
         flex-direction: column;
+        justify-content: center;
         gap: 2px;
-        padding: 8px 12px;
-        background: var(--bg-surface);
+        padding: 5px 9px;
         border: 1px solid var(--border-strong);
+        border-inline-start: 4px solid var(--direct-course-color, var(--brand));
         border-radius: var(--radius-md);
-        box-shadow: var(--shadow-soft);
+        background: color-mix(in srgb, var(--direct-course-color, var(--brand)) 12%, var(--bg-surface));
     }
-    .chain-card.is-root { border: 2px solid var(--brand); background: var(--brand-soft); }
-    .chain-card.is-outline-only { border-style: dashed; }
-    .chain-card-head { display: flex; align-items: center; gap: 6px; }
-    .chain-card-badge { font-size: 11px; color: var(--brand); }
-    .chain-card-warn { margin-left: auto; color: #d48806; flex: none; }
-    .chain-card-name {
-        font-size: 12px;
-        line-height: 1.4;
-        color: var(--text-secondary);
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
+    .direct-course-card.is-root { outline: 2px solid var(--brand); outline-offset: -2px; }
+    .direct-course-card.is-studied { --direct-course-color: #22a06b; }
+    .direct-course-card.is-curriculum { --direct-course-color: #3080dc; }
+    .direct-course-card span {
+        flex: 0 0 auto;
         overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12px;
+        line-height: 15px;
+    }
+    .direct-course-card small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--text-secondary);
+        font-size: 11px;
     }
 
     /*
@@ -327,6 +352,15 @@
         font-size: 12px; font-weight: 600; color: var(--text-secondary);
         background: var(--bg-subtle); border-radius: var(--radius-md);
     }
+    .tree-panel-overview { display: grid; gap: 6px; }
+    .tree-panel-overview h3 { margin: 0; font-size: 16px; line-height: 1.4; }
+    .tree-panel-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .tree-panel-meta .ant-tag { margin-inline-end: 0; }
+    .tree-panel-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-strong); }
+    .tree-panel-section h4 { margin: 0 0 8px; font-size: 14px; }
+    .tree-panel-relations { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .tree-panel-relations li { padding: 6px 8px; border-radius: var(--radius-md); background: var(--bg-subtle); overflow-wrap: anywhere; }
+    .tree-panel-relations .ant-btn-link { height: auto; padding: 0; font-weight: 600; }
     .tree-band { position: absolute; left: -16px; border-radius: var(--radius-md); background: var(--bg-subtle); opacity: 0.45; }
     .tree-card {
         position: absolute; box-sizing: border-box;
@@ -394,6 +428,31 @@
         border-radius: var(--radius-sm);
         background: var(--bg-surface);
     }
+
+    .curriculum-picker-field.is-onboarding {
+        gap: 12px 20px;
+        padding: 16px;
+        border-color: var(--brand);
+        border-inline-start-width: 4px;
+        background: var(--brand-soft);
+    }
+
+    .curriculum-picker-hint { display: block; margin-top: 4px; }
+    .mybk-import-next { outline: 3px solid var(--brand-soft-strong); outline-offset: 3px; }
+    .mybk-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+    .mybk-guide figure { margin: 0; }
+    .mybk-guide figure > div, .mybk-guide img {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+        object-fit: contain;
+    }
+    .mybk-guide figcaption { margin-top: 8px; }
 
     .program-chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
 

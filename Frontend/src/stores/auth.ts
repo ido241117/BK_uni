@@ -1,7 +1,6 @@
 import { create } from 'zustand';
-import { getCurrentAccount, login, logout } from '@/apis/auth';
+import { getCurrentAccount, login, logout, register } from '@/apis/auth';
 import { resetQueryCache } from '@/config/query-client';
-import useAuthzStore from '@/stores/authz';
 import type { Account, Credentials } from '@/types';
 import { getErrorMessage, isUnauthorized } from '@/utils/error';
 import { setSessionExpiredHandler } from '@/utils/session-bus';
@@ -15,16 +14,13 @@ interface AuthState {
     error: string | null;
     restoreSession: () => Promise<void>;
     signIn: (credentials: Credentials) => Promise<Account>;
+    signUp: (credentials: Credentials) => Promise<Account>;
     signOut: () => Promise<void>;
     /** Xoá phiên phía client, không gọi API (dùng khi server đã báo 401). */
     reset: () => void;
 }
 
 let restoreRequest: Promise<void> | null = null;
-
-const syncAuthz = (account: Account | null) => {
-    useAuthzStore.getState().hydrate(account?.role ?? null);
-};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
     status: 'loading',
@@ -37,7 +33,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ status: 'loading', error: null });
         restoreRequest = getCurrentAccount()
             .then((account) => {
-                syncAuthz(account);
                 set({ status: 'authenticated', account, error: null });
             })
             .catch((error: unknown) => {
@@ -48,7 +43,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     // Mất mạng / server lỗi: hiển thị màn hình lỗi có nút thử lại.
                     set({ status: 'error', account: null, error: getErrorMessage(error) });
                 }
-                syncAuthz(null);
             })
             .finally(() => {
                 restoreRequest = null;
@@ -59,7 +53,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     signIn: async (credentials) => {
         const account = await login(credentials);
-        syncAuthz(account);
+        set({ status: 'authenticated', account, error: null });
+        return account;
+    },
+
+    signUp: async (credentials) => {
+        const account = await register(credentials);
         set({ status: 'authenticated', account, error: null });
         return account;
     },
@@ -76,7 +75,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     reset: () => {
         resetQueryCache();
-        syncAuthz(null);
         set({ status: 'anonymous', account: null, error: null });
     },
 }));

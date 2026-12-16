@@ -6,10 +6,7 @@ import {
 import { getCourseOutline } from '@/apis/outline';
 import { useApiQuery } from '@/hooks';
 import {
-    COURSE_RELATION_TYPE_LABEL,
     type CourseOutlineByCode,
-    type CourseOutlineDetail,
-    type CourseRelationType,
     type OutlineComponents,
     type OutlineContent,
     type OutlineExam,
@@ -17,7 +14,6 @@ import {
 } from '@/types';
 import { currentSemester } from '@/utils/semester';
 import { CategoryStackBar, DonutChart } from '../charts';
-import { ChainGraph, type ChainEdge } from './ChainGraph';
 import {
     COMPONENT_LABEL,
     COMPONENT_ORDER,
@@ -33,26 +29,9 @@ import { stripLeadingBullet } from './outline-blocks';
 
 const { Text, Title } = Typography;
 
-/** Điều kiện của môn này theo chương trình đào tạo của sinh viên (để đặt cạnh điều kiện trong đề cương). */
-export interface CurriculumRelationView {
-    related_course_code: string;
-    type: CourseRelationType;
-}
-
-/** Mọi quan hệ môn của chương trình (mã viết hoa): `course` cần `requires`. Dùng để vẽ chuỗi nhiều bậc. */
-export interface RelationGraph {
-    edges: { course: string; requires: string; type: CourseRelationType }[];
-    /** Mã môn → tên, để ghi cạnh mã trong cây. */
-    names: Record<string, string>;
-}
-
 interface CourseOutlineSectionProps {
     data: CourseOutlineByCode;
-    /** `undefined`: không xét chương trình (không phải sinh viên hoặc chưa chọn chương trình). */
-    curriculumRelations?: CurriculumRelationView[];
-    /** Đồ thị quan hệ của cả chương trình; `undefined` thì tab Điều kiện môn chỉ hiện một bậc theo đề cương. */
-    relationGraph?: RelationGraph;
-    curriculumCode?: string;
+    prerequisitesTab: ReactNode;
     /** Nội dung tab "Học kỳ đã mở" (lấy từ dữ liệu mở lớp của hệ thống); bỏ trống thì không có tab. */
     openedSemesters?: ReactNode;
     /** Tab thêm vào đầu dãy tab (ví dụ "Các môn thể chất" ở PE1003/PE1005). */
@@ -267,73 +246,6 @@ const OutcomesTab = ({ content, lang }: { content: OutlineContent; lang: Outline
     );
 };
 
-/* ------------------------------------ Tab: điều kiện môn ------------------------------------ */
-
-/**
- * Tab Điều kiện môn (30/11, người duyệt): sơ đồ card nối trái → phải, cả chuỗi nhiều bậc.
- * - Có chương trình (sinh viên): đồ thị `course_relations` của cả chương trình. Điều kiện bậc kề khác đề cương
- *   có dấu cảnh báo; điều kiện chỉ có trong đề cương vẫn vẽ (đường đứt).
- * - Không có chương trình: chỉ đề cương của chính môn này → một bậc.
- */
-const PrerequisitesTab = ({ outline, curriculumRelations, relationGraph, curriculumCode }: {
-    outline: CourseOutlineDetail;
-    curriculumRelations?: CurriculumRelationView[];
-    relationGraph?: RelationGraph;
-    curriculumCode?: string;
-}) => {
-    const root = outline.course_code.toUpperCase();
-
-    const { edges, notes, different } = useMemo(() => {
-        const fromOutline = new Map(outline.prerequisites.map(item => [item.related_course_code.toUpperCase(), item]));
-        const outlineLabel = (item: { type: CourseRelationType | null; type_raw?: string | null }) => (
-            item.type ? COURSE_RELATION_TYPE_LABEL[item.type] : item.type_raw ?? '?');
-
-        if (!relationGraph) {
-            const edges: ChainEdge[] = [...fromOutline.entries()]
-                .filter(([, item]) => item.type)
-                .map(([code, item]) => ({ course: root, requires: code, type: item.type! }));
-            return { edges, notes: {} as Record<string, string>, different: 0 };
-        }
-
-        const edges: ChainEdge[] = [...relationGraph.edges];
-        const notes: Record<string, string> = {};
-        let different = 0;
-        const direct = new Map((curriculumRelations ?? []).map(item => [item.related_course_code, item.type]));
-        // Bậc kề theo chương trình mà đề cương ghi khác / không ghi.
-        direct.forEach((type, code) => {
-            const item = fromOutline.get(code);
-            if ((item?.type ?? null) === type) return;
-            different += 1;
-            notes[code] = item ? `Đề cương ghi: ${outlineLabel(item)}` : 'Đề cương không ghi điều kiện này';
-        });
-        // Điều kiện chỉ có trong đề cương: vẫn vẽ, đường đứt.
-        fromOutline.forEach((item, code) => {
-            if (direct.has(code)) return;
-            different += 1;
-            notes[code] = `Chỉ có trong đề cương (${outlineLabel(item)}), chương trình ${curriculumCode ?? ''} không ghi`;
-            if (item.type) edges.push({ course: root, requires: code, type: item.type, outlineOnly: true });
-        });
-        return { edges, notes, different };
-    }, [outline, relationGraph, curriculumRelations, curriculumCode, root]);
-
-    const touchesRoot = edges.some(edge => edge.course === root || edge.requires === root);
-    if (!touchesRoot) {
-        return <Empty description="Đề cương và chương trình đều không ghi điều kiện cho môn này." />;
-    }
-
-    return (
-        <div className="stack">
-            {relationGraph
-                ? (different > 0
-                    ? <Alert type="warning" showIcon title={`${different} điều kiện bậc kề khác nhau giữa đề cương và chương trình ${curriculumCode ?? ''}`} description="Sơ đồ vẽ theo chương trình đào tạo; card có dấu cảnh báo cho biết đề cương ghi khác (rê chuột để xem)." />
-                    : <Alert type="success" showIcon title="Điều kiện trong đề cương khớp với chương trình đào tạo của bạn." />)
-                : <Alert type="info" showIcon title="Chỉ hiện một bậc theo đề cương" description="Chọn chương trình đào tạo ở Hồ sơ để xem cả chuỗi điều kiện và các môn mà môn này mở khóa." />}
-            <ChainGraph root={root} edges={edges} names={relationGraph?.names ?? {}} notes={notes} />
-        </div>
-    );
-};
-
-
 /* ------------------------------------ Khung chính ------------------------------------ */
 
 const sortVersions = (data: CourseOutlineByCode) => [...data.versions].sort((a, b) => (
@@ -342,7 +254,7 @@ const sortVersions = (data: CourseOutlineByCode) => [...data.versions].sort((a, 
 ));
 
 export const CourseOutlineSection = ({
-    data, curriculumRelations, relationGraph, curriculumCode, openedSemesters, extraTabs = [],
+    data, prerequisitesTab, openedSemesters, extraTabs = [],
 }: CourseOutlineSectionProps) => {
     const versions = useMemo(() => sortVersions(data), [data]);
     const defaultId = data.selected?.id ?? versions[0]?.id;
@@ -357,7 +269,7 @@ export const CourseOutlineSection = ({
     );
     const outline = versionId === data.selected?.id ? data.selected : otherQuery.data ?? null;
     // Bản có định dạng nếu có; database chưa có cột / đề cương không định dạng thì dùng chữ thuần.
-    const content = outline?.content_rich ?? outline?.content;
+    const content = outline?.content;
 
     const versionLabel = (version: typeof versions[number]): ReactNode => (
         <span>
@@ -460,19 +372,8 @@ export const CourseOutlineSection = ({
                             },
                             {
                                 key: 'prerequisites',
-                                // Số điều kiện bậc kề (gộp đề cương + chương trình), không tính cả chuỗi.
-                                label: `Điều kiện môn (${new Set([
-                                    ...outline!.prerequisites.map(item => item.related_course_code.toUpperCase()),
-                                    ...(curriculumRelations ?? []).map(item => item.related_course_code),
-                                ]).size})`,
-                                children: (
-                                    <PrerequisitesTab
-                                        outline={outline!}
-                                        curriculumRelations={curriculumRelations}
-                                        relationGraph={relationGraph}
-                                        curriculumCode={curriculumCode}
-                                    />
-                                ),
+                                label: 'Điều kiện môn',
+                                children: prerequisitesTab,
                             },
                             ...(openedSemesters ? [{ key: 'opened', label: 'Học kỳ đã mở', children: openedSemesters }] : []),
                         ]}

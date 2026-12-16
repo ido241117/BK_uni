@@ -1,5 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, Unique } from 'typeorm';
-import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
 import { Curriculum } from './curriculum.entity';
 
 /**
@@ -7,10 +6,20 @@ import { Curriculum } from './curriculum.entity';
  * Tên do admin tự đặt nên cùng một môn có thể nằm ở nhóm tên khác nhau ở các chương trình.
  * Không có ràng buộc số môn/tín chỉ như `course_groups`.
  */
-@Entity('course_categories')
+export enum KnowledgeBlockKind {
+  NORMAL = 'normal',
+  GRADUATION = 'graduation',
+  GRADUATION_CONDITION = 'graduation_condition',
+  SPECIALIZATION = 'specialization',
+}
+
+@Entity('knowledge_blocks')
 @Index('UQ_course_categories_name_lower', { synchronize: false })
 @Unique('UQ_course_category_id_curriculum', ['id', 'curriculum_id'])
-export class CourseCategory extends BaseEntityCustom {
+export class CourseCategory {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
   @Column({ type: 'uuid' })
   curriculum_id!: string;
 
@@ -20,4 +29,10 @@ export class CourseCategory extends BaseEntityCustom {
 
   @Column({ type: 'varchar', length: 255 })
   name!: string;
+
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  code!: string | null;
+
+  @Column({ type: 'enum', enum: Object.values(KnowledgeBlockKind), enumName: 'block_kind', insert: false, update: false, nullable: true })
+  kind!: KnowledgeBlockKind;
 }

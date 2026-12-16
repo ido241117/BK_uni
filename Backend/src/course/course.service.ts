@@ -1,6 +1,6 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { isPostgresError, UNIQUE_VIOLATION } from '../common/database/postgres-error';
 import { PageMetaDto } from '../common/dto/page-meta.dto';
 import { PageDto } from '../common/dto/page.dto';
@@ -9,6 +9,8 @@ import { CourseQueryDto } from './dto/course-query.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
 import { ReplaceOpenedSemestersDto } from './dto/replace-opened-semesters.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
+import { CourseCategoryMember } from '../curriculum/entities/course-category-member.entity';
+import { KnowledgeBlockKind } from '../curriculum/entities/course-category.entity';
 import { CourseOpenedSemester } from './entities/course-opened-semester.entity';
 import { Course } from './entities/course.entity';
 
@@ -72,7 +74,6 @@ export class CourseService {
         code: dto.code.trim(),
         name: dto.name.trim(),
         credits: dto.credits,
-        description: this.text(dto.description),
       }));
     } catch (error) {
       if (isPostgresError(error, UNIQUE_VIOLATION)) throw new ConflictException('Mã môn học đã tồn tại.');
@@ -81,13 +82,22 @@ export class CourseService {
   }
 
   async update(id: string, dto: UpdateCourseDto): Promise<Course> {
-    const course = await this.findOne(id);
-    if (dto.code !== undefined) course.code = dto.code.trim();
-    if (dto.name !== undefined) course.name = dto.name.trim();
-    if (dto.credits !== undefined) course.credits = dto.credits;
-    if (dto.description !== undefined) course.description = this.text(dto.description);
     try {
-      return await this.courses.save(course);
+      return await this.courses.manager.transaction(async manager => {
+        const course = await this.lockCourse(manager, id);
+        if (dto.credits !== undefined && dto.credits > 0 && course.credits === 0 && manager.connection.hasMetadata(CourseCategoryMember)) {
+          const condition = await manager.getRepository(CourseCategoryMember).createQueryBuilder('member')
+            .innerJoin('member.category', 'block')
+            .where('member.course_id = :id AND block.kind = :kind', { id, kind: KnowledgeBlockKind.GRADUATION_CONDITION })
+            .getExists();
+          if (condition) throw new BadRequestException('Môn đang dùng làm điều kiện tốt nghiệp phải giữ 0 tín chỉ.');
+        }
+        if (dto.code !== undefined) course.code = dto.code.trim();
+        if (dto.name !== undefined) course.name = dto.name.trim();
+        if (dto.credits !== undefined) course.credits = dto.credits;
+        if (dto.semester_codes) await this.writeOpenedSemesters(manager, id, dto.semester_codes);
+        return manager.save(Course, course);
+      });
     } catch (error) {
       if (isPostgresError(error, UNIQUE_VIOLATION)) throw new ConflictException('Mã môn học đã tồn tại.');
       throw error;
@@ -115,22 +125,24 @@ export class CourseService {
    * các môn khác vẫn chạy song song.
    */
   async replaceOpenedSemesters(courseId: string, dto: ReplaceOpenedSemestersDto): Promise<CourseOpenedSemester[]> {
-    const codes = [...new Set(dto.semester_codes.map((code) => code.trim()).filter((code) => code.length > 0))];
-    await this.courses.manager.transaction(async (manager) => {
-      const locked = await manager.createQueryBuilder(Course, 'course')
-        .setLock('pessimistic_write')
-        .where('course.id = :courseId', { courseId })
-        .getOne();
-      if (!locked) throw new NotFoundException('Không tìm thấy môn học.');
-      await manager.delete(CourseOpenedSemester, { course_id: courseId });
-      if (codes.length) {
-        await manager.insert(
-          CourseOpenedSemester,
-          codes.map((semester_code) => ({ course_id: courseId, semester_code })),
-        );
-      }
+    await this.courses.manager.transaction(async manager => {
+      await this.lockCourse(manager, courseId);
+      await this.writeOpenedSemesters(manager, courseId, dto.semester_codes);
     });
     return this.openedSemesters(courseId);
+  }
+
+  private async lockCourse(manager: EntityManager, id: string): Promise<Course> {
+    const course = await manager.findOne(Course, { where: { id }, lock: { mode: 'pessimistic_write' } });
+    if (!course) throw new NotFoundException('Không tìm thấy môn học.');
+    return course;
+  }
+
+  private async writeOpenedSemesters(manager: EntityManager, courseId: string, codes: string[]) {
+    await manager.delete(CourseOpenedSemester, { course_id: courseId });
+    if (codes.length) await manager.insert(CourseOpenedSemester, codes.map(semester_code => ({
+      course_id: courseId, semester_code,
+    })));
   }
 
   async removeOpenedSemester(courseId: string, semesterCode: string): Promise<null> {
@@ -140,9 +152,4 @@ export class CourseService {
     return null;
   }
 
-  private text(value: string | null | undefined): string | null {
-    if (value === undefined || value === null) return null;
-    const trimmed = value.trim();
-    return trimmed.length ? trimmed : null;
-  }
 }

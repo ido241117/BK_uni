@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayUnique, IsArray, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { ArrayUnique, IsArray, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 
 export class CreateCourseCategoryDto {
   @ApiProperty({
@@ -10,6 +10,11 @@ export class CreateCourseCategoryDto {
   @IsString()
   @MaxLength(255)
   name!: string;
+
+  @ApiPropertyOptional({ example: 'TOTNGHIEP', nullable: true })
+  @IsOptional()
+  @Matches(/^[A-Z0-9_]{1,40}$/)
+  code?: string | null;
 
   @ApiPropertyOptional({
     type: [String],

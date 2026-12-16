@@ -1,15 +1,16 @@
+import { IdentityThrottleGuard } from '../src/auth/guards/identity-throttle.guard';
 import { INestApplication, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
 import { DataType, newDb } from 'pg-mem';
+import { skipDuplicateTypes } from './pg-mem-types';
 import request from 'supertest';
 import { setupApp } from '../src/app.setup';
 import { AuthModule } from '../src/auth/auth.module';
-import { CourseModule } from '../src/course/course.module';
 import { CurriculumModule } from '../src/curriculum/curriculum.module';
 import { entities } from '../src/database/entities';
 import { StudentModule } from '../src/student/student.module';
@@ -32,6 +33,7 @@ const origin = 'http://localhost:5173';
       useFactory: () => ({ type: 'postgres', autoLoadEntities: true }),
       dataSourceFactory: async () => {
         const db = newDb();
+        skipDuplicateTypes(db);
         db.public.registerFunction({ name: 'current_database', returns: DataType.text, implementation: () => 'test' });
         db.public.registerFunction({ name: 'version', returns: DataType.text, implementation: () => 'PostgreSQL 17' });
         db.public.registerFunction({ name: 'gen_random_uuid', returns: DataType.uuid, implementation: randomUUID, impure: true });
@@ -42,11 +44,10 @@ const origin = 'http://localhost:5173';
     }),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
     AuthModule,
-    CourseModule,
     CurriculumModule,
     StudentModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: IdentityThrottleGuard }],
 })
 class AppWiringModule {}
 
@@ -91,5 +92,13 @@ describe('App wiring', () => {
     await request(server()).get('/api/student-profiles/me').set('Cookie', cookie).expect(200);
     await request(server()).post('/api/courses').set('Origin', origin).set('Cookie', cookie)
       .send({ code: 'DENIED', name: 'Không có quyền', credits: 1 }).expect(403);
+  });
+
+  it('shares the sign-in quota by normalized email and keeps different accounts separate', async () => {
+    const post = (path: string, email: string) => request(server()).post('/api/auth/' + path)
+      .set('Origin', origin).send({ email });
+    for (let n = 0; n < 10; n++) await post('login', 'quota@example.com').expect(400);
+    await post('register', ' QUOTA@example.com ').expect(429);
+    await post('register', 'another@example.com').expect(400);
   });
 });

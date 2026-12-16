@@ -4,23 +4,22 @@ import { AuthModule } from '../auth/auth.module';
 import { CourseRelation } from '../curriculum/entities/course-relation.entity';
 import { CurriculumCourse } from '../curriculum/entities/curriculum-course.entity';
 import { Curriculum } from '../curriculum/entities/curriculum.entity';
-import { CourseOutlineImport } from './entities/course-outline-import.entity';
-import { CourseOutlinePrerequisite } from './entities/course-outline-prerequisite.entity';
+import { Course } from '../course/entities/course.entity';
+import { CourseOutlineRelation } from './entities/course-outline-relation.entity';
 import { CourseOutline } from './entities/course-outline.entity';
 import { OutlineImportService } from './outline-import.service';
-import { OutlineRichContent } from './outline-rich-content';
 import { OutlineController } from './outline.controller';
 import { OutlineService } from './outline.service';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([
-      CourseOutline, CourseOutlinePrerequisite, CourseOutlineImport, Curriculum, CurriculumCourse, CourseRelation,
+      CourseOutline, CourseOutlineRelation, Course, Curriculum, CurriculumCourse, CourseRelation,
     ]),
     AuthModule,
   ],
   controllers: [OutlineController],
-  providers: [OutlineService, OutlineImportService, OutlineRichContent],
+  providers: [OutlineService, OutlineImportService],
   exports: [OutlineService],
 })
 export class OutlineModule {}

@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, Repository } from 'typeorm';
 import { FOREIGN_KEY_VIOLATION, isPostgresError, UNIQUE_VIOLATION } from '../common/database/postgres-error';
 import { CourseOpenedSemester } from '../course/entities/course-opened-semester.entity';
 import { Course } from '../course/entities/course.entity';
@@ -8,7 +8,6 @@ import { CurriculumService } from './curriculum.service';
 import { CreateCourseCategoryDto } from './dto/create-course-category.dto';
 import { CreateCourseGroupDto } from './dto/create-course-group.dto';
 import { CreateCurriculumCourseDto } from './dto/create-curriculum-course.dto';
-import { CreateRegulationDto } from './dto/create-regulation.dto';
 import { CreateSpecializationDto } from './dto/create-specialization.dto';
 import { UpdateSpecializationDto } from './dto/update-specialization.dto';
 import { ReplaceCourseCategoriesDto } from './dto/replace-course-categories.dto';
@@ -17,14 +16,15 @@ import { ReplaceGroupMembersDto } from './dto/replace-group-members.dto';
 import { UpdateCourseCategoryDto } from './dto/update-course-category.dto';
 import { UpdateCourseGroupDto } from './dto/update-course-group.dto';
 import { UpdateCurriculumCourseDto } from './dto/update-curriculum-course.dto';
-import { UpdateRegulationDto } from './dto/update-regulation.dto';
 import { CourseCategoryMember } from './entities/course-category-member.entity';
-import { CourseCategory } from './entities/course-category.entity';
+import { mandatoryCycleEdges } from './relation-cycle';
+import { Curriculum } from './entities/curriculum.entity';
+import { EditCurriculumCourseDto } from './dto/edit-curriculum-course.dto';
+import { CourseCategory, KnowledgeBlockKind } from './entities/course-category.entity';
 import { CourseGroupMember } from './entities/course-group-member.entity';
 import { CourseGroup } from './entities/course-group.entity';
 import { CourseRelation } from './entities/course-relation.entity';
 import { CurriculumCourse } from './entities/curriculum-course.entity';
-import { CurriculumRegulation } from './entities/curriculum-regulation.entity';
 import { CurriculumSpecialization } from './entities/curriculum-specialization.entity';
 import { CourseGroupScope } from './enum/course-group-scope';
 import { CourseRelationType } from './enum/course-relation-type';
@@ -71,7 +71,6 @@ export class CurriculumContentService {
     @InjectRepository(CourseCategory) private readonly categories: Repository<CourseCategory>,
     @InjectRepository(CourseCategoryMember) private readonly categoryMembers: Repository<CourseCategoryMember>,
     @InjectRepository(CourseRelation) private readonly relations: Repository<CourseRelation>,
-    @InjectRepository(CurriculumRegulation) private readonly regulations: Repository<CurriculumRegulation>,
     @InjectRepository(CurriculumSpecialization) private readonly specializations: Repository<CurriculumSpecialization>,
     @InjectRepository(CourseOpenedSemester) private readonly openedSemesters: Repository<CourseOpenedSemester>,
   ) {}
@@ -126,6 +125,90 @@ export class CurriculumContentService {
     const result = await this.assignments.delete({ curriculum_id: curriculumId, course_id: courseId });
     if (!result.affected) throw new NotFoundException('Môn học không thuộc chương trình đào tạo.');
     return null;
+  }
+
+  async editCourse(curriculumId: string, courseId: string, dto: EditCurriculumCourseDto): Promise<CurriculumCourse> {
+    return this.assignments.manager.transaction(async manager => {
+      const curriculum = await this.lockCurriculum(manager, curriculumId);
+      const assignment = await manager.findOneBy(CurriculumCourse, { curriculum_id: curriculumId, course_id: courseId });
+      if (!assignment) throw new NotFoundException('Môn học không thuộc chương trình đào tạo.');
+      const year = dto.recommended_year === undefined ? assignment.recommended_year : dto.recommended_year;
+      const term = dto.recommended_term === undefined ? assignment.recommended_term : dto.recommended_term;
+      this.assertSchedulePair(year, term);
+      if (year !== null && year > curriculum.duration_years) {
+        throw new BadRequestException('Năm khuyến nghị vượt thời lượng của chương trình.');
+      }
+      assignment.recommended_year = year;
+      assignment.recommended_term = term;
+      if (dto.category_ids !== undefined) {
+        const blocks = dto.category_ids.length
+          ? await manager.findBy(CourseCategory, { curriculum_id: curriculumId, id: In(dto.category_ids) }) : [];
+        if (blocks.length !== dto.category_ids.length || blocks.some(block => block.kind === KnowledgeBlockKind.GRADUATION_CONDITION)) {
+          throw new BadRequestException('Hãy chọn khối kiến thức của CTĐT. Sửa khối điều kiện ở tab Điều kiện tốt nghiệp.');
+        }
+        const previous = await manager.find(CourseCategoryMember, {
+          where: { curriculum_id: curriculumId, course_id: courseId }, relations: { category: true },
+        });
+        const remove = previous.filter(member => member.category.kind !== KnowledgeBlockKind.GRADUATION_CONDITION
+          && !dto.category_ids!.includes(member.category_id));
+        const assigned = new Set(previous.map(member => member.category_id));
+        if (remove.length) await manager.remove(CourseCategoryMember, remove);
+        const added = blocks.filter(block => !assigned.has(block.id));
+        if (added.length) await manager.insert(CourseCategoryMember, added.map(block => ({
+          curriculum_id: curriculumId, course_id: courseId, category_id: block.id,
+        })));
+      }
+      await manager.save(CurriculumCourse, assignment);
+      return manager.findOneOrFail(CurriculumCourse, {
+        where: { curriculum_id: curriculumId, course_id: courseId }, relations: { course: true },
+      });
+    });
+  }
+
+  async setGraduationCondition(curriculumId: string, blockId: string, courseId: string, present: boolean, replaceCourseId?: string) {
+    await this.assignments.manager.transaction(async manager => {
+      await this.lockCurriculum(manager, curriculumId);
+      const block = await manager.findOneBy(CourseCategory, { id: blockId, curriculum_id: curriculumId });
+      if (!block || block.kind !== KnowledgeBlockKind.GRADUATION_CONDITION || block.code === 'CC_GDTC') {
+        throw new BadRequestException('Chọn khối điều kiện tốt nghiệp quản lý theo từng môn.');
+      }
+      const condition = await manager.findOne(Course, { where: { id: courseId }, lock: { mode: 'pessimistic_write' } });
+      if (condition?.credits !== 0) throw new BadRequestException('Điều kiện tốt nghiệp phải là môn 0 tín chỉ.');
+      const membership = { curriculum_id: curriculumId, course_id: courseId, category_id: blockId };
+      if (present) {
+        if (replaceCourseId && replaceCourseId !== courseId) {
+          const removed = await manager.delete(CourseCategoryMember, { ...membership, course_id: replaceCourseId });
+          if (!removed.affected) throw new ConflictException('Điều kiện cần thay đã thay đổi.');
+          await this.removeUnusedConditionAssignment(manager, curriculumId, replaceCourseId);
+        }
+        await manager.createQueryBuilder().insert().into(CurriculumCourse)
+          .values({ curriculum_id: curriculumId, course_id: courseId }).orIgnore().execute();
+        await manager.createQueryBuilder().insert().into(CourseCategoryMember).values(membership).orIgnore().execute();
+      } else {
+        const removed = await manager.delete(CourseCategoryMember, membership);
+        if (!removed.affected) throw new NotFoundException('Môn không thuộc khối điều kiện này.');
+        await this.removeUnusedConditionAssignment(manager, curriculumId, courseId);
+      }
+    });
+    return null;
+  }
+
+  private async removeUnusedConditionAssignment(manager: EntityManager, curriculumId: string, courseId: string) {
+    const stillUsed = await manager.existsBy(CourseCategoryMember, { curriculum_id: curriculumId, course_id: courseId })
+      || await manager.existsBy(CourseGroupMember, { curriculum_id: curriculumId, course_id: courseId })
+      || await manager.existsBy(CourseRelation, [
+        { curriculum_id: curriculumId, course_id: courseId },
+        { curriculum_id: curriculumId, related_course_id: courseId },
+      ]);
+    if (!stillUsed) await manager.delete(CurriculumCourse, {
+      curriculum_id: curriculumId, course_id: courseId, recommended_year: IsNull(),
+    });
+  }
+
+  private async lockCurriculum(manager: EntityManager, curriculumId: string) {
+    const curriculum = await manager.findOne(Curriculum, { where: { id: curriculumId }, lock: { mode: 'pessimistic_write' } });
+    if (!curriculum) throw new NotFoundException('Không tìm thấy chương trình đào tạo.');
+    return curriculum;
   }
 
   // Nhóm môn
@@ -293,6 +376,7 @@ export class CurriculumContentService {
         const saved = await manager.save(manager.create(CourseCategory, {
           curriculum_id: curriculumId,
           name,
+          code: dto.code ?? null,
         }));
         if (dto.course_ids !== undefined) {
           await this.writeCategoryMembers(manager, curriculumId, saved.id, dto.course_ids);
@@ -316,8 +400,9 @@ export class CurriculumContentService {
     }
     try {
       await this.categories.manager.transaction(async (manager) => {
-        if (dto.name !== undefined) {
-          category.name = this.categoryName(dto.name);
+        if (dto.name !== undefined || dto.code !== undefined) {
+          if (dto.name !== undefined) category.name = this.categoryName(dto.name);
+          if (dto.code !== undefined) category.code = dto.code;
           await manager.save(category);
         }
         if (dto.course_ids !== undefined) {
@@ -367,10 +452,10 @@ export class CurriculumContentService {
   // Chuyên ngành
 
   /** Chuyên ngành kèm các khối chuyên ngành (khối con có thành viên) của từng chuyên ngành. */
-  async listSpecializations(curriculumId: string): Promise<SpecializationWithGroups[]> {
+  async listSpecializations(curriculumId: string, includeGroups = true): Promise<SpecializationWithGroups[]> {
     const [specializations, groups] = await Promise.all([
       this.specializations.find({ where: { curriculum_id: curriculumId }, order: { code: 'ASC' } }),
-      this.listGroups(curriculumId),
+      includeGroups ? this.listGroups(curriculumId) : [],
     ]);
     return specializations.map((specialization) => Object.assign(specialization, {
       groups: groups.filter((group) => group.specialization_id === specialization.id),
@@ -429,7 +514,7 @@ export class CurriculumContentService {
       order: { course_id: 'ASC', type: 'ASC' },
     });
     return rows.map((row) => ({
-      id: row.id,
+      id: [row.course_id, row.related_course_id, row.type].join(':'),
       curriculum_id: row.curriculum_id,
       course_id: row.course_id,
       course_code: row.curriculum_course.course.code,
@@ -437,6 +522,29 @@ export class CurriculumContentService {
       related_course_code: row.related_curriculum_course.course.code,
       type: row.type,
     }));
+  }
+
+  async directRelations(curriculumId: string, courseId: string) {
+    const inCurriculum = await this.assignments.existsBy({ curriculum_id: curriculumId, course_id: courseId });
+    const names: Record<string, string> = {};
+    if (!inCurriculum) return { in_curriculum: false, edges: [], names };
+
+    const rows = await this.relations.find({
+      where: [
+        { curriculum_id: curriculumId, course_id: courseId },
+        { curriculum_id: curriculumId, related_course_id: courseId },
+      ],
+      relations: { curriculum_course: { course: true }, related_curriculum_course: { course: true } },
+      order: { course_id: 'ASC', related_course_id: 'ASC', type: 'ASC' },
+    });
+    const edges = rows.map(row => {
+      const course = row.curriculum_course.course;
+      const required = row.related_curriculum_course.course;
+      names[course.code] = course.name;
+      names[required.code] = required.name;
+      return { course: course.code, requires: required.code, type: row.type };
+    });
+    return { in_curriculum: true, edges, names };
   }
 
   /** Thay quan hệ tiên quyết và/hoặc khuyến nghị của một môn. Trường nào không gửi thì giữ nguyên. */
@@ -454,6 +562,23 @@ export class CurriculumContentService {
         [CourseRelationType.RECOMMENDED, dto.recommended_course_ids],
       ];
       await this.relations.manager.transaction(async (manager) => {
+        await this.lockCurriculum(manager, curriculumId);
+        const existing = await manager.findBy(CourseRelation, { curriculum_id: curriculumId });
+        const replaced = new Set(byType.filter(([, ids]) => ids !== undefined).map(([type]) => type));
+        const before = existing.map(edge => ({
+          course_code: edge.course_id, related_course_code: edge.related_course_id, type: edge.type,
+        }));
+        const prospective = before.filter(edge => edge.course_code !== courseId || !replaced.has(edge.type));
+        for (const [type, ids] of byType) {
+          for (const id of ids ?? []) {
+            if (id === courseId) throw new BadRequestException('Một môn không được liên hệ với chính nó.');
+            prospective.push({ course_code: courseId, related_course_code: id, type });
+          }
+        }
+        const previousCycles = new Set(mandatoryCycleEdges(before).map(edge => JSON.stringify(edge)));
+        if (mandatoryCycleEdges(prospective).some(edge => !previousCycles.has(JSON.stringify(edge)))) {
+          throw new BadRequestException('Quan hệ bắt buộc tạo chu trình học trước.');
+        }
         for (const [type, relatedIds] of byType) {
           if (relatedIds !== undefined) await this.writeRelations(manager, curriculumId, courseId, type, relatedIds);
         }
@@ -487,31 +612,20 @@ export class CurriculumContentService {
 
   // Quy định
 
-  async listRegulations(curriculumId: string): Promise<CurriculumRegulation[]> {
-    await this.curricula.findOne(curriculumId);
-    return this.regulations.find({ where: { curriculum_id: curriculumId }, order: { name: 'ASC' } });
-  }
-
-  async createRegulation(curriculumId: string, dto: CreateRegulationDto): Promise<CurriculumRegulation> {
-    await this.curricula.findOne(curriculumId);
-    return this.regulations.save(this.regulations.create({
-      curriculum_id: curriculumId,
-      name: dto.name.trim(),
-      detail: dto.detail ?? null,
-    }));
-  }
-
-  async updateRegulation(curriculumId: string, regulationId: string, dto: UpdateRegulationDto): Promise<CurriculumRegulation> {
-    const regulation = await this.findRegulation(curriculumId, regulationId);
-    if (dto.name !== undefined) regulation.name = dto.name.trim();
-    if (dto.detail !== undefined) regulation.detail = dto.detail;
-    return this.regulations.save(regulation);
-  }
-
-  async removeRegulation(curriculumId: string, regulationId: string): Promise<null> {
-    const result = await this.regulations.delete({ id: regulationId, curriculum_id: curriculumId });
-    if (!result.affected) throw new NotFoundException('Không tìm thấy quy định.');
-    return null;
+  async listRegulations(curriculumId: string) {
+    const [blocks, groups] = await Promise.all([this.listCategories(curriculumId), this.listGroups(curriculumId)]);
+    const grouped = new Set(groups.flatMap(group => group.members.map(member => member.course_id)));
+    const conditions = new Map<string, { id: string; curriculum_id: string; name: string; detail: string }>();
+    for (const block of blocks) {
+      if (block.kind !== 'graduation_condition') continue;
+      for (const member of block.members) {
+        if (grouped.has(member.course_id)) continue;
+        conditions.set(member.course_id, {
+          id: member.course_id, curriculum_id: curriculumId, name: member.course.name, detail: block.name,
+        });
+      }
+    }
+    return [...conditions.values()];
   }
 
   // Nội bộ
@@ -548,7 +662,7 @@ export class CurriculumContentService {
       order: { course_id: 'ASC' },
     });
     return members.map((member) => ({
-      id: member.id,
+      id: member.course_id,
       curriculum_id: member.curriculum_id,
       group_id: member.group_id,
       course_id: member.course_id,
@@ -572,7 +686,7 @@ export class CurriculumContentService {
       order: { course_id: 'ASC' },
     });
     return members.map((member) => ({
-      id: member.id,
+      id: member.course_id,
       curriculum_id: member.curriculum_id,
       category_id: member.category_id,
       course_id: member.course_id,
@@ -589,12 +703,6 @@ export class CurriculumContentService {
     return Object.assign(specialization, {
       groups: groups.filter((group) => group.specialization_id === specializationId),
     });
-  }
-
-  private async findRegulation(curriculumId: string, regulationId: string): Promise<CurriculumRegulation> {
-    const regulation = await this.regulations.findOne({ where: { id: regulationId, curriculum_id: curriculumId } });
-    if (!regulation) throw new NotFoundException('Không tìm thấy quy định.');
-    return regulation;
   }
 
   private async writeMembers(

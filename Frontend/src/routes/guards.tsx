@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { Button, Result, Spin } from 'antd';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { useAuthzStore, useAuthStore } from '@/stores';
-import type { PermissionRequirement, UserRole } from '@/types';
+import { useAuthStore } from '@/stores';
+import type { UserRole } from '@/types';
 import { homeForRole } from '@/utils/auth';
 
 /** Khôi phục phiên từ cookie trước khi render bất kỳ route nào. */
@@ -55,18 +55,15 @@ export const RequireAuth = () => {
 };
 
 interface RequireAccessProps {
-    roles?: UserRole[];
-    permission?: PermissionRequirement;
+    roles: UserRole[];
 }
 
-/** Chặn theo role + quyền; hiển thị 403 thay vì âm thầm 404. */
-export const RequireAccess = ({ roles, permission }: RequireAccessProps) => {
-    const can = useAuthzStore(state => state.can);
-    const is = useAuthzStore(state => state.is);
+/** Hiển thị 403 khi vai trò không được phép vào route. */
+export const RequireAccess = ({ roles }: RequireAccessProps) => {
     const account = useAuthStore(state => state.account);
     const navigate = useNavigate();
 
-    if (!is(roles) || !can(permission)) {
+    if (!account || !roles.includes(account.role)) {
         return (
             <Result
                 status="403"

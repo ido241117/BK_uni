@@ -7,7 +7,6 @@ import { CurriculumContentService } from './curriculum-content.service';
 import { CreateCourseCategoryDto } from './dto/create-course-category.dto';
 import { CreateCourseGroupDto } from './dto/create-course-group.dto';
 import { CreateCurriculumCourseDto } from './dto/create-curriculum-course.dto';
-import { CreateRegulationDto } from './dto/create-regulation.dto';
 import { CreateSpecializationDto } from './dto/create-specialization.dto';
 import { UpdateSpecializationDto } from './dto/update-specialization.dto';
 import { ReplaceCourseCategoriesDto } from './dto/replace-course-categories.dto';
@@ -15,8 +14,8 @@ import { ReplaceCourseRelationsDto } from './dto/replace-course-relations.dto';
 import { ReplaceGroupMembersDto } from './dto/replace-group-members.dto';
 import { UpdateCourseCategoryDto } from './dto/update-course-category.dto';
 import { UpdateCourseGroupDto } from './dto/update-course-group.dto';
+import { EditCurriculumCourseDto, EditGraduationConditionDto } from './dto/edit-curriculum-course.dto';
 import { UpdateCurriculumCourseDto } from './dto/update-curriculum-course.dto';
-import { UpdateRegulationDto } from './dto/update-regulation.dto';
 
 @ApiTags('Nội dung chương trình đào tạo')
 @Controller('curricula')
@@ -54,6 +53,36 @@ export class CurriculumContentController {
   @ApiOperation({ summary: 'Bỏ môn khỏi chương trình (Admin)' })
   removeCourse(@Param('id', ParseUUIDPipe) id: string, @Param('courseId', ParseUUIDPipe) courseId: string) {
     return this.content.removeCourse(id, courseId);
+  }
+
+  @Patch(':id/courses/:courseId/reference')
+  @AdminOnly()
+  editCourse(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+    @Body() dto: EditCurriculumCourseDto,
+  ) {
+    return this.content.editCourse(id, courseId, dto);
+  }
+
+  @Put(':id/graduation-conditions/:blockId')
+  @AdminOnly()
+  addGraduationCondition(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('blockId', ParseUUIDPipe) blockId: string,
+    @Body() dto: EditGraduationConditionDto,
+  ) {
+    return this.content.setGraduationCondition(id, blockId, dto.course_id, true, dto.replace_course_id);
+  }
+
+  @Delete(':id/graduation-conditions/:blockId/:courseId')
+  @AdminOnly()
+  removeGraduationCondition(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('blockId', ParseUUIDPipe) blockId: string,
+    @Param('courseId', ParseUUIDPipe) courseId: string,
+  ) {
+    return this.content.setGraduationCondition(id, blockId, courseId, false);
   }
 
   // Nhóm môn
@@ -154,8 +183,9 @@ export class CurriculumContentController {
 
   @Get(':id/specializations')
   @ApiOperation({ summary: 'Danh sách chuyên ngành kèm các khối chuyên ngành' })
-  listSpecializations(@Param('id', ParseUUIDPipe) id: string) {
-    return this.content.listSpecializations(id);
+  @ApiQuery({ name: 'include_groups', required: false, type: Boolean })
+  listSpecializations(@Param('id', ParseUUIDPipe) id: string, @Query('include_groups') includeGroups?: string) {
+    return this.content.listSpecializations(id, includeGroups !== 'false');
   }
 
   @Post(':id/specializations')
@@ -201,6 +231,12 @@ export class CurriculumContentController {
     return this.content.listRelations(id, courseId);
   }
 
+  @Get(':id/courses/:courseId/direct-relations')
+  @ApiOperation({ summary: 'Các quan hệ trực tiếp hai chiều của môn trong chương trình' })
+  directRelations(@Param('id', ParseUUIDPipe) id: string, @Param('courseId', ParseUUIDPipe) courseId: string) {
+    return this.content.directRelations(id, courseId);
+  }
+
   @Put(':id/courses/:courseId/relations')
   @AdminOnly()
   @ApiOperation({ summary: 'Thay quan hệ tiên quyết/khuyến nghị của một môn (Admin)' })
@@ -226,30 +262,5 @@ export class CurriculumContentController {
   @ApiOperation({ summary: 'Danh sách quy định của chương trình' })
   listRegulations(@Param('id', ParseUUIDPipe) id: string) {
     return this.content.listRegulations(id);
-  }
-
-  @Post(':id/regulations')
-  @AdminOnly()
-  @ApiOperation({ summary: 'Thêm quy định (Admin)' })
-  createRegulation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateRegulationDto) {
-    return this.content.createRegulation(id, dto);
-  }
-
-  @Patch(':id/regulations/:regulationId')
-  @AdminOnly()
-  @ApiOperation({ summary: 'Sửa quy định (Admin)' })
-  updateRegulation(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('regulationId', ParseUUIDPipe) regulationId: string,
-    @Body() dto: UpdateRegulationDto,
-  ) {
-    return this.content.updateRegulation(id, regulationId, dto);
-  }
-
-  @Delete(':id/regulations/:regulationId')
-  @AdminOnly()
-  @ApiOperation({ summary: 'Xóa quy định (Admin)' })
-  removeRegulation(@Param('id', ParseUUIDPipe) id: string, @Param('regulationId', ParseUUIDPipe) regulationId: string) {
-    return this.content.removeRegulation(id, regulationId);
   }
 }

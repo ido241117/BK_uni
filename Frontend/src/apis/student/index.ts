@@ -4,8 +4,6 @@ import type {
     StudentCourseStatus,
     StudentProfile,
     StudentProfilePayload,
-    StudentRegulationStatus,
-    StudentRegulationStatusRecord,
 } from '@/types';
 
 /* --------------------------------- Hồ sơ ---------------------------------- */
@@ -35,15 +33,29 @@ export const bulkUpsertMyCourses = (
         ...(removeCourseIds.length ? { remove_course_ids: removeCourseIds } : {}),
     });
 
-/* ----------------------------- Trạng thái quy định ------------------------- */
+export interface MybkExcelPreview {
+    curriculum_id: string;
+    warnings: string[];
+    changes: {
+        code: string;
+        previous_status: StudentCourseStatus;
+        status: StudentCourseStatus;
+        score: string | null;
+        letter_grade: string | null;
+    }[];
+}
 
-export const listMyRegulationStatuses = (curriculumId?: string) =>
-    queryMethod.get<StudentRegulationStatusRecord[]>('/student-regulation-statuses/me', {
-        params: curriculumId ? { curriculum_id: curriculumId } : undefined,
-    });
+const mybkExcelForm = (file: File, curriculumId?: string) => {
+    const form = new FormData();
+    form.append('file', file);
+    if (curriculumId) form.append('curriculum_id', curriculumId);
+    return form;
+};
 
-export const upsertMyRegulationStatus = (regulationId: string, status: StudentRegulationStatus) =>
-    queryMethod.put<StudentRegulationStatusRecord>(`/student-regulation-statuses/me/${regulationId}`, { status });
+export const previewMybkExcel = (file: File) =>
+    queryMethod.post<MybkExcelPreview>('/student-courses/me/mybk/preview', mybkExcelForm(file));
 
-export const removeMyRegulationStatus = (regulationId: string) =>
-    queryMethod.delete(`/student-regulation-statuses/me/${regulationId}`);
+export const importMybkExcel = (file: File, curriculumId: string) =>
+    queryMethod.post<{ written_courses: number; warnings: string[] }>(
+        '/student-courses/me/mybk/import', mybkExcelForm(file, curriculumId),
+    );

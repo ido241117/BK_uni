@@ -1,27 +1,17 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, In, Repository } from 'typeorm';
-import { FOREIGN_KEY_VIOLATION, isPostgresError, UNIQUE_VIOLATION } from '../common/database/postgres-error';
-import { Course } from '../course/entities/course.entity';
-import { CurriculumRegulation } from '../curriculum/entities/curriculum-regulation.entity';
+import { Repository } from 'typeorm';
+import { FOREIGN_KEY_VIOLATION, isPostgresError } from '../common/database/postgres-error';
+import { Curriculum } from '../curriculum/entities/curriculum.entity';
 import { CurriculumSpecialization } from '../curriculum/entities/curriculum-specialization.entity';
-import { BulkUpsertStudentCoursesDto } from './dto/bulk-upsert-student-courses.dto';
 import { UpdateStudentProfileDto } from './dto/update-student-profile.dto';
-import { UpsertRegulationStatusDto } from './dto/upsert-regulation-status.dto';
-import { StudentCourse } from './entities/student-course.entity';
 import { StudentProfile } from './entities/student-profile.entity';
-import { StudentRegulationStatusEntity } from './entities/student-regulation-status.entity';
-import { StudentCourseStatus } from './enum/student-course-status';
-import { isPhysicalEducationCourse, PE_GENERIC_CODES } from './physical-education';
 
 @Injectable()
 export class StudentService {
   constructor(
     @InjectRepository(StudentProfile) private readonly profiles: Repository<StudentProfile>,
     @InjectRepository(CurriculumSpecialization) private readonly specializations: Repository<CurriculumSpecialization>,
-    @InjectRepository(StudentCourse) private readonly studentCourses: Repository<StudentCourse>,
-    @InjectRepository(StudentRegulationStatusEntity)
-    private readonly regulationStatuses: Repository<StudentRegulationStatusEntity>,
   ) {}
 
   // Hồ sơ sinh viên
@@ -33,187 +23,37 @@ export class StudentService {
 
   /** Cập nhật hồ sơ; nếu chưa có thì tạo mới. */
   async saveMyProfile(userId: string, dto: UpdateStudentProfileDto): Promise<StudentProfile> {
-    const profile = await this.profiles.findOne({ where: { user_id: userId } })
-      ?? this.profiles.create({ user_id: userId });
+    const saved = await this.findMyProfile(userId);
+    const curriculumId = dto.curriculum_id ?? saved?.curriculum_id;
+    if (!curriculumId) throw new BadRequestException('Hãy chọn chương trình đào tạo.');
 
-    if (dto.full_name !== undefined) profile.full_name = this.text(dto.full_name);
-    if (dto.student_number !== undefined) profile.student_number = this.text(dto.student_number);
-    if (dto.phone !== undefined) profile.phone = this.text(dto.phone);
-    if (dto.birth_date !== undefined) profile.birth_date = dto.birth_date ?? null;
-    if (dto.admission_year !== undefined) profile.admission_year = dto.admission_year ?? null;
-    if (dto.address !== undefined) profile.address = this.text(dto.address);
-    if (dto.curriculum_id !== undefined) {
-      const curriculumId = dto.curriculum_id ?? null;
-      // Đổi chương trình mà không chọn lại chuyên ngành: chuyên ngành cũ không còn hợp lệ.
-      if (curriculumId !== profile.curriculum_id && dto.target_specialization_id === undefined) {
-        profile.target_specialization_id = null;
-      }
-      profile.curriculum_id = curriculumId;
+    const sameCurriculum = saved?.curriculum_id === curriculumId;
+    if (!sameCurriculum && !await this.profiles.manager.existsBy(Curriculum, { id: curriculumId })) {
+      throw new BadRequestException('Chương trình đào tạo không tồn tại.');
     }
-    if (dto.credit_target !== undefined) profile.credit_target = dto.credit_target ?? null;
-    if (dto.target_specialization_id !== undefined) {
-      const specializationId = dto.target_specialization_id ?? null;
-      if (specializationId !== null) {
-        const valid = profile.curriculum_id !== null && await this.specializations.exist({
-          where: { id: specializationId, curriculum_id: profile.curriculum_id },
-        });
-        if (!valid) throw new BadRequestException('Chuyên ngành không thuộc chương trình đào tạo của hồ sơ.');
-      }
-      profile.target_specialization_id = specializationId;
+    const specializationId = dto.specialization_id === undefined
+      ? (sameCurriculum ? saved.specialization_id : null)
+      : dto.specialization_id;
+    if (specializationId && !await this.specializations.exist({
+      where: { id: specializationId, curriculum_id: curriculumId },
+    })) {
+      throw new BadRequestException('Chuyên ngành không thuộc chương trình đào tạo của hồ sơ.');
     }
 
+    const profile = {
+      user_id: userId,
+      curriculum_id: curriculumId,
+      specialization_id: specializationId,
+      current_semester: dto.current_semester === undefined ? saved?.current_semester ?? null : dto.current_semester,
+    };
     try {
-      return await this.profiles.save(profile);
+      await this.profiles.upsert(profile, ['user_id']);
+      return profile;
     } catch (error) {
-      if (isPostgresError(error, UNIQUE_VIOLATION)) throw new ConflictException('Mã số sinh viên đã được sử dụng.');
-      if (isPostgresError(error, FOREIGN_KEY_VIOLATION)) throw new BadRequestException('Chương trình đào tạo không tồn tại.');
+      if (isPostgresError(error, FOREIGN_KEY_VIOLATION)) {
+        throw new BadRequestException('Chương trình đào tạo hoặc chuyên ngành không tồn tại.');
+      }
       throw error;
     }
-  }
-
-  // Trạng thái môn học
-
-  listMyCourses(userId: string): Promise<StudentCourse[]> {
-    return this.studentCourses.find({
-      where: { user_id: userId },
-      relations: { course: true },
-      order: { course_id: 'ASC' },
-    });
-  }
-
-  /**
-   * Khai trạng thái nhiều môn cùng lúc, tất cả hoặc không gì cả (một transaction).
-   * Môn chưa khai thì tạo mới, đã khai thì cập nhật; môn không có trong danh sách giữ nguyên.
-   * Việc tự nâng PE1003/PE1005 cũng nằm trong transaction này, nên lỗi ở bước đó hủy cả lần lưu.
-   */
-  async bulkUpsertMyCourses(userId: string, dto: BulkUpsertStudentCoursesDto): Promise<StudentCourse[]> {
-    const courseIds = dto.items.map((item) => item.course_id);
-    const removeIds = dto.remove_course_ids ?? [];
-    this.assertDistinct(courseIds, removeIds);
-    await this.assertCoursesExist(courseIds);
-
-    await this.studentCourses.manager.transaction(async (manager) => {
-      if (removeIds.length) await manager.delete(StudentCourse, { user_id: userId, course_id: In(removeIds) });
-      await this.upsertStatuses(manager, userId, dto.items);
-      await this.syncPhysicalEducation(manager, userId, courseIds);
-    });
-    return this.listMyCourses(userId);
-  }
-
-  /** Mỗi môn chỉ xuất hiện một lần trong cả danh sách ghi lẫn danh sách xoá. */
-  private assertDistinct(courseIds: string[], removeIds: string[]): void {
-    const all = [...courseIds, ...removeIds];
-    if (new Set(all).size !== all.length) {
-      throw new BadRequestException('Mỗi môn chỉ được xuất hiện một lần trong danh sách.');
-    }
-  }
-
-  private async assertCoursesExist(courseIds: string[]): Promise<void> {
-    if (!courseIds.length) return;
-    const found = await this.studentCourses.manager.count(Course, { where: { id: In(courseIds) } });
-    if (found !== courseIds.length) throw new BadRequestException('Có môn học không tồn tại trong danh sách.');
-  }
-
-  /**
-   * Ghi trạng thái bằng một câu `INSERT ... ON CONFLICT (user_id, course_id) DO UPDATE` duy nhất.
-   * Cách cũ (đọc xem đã có chưa rồi mới INSERT/UPDATE) bị race: hai request đồng thời cùng không thấy
-   * dòng nào, cùng INSERT, và request sau vi phạm UQ_student_course. ON CONFLICT để PostgreSQL tự quyết
-   * định chèn hay cập nhật một cách nguyên tử dựa trên unique index.
-   */
-  private async upsertStatuses(
-    manager: EntityManager,
-    userId: string,
-    items: { course_id: string; status: StudentCourseStatus }[],
-  ): Promise<void> {
-    if (!items.length) return;
-    await manager.upsert(
-      StudentCourse,
-      items.map((item) => ({ user_id: userId, course_id: item.course_id, status: item.status })),
-      { conflictPaths: ['user_id', 'course_id'] },
-    );
-  }
-
-  /**
-   * Ràng buộc mềm GDTC (xem `physical-education.ts`): chỉ chạy khi lần lưu này có học phần thể thao,
-   * và chỉ nâng PE1003/PE1005 lên "đã hoàn thành", không bao giờ hạ. Sửa tay PE1003/PE1005 thì giữ nguyên.
-   * Chạy bằng `manager` của transaction gọi nó để đọc được chính các dòng vừa ghi và commit/rollback cùng.
-   */
-  private async syncPhysicalEducation(manager: EntityManager, userId: string, changedCourseIds: string[]): Promise<void> {
-    if (!changedCourseIds.length) return;
-    const changed = await manager.find(Course, { where: { id: In(changedCourseIds) } });
-    if (!changed.some(course => isPhysicalEducationCourse(course.code))) return;
-
-    const completed = await manager.find(StudentCourse, {
-      where: { user_id: userId, status: StudentCourseStatus.COMPLETED },
-      relations: { course: true },
-    });
-    const sportCount = completed.filter(row => isPhysicalEducationCourse(row.course?.code)).length;
-    const targets = PE_GENERIC_CODES.slice(0, Math.min(sportCount, PE_GENERIC_CODES.length));
-    if (!targets.length) return;
-
-    const genericCourses = await manager
-      .createQueryBuilder(Course, 'course')
-      .where('UPPER(course.code) IN (:...codes)', { codes: [...targets] })
-      .getMany();
-    const done = new Set(completed.map(row => row.course_id));
-    const pendingIds = genericCourses.map(course => course.id).filter(id => !done.has(id));
-
-    // Môn chung đã khai trạng thái khác (đang học, chưa đạt…) thì nâng lên; chưa khai thì tạo mới.
-    await this.upsertStatuses(
-      manager,
-      userId,
-      pendingIds.map(courseId => ({ course_id: courseId, status: StudentCourseStatus.COMPLETED })),
-    );
-  }
-
-  // Trạng thái quy định
-
-  async listMyRegulationStatuses(userId: string, curriculumId?: string): Promise<StudentRegulationStatusEntity[]> {
-    if (!curriculumId) {
-      return this.regulationStatuses.find({ where: { user_id: userId }, order: { regulation_id: 'ASC' } });
-    }
-    const rows = await this.regulationStatuses.createQueryBuilder('status')
-      .innerJoin(CurriculumRegulation, 'regulation', 'regulation.id = status.regulation_id')
-      .where('status.user_id = :userId', { userId })
-      .andWhere('regulation.curriculum_id = :curriculumId', { curriculumId })
-      .orderBy('status.regulation_id', 'ASC')
-      .getMany();
-    return rows;
-  }
-
-  async upsertMyRegulationStatus(
-    userId: string,
-    regulationId: string,
-    dto: UpsertRegulationStatusDto,
-  ): Promise<StudentRegulationStatusEntity> {
-    try {
-      const existing = await this.regulationStatuses.findOne({
-        where: { user_id: userId, regulation_id: regulationId },
-      });
-      if (existing) {
-        existing.status = dto.status;
-        return await this.regulationStatuses.save(existing);
-      }
-      return await this.regulationStatuses.save(this.regulationStatuses.create({
-        user_id: userId,
-        regulation_id: regulationId,
-        status: dto.status,
-      }));
-    } catch (error) {
-      if (isPostgresError(error, FOREIGN_KEY_VIOLATION)) throw new BadRequestException('Quy định không tồn tại.');
-      throw error;
-    }
-  }
-
-  async removeMyRegulationStatus(userId: string, regulationId: string): Promise<null> {
-    const result = await this.regulationStatuses.delete({ user_id: userId, regulation_id: regulationId });
-    if (!result.affected) throw new NotFoundException('Chưa có trạng thái của quy định này.');
-    return null;
-  }
-
-  private text(value: string | null | undefined): string | null {
-    if (value === undefined || value === null) return null;
-    const trimmed = value.trim();
-    return trimmed.length ? trimmed : null;
   }
 }

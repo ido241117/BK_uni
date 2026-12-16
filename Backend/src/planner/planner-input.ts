@@ -1,23 +1,23 @@
+import { PlanningPolicy } from './graduation-policy';
 /**
  * Ghép đầu vào cho bộ giải Python (`pipeline/planner/cli.py`) từ dữ liệu database.
  *
  * Hàm thuần, không đọc database, để test được. Quy tắc đổi từ database sang đầu vào bộ giải
- * giống `pipeline/planner/fetch_curriculum.py` và mục 3 của
- * `docs/03-thiet-ke.md`:
+ * giống `pipeline/planner/fetch_curriculum.py` (blackbox):
  * - Môn bắt buộc = môn của chương trình không thuộc khối tự chọn gốc nào.
  * - Khối con theo chuyên ngành giữ `parent`, `specialization`; khối `any` giữ nguyên.
- * - Nhóm "Điều kiện tốt nghiệp" (cũ: "E. ...") là điều kiện tốt nghiệp (không xếp lịch); nhóm "Tốt nghiệp"
- *   (cũ: "D. ...") là học phần tốt nghiệp. Xem `CATEGORY_NAMES`.
- * - Môn có chữ "đồ án" trong tên không xếp vào kỳ hè (người duyệt, 19/11/2026).
- * Không đưa tên, MSSV của sinh viên vào đầu vào. Điểm từng môn và điều kiện tốt nghiệp (đều lấy từ `student_courses`)
- * có đưa vào (`student.scores`, `student.graduation_conditions`) để engine ASP tính GPA và điều kiện tốt nghiệp
- * (20/11/2026); CP-SAT bỏ qua hai trường này. Vì vậy PLANNER_DUMP_DIR cũng ghi điểm ra file.
+ * - Loại khối trong dữ liệu xác định học phần tốt nghiệp và điều kiện ngoài lịch học.
+ * - Danh sách mã môn loại khỏi kỳ hè lấy từ cấu hình.
+ * Không đưa tên, MSSV của sinh viên vào đầu vào. Điểm từng môn và điều kiện tốt nghiệp (đều lấy từ `student_course_results`)
+ * có đưa vào (`student.scores`, `student.graduation_conditions`) để engine ASP tính GPA và điều kiện tốt nghiệp;
+ * CP-SAT bỏ qua hai trường này.
  */
 import { currentSemester } from '../common/semester';
 import type { SolvePlanDto } from './dto/solve-plan.dto';
 
 export type PlannerCourse = { id: string; code: string; name: string; credits: number };
 export type PlannerSource = {
+  policy: PlanningPolicy;
   curriculum: { code: string; name: string; cohort: number; duration_years: number;
     min_semester_credits: number; max_semester_credits: number };
   items: { course: PlannerCourse; recommended_year: number | null; recommended_term: number | null }[];
@@ -25,18 +25,18 @@ export type PlannerSource = {
     pool_scope: string; pool_course_credits: number | null; specialization_id: string | null;
     parent_group_id: string | null; member_course_ids: string[] }[];
   relations: { course_id: string; related_course_id: string; type: string }[];
-  categories: { name: string; member_course_ids: string[] }[];
+  categories: { name: string; kind?: string; member_course_ids: string[] }[];
   specializations: { id: string; code: string }[];
   openedSemesters: { course_id: string; semester_code: string }[];
   profile: {
     admission_year: number | null;
     target_specialization_id: string | null;
-    /** Học kỳ hiện tại sinh viên khai ở nút Hiệu chỉnh (21/11); null thì tính theo ngày. */
+    /** Học kỳ hiện tại sinh viên khai ở nút Hiệu chỉnh; null thì tính theo ngày. */
     current_semester?: string | null;
   };
-  /** Bảng `student_courses`: nguồn duy nhất về tiến độ của sinh viên (30/11). */
+  /** Bảng `student_course_results`: nguồn duy nhất về tiến độ của sinh viên. */
   studentCourses: PlannerStudentCourse[];
-  /** Giai đoạn 12 (T62): môn sinh viên gõ mã vào ô tự chọn tự do, backend đã tra trong bảng `courses`. */
+  /** Môn sinh viên gõ mã vào ô tự chọn tự do, backend đã tra trong bảng `courses`. */
   freeCourses?: PlannerCourse[];
 };
 
@@ -46,9 +46,9 @@ export type PlannerStudentCourse = {
   /** Điểm hệ 10 và điểm chữ như myBK ghi (lấy khi nhập file); engine ASP dùng tính GPA. */
   score?: string | null;
   letter_grade?: string | null;
-  /** 24/11: đã từng đạt. Môn này mà đang "Đang học" là học cải thiện (đã đạt, rớt vẫn giữ điểm cũ). */
+  /** Đã từng đạt. Môn này mà đang "Đang học" là học cải thiện (đã đạt, rớt vẫn giữ điểm cũ). */
   passed_before?: boolean;
-  /** T46 (22/11): khối sinh viên chọn để tính môn vào: id khối, `REQUIRED_BLOCK`, hoặc null = theo chương trình. */
+  /** Khối sinh viên chọn để tính môn vào: id khối, `REQUIRED_BLOCK`, hoặc null = theo chương trình. */
   counted_block?: string | null;
 };
 
@@ -56,62 +56,17 @@ export type PlannerStudentCourse = {
 export const REQUIRED_BLOCK = 'required';
 const REQUIRED_GROUP_NAME = 'Bat buoc (suy ra)';
 
-/**
- * Mã điều kiện tốt nghiệp (không phải lớp học, không xếp vào kỳ) luôn coi là điều kiện, kể cả khi
- * chương trình không có nhóm "Điều kiện tốt nghiệp" (2/132 chương trình trên database 22/11 không có).
- * Engine ASP đổi thành external_requirement; CP-SAT bỏ khỏi lịch như mọi môn điều kiện.
- */
-export const GRADUATION_CONDITION_CODES = ['ENG_GC', 'ENG_GC_600', 'SA4001'];
-
-/**
- * Giáo dục thể chất (0 TC, có trong cả 132 chương trình): bộ giải **không xếp vào lộ trình** (người duyệt 21/11),
- * coi như điều kiện tốt nghiệp. Đạt hay chưa lấy từ trạng thái môn (PDF khóa 2023 ghi CCGDTC → PE1003, PE1005).
- */
-// GDTC (21/11) và Anh văn 1–4 (Q12, 22/11): bộ giải không xếp; sinh viên tự theo dõi chuẩn tiếng Anh.
-export const NOT_SCHEDULED_CODES = ['PE1003', 'PE1005', 'LA1003', 'LA1005', 'LA1007', 'LA1009'];
-
 export const PLANNER_RULES = {
-  credits_min: 11,
-  credits_max: 25,
   course_level: true,
   summer_credits_max: 12,
   preferred_load: [15, 18],
   summer_preferred_load: [6, 9],
-  graduation_thresholds: { internship: 0.65, specialized_project: 0.7, thesis: 0.85 },
-  // Sprint 11 (22/11): ghim tuyệt đối; năm học theo TC tích lũy (QĐ 285 Đ24, Q6); lịch sử mở lớp là mềm (Q9).
+  // Ghim tuyệt đối; năm học theo TC tích lũy (QĐ 285 Đ24); lịch sử mở lớp là mềm.
   pins_absolute: true,
   year_by_credits: [28, 56, 84],
   offering_soft: true,
 };
 const MAIN_SEMESTERS = 12; // QĐ 285 Điều 5.2: chính quy tối đa 12 kỳ chính
-
-const lower = (text: string) => text.normalize('NFC').toLowerCase();
-
-/**
- * Tên nhóm (category) chứa môn tốt nghiệp và điều kiện tốt nghiệp. Database thay ngày 20/11/2026 (dữ liệu myBK),
- * quét 132 chương trình ngày 22/11: môn tốt nghiệp nằm ở "Học phần tốt nghiệp" (78), "Tốt nghiệp" (45) hoặc
- * "Tốt nghiệp bậc cử nhân" (2); điều kiện ở "Điều kiện tốt nghiệp" hoặc "Điều kiện tốt nghiệp - nhóm I".
- * Dữ liệu cũ đặt tên "D. Học phần tốt nghiệp", "E. Điều kiện tốt nghiệp" nên vẫn nhận tiền tố cũ.
- * Môn tốt nghiệp so nguyên tên để không dính "Quản lý - nhóm D" hay "Kiến thức quản lý/ khởi nghiệp".
- */
-export const CATEGORY_NAMES = {
-  graduation: { names: ['tốt nghiệp', 'học phần tốt nghiệp', 'tốt nghiệp bậc cử nhân'], prefixes: ['d.'] },
-  conditions: { names: [], prefixes: ['điều kiện tốt nghiệp', 'e.'] },
-} as const;
-
-export function isCategory(name: string, kind: keyof typeof CATEGORY_NAMES): boolean {
-  const low = lower(name).trim();
-  const rule = CATEGORY_NAMES[kind];
-  return (rule.names as readonly string[]).includes(low) || rule.prefixes.some((p) => low.startsWith(p));
-}
-
-export function graduationKind(name: string): 'internship' | 'specialized_project' | 'thesis' | null {
-  const low = lower(name);
-  if (low.includes('thực tập')) return 'internship';
-  if (low.includes('chuyên ngành')) return 'specialized_project';
-  if (['tốt nghiệp', 'luận văn', 'khóa luận', 'khoá luận', 'capstone'].some((k) => low.includes(k))) return 'thesis';
-  return null;
-}
 
 /** Các kỳ từ năm vào trường, đủ 12 kỳ chính và luôn chứa kỳ hiện tại cùng ít nhất 6 kỳ chính sau nó. */
 export function semestersFor(cohort: number, current: string): string[] {
@@ -128,7 +83,7 @@ export function semestersFor(cohort: number, current: string): string[] {
   return out;
 }
 
-/** Q12: `english_grad_reading` theo trạng thái môn điều kiện tiếng Anh; không có dòng nào thì không đặt. */
+/** `english_grad_reading` theo trạng thái môn điều kiện tiếng Anh; không có dòng nào thì không đặt. */
 export function englishFlag(studentCourses: PlannerSource['studentCourses']): { english_grad_reading?: boolean } {
   const eng = studentCourses.filter((sc) => sc.course.code.startsWith('ENG_GC'));
   if (!eng.length) return {};
@@ -137,18 +92,19 @@ export function englishFlag(studentCourses: PlannerSource['studentCourses']): { 
 
 export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today = new Date()) {
   const codeOf = new Map(src.items.map((it) => [it.course.id, it.course.code]));
-  const nameOf = new Map(src.items.map((it) => [it.course.code, it.course.name]));
   const inCurriculum = new Set(codeOf.values());
 
-  const categoryCodes = (kind: keyof typeof CATEGORY_NAMES) => (src.categories.find((c) => isCategory(c.name, kind))
-    ?.member_course_ids ?? []).map((id) => codeOf.get(id)).filter((c): c is string => !!c);
-  const conditions = [...new Set([...categoryCodes('conditions'),
-    ...[...GRADUATION_CONDITION_CODES, ...NOT_SCHEDULED_CODES].filter((c) => inCurriculum.has(c))])].sort();
-  // Q11 (22/11): luật chuẩn cho mọi chương trình; môn trong nhóm tốt nghiệp không nhận ra loại thì là
-  // đồ án chuyên ngành (70%). Một loại có thể nhiều môn (vd song ngành có 2 đồ án chuyên ngành).
+  const categoryCodes = (kind: 'graduation' | 'graduation_condition') => src.categories
+    .filter(category => category.kind === kind)
+    .flatMap(category => category.member_course_ids.map(id => codeOf.get(id)))
+    .filter((code): code is string => code !== undefined);
+  // Điều kiện có nhóm lựa chọn (ví dụ GDTC) được xếp lịch theo nhóm.
+  const groupedIds = new Set(src.groups.flatMap(group => group.member_course_ids));
+  const groupedCodes = new Set([...groupedIds].map(id => codeOf.get(id)));
+  const conditions = [...new Set(categoryCodes('graduation_condition').filter(code => !groupedCodes.has(code)))].sort();
   const graduation: Record<string, string[]> = {};
-  for (const code of categoryCodes('graduation')) {
-    const kind = graduationKind(nameOf.get(code) ?? '') ?? 'specialized_project';
+  for (const code of new Set(categoryCodes('graduation'))) {
+    const kind = src.policy.graduationKind(code);
     (graduation[kind] ??= []).push(code);
   }
 
@@ -180,14 +136,14 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
 
   const internships = graduation.internship ?? [];
   const summerExcluded = [...inCurriculum]
-    .filter((c) => lower(nameOf.get(c) ?? '').includes('đồ án') && !internships.includes(c)).sort();
+    .filter((c) => src.policy.summerExclusions.has(c) && !internships.includes(c)).sort();
   const openedByCode: Record<string, string[]> = {};
   for (const o of src.openedSemesters) {
     const code = codeOf.get(o.course_id);
     if (code) (openedByCode[code] ??= []).push(o.semester_code);
   }
   for (const code of Object.keys(openedByCode)) openedByCode[code] = [...new Set(openedByCode[code])].sort();
-  // Q9: loại kỳ (1, 2, 3 = hè) môn từng mở; bộ giải ưu tiên mềm theo đây.
+  // Loại kỳ (1, 2, 3 = hè) môn từng mở; bộ giải ưu tiên mềm theo đây.
   const offeringHistory: Record<string, string[]> = {};
   for (const [code, sems] of Object.entries(openedByCode)) offeringHistory[code] = [...new Set(sems.map((s) => s.slice(-1)))].sort();
   const summerHistory = [...new Set(src.openedSemesters
@@ -201,7 +157,7 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
   // Môn ngoài chương trình sinh viên đã khai: cần có trong `courses` (tính vào tự chọn tự do).
   const allCourses = new Map(src.items.map((it) => [it.course.code, it.course]));
   for (const sc of src.studentCourses) if (!allCourses.has(sc.course.code)) allCourses.set(sc.course.code, sc.course);
-  // Học cải thiện (người duyệt 24/11): môn Đang học mà đã từng đạt thì gửi bộ giải là đã đạt,
+  // Học cải thiện: môn Đang học mà đã từng đạt thì gửi bộ giải là đã đạt,
   // dù kịch bản chọn đậu hay rớt (rớt lần học lại vẫn giữ điểm cũ), nên không bị xếp lại.
   const studentCourses = src.studentCourses
     .filter((sc) => sc.status !== 'not-started')
@@ -214,7 +170,7 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
   const results: Record<string, string> = {};
   for (const code of inProgress) results[code] = dto.in_progress_results?.[code] ?? 'pass';
 
-  // T46: khối sinh viên tự chọn cho môn, gửi theo tên khối; khối không còn trong chương trình thì bỏ qua.
+  // Khối sinh viên tự chọn cho môn, gửi theo tên khối; khối không còn trong chương trình thì bỏ qua.
   const blockOverrides: Record<string, string> = {};
   for (const sc of src.studentCourses) {
     if (!sc.counted_block) continue;
@@ -222,8 +178,8 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     const name = sc.counted_block === REQUIRED_BLOCK ? REQUIRED_GROUP_NAME : groupName.get(sc.counted_block);
     if (name && allCourses.has(code) && !conditions.includes(code)) blockOverrides[code] = name;
   }
-  // Engine ASP: điểm từng môn và điều kiện tốt nghiệp (ENG_GC_600, SA4001...) đạt hay chưa, theo `student_courses`.
-  const conditionCodes = new Set([...categoryCodes('conditions'), ...GRADUATION_CONDITION_CODES]);
+  // Engine ASP: điểm từng môn và điều kiện tốt nghiệp (ENG_GC_600, SA4001...) đạt hay chưa, theo `student_course_results`.
+  const conditionCodes = new Set(conditions);
   const scores = src.studentCourses
     .filter((sc) => sc.score || sc.letter_grade)
     .map((sc) => ({ code: sc.course.code, score: sc.score ?? null, letter: sc.letter_grade ?? null }))
@@ -236,11 +192,19 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
   const scenario: Record<string, unknown> = { id: 'request', label: 'Yeu cau tu trang Goi y', in_progress_results: results };
   for (const key of ['max_credits', 'semester_limits', 'graduate_by', 'locked', 'not_offered', 'summer_opt_in',
     'preferences', 'use_inferred_relations', 'skip_semesters', 'frozen_semesters', 'semester_targets',
-    'interests', 'assumed_fail', 'offered'] as const) {
+    'assumed_fail', 'offered'] as const) {
     if (dto[key] !== undefined && dto[key] !== null) scenario[key] = dto[key];
   }
 
-  // T62 (giai đoạn 12): môn gõ vào ô tự chọn tự do = ghim môn đó vào kỳ của ô. Môn ngoài chương trình thêm vào
+  const semesters = semestersFor(cohort, current);
+  if (dto.target_semester_credits != null) {
+    const defaults = semesters.slice(semesters.indexOf(current) + 1)
+      .filter(term => !term.endsWith('3') && !dto.skip_semesters?.includes(term))
+      .map(term => [term, dto.target_semester_credits]);
+    scenario.semester_targets = { ...Object.fromEntries(defaults), ...dto.semester_targets };
+  }
+
+  // Môn gõ vào ô tự chọn tự do = ghim môn đó vào kỳ của ô. Môn ngoài chương trình thêm vào
   // `courses` và `student.free_choices` (bộ giải trừ vào tự chọn tự do); môn trong chương trình chỉ cần ghim.
   const freeChoices: string[] = [];
   const known = new Map((src.freeCourses ?? []).map((c) => [c.code, c]));
@@ -259,8 +223,14 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
   return {
     schema_version: 1,
     curriculum: { ...src.curriculum, cohort },
-    rules: { ...PLANNER_RULES, summer_courses: internships },
-    semesters: semestersFor(cohort, current),
+    rules: {
+      ...PLANNER_RULES,
+      graduation_thresholds: src.policy.thresholds,
+      credits_min: src.curriculum.min_semester_credits,
+      credits_max: src.curriculum.max_semester_credits,
+      summer_courses: internships,
+    },
+    semesters,
     courses: [...allCourses.values()].map((c) => ({ code: c.code, name: c.name, credits: c.credits }))
       .sort((a, b) => a.code.localeCompare(b.code)),
     curriculum_courses: src.items.map((it) => ({ course_code: it.course.code, recommended_year: it.recommended_year,
@@ -278,9 +248,9 @@ export function buildPlannerInput(src: PlannerSource, dto: SolvePlanDto, today =
     student: {
       current_semester: current,
       source: 'student_courses',
-      // Q8 (22/11): không lưu, không bắt chuyên ngành; sinh viên học lẫn môn các chuyên ngành tùy ý.
-      target_specialization: null,
-      // Q12 (22/11): chuẩn tiếng Anh lấy từ trạng thái ENG_GC/ENG_GC_600 sinh viên sửa ở Hiệu chỉnh.
+      target_specialization: src.profile.target_specialization_id
+        ? specCode.get(src.profile.target_specialization_id) ?? null : null,
+      // Chuẩn tiếng Anh lấy từ trạng thái ENG_GC/ENG_GC_600 sinh viên sửa ở Hiệu chỉnh.
       flags: { ...(dto.student_flags ?? {}), ...englishFlag(src.studentCourses) },
       student_courses: studentCourses,
       block_overrides: blockOverrides,

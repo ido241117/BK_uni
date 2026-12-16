@@ -2,25 +2,27 @@ import { ExecutionContext, INestApplication, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { TypeOrmModule, getRepositoryToken } from '@nestjs/typeorm';
 import { randomUUID } from 'crypto';
+import { Workbook } from 'exceljs';
 import { DataType, newDb } from 'pg-mem';
 import request from 'supertest';
 import { Repository } from 'typeorm';
 import { setupApp } from '../src/app.setup';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard';
 import { Course } from '../src/course/entities/course.entity';
+import { CourseCategory } from '../src/curriculum/entities/course-category.entity';
+import { CourseCategoryMember } from '../src/curriculum/entities/course-category-member.entity';
+import { MYBK_HEADERS } from '../src/student/mybk-excel';
 import { CourseGroupMember } from '../src/curriculum/entities/course-group-member.entity';
 import { CourseGroup } from '../src/curriculum/entities/course-group.entity';
 import { CourseRelation } from '../src/curriculum/entities/course-relation.entity';
 import { CurriculumCourse } from '../src/curriculum/entities/curriculum-course.entity';
-import { CurriculumRegulation } from '../src/curriculum/entities/curriculum-regulation.entity';
 import { Curriculum } from '../src/curriculum/entities/curriculum.entity';
 import { CurriculumSpecialization } from '../src/curriculum/entities/curriculum-specialization.entity';
-import { StudentCourse } from '../src/student/entities/student-course.entity';
+import { StudentProgressService } from '../src/student/student-progress.service';
+import { CourseResultStatus, StudentCourseResult } from '../src/student/entities/student-course-result.entity';
 import { StudentProfile } from '../src/student/entities/student-profile.entity';
-import { StudentRegulationStatusEntity } from '../src/student/entities/student-regulation-status.entity';
 import { StudentCourseController } from '../src/student/student-course.controller';
 import { StudentProfileController } from '../src/student/student-profile.controller';
-import { StudentRegulationStatusController } from '../src/student/student-regulation-status.controller';
 import { StudentService } from '../src/student/student.service';
 import { User } from '../src/user/entities/user.entity';
 import { ROLE } from '../src/user/enum/role';
@@ -29,8 +31,7 @@ const origin = 'http://localhost:5173';
 const studentId = randomUUID();
 const entities = [
   User, Course, Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseRelation,
-  CurriculumRegulation, CurriculumSpecialization, StudentProfile, StudentCourse,
-  StudentRegulationStatusEntity,
+  CurriculumSpecialization, StudentProfile, StudentCourseResult, CourseCategory, CourseCategoryMember,
 ];
 
 @Module({
@@ -50,9 +51,9 @@ const entities = [
     TypeOrmModule.forFeature(entities),
   ],
   controllers: [
-    StudentProfileController, StudentCourseController, StudentRegulationStatusController,
+    StudentProfileController, StudentCourseController,
   ],
-  providers: [StudentService],
+  providers: [StudentService, StudentProgressService],
 })
 class StudentTestModule {}
 
@@ -61,7 +62,6 @@ describe('Student API', () => {
   let course: Course;
   let extraCourse: Course;
   let curriculum: Curriculum;
-  let regulation: CurriculumRegulation;
   const server = () => app.getHttpServer();
 
   beforeAll(async () => {
@@ -101,10 +101,6 @@ describe('Student API', () => {
       curriculum_id: curriculum.id, course_id: course.id, recommended_year: 2, recommended_term: 1,
     }));
 
-    const regulations = module.get<Repository<CurriculumRegulation>>(getRepositoryToken(CurriculumRegulation));
-    regulation = await regulations.save(regulations.create({
-      curriculum_id: curriculum.id, name: 'Chuẩn ngoại ngữ đầu ra', detail: 'Đạt B1',
-    }));
   });
 
   afterAll(async () => {
@@ -115,28 +111,21 @@ describe('Student API', () => {
     const empty = await request(server()).get('/api/student-profiles/me').expect(200);
     expect(empty.body.data).toBeNull();
 
-    const created = await request(server()).patch('/api/student-profiles/me').set('Origin', origin).send({
-      full_name: 'Nguyễn Minh Anh',
-      student_number: '2312345',
-      phone: '0901234567',
-      birth_date: '2005-04-18',
-      admission_year: 2023,
-      address: 'Quận 10, TP. Hồ Chí Minh',
-      curriculum_id: curriculum.id,
-      credit_target: 18,
-    }).expect(200);
-    expect(created.body.data).toMatchObject({
-      full_name: 'Nguyễn Minh Anh', student_number: '2312345', admission_year: 2023, credit_target: 18,
-      curriculum_id: curriculum.id, birth_date: '2005-04-18',
+    await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
+      .send({ current_semester: '261' }).expect(400);
+    const created = await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
+      .send({ curriculum_id: curriculum.id, current_semester: '261' }).expect(200);
+    expect(created.body.data).toEqual({
+      user_id: expect.any(String), curriculum_id: curriculum.id,
+      current_semester: '261', specialization_id: null,
     });
-    expect(Object.keys(created.body.data)).toEqual(expect.arrayContaining(['created_at', 'user_id']));
 
     const cleared = await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
-      .send({ phone: null, credit_target: null }).expect(200);
-    expect(cleared.body.data).toMatchObject({ phone: null, credit_target: null, full_name: 'Nguyễn Minh Anh' });
+      .send({ current_semester: null }).expect(200);
+    expect(cleared.body.data.current_semester).toBeNull();
 
     await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
-      .send({ birth_date: 'không-phải-ngày' }).expect(400);
+      .send({ current_semester: '264' }).expect(400);
     await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
       .send({ curriculum_id: randomUUID() }).expect(400);
   });
@@ -148,17 +137,18 @@ describe('Student API', () => {
     }));
 
     const chosen = await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
-      .send({ target_specialization_id: target.id }).expect(200);
-    expect(chosen.body.data.target_specialization_id).toBe(target.id);
+      .send({ specialization_id: target.id }).expect(200);
+    expect(chosen.body.data.specialization_id).toBe(target.id);
 
     // Chuyên ngành phải thuộc chương trình của hồ sơ.
     await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
-      .send({ target_specialization_id: randomUUID() }).expect(400);
+      .send({ specialization_id: randomUUID() }).expect(400);
 
-    // Bỏ chương trình thì chuyên ngành cũng bị bỏ chọn; khai lại chương trình để các test sau dùng.
+    await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
+      .send({ curriculum_id: null }).expect(400);
     const dropped = await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
-      .send({ curriculum_id: null }).expect(200);
-    expect(dropped.body.data.target_specialization_id).toBeNull();
+      .send({ specialization_id: null }).expect(200);
+    expect(dropped.body.data.specialization_id).toBeNull();
     await request(server()).patch('/api/student-profiles/me').set('Origin', origin)
       .send({ curriculum_id: curriculum.id }).expect(200);
   });
@@ -190,6 +180,19 @@ describe('Student API', () => {
       .send({ items: [], remove_course_ids: [course.id] }).expect(200);
     const empty = await request(server()).get('/api/student-courses/me').expect(200);
     expect(empty.body.data).toHaveLength(0);
+  });
+
+  it('keeps the grade only while the status stays the same', async () => {
+    const results = app.get<Repository<StudentCourseResult>>(getRepositoryToken(StudentCourseResult));
+    await results.save({ user_id: studentId, course_id: course.id, status: CourseResultStatus.PASSED, score: '8.5', letter_grade: 'A' });
+    const save = (status: string) => request(server()).put('/api/student-courses/me').set('Origin', origin)
+      .send({ items: [{ course_id: course.id, status }] }).expect(200);
+
+    expect((await save('completed')).body.data[0]).toMatchObject({ status: 'completed', score: '8.5', letter_grade: 'A' });
+    expect((await save('failed')).body.data[0]).toMatchObject({ status: 'failed', score: null, letter_grade: null });
+
+    await request(server()).put('/api/student-courses/me').set('Origin', origin)
+      .send({ items: [], remove_course_ids: [course.id] }).expect(200);
   });
 
   it('declares many course statuses at once and keeps the others', async () => {
@@ -254,26 +257,35 @@ describe('Student API', () => {
     expect(empty.body.data).toHaveLength(0);
   });
 
-  it('manages regulation statuses', async () => {
-    const declared = await request(server()).put(`/api/student-regulation-statuses/me/${regulation.id}`)
-      .set('Origin', origin).send({ status: 'completed' }).expect(200);
-    expect(declared.body.data).toMatchObject({ regulation_id: regulation.id, status: 'completed' });
+  it('previews Excel without writes and keeps enrolled courses when applying results', async () => {
+    await request(server()).put('/api/student-courses/me').set('Origin', origin)
+      .send({ items: [{ course_id: course.id, status: 'in-progress' }] }).expect(200);
 
-    const all = await request(server()).get('/api/student-regulation-statuses/me').expect(200);
-    expect(all.body.data).toHaveLength(1);
-    const filtered = await request(server()).get('/api/student-regulation-statuses/me')
-      .query({ curriculum_id: curriculum.id }).expect(200);
-    expect(filtered.body.data).toHaveLength(1);
-    const other = await request(server()).get('/api/student-regulation-statuses/me')
-      .query({ curriculum_id: randomUUID() }).expect(200);
-    expect(other.body.data).toHaveLength(0);
+    const workbook = new Workbook();
+    const sheet = workbook.addWorksheet('myBK');
+    sheet.addRow([...MYBK_HEADERS]);
+    for (const item of [course, extraCourse]) {
+      const values: Partial<Record<typeof MYBK_HEADERS[number], number | string>> = {
+        'Khối kiến thức': '(1) NGOAICTDT', 'Mã môn học': item.code, 'Số tín chỉ': item.credits,
+        'Điểm số': 21, 'Điểm đạt': 1,
+      };
+      sheet.addRow(MYBK_HEADERS.map(header => values[header] ?? ''));
+    }
+    const file = Buffer.from(await workbook.xlsx.writeBuffer());
+    const preview = await request(server()).post('/api/student-courses/me/mybk/preview').set('Origin', origin)
+      .attach('file', file, 'fixture.xlsx').expect(200);
+    expect(preview.body.data.changes).toMatchObject([{ code: extraCourse.code, status: 'completed', score: null }]);
+    const before = await request(server()).get('/api/student-courses/me').expect(200);
+    expect(before.body.data).toHaveLength(1);
 
-    await request(server()).put(`/api/student-regulation-statuses/me/${randomUUID()}`)
-      .set('Origin', origin).send({ status: 'completed' }).expect(400);
-
-    await request(server()).delete(`/api/student-regulation-statuses/me/${regulation.id}`)
-      .set('Origin', origin).expect(200);
-    await request(server()).delete(`/api/student-regulation-statuses/me/${regulation.id}`)
-      .set('Origin', origin).expect(404);
+    const commit = () => request(server()).post('/api/student-courses/me/mybk/import').set('Origin', origin)
+      .field('curriculum_id', curriculum.id).attach('file', file, 'fixture.xlsx');
+    expect((await commit().expect(200)).body.data.written_courses).toBe(1);
+    expect((await commit().expect(200)).body.data.written_courses).toBe(0);
+    const after = await request(server()).get('/api/student-courses/me').expect(200);
+    expect(after.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ course_id: course.id, status: 'in-progress' }),
+      expect.objectContaining({ course_id: extraCourse.id, status: 'completed', score: null }),
+    ]));
   });
 });

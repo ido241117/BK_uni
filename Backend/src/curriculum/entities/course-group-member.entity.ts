@@ -1,18 +1,16 @@
-import { Column, Entity, JoinColumn, ManyToOne, Unique } from 'typeorm';
-import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { CurriculumCourse } from './curriculum-course.entity';
 import { CourseGroup } from './course-group.entity';
 
-@Entity('course_group_members')
-@Unique('UQ_course_group_member_group', ['group_id', 'course_id'])
-export class CourseGroupMember extends BaseEntityCustom {
+@Entity('elective_group_courses')
+export class CourseGroupMember {
   @Column({ type: 'uuid' })
   curriculum_id!: string;
 
-  @Column({ type: 'uuid' })
+  @PrimaryColumn({ type: 'uuid' })
   group_id!: string;
 
-  @Column({ type: 'uuid' })
+  @PrimaryColumn({ type: 'uuid' })
   course_id!: string;
 
   @ManyToOne(() => CourseGroup, { onDelete: 'CASCADE' })

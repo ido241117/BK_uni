@@ -1,9 +1,14 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
-import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
+import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { User } from '../../user/entities/user.entity';
 
 @Entity('auth_sessions')
-export class AuthSession extends BaseEntityCustom {
+export class AuthSession {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @CreateDateColumn({ type: 'timestamptz' })
+  created_at!: Date;
+
   @Index('IDX_auth_sessions_user')
   @Column({ type: 'uuid' })
   user_id!: string;

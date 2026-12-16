@@ -1,4 +1,4 @@
-import type { UserRole } from './authz';
+import type { UserRole } from './roles';
 
 export interface Account {
     id: string;

@@ -9,10 +9,9 @@ import {
     LuUserRound,
 } from 'react-icons/lu';
 import { ROLE, type NavItem } from '@/types';
-import { PAGE_RESOURCES, toPageViewPermission } from '@/config/access-control/page-resources';
 
 /**
- * Menu khai báo (không hard-code trong layout). Sider chỉ việc lọc theo quyền
+ * Menu khai báo (không hard-code trong layout). Sider chỉ việc lọc theo vai trò
  * rồi đổ ra antd Menu.
  */
 export const sidebarMenu: NavItem[] = [
@@ -23,7 +22,6 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuBookOpen />,
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
-        permission: toPageViewPermission(PAGE_RESOURCES.COURSES),
     },
     {
         // Chỉ đọc (giới thiệu, kế hoạch giảng dạy, khối, chuyên ngành, quy định); chọn chương trình ở Hồ sơ.
@@ -33,19 +31,7 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuScrollText />,
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
-        permission: toPageViewPermission(PAGE_RESOURCES.CURRICULUM),
     },
-    // Người duyệt 22/11: tạm ẩn mục "Quy định tốt nghiệp" (điều kiện tốt nghiệp đã sửa được ở Hiệu chỉnh trang Môn học).
-    // Trang /regulations vẫn còn; bật lại thì bỏ comment và thêm lại import LuFileCheck.
-    // {
-    //     key: 'student.regulations',
-    //     label: 'Quy định tốt nghiệp',
-    //     path: '/regulations',
-    //     icon: <LuFileCheck />,
-    //     group: 'HỌC TẬP',
-    //     roles: [ROLE.STUDENT],
-    //     permission: toPageViewPermission(PAGE_RESOURCES.REGULATIONS),
-    // },
     {
         key: 'student.recommendations',
         label: 'Gợi ý học phần',
@@ -53,7 +39,6 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuSparkles />,
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
-        permission: toPageViewPermission(PAGE_RESOURCES.RECOMMENDATIONS),
     },
     {
         // Nhìn lại và hiện tại (GPA, tín chỉ, kỳ đang học); tương lai ở Gợi ý học phần.
@@ -63,17 +48,15 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuChartColumn />,
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
-        permission: toPageViewPermission(PAGE_RESOURCES.ANALYTICS),
     },
     {
-        // Cây điều kiện môn của cả chương trình (03/12); tính năng lớn nên trang riêng.
+        // Cây điều kiện môn của cả chương trình; tính năng lớn nên trang riêng.
         key: 'student.skill-tree',
         label: 'Cây môn học',
         path: '/skill-tree',
         icon: <LuNetwork />,
         group: 'HỌC TẬP',
         roles: [ROLE.STUDENT],
-        permission: toPageViewPermission(PAGE_RESOURCES.SKILL_TREE),
     },
     {
         key: 'account.profile',
@@ -82,7 +65,6 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuUserRound />,
         group: 'TÀI KHOẢN',
         roles: [ROLE.STUDENT],
-        permission: toPageViewPermission(PAGE_RESOURCES.PROFILE),
     },
     {
         key: 'admin.curricula',
@@ -91,7 +73,6 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuLayoutGrid />,
         group: 'QUẢN TRỊ',
         roles: [ROLE.ADMIN],
-        permission: toPageViewPermission(PAGE_RESOURCES.ADMIN_CURRICULA),
     },
     {
         key: 'admin.courses',
@@ -100,11 +81,10 @@ export const sidebarMenu: NavItem[] = [
         icon: <LuGraduationCap />,
         group: 'QUẢN TRỊ',
         roles: [ROLE.ADMIN],
-        permission: toPageViewPermission(PAGE_RESOURCES.ADMIN_COURSES),
     },
 ];
 
-/** Lọc menu theo role + quyền của người dùng hiện tại. */
+/** Lọc menu theo vai trò của người dùng hiện tại. */
 export const filterSidebarMenu = (
     items: NavItem[],
     canView: (item: NavItem) => boolean,

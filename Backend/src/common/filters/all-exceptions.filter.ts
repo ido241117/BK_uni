@@ -31,6 +31,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
     const status = exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Hệ thống đang bận. Vui lòng thử lại sau.';
+    if (status === HttpStatus.SERVICE_UNAVAILABLE && exception instanceof HttpException &&
+        exception.message.startsWith('E5 ·')) {
+      response.status(status).json({ ...buildError(exception.message), code: 'E5' });
+      return;
+    }
+    if (status === HttpStatus.TOO_MANY_REQUESTS) {
+      response.status(status).json(buildError('Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút.'));
+      return;
+    }
     if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));
     } else if (exception instanceof HttpException) {

@@ -1,4 +1,4 @@
-import { htmlToText } from '../src/database/sync-curriculum-profiles';
+import { htmlToText } from '../src/curriculum/html-to-text';
 
 describe('htmlToText (myBK curriculum profile)', () => {
   it('turns paragraphs, line breaks and list items into plain text', () => {

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Dropdown, Empty, Input, Modal, Popconfirm, Table, Tooltip, Typography } from 'antd';
+import { Dropdown, Empty, Input, Modal, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useQueryClient } from '@tanstack/react-query';
-import { LuGraduationCap, LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router';
-import { IOutLinedBtn, ISolidBtn, ITextBtn } from '@/components';
+import { LuGraduationCap, LuSearch } from 'react-icons/lu';
+import { IOutLinedBtn, ISolidBtn } from '@/components';
 import { saveMyProfile } from '@/apis/student';
 import { useApiMutation } from '@/hooks';
 import type { Curriculum, StudentProfile } from '@/types';
@@ -82,12 +82,12 @@ interface CurriculumPickerProps {
 /**
  * Chọn chương trình đào tạo qua bảng CTĐT quen thuộc của trường: khoa → ngành → khóa.
  * Khóa đã có dữ liệu trong hệ thống thì tô màu, bấm để chọn; khóa chưa có thì xám ("Sẽ hỗ trợ sau").
- * Tự lưu (30/11, người duyệt): bấm chọn → nút "Lưu" trên modal → PATCH chỉ `curriculum_id` → sang `/curriculum`.
+ * Tự lưu: bấm chọn → nút "Lưu" trên modal → PATCH chỉ `curriculum_id`.
  * Không đi qua form Hồ sơ nên nút "Lưu thay đổi" của form không đụng tới chương trình.
  */
 const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) => {
-    const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const navigate = useNavigate();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     /** Chương trình đang chọn trong modal, chưa lưu. */
@@ -95,13 +95,13 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
     const selected = curricula.find(item => item.id === value) ?? null;
     const pendingCurriculum = curricula.find(item => item.id === pending) ?? null;
 
-    const save = useApiMutation<StudentProfile, string | null>({
+    const save = useApiMutation<StudentProfile, string>({
         mutationFn: curriculumId => saveMyProfile({ curriculum_id: curriculumId }),
         successMessage: 'Đã lưu chương trình đào tạo.',
-        onSuccess: async (_profile, curriculumId) => {
-            await queryClient.invalidateQueries({ queryKey: ['my-profile'] });
+        onSuccess: profile => {
+            queryClient.setQueryData(['my-profile'], profile);
             setOpen(false);
-            if (curriculumId) navigate('/curriculum');
+            navigate('/courses#mybk-import');
         },
     });
 
@@ -190,32 +190,28 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
 
     return (
         <>
-            <div className="curriculum-picker-field">
+            <div className={`curriculum-picker-field${value ? '' : ' is-onboarding'}`}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                     {selected ? (
                         <>
                             <Text strong style={{ display: 'block' }} ellipsis>{selected.name}</Text>
-                            <Text type="secondary" style={{ fontSize: 12 }}>{`${selected.code} · Khóa ${selected.cohort} · ${selected.major}`}</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{`${selected.code} · Khóa ${selected.cohort}`}</Text>
                         </>
+                    ) : value ? (
+                        <Text type="secondary">Chương trình không còn trong hệ thống</Text>
                     ) : (
-                        <Text type="secondary">{value ? 'Chương trình không còn trong hệ thống' : 'Chưa chọn chương trình đào tạo'}</Text>
+                        <>
+                            <Text strong>Bắt đầu bằng cách chọn ngành và khóa của bạn</Text>
+                            <Text type="secondary" className="curriculum-picker-hint">
+                                Sau khi lưu, bạn có thể nhập Excel myBK hoặc tự cập nhật tiến độ học tập.
+                            </Text>
+                        </>
                     )}
                 </div>
-                {/* Nút chính của trang Hồ sơ (người duyệt 30/11): nút đặc màu brand. */}
+                {/* Nút chính của trang Hồ sơ: nút đặc màu brand. */}
                 <ISolidBtn icon={<LuGraduationCap />} loading={loading} onClick={openModal}>
                     {selected ? 'Đổi chương trình' : 'Chọn chương trình đào tạo'}
                 </ISolidBtn>
-                {value && (
-                    <Popconfirm
-                        title="Bỏ chương trình đào tạo?"
-                        description="Trang Môn học, Chương trình và Gợi ý sẽ không còn chương trình để dùng."
-                        okText="Bỏ chọn"
-                        cancelText="Giữ"
-                        onConfirm={() => save.mutate(null)}
-                    >
-                        <ITextBtn loading={save.isPending && save.variables === null}>Bỏ chọn</ITextBtn>
-                    </Popconfirm>
-                )}
             </div>
 
             <Modal
@@ -234,7 +230,7 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
                             loading={save.isPending && save.variables !== null}
                             onClick={() => pending && save.mutate(pending)}
                         >
-                            Lưu và xem chương trình
+                            Lưu và đến Môn học & kế hoạch
                         </ISolidBtn>
                     </div>
                 )}

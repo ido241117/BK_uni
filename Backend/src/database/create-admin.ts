@@ -7,7 +7,6 @@ import { getDatabaseOptions } from './database-options';
 import { entities } from './entities';
 
 const DEFAULT_EMAIL = 'admin@bkuni.local';
-const DEFAULT_PASSWORD = 'Admin@123456';
 
 function arg(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -19,12 +18,11 @@ function arg(name: string): string | undefined {
  * Tạo (hoặc nâng quyền) một tài khoản Admin. Backend không có API tự cấp Admin, nên việc này
  * do người vận hành chạy trực tiếp trên database:
  *
- *   npm run admin:create
- *   npm run admin:create -- --email=admin@example.com --password=MatKhau123
+ *   Đặt ADMIN_PASSWORD rồi chạy npm run admin:create
  */
 async function main(): Promise<void> {
   const email = (arg('email') ?? DEFAULT_EMAIL).trim().toLowerCase();
-  const password = arg('password') ?? DEFAULT_PASSWORD;
+  const password = arg('password') ?? process.env.ADMIN_PASSWORD ?? '';
 
   if (Buffer.byteLength(password, 'utf8') < 8 || Buffer.byteLength(password, 'utf8') > 72) {
     throw new Error('Mật khẩu phải từ 8 đến 72 byte UTF-8.');
@@ -55,7 +53,6 @@ async function main(): Promise<void> {
     console.log(`Đã tạo tài khoản ADMIN: ${email} (id: ${created.id})`);
   }
 
-  console.log('Mật khẩu: giá trị bạn vừa đặt (mặc định là Admin@123456).');
   await dataSource.destroy();
 }
 

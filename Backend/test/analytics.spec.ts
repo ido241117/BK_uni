@@ -1,3 +1,4 @@
+import { policy } from './planning-policy';
 import {
   AnalyticsInput, AnalyticsStudentCourse, computeAnalytics, letterOf, outlineFacts, semesterCodeOf,
 } from '../src/analytics/analytics-compute';
@@ -21,6 +22,7 @@ const group = (id: string, name: string, over: Partial<BlockGroup> = {}): BlockG
 });
 
 const base = (over: Partial<AnalyticsInput> = {}): AnalyticsInput => ({
+  policy,
   curriculum: { code: 'XX-2023', name: 'Ngành bịa', total_credits: 20, cohort: 2023 },
   admission_year: 2023,
   current_semester: '242',
@@ -30,15 +32,15 @@ const base = (over: Partial<AnalyticsInput> = {}): AnalyticsInput => ({
     course('b1', 4, { recommended_year: 2, recommended_term: 1 }),
     course('c1', 4, { recommended_year: 2, recommended_term: 2 }),
     course('d1', 3),
-    { ...course('intern', 2), name: 'Thực tập tốt nghiệp' },
-    { ...course('thesis', 6), name: 'Luận văn tốt nghiệp' },
+    { ...course('intern', 2), code: 'CO3335', name: 'Thực tập tốt nghiệp' },
+    { ...course('thesis', 6), code: 'CO4337', name: 'Luận văn tốt nghiệp' },
     course('eng', 0),
     { ...course('qp', 3), code: 'MI1003' },
   ],
   categories: [
-    { name: 'Học phần tốt nghiệp', course_ids: ['intern', 'thesis'] },
-    { name: 'Điều kiện tốt nghiệp', course_ids: ['eng'] },
-    { name: 'Giáo dục quốc phòng', course_ids: ['qp'] },
+    { name: 'Học phần tốt nghiệp', kind: 'graduation', course_ids: ['intern', 'thesis'] },
+    { name: 'Điều kiện tốt nghiệp', kind: 'graduation_condition', course_ids: ['eng'] },
+    { name: 'Giáo dục quốc phòng', kind: 'graduation_condition', course_ids: ['qp'] },
   ],
   relations: [
     { course_id: 'b1', related_course_id: 'a2', type: 'prerequisite' },
@@ -133,8 +135,8 @@ describe('analytics compute', () => {
     const r = computeAnalytics(base({
       course_types: new Map([
         ['A1', t('DC', 'Đại cương')], ['A2', t('DC', 'Đại cương')], ['B1', t('CSN', 'Cơ sở ngành')],
-        ['C1', t('CSN', 'Cơ sở ngành')], ['D1', t('CN', 'Chuyên ngành')], ['INTERN', t('TTNT', 'Thực tập')],
-        ['THESIS', t('LV', 'Luận văn')],
+        ['C1', t('CSN', 'Cơ sở ngành')], ['D1', t('CN', 'Chuyên ngành')], ['CO3335', t('TTNT', 'Thực tập')],
+        ['CO4337', t('LV', 'Luận văn')],
       ]),
       block_groups: [
         group('g1', 'Khối A', { required_credits: 6, members: [{ course_id: 'd1', credits: 3 }] }),

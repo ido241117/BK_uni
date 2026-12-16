@@ -1,192 +1,185 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { createHash } from 'crypto';
 import { DataSource, EntityManager, In } from 'typeorm';
-import { CourseOutlineImport, type OutlineImportIssue } from './entities/course-outline-import.entity';
-import { CourseOutlinePrerequisite } from './entities/course-outline-prerequisite.entity';
+import { Course } from '../course/entities/course.entity';
+import { CourseRelationType } from '../curriculum/enum/course-relation-type';
+import { CourseOutlineRelation } from './entities/course-outline-relation.entity';
 import { CourseOutline } from './entities/course-outline.entity';
+import { outlineHash } from './outline-hash';
 import { validateDocumentHeader, validateOutline, type OutlineDocument, type ValidOutline } from './outline-format';
-import { OutlineRichContent } from './outline-rich-content';
 
+/** Một đề cương bị bỏ qua (hoặc bị bỏ bớt quan hệ) và lý do. */
+export interface OutlineImportIssue {
+  index: number;
+  course_code: string | null;
+  version: string | null;
+  errors: string[];
+}
+
+/** Kết quả chỉ trả về lúc nhập, không lưu (quyết định 09/12/2026). */
 export interface OutlineImportResult {
-  import_id: string;
   received: number;
   created: number;
   updated: number;
   unchanged: number;
   skipped: number;
-  /** Số đề cương được ghi bản có định dạng (`content_rich`); 0 khi database chưa có cột này. */
-  rich_updated: number;
   issues: OutlineImportIssue[];
 }
 
-const INSERT_CHUNK = 100;
-const MAX_STORED_ISSUES = 200;
-/** Khóa advisory (số tùy chọn, cố định) dành riêng cho việc nhập đề cương. */
+const CHUNK = 200;
+/** Khóa advisory (số cố định) dành riêng cho việc nhập đề cương. */
 export const OUTLINE_IMPORT_LOCK = 7_420_001;
 
 const chunks = <T>(list: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, index) => list.slice(index * size, (index + 1) * size));
 
-const hashOf = (outline: ValidOutline) => createHash('sha256').update(JSON.stringify(outline.content)).digest('hex');
+type Entry = {
+  index: number;
+  outline: ValidOutline;
+  courseId: string;
+  content: object;
+  hash: string;
+  relations: { related_course_id: string; type: CourseRelationType }[];
+};
 
 /**
- * Nhập file `bkuni.course-outlines` vào các bảng đề cương. Dùng chung cho API (Admin) và dòng lệnh.
+ * Nhập tệp `bkuni.course-outlines` (UC12). Dùng chung cho API (Admin) và dòng lệnh.
  *
- * - Khóa của một đề cương là (course_code, version): chưa có thì tạo, có mà nội dung khác thì cập nhật,
- *   giống hệt thì bỏ qua.
- * - Chỉ thêm/cập nhật, KHÔNG xóa đề cương nào vắng mặt trong file, và KHÔNG đụng tới `courses` /
- *   `course_relations`: dữ liệu đề cương và dữ liệu hệ thống luôn còn đủ cả hai để đối chiếu.
- * - Đề cương không hợp lệ bị bỏ qua và ghi vào `issues`; cả file chạy trong một transaction.
- * - Bản có định dạng (`content_rich`) ghi riêng qua `OutlineRichContent` cho mọi đề cương trong file, kể cả bản
- *   "giữ nguyên" (không tính vào `content_hash`); database chưa có cột thì bỏ qua.
+ * - Khóa của một đề cương là (môn, version): chưa có thì tạo, nội dung khác thì cập nhật, giống hệt thì giữ nguyên.
+ * - Chỉ thêm/cập nhật; không xóa đề cương vắng mặt trong tệp, không sửa `courses` hay `course_relations`.
+ * - Đề cương không hợp lệ hoặc có mã môn chưa có trong danh mục bị bỏ qua và ghi lý do vào `issues`.
+ *   Điều kiện môn trỏ tới môn chưa có, hoặc không rõ loại, bị bỏ và cũng ghi vào `issues`.
+ * - `content` lưu bản có định dạng nếu tệp có (`content_rich`), không thì bản thường.
+ * - Cả tệp chạy trong một giao dịch.
  */
 @Injectable()
 export class OutlineImportService {
-  constructor(
-    private readonly dataSource: DataSource,
-    private readonly richContent: OutlineRichContent,
-  ) {}
+  constructor(private readonly dataSource: DataSource) {}
 
-  async importDocument(
-    document: OutlineDocument,
-    options: { channel: 'api' | 'cli'; userId?: string | null },
-  ): Promise<OutlineImportResult> {
+  async importDocument(document: OutlineDocument): Promise<OutlineImportResult> {
     const headerErrors = validateDocumentHeader(document);
     if (headerErrors.length) throw new BadRequestException(headerErrors.join('; '));
 
     const issues: OutlineImportIssue[] = [];
-    const valid = new Map<string, { outline: ValidOutline; hash: string }>();
+    const valid: { index: number; outline: ValidOutline }[] = [];
+    const keys = new Set<string>();
     document.outlines.forEach((raw, index) => {
       const { outline, errors } = validateOutline(raw);
       const record = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
-      const issue = (messages: string[]) => issues.push({
-        index,
-        course_code: typeof record.course_code === 'string' ? record.course_code : null,
-        version: typeof record.version === 'string' ? record.version : null,
-        errors: messages,
-      });
       if (!outline) {
-        issue(errors);
+        issues.push({
+          index,
+          course_code: typeof record.course_code === 'string' ? record.course_code : null,
+          version: typeof record.version === 'string' ? record.version : null,
+          errors,
+        });
         return;
       }
       const key = `${outline.course_code}@${outline.version}`;
-      if (valid.has(key)) {
-        issue([`Trùng course_code + version trong cùng file (${key}); giữ bản xuất hiện trước`]);
+      if (keys.has(key)) {
+        issues.push({ index, course_code: outline.course_code, version: outline.version,
+          errors: [`Trùng mã môn + version trong cùng tệp (${key}); giữ bản xuất hiện trước`] });
         return;
       }
-      valid.set(key, { outline, hash: hashOf(outline) });
+      keys.add(key);
+      valid.push({ index, outline });
     });
 
     return this.dataSource.transaction(async manager => {
-      // Hai lần nhập chạy song song (vd. hai phần của cùng một bộ file) cùng đọc "chưa có" rồi cùng INSERT
-      // một (course_code, version) -> lần sau vi phạm UQ_course_outline_version và mất cả transaction.
-      // Advisory lock cấp transaction tuần tự hóa các lần nhập; tự nhả khi COMMIT/ROLLBACK.
+      // Hai lần nhập song song cùng thấy "chưa có" rồi cùng INSERT một (môn, version): tuần tự hóa bằng khóa.
       await manager.query('SELECT pg_advisory_xact_lock($1)', [OUTLINE_IMPORT_LOCK]);
-      const log = await manager.save(manager.create(CourseOutlineImport, {
-        created_by: options.userId ?? null,
-        channel: options.channel,
-        format_version: document.format_version,
-        source: typeof document.source === 'string' ? document.source.slice(0, 500) : null,
-        generated_at: this.date(document.generated_at),
-        part: Number.isInteger(document.part) ? document.part : null,
-        parts: Number.isInteger(document.parts) ? document.parts : null,
-        received: document.outlines.length,
-        created: 0,
-        updated: 0,
-        unchanged: 0,
-        skipped: issues.length,
-        issues: issues.slice(0, MAX_STORED_ISSUES),
-      }));
+      const courseIds = await this.courseIds(manager, valid.flatMap(({ outline }) => [
+        outline.course_code, ...outline.prerequisites.map(item => item.related_course_code),
+      ]));
 
-      const entries = [...valid.values()];
-      const existing = await this.existing(manager, entries.map(entry => entry.outline.course_code));
-      const toCreate = entries.filter(entry => !existing.has(`${entry.outline.course_code}@${entry.outline.version}`));
+      const entries: Entry[] = [];
+      for (const { index, outline } of valid) {
+        const courseId = courseIds.get(outline.course_code);
+        const issue = { index, course_code: outline.course_code, version: outline.version };
+        if (!courseId) {
+          issues.push({ ...issue, errors: ['Mã môn chưa có trong danh mục'] });
+          continue;
+        }
+        const dropped: string[] = [];
+        const relations = new Map<string, { related_course_id: string; type: CourseRelationType }>();
+        for (const item of outline.prerequisites) {
+          const relatedId = courseIds.get(item.related_course_code);
+          if (!relatedId || !item.type || relatedId === courseId) {
+            dropped.push(item.related_course_code);
+            continue;
+          }
+          const type = item.type as CourseRelationType;
+          relations.set(`${relatedId}:${type}`, { related_course_id: relatedId, type });
+        }
+        if (dropped.length) {
+          issues.push({ ...issue, errors: [`Bỏ điều kiện môn không xác định được: ${[...new Set(dropped)].join(', ')}`] });
+        }
+        const content = outline.content_rich ?? outline.content;
+        entries.push({ index, outline, courseId, content, hash: outlineHash(content), relations: [...relations.values()] });
+      }
+
+      const existing = await this.existing(manager, [...new Set(entries.map(entry => entry.courseId))]);
+      const key = (entry: Entry) => `${entry.courseId}@${entry.outline.version}`;
+      const toCreate = entries.filter(entry => !existing.has(key(entry)));
       const toUpdate = entries
-        .map(entry => ({ entry, current: existing.get(`${entry.outline.course_code}@${entry.outline.version}`) }))
-        .filter((item): item is { entry: typeof entries[number]; current: { id: string; content_hash: string } } => (
-          Boolean(item.current) && item.current!.content_hash !== item.entry.hash
-        ));
+        .map(entry => ({ entry, current: existing.get(key(entry)) }))
+        .filter((item): item is { entry: Entry; current: { id: string; content_hash: string } } =>
+          !!item.current && item.current.content_hash !== item.entry.hash);
 
-      const row = ({ outline, hash }: typeof entries[number]) => ({
-        course_code: outline.course_code,
-        version: outline.version,
-        applies_from: outline.applies_from,
-        source_id: outline.source_id,
-        source_code: outline.source_code,
-        source_updated_at: outline.source_updated_at,
-        name_vi: outline.name_vi,
-        name_en: outline.name_en,
-        credits: outline.credits,
-        level_code: outline.level_code,
-        course_type_code: outline.course_type_code,
-        faculty_code: outline.faculty_code,
-        content: outline.content as object,
-        content_hash: hash,
-        import_id: log.id,
+      const row = (entry: Entry) => ({
+        course_id: entry.courseId,
+        version: entry.outline.version,
+        applies_from: entry.outline.applies_from,
+        content: entry.content,
+        content_hash: entry.hash,
       });
-
-      const prerequisites: { outline_id: string; type: string | null; type_raw: string | null; related_course_code: string }[] = [];
-      const rich: { id: string; rich: object | null }[] = [];
-      for (const part of chunks(toCreate, INSERT_CHUNK)) {
+      const relations: { outline_id: string; related_course_id: string; type: CourseRelationType }[] = [];
+      for (const part of chunks(toCreate, CHUNK)) {
         const result = await manager.insert(CourseOutline, part.map(row));
         part.forEach((entry, index) => {
           const id = result.identifiers[index].id as string;
-          entry.outline.prerequisites.forEach(item => prerequisites.push({ ...item, outline_id: id }));
-          rich.push({ id, rich: entry.outline.content_rich });
+          entry.relations.forEach(item => relations.push({ ...item, outline_id: id }));
         });
-      }
-      for (const entry of entries) {
-        const current = existing.get(`${entry.outline.course_code}@${entry.outline.version}`);
-        if (current) rich.push({ id: current.id, rich: entry.outline.content_rich });
       }
       for (const { entry, current } of toUpdate) {
         await manager.update(CourseOutline, { id: current.id }, row(entry));
-        entry.outline.prerequisites.forEach(item => prerequisites.push({ ...item, outline_id: current.id }));
+        entry.relations.forEach(item => relations.push({ ...item, outline_id: current.id }));
       }
-      if (toUpdate.length) {
-        for (const ids of chunks(toUpdate.map(item => item.current.id), 1000)) {
-          await manager.delete(CourseOutlinePrerequisite, { outline_id: In(ids) });
-        }
+      for (const ids of chunks(toUpdate.map(item => item.current.id), 1000)) {
+        await manager.delete(CourseOutlineRelation, { outline_id: In(ids) });
       }
-      for (const part of chunks(prerequisites, 500)) {
-        await manager.insert(CourseOutlinePrerequisite, part);
-      }
-      const richUpdated = await this.richContent.write(manager, rich);
-
-      log.created = toCreate.length;
-      log.updated = toUpdate.length;
-      log.unchanged = entries.length - toCreate.length - toUpdate.length;
-      await manager.save(log);
+      for (const part of chunks(relations, 500)) await manager.insert(CourseOutlineRelation, part);
 
       return {
-        import_id: log.id,
-        received: log.received,
-        created: log.created,
-        updated: log.updated,
-        unchanged: log.unchanged,
-        skipped: log.skipped,
-        rich_updated: richUpdated,
-        issues,
+        received: document.outlines.length,
+        created: toCreate.length,
+        updated: toUpdate.length,
+        unchanged: entries.length - toCreate.length - toUpdate.length,
+        skipped: document.outlines.length - entries.length,
+        issues: issues.sort((a, b) => a.index - b.index),
       };
     });
   }
 
-  /** (course_code@version) -> bản đang có, để quyết định tạo/cập nhật/bỏ qua. */
-  private async existing(manager: EntityManager, codes: string[]) {
-    const result = new Map<string, { id: string; content_hash: string }>();
+  /** Mã môn (viết hoa) -> id trong danh mục. */
+  private async courseIds(manager: EntityManager, codes: string[]) {
+    const result = new Map<string, string>();
     for (const part of chunks([...new Set(codes)], 1000)) {
-      const rows = await manager.find(CourseOutline, {
-        where: { course_code: In(part) },
-        select: { id: true, course_code: true, version: true, content_hash: true },
-      });
-      rows.forEach(item => result.set(`${item.course_code}@${item.version}`, { id: item.id, content_hash: item.content_hash }));
+      const rows = await manager.find(Course, { where: { code: In(part) }, select: { id: true, code: true } });
+      rows.forEach(course => result.set(course.code.toUpperCase(), course.id));
     }
     return result;
   }
 
-  private date(value: unknown): Date | null {
-    if (typeof value !== 'string') return null;
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date;
+  /** (course_id@version) -> bản đang có. */
+  private async existing(manager: EntityManager, courseIds: string[]) {
+    const result = new Map<string, { id: string; content_hash: string }>();
+    for (const part of chunks(courseIds, 1000)) {
+      const rows = await manager.find(CourseOutline, {
+        where: { course_id: In(part) },
+        select: { id: true, course_id: true, version: true, content_hash: true },
+      });
+      rows.forEach(item => result.set(`${item.course_id}@${item.version}`, { id: item.id, content_hash: item.content_hash }));
+    }
+    return result;
   }
 }

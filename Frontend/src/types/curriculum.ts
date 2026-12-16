@@ -111,7 +111,7 @@ export interface CurriculumPayload {
     specialization_required?: boolean;
 }
 
-export interface CurriculumCourse extends BaseRecord {
+export interface CurriculumCourse {
     curriculum_id: string;
     course_id: string;
     /** `null` = môn thuộc pool tự chọn, chưa xếp kỳ cố định. */
@@ -183,11 +183,14 @@ export interface CurriculumCategoryMember {
 export interface CurriculumCategory extends BaseRecord {
     curriculum_id: string;
     name: string;
+    code: string | null;
+    kind: 'normal' | 'graduation' | 'graduation_condition' | 'specialization';
     members: CurriculumCategoryMember[];
 }
 
 export interface CurriculumCategoryPayload {
     name: string;
+    code?: string | null;
     course_ids?: string[];
 }
 
@@ -227,11 +230,6 @@ export interface CurriculumRegulation extends BaseRecord {
     curriculum_id: string;
     name: string;
     detail: string | null;
-}
-
-export interface CurriculumRegulationPayload {
-    name: string;
-    detail?: string | null;
 }
 
 export interface CurriculumQueryParams extends PageParams {

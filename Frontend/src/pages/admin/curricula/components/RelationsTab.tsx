@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Alert, Card, Select, Space, Spin, Tag, Typography } from 'antd';
+import { Alert, Card, Select, Space, Spin, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useQueryClient } from '@tanstack/react-query';
 import { LuSave } from 'react-icons/lu';
-import { EmptyState, ISolidBtn, ITable } from '@/components';
+import { EmptyState, ISolidBtn } from '@/components';
 import { listCourseRelations, listCurriculumCourses, replaceCourseRelations } from '@/apis/curriculum';
 import { useApiMutation, useApiQuery } from '@/hooks';
 import {
@@ -355,15 +355,13 @@ const RelationsTab = ({ curriculumId }: CurriculumTabProps) => {
                         />
                     )}
 
-                    <ITable<CourseRelation>
-                        showIndex={false}
+                    <Table<CourseRelation>
                         rowKey="id"
                         columns={columns}
                         dataSource={visibleRelations}
                         loading={relationsQuery.isFetching}
-                        pagination={false}
-                        syncLocation={false}
-                        emptyText="Chương trình chưa có quan hệ môn nào"
+                        pagination={{ pageSize: 20, showSizeChanger: true }}
+                        locale={{ emptyText: 'Chương trình chưa có quan hệ môn nào' }}
                     />
                 </Space>
             </Card>

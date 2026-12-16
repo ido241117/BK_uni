@@ -1,4 +1,4 @@
-export * from './authz';
+export * from './roles';
 export type * from './auth';
 export type * from './common';
 export * from './course';

@@ -18,6 +18,7 @@ import { User } from '../src/user/entities/user.entity';
 import { ROLE } from '../src/user/enum/role';
 
 const origin = 'http://localhost:5173';
+const testSchema = `auth_test_${randomUUID().replace(/-/g, '')}`;
 
 @Controller('test')
 class TestController {
@@ -51,12 +52,12 @@ class TestController {
           const bootstrap = await new DataSource({
             type: 'postgres', url: testUrl, uuidExtension: 'pgcrypto', installExtensions: false,
           }).initialize();
-          await bootstrap.query('CREATE SCHEMA IF NOT EXISTS "bk_uni_test"');
+          await bootstrap.query(`CREATE SCHEMA "${testSchema}"`);
           await bootstrap.destroy();
           const dataSource = await new DataSource({
             type: 'postgres',
             url: testUrl,
-            schema: 'bk_uni_test',
+            schema: testSchema,
             entities: [User, AuthSession],
             synchronize: true,
             uuidExtension: 'pgcrypto',
@@ -101,6 +102,9 @@ describe('Account and access', () => {
   });
 
   afterAll(async () => {
+    if (process.env.BK_TEST_DATABASE_URL && users) {
+      await users.query(`DROP SCHEMA "${testSchema}" CASCADE`);
+    }
     await app.close();
   });
 
@@ -113,6 +117,10 @@ describe('Account and access', () => {
       data: { id: expect.any(String), email: 'student@example.com', role: ROLE.STUDENT },
       message: 'Thành công',
     });
+    const registrationCookie = (register.headers['set-cookie'] as unknown as string[])[0];
+    expect(registrationCookie).toMatch(/HttpOnly/);
+    await request(app.getHttpServer()).get('/api/auth/me')
+      .set('Cookie', registrationCookie.split(';')[0]).expect(200);
     const stored = await users.createQueryBuilder('user').addSelect('user.password').getOneOrFail();
     expect(stored.password).not.toBe(credentials.password);
     expect(stored.password).toMatch(/^\$2[ab]\$/);

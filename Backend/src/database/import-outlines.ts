@@ -3,7 +3,6 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join, resolve } from 'path';
 import { DataSource } from 'typeorm';
 import { OutlineImportService } from '../outline/outline-import.service';
-import { OutlineRichContent } from '../outline/outline-rich-content';
 import type { OutlineDocument } from '../outline/outline-format';
 import { getDatabaseOptions } from './database-options';
 import { entities } from './entities';
@@ -39,18 +38,18 @@ async function main(): Promise<void> {
     migrations: [],
   });
   await dataSource.initialize();
-  const importer = new OutlineImportService(dataSource, new OutlineRichContent(dataSource));
-  const total = { received: 0, created: 0, updated: 0, unchanged: 0, skipped: 0, rich_updated: 0 };
+  const importer = new OutlineImportService(dataSource);
+  const total = { received: 0, created: 0, updated: 0, unchanged: 0, skipped: 0 };
 
   try {
     for (const file of files) {
       const started = Date.now();
       const document = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) as OutlineDocument;
-      const result = await importer.importDocument(document, { channel: 'cli' });
+      const result = await importer.importDocument(document);
       (Object.keys(total) as (keyof typeof total)[]).forEach(key => { total[key] += result[key]; });
       console.log(
         `${file}: nhận ${result.received}, tạo ${result.created}, cập nhật ${result.updated}, ` +
-        `giữ nguyên ${result.unchanged}, bỏ qua ${result.skipped}, ghi bản định dạng ${result.rich_updated} (${((Date.now() - started) / 1000).toFixed(1)} s)`,
+        `giữ nguyên ${result.unchanged}, bỏ qua ${result.skipped}(${((Date.now() - started) / 1000).toFixed(1)} s)`,
       );
       result.issues.slice(0, 5).forEach(issue => {
         console.log(`  - #${issue.index} ${issue.course_code ?? '?'}@${issue.version ?? '?'}: ${issue.errors.join('; ')}`);
@@ -60,7 +59,7 @@ async function main(): Promise<void> {
     await dataSource.destroy();
   }
   console.log(
-    `Tổng: nhận ${total.received}, tạo ${total.created}, cập nhật ${total.updated}, giữ nguyên ${total.unchanged}, bỏ qua ${total.skipped}, ghi bản định dạng ${total.rich_updated}`,
+    `Tổng: nhận ${total.received}, tạo ${total.created}, cập nhật ${total.updated}, giữ nguyên ${total.unchanged}, bỏ qua ${total.skipped}`,
   );
 }
 

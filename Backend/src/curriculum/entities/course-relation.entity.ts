@@ -1,21 +1,19 @@
-import { Column, Entity, JoinColumn, ManyToOne, Unique } from 'typeorm';
-import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
+import { Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { CourseRelationType } from '../enum/course-relation-type';
 import { CurriculumCourse } from './curriculum-course.entity';
 
 @Entity('course_relations')
-@Unique('UQ_course_relation', ['curriculum_id', 'course_id', 'related_course_id', 'type'])
-export class CourseRelation extends BaseEntityCustom {
-  @Column({ type: 'uuid' })
+export class CourseRelation {
+  @PrimaryColumn({ type: 'uuid' })
   curriculum_id!: string;
 
-  @Column({ type: 'uuid' })
+  @PrimaryColumn({ type: 'uuid' })
   course_id!: string;
 
-  @Column({ type: 'uuid' })
+  @PrimaryColumn({ type: 'uuid' })
   related_course_id!: string;
 
-  @Column({ type: 'enum', enum: CourseRelationType, enumName: 'course_relation_type_enum' })
+  @PrimaryColumn({ type: 'enum', enum: CourseRelationType, enumName: 'relation_type' })
   type!: CourseRelationType;
 
   @ManyToOne(() => CurriculumCourse, { onDelete: 'CASCADE' })

@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, Modal, Popconfirm, Select, Space, Tabs, Tag, Typography } from 'antd';
+import { ApiError } from '@/utils/error';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Badge, Button, Card, Drawer, Empty, Grid, Input, InputNumber, Modal, Popconfirm, Select, Space, Tabs, Tag, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import {
     LuCalendarCheck, LuCalendarX, LuCircleAlert, LuCircleX, LuFlag, LuGauge, LuHeart, LuListOrdered, LuPanelRightClose,
@@ -8,7 +10,8 @@ import {
 import { Link } from 'react-router';
 import { EmptyState, IOutLinedBtn, ISolidBtn, PageHeader, TablePageSkeleton } from '@/components';
 import { getCurriculum, listCourseGroups, listCourseRelations, listCurriculumCourses } from '@/apis/curriculum';
-import { adjustMybk, getPlannerSettings, savePlannerSettings, solvePlan } from '@/apis/planner';
+import { bulkUpsertMyCourses } from '@/apis/student';
+import { getPlannerSettings, savePlannerSettings, solvePlan } from '@/apis/planner';
 import { getMyProfile, listMyCourses } from '@/apis/student';
 import { useApiMutation, useApiQuery } from '@/hooks';
 import { STUDENT_COURSE_STATUS, type PlanFix, type PlanResult, type PlanWarningItem, type SolvePlanPayload } from '@/types';
@@ -17,7 +20,7 @@ import ComparePanel, { type CompareItem } from './ComparePanel';
 import { KpiStrip, ResultDetails, StatusBlock } from './PlanResultView';
 import PriorityList from './PriorityList';
 import SemesterBoard, { type BlockChoice, CurrentSemesterRow } from './SemesterBoard';
-import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, scenarioChanges, type Scenario } from './scenario';
+import { applyFix, buildPayload, EMPTY_SCENARIO, normalizeScenario, scenarioChanges, SOLVER_NAMES, type Scenario } from './scenario';
 import {
     addPlan, baselineKey, loadBaseline, MAX_PLANS, planOf, recommendedSemester, teachingPlan, trimResult,
     type Baseline, type SavedPlan,
@@ -26,14 +29,13 @@ import {
 const { Text } = Typography;
 
 /**
- * Trang Gợi ý, giai đoạn 12 (đặc tả mục 12 của docs/02-ke-hoach.md, chức năng M1–M18),
- * bố cục theo docs/wireframe-trang-goi-y.html:
+ * Trang Gợi ý. Bố cục:
  * - Thanh lệnh dính trên cùng: Giải, Hoàn tác, trạng thái, bản đang xem, Lưu thành bản.
  * - Dải 3 số tóm tắt + ngăn kéo "Chi tiết kết quả" (mọi thứ chỉ để đọc).
  * - Bảng kỳ ở giữa; ngăn bên chỉ chứa đầu vào cho bộ giải và danh sách "Thay đổi chưa giải".
  * - Tab thứ hai gộp bản đã lưu và so sánh.
- * Mọi lựa chọn là kịch bản what-if; **chỉ bấm Giải mới gọi bộ giải** (W6, W10), kể cả lúc mở trang.
- * Trạng thái trang lưu trong tài khoản (`PUT /plans/settings`, bảng `student_planner_settings`) (M17).
+ * Mọi lựa chọn là kịch bản what-if; **chỉ bấm Giải mới gọi bộ giải**, kể cả lúc mở trang.
+ * Trạng thái trang lưu trong tài khoản (`PUT /plans/settings`, kế hoạch và kịch bản theo ERD).
  */
 
 type Plan = SavedPlan<Scenario>;
@@ -48,7 +50,7 @@ interface SavedSettings {
     /** Cài đặt cũ: chỉ có số chỗ đã sửa, không có chi tiết. */
     dirty?: number;
     plans?: Plan[];
-    /** Cài đặt cũ (trước giai đoạn 12): một mốc. */
+    /** Cài đặt kiểu cũ: một mốc. */
     baseline?: Baseline<unknown> | null;
 }
 
@@ -70,7 +72,7 @@ const viewOf = (r: PlanResult): PlanResult => ({ ...trimResult(r), course_facts:
 
 /** Biểu tượng cho từng loại chỗ sửa trong "Thay đổi chưa giải". */
 const CHANGE_ICON: Record<keyof Scenario, ReactNode> = {
-    locked: <LuPin />, notOffered: <LuCalendarX />, offered: <LuCalendarCheck />, assumedFail: <LuCircleX />,
+    maxCredits: <LuGauge />, targetCredits: <LuGauge />, solver: <LuPlay />, locked: <LuPin />, notOffered: <LuCalendarX />, offered: <LuCalendarCheck />, assumedFail: <LuCircleX />,
     freeChoices: <LuPencil />, summers: <LuSun />, skipped: <LuPause />, wanted: <LuHeart />, targets: <LuGauge />,
     results: <LuUserCheck />, graduateBy: <LuFlag />, priorities: <LuListOrdered />,
 };
@@ -94,7 +96,15 @@ const RecommendationsPage = () => {
     const groupsQuery = useApiQuery(['curriculum-groups', curriculumId], () => listCourseGroups(curriculumId!), enabled);
     const relationsQuery = useApiQuery(['curriculum-relations', curriculumId], () => listCourseRelations(curriculumId!), enabled);
     const myCoursesQuery = useApiQuery(['my-courses'], listMyCourses);
-    const settingsQuery = useApiQuery(['planner-settings'], getPlannerSettings);
+    const userId = profileQuery.data?.user_id;
+    const cache = useQueryClient();
+    const settingsQuery = useApiQuery(['planner-settings', userId], getPlannerSettings,
+        { enabled: Boolean(userId && curriculumId), refetchOnWindowFocus: false });
+    const saveQueue = useRef(Promise.resolve());
+    const revision = useRef<string | undefined>(undefined);
+    const previousState = useRef<string | undefined>(undefined);
+    const [retry, setRetry] = useState(0);
+    const lastRetry = useRef(0);
 
     const [scenario, setScenario] = useState<Scenario>(EMPTY_SCENARIO);
     /** Kịch bản lúc giải ra lộ trình đang xem; "Thay đổi chưa giải" = khác biệt giữa `scenario` và nó. */
@@ -132,8 +142,8 @@ const RecommendationsPage = () => {
         setLastChange('Hoàn tác');
     };
 
-    // Mở trang: đọc trạng thái đã lưu; KHÔNG giải (W10). Cài đặt cũ có "mốc" thì chuyển thành một bản gắn sao.
-    if (!loaded && settingsQuery.isFetched && profileQuery.data?.user_id && curriculumId) {
+    // Mở trang: đọc trạng thái đã lưu; KHÔNG giải. Cài đặt cũ có "mốc" thì chuyển thành một bản gắn sao.
+    if (!loaded && settingsQuery.isSuccess && !settingsQuery.isPlaceholderData && profileQuery.data?.user_id && curriculumId) {
         setLoaded(true);
         const saved = (settingsQuery.data?.settings ?? null) as SavedSettings | null;
         const legacy = saved ? saved.baseline ?? null : loadBaseline<unknown>(baselineKey(profileQuery.data.user_id, curriculumId));
@@ -153,14 +163,30 @@ const RecommendationsPage = () => {
     // Tự lưu trạng thái trang vào tài khoản (không giải).
     const stateJson = JSON.stringify({ scenario, solved, view: result ? viewOf(result) : null, viewing: viewingId, notes, plans });
     useEffect(() => {
-        if (!loaded) return undefined;
+        if (!loaded || !userId) return;
+        if (previousState.current === undefined) {
+            // Reading a legacy draft must not migrate or overwrite it.
+            revision.current = settingsQuery.data?.revision;
+            previousState.current = stateJson;
+            return;
+        }
+        if (stateJson === previousState.current && lastRetry.current === retry) return;
         const timer = setTimeout(() => {
-            savePlannerSettings(JSON.parse(stateJson) as Record<string, unknown>)
-                .then(() => setSaveError(null))
-                .catch((e: Error) => setSaveError(e.message || 'Không lưu được trạng thái trang vào tài khoản.'));
+            previousState.current = stateJson;
+            lastRetry.current = retry;
+            saveQueue.current = saveQueue.current.then(async () => {
+                try {
+                    const saved = await savePlannerSettings(JSON.parse(stateJson), revision.current);
+                    revision.current = saved.revision;
+                    cache.setQueryData(['planner-settings', userId], saved);
+                    setSaveError(null);
+                } catch (e) {
+                    setSaveError(e instanceof Error ? e.message : 'Không lưu được trạng thái trang vào tài khoản.');
+                }
+            });
         }, 600);
         return () => clearTimeout(timer);
-    }, [loaded, stateJson]);
+    }, [loaded, stateJson, userId, cache, retry, settingsQuery.data?.revision]);
 
     const current = currentSemester();
     const allSemesters = useMemo(() => upcomingSemesters(current), [current]);
@@ -170,7 +196,7 @@ const RecommendationsPage = () => {
         const inCurriculum = new Set((coursesQuery.data ?? []).map(i => i.course.code));
         return new Set((myCoursesQuery.data ?? []).map(i => i.course.code).filter(code => !inCurriculum.has(code)));
     }, [coursesQuery.data, myCoursesQuery.data]);
-    // Tên môn: ưu tiên chương trình và môn của sinh viên; thiếu thì lấy tên backend gắn vào kết quả (30/11),
+    // Tên môn: ưu tiên chương trình và môn của sinh viên; thiếu thì lấy tên backend gắn vào kết quả,
     // để bản lưu thuộc chương trình khác vẫn hiện tên.
     const nameByCode = useMemo(() => new Map([
         ...[result, ...plans.map(p => p.result)].flatMap(r => (r?.semesters ?? []).flatMap(s => s.courses))
@@ -180,7 +206,7 @@ const RecommendationsPage = () => {
     ]), [coursesQuery.data, myCoursesQuery.data, result, plans]);
     const courseName = (code: string) => nameByCode.get(code) ?? code;
 
-    // 30/11: lộ trình đang xem được giải theo chương trình khác chương trình trong Hồ sơ (vd đổi Hồ sơ sau khi lưu bản).
+    // Lộ trình đang xem được giải theo chương trình khác chương trình trong Hồ sơ (vd đổi Hồ sơ sau khi lưu bản).
     // Kết quả mới có `curriculum_code`; kết quả cũ thì đoán: có môn (không phải ô tự do) nằm ngoài chương trình lẫn môn của sinh viên.
     // Trả về mã chương trình cũ, '' nếu không biết mã, null nếu khớp.
     const curriculumCode = curriculumQuery.data?.code;
@@ -203,7 +229,7 @@ const RecommendationsPage = () => {
         .filter(item => statusByCode.get(item.course.code) !== STUDENT_COURSE_STATUS.COMPLETED)
         .map(item => ({ value: item.course.code, label: `${item.course.code} · ${item.course.name}` }));
 
-    // Ô khối (Q7): khối gốc → các khối con (chuyên ngành) → môn; môn đã đạt không hiện.
+    // Ô khối: khối gốc → các khối con (chuyên ngành) → môn; môn đã đạt không hiện.
     const blockChoices = useMemo(() => {
         const out = new Map<string, BlockChoice[]>();
         const groups = groupsQuery.data ?? [];
@@ -249,7 +275,7 @@ const RecommendationsPage = () => {
         runSolve(next);
     };
 
-    // Kế hoạch giảng dạy (M16) và dữ liệu cho chỉ số so sánh.
+    // Kế hoạch giảng dạy và dữ liệu cho chỉ số so sánh.
     const cohort = curriculumQuery.data?.cohort ?? 0;
     const recommended = useMemo(() => new Map((coursesQuery.data ?? [])
         .map(i => [i.course.code, recommendedSemester(cohort, i.recommended_year, i.recommended_term)] as const)
@@ -263,6 +289,9 @@ const RecommendationsPage = () => {
     }, [coursesQuery.data, result, passed, recommended]);
 
     if (profileQuery.isLoading && !profileQuery.data) return <TablePageSkeleton />;
+    if (curriculumId && !loaded) return settingsQuery.isError
+        ? <Alert type="error" title="Không tải được kế hoạch đã lưu" action={<Button onClick={() => void settingsQuery.refetch()}>Thử lại</Button>} />
+        : <TablePageSkeleton />;
 
     if (!curriculumId) {
         return (
@@ -299,7 +328,7 @@ const RecommendationsPage = () => {
             content: 'Web ghi vào tài khoản của bạn. Sửa lại được ở trang Môn học → Hiệu chỉnh. Bấm Giải để cập nhật lộ trình.',
             okText: 'Đúng, mình đạt rồi', cancelText: 'Hủy',
             onOk: async () => {
-                await adjustMybk({ items: [{ course_id: condition.course_id, status: STUDENT_COURSE_STATUS.COMPLETED }] });
+                await bulkUpsertMyCourses([{ course_id: condition.course_id, status: STUDENT_COURSE_STATUS.COMPLETED }]);
                 await myCoursesQuery.refetch();
                 setNotes(list => [...list, 'Bạn xác nhận đạt chuẩn tiếng Anh']);
                 setLastChange('Bạn xác nhận đạt chuẩn tiếng Anh');
@@ -315,9 +344,13 @@ const RecommendationsPage = () => {
     const shown = allSemesters.slice(0, Math.max(6, lastIndex + 4));
 
 
+    let suffix = plans.length + 1;
+    while (plans.some(p => p.name === `Bản ${suffix}`)) suffix++;
+    const defaultName = `Bản ${suffix}`;
+    const duplicate = plans.some(p => p.name === planName.trim());
     const savePlan = () => {
-        if (!result) return;
-        const name = planName.trim() || `Bản ${plans.length + 1}`;
+        if (!result || duplicate) return;
+        const name = planName.trim() || defaultName;
         const id = newId();
         setPlans(list => addPlan(list, {
             id, name, savedAt: new Date().toISOString(), starred: false, checked: pendingCount === 0, scenario, result: trimResult(result),
@@ -325,7 +358,7 @@ const RecommendationsPage = () => {
         setViewingId(id);
         setPlanName('');
         setSaveOpen(false);
-        setLastChange(`Đã lưu "${name}"`);
+        setLastChange(`Đã thêm "${name}" vào danh sách`);
     };
     const openPlan = (p: Plan) => {
         setUndoStack(stack => [...stack.slice(-29), { scenario, notes }]);
@@ -357,6 +390,9 @@ const RecommendationsPage = () => {
         <Card size="small" style={{ position: 'sticky', top: 'var(--topbar-height)', zIndex: 10, boxShadow: 'var(--shadow-soft)' }}>
             <Space wrap style={{ width: '100%', justifyContent: 'space-between' }}>
                 <Space wrap>
+                    <Select aria-label="Bộ giải" value={scenario.solver ?? 'cpsat'} style={{width:128}}
+                        options={Object.entries(SOLVER_NAMES).map(([value, label]) => ({ value, label }))}
+                        onChange={solver => update({solver}, 'Đổi bộ giải')} />
                     <ISolidBtn icon={<LuPlay />} loading={solve.isPending} onClick={() => runSolve()}>Giải</ISolidBtn>
                     <IOutLinedBtn icon={<LuUndo2 />} disabled={!undoStack.length} onClick={undo}>Hoàn tác</IOutLinedBtn>
                     {statusTag}
@@ -422,6 +458,19 @@ const RecommendationsPage = () => {
             {changesCard}
             <Card size="small" title="Mục tiêu">
                 <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                    <Space wrap>
+                        <Text>Trần tín chỉ mỗi kỳ</Text>
+                        <InputNumber aria-label="Trần tín chỉ mỗi kỳ" min={1} max={25} precision={0}
+                            placeholder="Theo CTĐT" style={{ width: 128 }} value={scenario.maxCredits ?? null}
+                            onChange={v => update({maxCredits: v ?? undefined}, 'Đổi trần tín chỉ')} />
+                    </Space>
+                    <Space wrap>
+                        <Text>Mục tiêu kỳ chính</Text>
+                        <InputNumber aria-label="Mục tiêu kỳ chính" min={1} max={25} precision={0}
+                            placeholder="Tự động" style={{ width: 128 }} value={scenario.targetCredits ?? null}
+                            onChange={v => update({targetCredits: v ?? undefined}, 'Đổi mục tiêu tín chỉ')} />
+                    </Space>
+                    <Text type="secondary">Mục tiêu riêng từng kỳ được ưu tiên. CP-SAT có thể nới trần khi đặt mục tiêu hoặc ghim môn. Clingo dùng quy định riêng.</Text>
                     <Space wrap>
                         <Text>Học xong trước</Text>
                         <Select allowClear style={{ width: 180 }} placeholder="Không giới hạn" value={scenario.graduateBy}
@@ -514,7 +563,11 @@ const RecommendationsPage = () => {
     const planTab = (
         <div className="stack">
             {commandBar}
-            {saveError && <Alert type="warning" showIcon title={`Chưa lưu được trạng thái trang: ${saveError}`} />}
+            {solve.error instanceof ApiError && solve.error.status === 503 && (
+                <Alert type="warning" showIcon title="Bộ giải đang bận hoặc chưa phản hồi. Vui lòng thử lại sau."
+                    action={<Button onClick={() => runSolve()} loading={solve.isPending}>Thử lại</Button>} />
+            )}
+            {saveError && <Alert type="warning" showIcon action={<Button onClick={() => setRetry(n => n+1)}>Thử lưu lại</Button>} title={`Chưa lưu được trạng thái trang: ${saveError}`} />}
             {kpiRow}
             <div style={{ display: 'grid', gap: 16, alignItems: 'start',
                 gridTemplateColumns: !wide ? 'minmax(0, 1fr)' : panelOpen ? 'minmax(0, 1fr) 320px' : 'minmax(0, 1fr) 44px' }}>
@@ -558,7 +611,14 @@ const RecommendationsPage = () => {
                                     <Button size="small" type="text" aria-label={p.starred ? 'Bỏ mốc' : 'Đặt làm mốc'}
                                         icon={<LuStar fill={p.starred ? 'currentColor' : 'none'} />}
                                         onClick={() => setPlans(list => list.map(x => ({ ...x, starred: x.id === p.id ? !x.starred : false })))} />
-                                    <Text strong>{p.name}</Text>
+                                    <Text strong editable={{ maxLength: 120, onChange: raw => {
+                                        const name = raw.trim();
+                                        if (!name || plans.some(x => x.id !== p.id && x.name === name)) {
+                                            Modal.warning({ title: 'Tên kế hoạch trống hoặc đã tồn tại.' });
+                                            return;
+                                        }
+                                        setPlans(list => list.map(x => x.id === p.id ? { ...x, name } : x));
+                                    } }}>{p.name}</Text>
                                     {p.starred && <Tag color="magenta">Mốc</Tag>}
                                     {p.id === viewingId && <Tag color="blue">Đang xem</Tag>}
                                     {!p.checked && <Tag>chưa kiểm</Tag>}
@@ -632,12 +692,13 @@ const RecommendationsPage = () => {
                 open={saveOpen}
                 okText="Lưu"
                 cancelText="Hủy"
-                onOk={savePlan}
+                onOk={savePlan} okButtonProps={{ disabled: duplicate }}
                 onCancel={() => setSaveOpen(false)}
                 destroyOnHidden
             >
                 <Space orientation="vertical" style={{ width: '100%' }}>
-                    <Input autoFocus placeholder={`Tên bản, vd Không học hè (mặc định "Bản ${plans.length + 1}")`} value={planName}
+                    {duplicate && <Text type="danger">Tên bản đã tồn tại.</Text>}
+                    <Input autoFocus placeholder={`Tên bản, vd Không học hè (mặc định "${defaultName}")`} value={planName}
                         maxLength={60} onChange={e => setPlanName(e.target.value)} onPressEnter={savePlan} aria-label="Tên bản lộ trình" />
                     <Text type="secondary" style={{ fontSize: 12 }}>
                         Lưu cả lộ trình và mọi giả định what-if. Giữ tối đa {MAX_PLANS} bản; quá thì bỏ bản cũ nhất chưa gắn sao.

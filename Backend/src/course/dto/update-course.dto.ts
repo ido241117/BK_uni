@@ -1,4 +1,6 @@
-import { PartialType } from '@nestjs/swagger';
+import { IntersectionType, PartialType } from '@nestjs/swagger';
 import { CreateCourseDto } from './create-course.dto';
 
-export class UpdateCourseDto extends PartialType(CreateCourseDto) {}
+import { ReplaceOpenedSemestersDto } from './replace-opened-semesters.dto';
+
+export class UpdateCourseDto extends IntersectionType(PartialType(CreateCourseDto), PartialType(ReplaceOpenedSemestersDto)) {}

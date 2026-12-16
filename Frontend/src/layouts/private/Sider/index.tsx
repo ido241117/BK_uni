@@ -52,7 +52,7 @@ export const AppSider = ({ collapsed, onToggle }: { collapsed: boolean; onToggle
                     items={menuItems}
                     selectedKeys={activePath ? [activePath] : []}
                     onClick={({ key }) => navigate(key)}
-                    style={{ background: 'transparent', borderInlineEnd: 'none' }}
+                    style={{ width: '100%', background: 'transparent', borderInlineEnd: 'none' }}
                 />
             </nav>
 

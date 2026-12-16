@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation } from 'react-router';
 import { filterSidebarMenu, sidebarMenu } from '@/config/sider-options';
-import { useAuthzStore } from '@/stores';
+import { useAuthStore } from '@/stores';
 import type { NavItem } from '@/types';
 
 const findActiveItem = (items: NavItem[], pathname: string): NavItem | undefined => items
@@ -11,12 +11,11 @@ const findActiveItem = (items: NavItem[], pathname: string): NavItem | undefined
 /** Mục menu người dùng hiện tại được thấy + mục đang active, dùng chung cho sidebar (desktop) và bottom nav (mobile). */
 export const useNavItems = () => {
     const { pathname } = useLocation();
-    const can = useAuthzStore(state => state.can);
-    const is = useAuthzStore(state => state.is);
+    const role = useAuthStore(state => state.account?.role);
 
     const items = useMemo(
-        () => filterSidebarMenu(sidebarMenu, item => is(item.roles) && can(item.permission)),
-        [can, is],
+        () => filterSidebarMenu(sidebarMenu, item => role !== undefined && item.roles.includes(role)),
+        [role],
     );
 
     return { items, activePath: findActiveItem(items, pathname)?.path };

@@ -23,11 +23,12 @@ export class AuthService {
 
   async register(dto: RegisterDto) {
     this.validatePasswordLength(dto.password);
-    const user = await this.users.createStudent(
-      dto.email.trim().toLowerCase(),
-      await bcrypt.hash(dto.password, 10),
-    );
-    return this.publicUser(user);
+    const email = dto.email.trim().toLowerCase();
+    const password = await bcrypt.hash(dto.password, 10);
+    return this.sessions.manager.transaction(async manager => {
+      const user = await this.users.createStudent(email, password, manager.getRepository(User));
+      return this.createSession(user, manager.getRepository(AuthSession));
+    });
   }
 
   async login(dto: LoginDto) {
@@ -37,8 +38,12 @@ export class AuthService {
     if (!user || !matches) {
       throw new UnauthorizedException('Email hoặc mật khẩu không chính xác.');
     }
+    return this.createSession(user);
+  }
+
+  private async createSession(user: User, sessions = this.sessions) {
     const ttl = this.config.getOrThrow<number>('SESSION_TTL_SECONDS');
-    const session = await this.sessions.save(this.sessions.create({
+    const session = await sessions.save(sessions.create({
       user_id: user.id,
       expires_at: new Date(Date.now() + ttl * 1000),
     }));

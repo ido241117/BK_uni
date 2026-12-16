@@ -1,23 +1,21 @@
-import { Column, Entity, JoinColumn, ManyToOne, Unique } from 'typeorm';
-import { BaseEntityCustom } from '../../common/entities/base-custom.entity';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm';
 import { CurriculumCourse } from './curriculum-course.entity';
 import { CourseCategory } from './course-category.entity';
 
-@Entity('course_category_members')
-@Unique('UQ_course_category_member', ['category_id', 'course_id'])
-export class CourseCategoryMember extends BaseEntityCustom {
+@Entity('knowledge_block_courses')
+export class CourseCategoryMember {
   @Column({ type: 'uuid' })
   curriculum_id!: string;
 
-  @Column({ type: 'uuid' })
+  @PrimaryColumn({ type: 'uuid', name: 'block_id' })
   category_id!: string;
 
-  @Column({ type: 'uuid' })
+  @PrimaryColumn({ type: 'uuid' })
   course_id!: string;
 
   @ManyToOne(() => CourseCategory, { onDelete: 'CASCADE' })
   @JoinColumn([
-    { name: 'category_id', referencedColumnName: 'id', foreignKeyConstraintName: 'FK_category_member_category' },
+    { name: 'block_id', referencedColumnName: 'id', foreignKeyConstraintName: 'FK_category_member_category' },
     { name: 'curriculum_id', referencedColumnName: 'curriculum_id', foreignKeyConstraintName: 'FK_category_member_category' },
   ])
   category!: CourseCategory;

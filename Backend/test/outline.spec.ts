@@ -12,21 +12,20 @@ import { CourseRelation } from '../src/curriculum/entities/course-relation.entit
 import { CurriculumCourse } from '../src/curriculum/entities/curriculum-course.entity';
 import { Curriculum } from '../src/curriculum/entities/curriculum.entity';
 import { CourseRelationType } from '../src/curriculum/enum/course-relation-type';
-import { CourseOutlineImport } from '../src/outline/entities/course-outline-import.entity';
-import { CourseOutlinePrerequisite } from '../src/outline/entities/course-outline-prerequisite.entity';
+import { CourseOutlineRelation } from '../src/outline/entities/course-outline-relation.entity';
 import { CourseOutline } from '../src/outline/entities/course-outline.entity';
 import { OutlineImportService } from '../src/outline/outline-import.service';
-import { OutlineRichContent } from '../src/outline/outline-rich-content';
 import { OutlineController } from '../src/outline/outline.controller';
 import { OutlineService } from '../src/outline/outline.service';
 import { User } from '../src/user/entities/user.entity';
 import { ROLE } from '../src/user/enum/role';
+import { skipDuplicateTypes } from './pg-mem-types';
 
 const origin = 'http://localhost:5173';
 const adminId = randomUUID();
 let currentRole: ROLE = ROLE.ADMIN;
 const entities = [
-  User, Course, Curriculum, CurriculumCourse, CourseRelation, CourseOutline, CourseOutlinePrerequisite, CourseOutlineImport,
+  User, Course, Curriculum, CurriculumCourse, CourseRelation, CourseOutline, CourseOutlineRelation,
 ];
 
 @Module({
@@ -35,6 +34,7 @@ const entities = [
       useFactory: () => ({ type: 'postgres', autoLoadEntities: true }),
       dataSourceFactory: async () => {
         const db = newDb();
+        skipDuplicateTypes(db);
         db.public.registerFunction({ name: 'current_database', returns: DataType.text, implementation: () => 'test' });
         db.public.registerFunction({ name: 'version', returns: DataType.text, implementation: () => 'PostgreSQL 17' });
         db.public.registerFunction({ name: 'gen_random_uuid', returns: DataType.uuid, implementation: randomUUID, impure: true });
@@ -48,7 +48,7 @@ const entities = [
     TypeOrmModule.forFeature(entities),
   ],
   controllers: [OutlineController],
-  providers: [OutlineService, OutlineImportService, OutlineRichContent],
+  providers: [OutlineService, OutlineImportService],
 })
 class OutlineTestModule {}
 
@@ -134,7 +134,7 @@ describe('Course outlines API', () => {
     expect(wrong.body.message).toContain('format_version');
   });
 
-  it('creates outlines, skips invalid ones and leaves system data untouched', async () => {
+  it('creates outlines, skips invalid ones with a reason and leaves system data untouched', async () => {
     const response = await post(documentOf([
       outline('CO2003', '13.1', '261'),
       outline('CO2003', '14.1', '261', { course_code: 'co2003' }),
@@ -151,7 +151,10 @@ describe('Course outlines API', () => {
     ])).expect(201);
 
     expect(response.body.data).toMatchObject({ received: 7, created: 4, updated: 0, unchanged: 0, skipped: 3 });
-    expect(response.body.data.issues.map((issue: { index: number }) => issue.index)).toEqual([4, 5, 6]);
+    const issues = response.body.data.issues as { index: number; errors: string[] }[];
+    expect(issues.map(issue => issue.index)).toEqual([3, 4, 5, 6]);
+    // CO1027 chưa có trong danh mục: bỏ điều kiện môn đó, vẫn nhập đề cương CO3135.
+    expect(issues[0].errors[0]).toContain('CO1027');
 
     // Dữ liệu hệ thống giữ nguyên.
     expect(await courses.count()).toBe(2);
@@ -172,21 +175,22 @@ describe('Course outlines API', () => {
     expect(detail.body.data.selected.prerequisites.map((item: { related_course_code: string }) => item.related_course_code)).toEqual(['CO2003']);
   });
 
-  it('keeps content_rich out of content and the hash, and falls back when the column is missing', async () => {
-    // Bảng ở đây sinh từ entity, không có cột content_rich (giống database chưa chạy migration 1795900000000).
+  it('stores the formatted version as content and skips courses missing from the catalogue', async () => {
     const rich = { sessions: [{ order: 1, label: '1', content: { vi: '**Giới thiệu**', en: null }, items: [] }] };
     const response = await post(documentOf([
       outline('CO2003', '13.1', '261', { content_rich: rich }),
-      outline('CO1027', '9.1', '261', { content_rich: rich }),
+      outline('CO1027', '9.1', '261'),
     ])).expect(201);
-    expect(response.body.data).toMatchObject({ created: 1, updated: 0, unchanged: 1, rich_updated: 0 });
+    expect(response.body.data).toMatchObject({ created: 0, updated: 1, unchanged: 0, skipped: 1 });
+    expect(response.body.data.issues).toEqual([expect.objectContaining({ index: 1, errors: ['Mã môn chưa có trong danh mục'] })]);
 
-    const detail = await request(server()).get('/api/course-outlines/by-code/CO1027?semester=262').expect(200);
-    expect(detail.body.data.selected.content_rich).toBeNull();
-    expect(detail.body.data.selected.content.content_rich).toBeUndefined();
-    expect(detail.body.data.selected.content.sessions[0].content.vi).toBe('Giới thiệu');
+    const versions = (await request(server()).get('/api/course-outlines/by-code/CO2003?semester=262').expect(200)).body.data.versions;
+    const id = versions.find((item: { version: string }) => item.version === '13.1').id;
+    const detail = await request(server()).get(`/api/course-outlines/${id}`).expect(200);
+    expect(detail.body.data.content.sessions[0].content.vi).toBe('**Giới thiệu**');
+    expect(detail.body.data.content.content_rich).toBeUndefined();
 
-    const invalid = await post(documentOf([outline('CO1027', '9.2', '261', { content_rich: 'x' })])).expect(201);
+    const invalid = await post(documentOf([outline('CO2003', '9.2', '261', { content_rich: 'x' })])).expect(201);
     expect(invalid.body.data.issues[0].errors).toContain('content_rich phải là object hoặc null');
   });
 
@@ -221,9 +225,5 @@ describe('Course outlines API', () => {
     })]);
     expect(await relations.count()).toBe(1);
 
-    const imports = await request(server()).get('/api/course-outlines/imports').expect(200);
-    // File sai định dạng bị từ chối trước khi ghi nhật ký, nên chỉ có 5 lần nhập.
-    expect(imports.body.data).toHaveLength(5);
-    expect(imports.body.data[0]).toMatchObject({ channel: 'api', created_by: adminId });
   });
 });

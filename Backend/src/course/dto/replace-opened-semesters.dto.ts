@@ -7,6 +7,6 @@ export class ReplaceOpenedSemestersDto {
   @ArrayUnique()
   @IsString({ each: true })
   @MaxLength(3, { each: true })
-  @Matches(/^[0-9]{2}[123]$/, { each: true, message: 'Mã học kỳ phải có dạng YYH, ví dụ 251.' })
+  @Matches(/^[1-9][0-9][123]$/, { each: true, message: 'Mã học kỳ phải có dạng YYH, ví dụ 251.' })
   semester_codes!: string[];
 }

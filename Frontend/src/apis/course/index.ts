@@ -36,7 +36,7 @@ export const getOpenedSemesters = (courseId: string) =>
 export const createCourse = (payload: CoursePayload) =>
     queryMethod.post<Course>('/courses', payload);
 
-export const updateCourse = (courseId: string, payload: Partial<CoursePayload>) =>
+export const updateCourse = (courseId: string, payload: Partial<CoursePayload> & { semester_codes?: string[] }) =>
     queryMethod.patch<Course>(`/courses/${courseId}`, payload);
 
 export const deleteCourse = (courseId: string) =>
