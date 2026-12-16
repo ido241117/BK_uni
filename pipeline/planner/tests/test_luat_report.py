@@ -112,3 +112,39 @@ def test_hoc_cai_thien_mon_tot_nghiep_can_du_moc():
                 rules={"graduation_thresholds": {"internship": 0.75}})
     assert giai(fx, improve=["T"], locked=[o("T", "261"), o("C", "262")])["status"] == "UNSAT"
     assert giai(fx, improve=["T"], locked=[o("T", "262"), o("C", "261")])["status"] == "OPTIMAL"
+
+
+# --- 3. Phan du cua khoi tu chon -----------------------------------------------------------------
+
+def _khoi_va_tu_do(**them):
+    return [khoi("K", ["K1", "K2", "K3"], 3, **them),
+            khoi("TD", [], 3, pool_scope="any", pool_course_credits=3)]
+
+
+def test_khoi_khong_cho_chuyen_thi_phan_du_khong_tinh_tu_do():
+    # Can 3 TC khoi K + 3 TC tu do. K1, K2 da dat: duoc chuyen thi xong; khong duoc thi con thieu mot o tu do.
+    duoc = giai(de_bai([], groups=_khoi_va_tu_do(), passed=["K1", "K2"]))
+    assert duoc["status"] == "OPTIMAL" and plan_map(duoc) == {}
+    khong = giai(de_bai([], groups=_khoi_va_tu_do(surplus_transferable=False), passed=["K1", "K2"]))
+    assert khong["status"] == "OPTIMAL" and list(plan_map(khong)) == ["FREE_3_1"]
+
+
+def test_khong_tu_them_mon_thua_de_day_tai():
+    # Con thieu dung 6 TC. Sinh vien muon 12 TC o 261 (muc mem ST): bo giai van chi xep 6 TC.
+    r = giai(de_bai([], groups=_khoi_va_tu_do()), semester_targets={"261": 12})
+    assert r["status"] == "OPTIMAL" and sum(s["credits"] for s in r["semesters"]) == 6
+
+
+def test_mon_sinh_vien_xin_van_duoc_du():
+    # Ghim ca ba mon cua khoi K (9 TC, can 6): yeu cau cua sinh vien duoc ton trong, khong them o tu do.
+    r = giai(de_bai([], groups=_khoi_va_tu_do()), locked=[o("K1", "261"), o("K2", "261"), o("K3", "261")])
+    assert r["status"] == "OPTIMAL" and plan_map(r) == {"K1": "261", "K2": "261", "K3": "261"}
+
+
+def test_duong_tong_quat_cung_khong_them_mon_thua():
+    # Khoi co mon 2 TC va 3 TC thi dung phan bo tung mon. Can 4 TC: {3, 3}, {3, 2} hoac {2, 2}; khong bao gio 3 mon.
+    fx = de_bai([], groups=[khoi("K", ["K1", "K2", "K3", "K4"], 4)])
+    for c in fx["courses"][2:]:
+        c["credits"] = 2
+    r = giai(fx, semester_targets={"261": 12})
+    assert r["status"] == "OPTIMAL" and len(plan_map(r)) == 2

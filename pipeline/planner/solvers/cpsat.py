@@ -94,7 +94,8 @@ TANG = [
 LECH_REPORT = [
     "So TC muon (ST) nang tran SINH VIEN tu dat len muon + 2 (Pods 23/11); report: target khong nang tran.",
     "Quan he prior bi bo qua (facts.IGNORED_RELATIONS); report: prior tinh nhu tien quyet (M3).",
-    "Duong nhanh _nhom_duong_nhanh khong ep 'mon xep phai lap mot khoi' (report H2); duong tong quat co ep.",
+    "Tu chon tu do: o FREE_ nguyen mon (thieu 1 TC van xep o 3 TC); report dem theo TC con thieu.",
+    "Phan du chi sang khoi tu do; report cho khoi khac nhan (surplus_to) va mon 'khong tinh' khong cong TC.",
     "Phan vuot muc truong la muc rieng SM dung dau (sau ST); report: gop vao S11. Pods de S11 sau S2 (08/12).",
 ]
 
@@ -221,6 +222,7 @@ def _quy_dinh_nhom(m: _MoHinh) -> None:
             if c in credits and c not in compulsory and (c in m.passed or c in m.taken):
                 alloc[c, k] = model.new_bool_var(f"alloc_{c}_{k}")
                 model.add(alloc[c, k] <= m.done(c))
+    prior = _da_dat_hoac_xin(m)
     by_course: dict[str, list[Any]] = {}
     for (c, _), var in alloc.items():
         by_course.setdefault(c, []).append(var)
@@ -235,7 +237,12 @@ def _quy_dinh_nhom(m: _MoHinh) -> None:
             continue
         mine = [(c, var) for (c, j), var in alloc.items() if j == k]
         if group.get("required_credits") is not None:
-            model.add(sum(credits[c] * var for c, var in mine) >= group["required_credits"])
+            total = sum(credits[c] * var for c, var in mine)
+            model.add(total >= group["required_credits"])
+            if group.get("required_count") is None:
+                for c, var in mine:  # 16/12: mon tu them phai can: bo no ra thi khoi thieu TC
+                    if c not in prior:
+                        model.add(total - credits[c] < group["required_credits"]).only_enforce_if(var)
         if group.get("required_count") is not None:
             model.add(sum(var for _, var in mine) >= group["required_count"])
         if group.get("max_credits") is not None:
@@ -272,7 +279,7 @@ def _nhom_duong_nhanh(m: _MoHinh, groups: list[dict[str, Any]]) -> bool:
         model.add(have >= need * per)
         if g.get("max_credits") is not None and need * per > g["max_credits"]:
             model.add_bool_or([])  # khong phan bo nguyen mon nao vua tran
-        if free_groups and g.get("max_credits") is None:
+        if free_groups and _du_sang_tu_do(g):
             ex = model.new_int_var(0, sum(credits[c] for c in members), f"surplus_{k}")
             model.add(ex <= have - need * per)
             surplus.append(ex)
@@ -282,7 +289,57 @@ def _nhom_duong_nhanh(m: _MoHinh, groups: list[dict[str, Any]]) -> bool:
                    if c in credits and (c not in in_curriculum or c not in origin_codes)]
         model.add(sum(credits[c] * m.done(c) for c in dict.fromkeys(native + outside)) + sum(surplus)
                   >= (g.get("required_credits") or 0))
+    _khong_xep_mon_thua(m, origin, free_groups, per_course)
     return True
+
+
+def _da_dat_hoac_xin(m: _MoHinh) -> set[str]:
+    """Mon da dat va mon sinh vien xin (ghim, hoc lai, muon hoc): chi cac mon nay moi duoc du so voi khoi."""
+    pins = {c for c, i in m.pins.items() if m.fails.get(c) != i}
+    return m.passed | pins | improvements(m.scenario) | set(m.prefs["wanted_courses"])
+
+
+def _du_sang_tu_do(group: dict[str, Any]) -> bool:
+    """Phan du cua khoi tu chon goc co duoc tinh vao tu chon tu do khong (giong normalize, ``origin_electives``)."""
+    return group.get("max_credits") is None and group.get("surplus_transferable") is not False
+
+
+def _khong_xep_mon_thua(m: _MoHinh, origin: list[dict[str, Any]], free_groups: list[dict[str, Any]],
+                        per_course: Any) -> None:
+    """16/12, report H2 cho duong nhanh: mon tu chon bo giai TU THEM chi vua du phan con thieu cua cac khoi.
+    Khong co luat nay, muc tieu tai ky (S11, S8, ST) co the keo them mon khong tinh vao khoi nao."""
+    model, credits = m.model, m.credits
+    prior = _da_dat_hoac_xin(m)
+
+    def total(codes: Any) -> Any:
+        return sum(credits[c] * m.done(c) for c in codes)
+
+    seen = {c for g in m.fixture["course_groups"] if g["kind"] == "required" for c in g["members"]}
+    shared, room, spare = [], 0, 0  # mon duoc sang tu do; TC con thieu cua khoi goc; TC du san co
+    for g in origin:
+        members = [c for c in g["members"] if c in credits]
+        if not members:
+            continue
+        seen |= set(members)
+        per = per_course(g)
+        need = per * max(-(-(g.get("required_credits") or 0) // per), g.get("required_count") or 0)
+        have = sum(credits[c] for c in members if c in prior)
+        added = [c for c in members if c not in prior]
+        if free_groups and _du_sang_tu_do(g):
+            shared += added
+            room += max(0, need - have)
+            spare += max(0, have - need)
+        else:
+            model.add(total(added) <= max(0, need - have))
+    accepted = {c for g in free_groups for c in [*g["members"], *(g.get("_free_candidates") or [])]} - seen
+    for c in m.open_courses:
+        if c not in prior and c not in seen and c not in accepted:
+            model.add(m.taken[c] == 0)  # khong thuoc khoi nao
+    for g in free_groups:
+        per = g["pool_course_credits"]
+        left = (g.get("required_credits") or 0) - spare - sum(credits[c] for c in accepted & prior if c in credits)
+        slots = -(-max(0, left) // per) * per  # o FREE_ nguyen mon: thieu 1 TC van can mot o
+        model.add(total(shared) + total(sorted(accepted - prior)) <= room + slots)
 
 
 def _quy_dinh_quan_he(m: _MoHinh) -> None:
