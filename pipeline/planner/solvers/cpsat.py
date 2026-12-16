@@ -135,6 +135,11 @@ class _MoHinh:
     def n(self) -> int:
         return len(self.semesters)
 
+    def attempts(self) -> dict[tuple[str, int], Any]:
+        """Moi lan hoc: bien x[c, i], va hang so 1 o ky gia dinh rot (x o do luon bang 0, xem HA). Luat cua truong
+        viet tren day thi rang buoc ca lan rot: khong the "rot" mot mon chua du dieu kien hoc."""
+        return {**self.x, **{(c, f): 1 for c, f in self.fails.items()}}
+
     def done(self, c: str):
         """Mon c dat khi ket thuc lo trinh (0/1): da dat, hoac duoc xep. Report: P^<=_{c,n}."""
         return 1 if c in self.passed else self.taken[c] if c in self.taken else 0
@@ -283,17 +288,17 @@ def _nhom_duong_nhanh(m: _MoHinh, groups: list[dict[str, Any]]) -> bool:
 def _quy_dinh_quan_he(m: _MoHinh) -> None:
     """H4 tien quyet (M3), H5 song hanh (M4) theo QD 285 Dieu 2. Cung vong lap tao bien muc mem S6
     (chien luoc: pha thu tu khuyen nghi), giu nguyen trinh tu tao bien."""
-    model, x = m.model, m.x
+    model, x, lan_hoc = m.model, m.x, m.attempts()
     for rel in m.fixture["course_relations"]:
         c, r, kind = rel["course_code"], rel["related_course_code"], rel["type"]
         if c not in m.taken or r in m.passed:
             continue
         if kind == "prerequisite":  # H4. "prior" bi bo qua (facts.IGNORED_RELATIONS, 18/11): xem LECH_REPORT
             for i in m.sems:
-                model.add(x[c, i] <= m.before(r, i))
+                model.add(lan_hoc[c, i] <= m.before(r, i))
         elif kind == "corequisite":  # H5: r dat truoc hoac hoc cung ky
             for i in m.sems:
-                model.add(x[c, i] <= m.before(r, i, inclusive=True))
+                model.add(lan_hoc[c, i] <= m.before(r, i, inclusive=True))
         elif kind == "recommended":  # S6 (chien luoc): pha khi c hoc ma r chua hoc o ky truoc
             broken = model.new_bool_var(f"kn_{c}_{r}")
             for i in m.sems:
@@ -310,13 +315,14 @@ def _quy_dinh_mo_mon(m: _MoHinh) -> None:
     """
     confirmed = {(r["course_code"], r["semester_code"]) for r in m.fixture["offerings"]["records"]
                  if r["status"] == "confirmed"} | offered_pairs(m.scenario)
+    lan_hoc = m.attempts()
     for rec in [r for r in m.fixture["offerings"]["records"] if r["status"] == "not-offered"]:
         key = (rec["course_code"], m.index.get(rec["semester_code"]))
-        if key in m.x:
-            m.model.add(m.x[key] == 0)
+        if key in lan_hoc:
+            m.model.add(lan_hoc[key] == 0)
     if offering_soft(m.fixture):
         return
-    for (c, i), var in m.x.items():
+    for (c, i), var in lan_hoc.items():
         sem = m.semesters[i - 1]
         terms_ok = None if c.startswith("FREE_") else offered_terms(m.fixture, c)
         if terms_ok is not None and sem[-1] not in terms_ok and (c, sem) not in confirmed:
@@ -329,7 +335,7 @@ def _quy_dinh_cap_do(m: _MoHinh) -> None:
     thresholds = year_thresholds(m.fixture)
     if level_enabled(m.fixture):
         cohort = m.fixture["curriculum"]["cohort"]
-        for (c, i), var in m.x.items():
+        for (c, i), var in m.attempts().items():
             level = course_level(c)
             if level is None:
                 continue
@@ -344,11 +350,13 @@ def _quy_dinh_cap_do(m: _MoHinh) -> None:
 def _quy_dinh_moc_tin_chi(m: _MoHinh) -> None:
     """H12 mon tot nghiep (thuc tap >= 65 %, DACN >= 70 %, DATN >= 85 % tong TC; QD 285 Dieu 15.5).
     Dem TC tich luy den het ky hoc mon do, khong tinh chinh mon do. Report: (M2) dang thu hai."""
+    lan_hoc = m.attempts()
     for g, need_credits in graduation_needs(m.fixture).items():
         if g not in m.taken:
             continue
         for i in m.sems:
-            m.model.add(m.acc_before(i) + m.acc_load[i] - m.credits[g] >= need_credits).only_enforce_if(m.x[g, i])
+            own = m.credits[g] * m.x[g, i]  # lan rot khong cong TC nen khong co gi de tru
+            m.model.add(m.acc_before(i) + m.acc_load[i] - own >= need_credits).only_enforce_if(lan_hoc[g, i])
 
 
 def _quy_dinh_tai_ky(m: _MoHinh) -> None:
@@ -416,10 +424,11 @@ def _ho_so_gia_dinh_rot(m: _MoHinh) -> None:
 
 def _ngoai_sinh_khong_mo(m: _MoHinh) -> None:
     """H8 phan kich ban: mon bao khong mo o ky (``scenario.not_offered``). Report: Omega ghi de Offer."""
+    lan_hoc = m.attempts()
     for rec in m.scenario.get("not_offered", []):
         key = (rec["course_code"], m.index.get(rec["semester_code"]))
-        if key in m.x:
-            m.model.add(m.x[key] == 0)
+        if key in lan_hoc:
+            m.model.add(lan_hoc[key] == 0)
 
 
 # ============================ Tang YEU CAU SINH VIEN (R_s) ============================
@@ -443,6 +452,7 @@ def _yeu_cau_ghim(m: _MoHinh) -> None:
     for item in m.scenario.get("locked", []):
         c, i = item["course_code"], m.index[item["semester_code"]]
         if m.fails.get(c) == i:
+            m.pins[c] = i  # ky khoa van giu lan rot da ghim
             continue  # ghim dung ky gia dinh rot: lan hoc do la lan rot, da tinh o HA
         if (c, i) in m.x:
             m.model.add(m.x[c, i] == 1)
@@ -455,7 +465,7 @@ def _yeu_cau_han(m: _MoHinh) -> None:
     """H10: xong moi mon truoc han ``graduate_by``."""
     if m.scenario.get("graduate_by"):
         deadline = m.index[m.scenario["graduate_by"]]
-        for (c, i), var in m.x.items():
+        for (c, i), var in m.attempts().items():
             if i > deadline:
                 m.model.add(var == 0)
 
@@ -464,14 +474,14 @@ def _yeu_cau_nghi_khoa_ky(m: _MoHinh) -> None:
     """HS: ky nghi de trong. HF: ky khoa chi giu mon ghim."""
     skipped = {m.index[s] for s in m.scenario.get("skip_semesters", []) if s in m.index}
     frozen = {m.index[s] for s in m.scenario.get("frozen_semesters", []) if s in m.index}
-    for (c, i), var in m.x.items():
+    for (c, i), var in m.attempts().items():
         if i in skipped or (i in frozen and m.pins.get(c) != i):
             m.model.add(var == 0)
 
 
 def _yeu_cau_ky_he(m: _MoHinh) -> None:
     """H14: ky he chi co mon khi sinh vien chon hoc ky he do (thuc tap luon duoc)."""
-    for (c, i), var in m.x.items():
+    for (c, i), var in m.attempts().items():
         if i in m.summer and not summer_allowed(m.fixture, m.scenario, c, m.semesters[i - 1]):
             m.model.add(var == 0)
 
