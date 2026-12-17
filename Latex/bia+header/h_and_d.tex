@@ -1,10 +1,11 @@
 %----------HEADER & FOOTER-------------
 
 %\usepackage{fancyhdr}
-\setlength{\headheight}{40pt}
+\setlength{\headheight}{27pt}
 \pagestyle{fancy}
 \fancyhead{} % clear all header fields
-\fancyhead[L]{
+\fancyhead[L]{%
+ {\renewcommand{\arraystretch}{1}%
  \begin{tabular}{rl}
     \begin{picture}(25,15)(0,0)
     \put(0,-8){\includegraphics[width=8mm, height=8mm]{image/hcmut.png}}
@@ -12,10 +13,10 @@
    \end{picture}&
 	
 	\begin{tabular}{l}
-		\textbf{\normalsize{Trường Đại học Bách Khoa}}\\[-1.5mm]
-		\textbf{\normalsize{Khoa Khoa học và Kỹ thuật Máy tính}}
+		\textbf{\normalsize{Ho Chi Minh University of Technology}}\\[-1.5mm]
+		\textbf{\normalsize{Faculty of Computer Science and Engineering}}
 	\end{tabular} 	
- \end{tabular}
+ \end{tabular}}%
 }
 
 \fancyfoot{} % clear all footer fields
