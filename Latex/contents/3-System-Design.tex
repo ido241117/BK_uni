@@ -1,9 +1,7 @@
 \section{System Design}
 \label{sec:sys-design}
 
-Building on the requirements and behavioural models identified in Section~\ref{sec:sys-analysis}, this section presents the proposed design of PODS and explains how each design decision addresses the needs of its stakeholders. It covers the system architecture, the database design and the user-interface design. Together, they form a clear specification for implementing a system that is correct with respect to curriculum rules, maintainable as curricula change, and able to explain its results to Students.
-
-\subsection{Architecture Designs}
+\subsection{System Architecture}
 \label{subsec:architecture-design}
 
 \subsubsection{Choice of Architecture}
@@ -36,19 +34,13 @@ Microservices (one service and one database per business area) & Areas can be de
 \end{longtable}
 \endgroup
 
-PODS therefore consists of \textbf{two services}: a \textbf{Backend service} in NestJS, organized as a modular monolith, and a stateless \textbf{Solver service} in FastAPI. The reasons are:
-\begin{itemize}
-    \item \textbf{Data integrity and privacy stay in one place.} The Backend is the only component connected to the database and the only place where users are authorized, so writes that span several tables run in one transaction (NFR-4.1) and personal data never leaves it except as a planning problem without identifying data (NFR-3.6).
-    \item \textbf{The solver can change on its own.} The Solver service is reached only through a versioned contract (NFR-6.1) and is built and deployed separately (NFR-6.4), so a solver can be updated, added or replaced without redeploying the Backend.
-    \item \textbf{Solving does not slow down the rest.} Solving runs on other machines; each Solver instance runs one problem at a time and answers ``busy'' when occupied, which bounds concurrent runs (NFR-5.4). If the Solver service stops, only roadmap generation is affected (NFR-5.5).
-    \item \textbf{The cost is small.} There is one more service to deploy and one network call that can fail; the service is stateless and exposes a single operation. Nothing is split by business area and the database is not split, so this is not a microservices architecture.
-\end{itemize}
+The chosen design keeps accounts, reference data and Student records in one transactional database. An import can therefore check the curriculum and update results atomically (NFR-4.1). A separate solver process isolates the computational workload and allows independent releases under a versioned contract (NFR-6.1). This adds a network failure mode. When the solver is unavailable, Students can still inspect their records and saved plans (NFR-5.4).
 
 \subsubsection{Logical and Physical Architecture}
 \label{subsubsec:architecture-logical}
 \label{subsubsec:architecture-physical}
 
-Figure~\ref{fig:system-architecture} shows the overall architecture of PODS.
+Figure~\ref{fig:system-architecture} separates the data path from the compute-intensive planning request.
 
 \begin{figure}[H]
     \centering
@@ -57,16 +49,9 @@ Figure~\ref{fig:system-architecture} shows the overall architecture of PODS.
     \label{fig:system-architecture}
 \end{figure}
 
-\begin{itemize}
-    \item \textbf{Frontend:} a single-page React application, the only user interface for Students and Admins. It calls the Backend through a REST API over HTTPS; every request that needs an account carries the session cookie.
-    \item \textbf{Backend service:} a NestJS modular monolith, divided into modules by the data they own (Section~\ref{subsubsec:impl-modules}). It is the only component connected to the database, through an ORM, and runs writes spanning several tables in one transaction (NFR-4.1).
-    \item \textbf{Solver service:} a FastAPI service offering the greedy, CP-SAT and \texttt{clingo} solvers. The Backend calls it over HTTPS with JSON that follows a versioned contract (NFR-6.1) and carries a shared service key (NFR-3.5). Each instance solves one problem at a time within a per-solver time limit and answers ``busy'' when occupied.
-    \item \textbf{PostgreSQL database:} the single source of record for reference data and student data (Section~\ref{subsec:database-design}).
-    \item \textbf{Planning rules:} the CP-SAT model and the ASP encoding loaded by the solvers. They are curriculum-independent; curriculum-specific information arrives as input.
-    \item \textbf{External components (grey):} myBK and the data ingestion scripts, which turn university data into the standard import files that the Admin imports.
-\end{itemize}
+The React client sends requests to the NestJS Backend over HTTPS. Only the Backend connects to PostgreSQL. Its modules share a transaction boundary for related writes (NFR-4.1). University files enter through the import interfaces after external preparation.
 
-The two services are deployed separately. The Solver service runs as a container on Google Cloud Run (region \texttt{asia-southeast1}) at \texttt{solver.pods.io.vn}, built and deployed by its own GitHub Actions workflow; Cloud Run starts more instances as solving requests arrive. The Backend, the static files of the Frontend and PostgreSQL are deployed independently of it; only the Backend can reach the database, and only a caller holding the service key can use the Solver service. The Backend finds the Solver service through two settings, its URL and its key (Section~\ref{subsec:impl-configuration}).
+The Backend sends a self-contained problem to the independently deployed FastAPI service on Cloud Run. The versioned request carries a service key (NFR-3.4, NFR-6.1). Curriculum-specific rules travel with the input, allowing the same service to run greedy search, CP-SAT or \texttt{clingo} for different cohorts. Section~\ref{subsubsec:impl-solver-call} describes the failure responses.
 
 \subsection{Database Design}
 \label{subsec:database-design}
@@ -98,7 +83,7 @@ The main modelling choices are:
 \begin{itemize}
     \item \textbf{Weak entities.} SPECIALIZATION and KNOWLEDGE\_BLOCK exist only within a curriculum, COURSE\_OUTLINE only as a version of a course, and PLAN only for a Student. CURRICULUM\_COURSE, COURSE\_RESULT and ASSUMPTION have two owners each: a curriculum course is identified by its curriculum and its course, a result by its Student and its course, and an assumption by its scenario, its course and its kind and semester.
     \item \textbf{ELECTIVE\_GROUP is a strong entity} with its own identifier, because group names are not unique within a curriculum.
-    \item \textbf{Course relations are attached to curriculum courses}, not to catalogue courses. In the real data, 5,474 relation rows correspond to only 1,126 distinct course pairs, all with the same type in every curriculum, so the relations are in fact shared. They are still kept per curriculum, so that importing one curriculum (UC10) cannot change another (NFR-1.4), and so that the database rejects a relation pointing to a course outside that curriculum.
+    \item \textbf{Course relations are attached to curriculum courses}, not to catalogue courses. In the real data, 5,474 relation rows correspond to only 1,126 distinct course pairs, all with the same type in every curriculum, so the relations are in fact shared. They are still kept per curriculum, so that importing one curriculum (UC10) cannot change another (NFR-1.3), and so that the database rejects a relation pointing to a course outside that curriculum.
     \item \textbf{STUDENT is a subclass of USER}, defined by \texttt{Role = 'student'}. Admins have no attributes of their own.
     \item \textbf{A SCENARIO is either current or belongs to a plan}: each Student has at most one current scenario, and each saved plan keeps the scenario it was created from.
 \end{itemize}
@@ -188,173 +173,269 @@ PostgreSQL indexes every primary key and \texttt{UNIQUE} constraint. Because the
 \endgroup
 
 \paragraph{Integrity constraints}
-Following NFR-1.3, the database rejects invalid data by itself wherever a declarative constraint is possible: keys and the ``same curriculum'' rule; an elective group has at least one requirement, and has a specialization if and only if it has a parent; an offering assumption names a semester; one baseline plan and one current scenario per Student; unique emails regardless of case; valid semester codes. A smoke test inserts a violating row for each constraint and expects it to be rejected. Three rules that would need triggers are kept by the curriculum importer (UC10): groups have only two levels, a group with scope \texttt{any} has no listed members, and mandatory course relations form no cycle.
+The database enforces curriculum membership, valid semesters, group requirements, email uniqueness and a single current scenario and baseline per Student (NFR-1.3). The importer checks group depth, empty membership for groups with scope \texttt{any}, and cycles in mandatory relations (UC10).
 
 \paragraph{Delete behaviour and size}
-\texttt{CASCADE} is used where child data means nothing without its parent (a curriculum and its blocks, groups and course relations; an account and all its personal data). \texttt{RESTRICT} is used where deleting would destroy someone else's data: a course still used by a curriculum, a result or a plan, or a curriculum still followed by a Student. With all reference data loaded, the database takes about 40~MB, three quarters of it outline content; one Student adds only a few tens of kilobytes.
+\texttt{CASCADE} removes dependent records such as the blocks of a deleted curriculum. \texttt{RESTRICT} protects a curriculum followed by a Student or a course referenced by a result or plan. Reference data occupies about 40~MB, roughly three quarters of it course outlines.
 
 \subsection{Class Diagram}
 \label{subsec:class-diagram}
 
-The class diagrams present the classes of PODS and their associations in UML notation, independently of the database schema. Unlike the ERD, they are split into two diagrams, reference data and student data.
+Figure~\ref{fig:class-reference} distinguishes a course from its placement in a curriculum. Figure~\ref{fig:class-student} links the profile to results, a current scenario and saved plans with separate snapshots. Classes with dashed borders refer to the shared catalogue.
 
-\begin{itemize}
-    \item \textbf{Reference data} (Figure~\ref{fig:class-reference}): a \emph{Curriculum} owns its specializations, knowledge blocks, elective groups and curriculum courses; a \emph{Curriculum course} places a catalogue \emph{Course} in the curriculum with its recommended term, and a \emph{Course relation} links two curriculum courses of the same curriculum. Each \emph{Course} has its offering history and its \emph{Course outline} versions. This data is imported by the Admin (UC10--UC12) and read by everyone.
-    \item \textbf{Student data} (Figure~\ref{fig:class-student}): an \emph{Account} with the Student role has one \emph{Academic profile}, which follows a curriculum and optionally aims at a specialization. The profile is composed of the \emph{Course results}, the current \emph{Scenario} (with its assumptions and pinned courses) and the saved \emph{Plans} (with their planned courses); each plan keeps the scenario that created it (UC01--UC08).
-\end{itemize}
-
-Data types and enumerations are drawn in green. Constraints that cannot be expressed by multiplicities are written as notes, for example \{unique (profile, course)\}, \{xor\} between the current scenario and the scenario of a plan, and at most one baseline plan per profile; Section~\ref{subsec:database-design} shows how the database enforces each of them. In the student data diagram, grey classes with a dashed border belong to the reference data diagram, and only their names are drawn.
-
-% Class diagrams on their own landscape pages, without header and footer
-\newgeometry{margin=1.2cm}
-\begin{landscape}
-    \thispagestyle{empty}
-    \begin{figure}[p]
-        \centering
-        \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/domain/class-diagram-reference-data.pdf}
-        \caption{Class diagram of the reference data}
-        \label{fig:class-reference}
-    \end{figure}
-\end{landscape}
-\begin{landscape}
-    \thispagestyle{empty}
-    \begin{figure}[p]
-        \centering
-        \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/domain/class-diagram-student-data.pdf}
-        \caption{Class diagram of the student data}
-        \label{fig:class-student}
-    \end{figure}
-\end{landscape}
-\restoregeometry
-\setlength{\headheight}{27pt} % restoregeometry resets the header height set in h_and_d.tex
+% Keep the UML figures on separate portrait pages at the normal text width.
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/domain/class-diagram-reference-data.pdf}
+    \caption{Class diagram of the curriculum and course catalogue}
+    \label{fig:class-reference}
+\end{figure}
+\clearpage
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,height=0.88\textheight,keepaspectratio]{image/domain/class-diagram-student-data.pdf}
+    \caption{Class diagram of the student data}
+    \label{fig:class-student}
+\end{figure}
+\clearpage
 
 \subsection{User Interface Design}
 \label{subsec:ui-design}
-
-PODS helps a Student answer three questions. Which courses have I completed? Which courses can I take next? How would my choices affect graduation? The following screens trace these decisions for a demonstration account in the 2023 Computer Science curriculum. The screenshots use synthetic grades and retain the Vietnamese labels that Students see in PODS (NFR-7.1).
-
-\subsubsection{Common Layout and Design Principles}
-\label{subsubsec:ui-layout}
-
-The sidebar keeps the study tools together and places the profile under Account. The header gives access to the signed-in account and display settings. Figure~\ref{fig:wf-layout} shows the shared layout with English labels. Subsequent figures focus on the content area.
-
+\newcommand{\podsfigure}[5]{%
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\linewidth]{image/ui/wf-layout.pdf}
-    \caption{Shared layout of the student pages}
-    \label{fig:wf-layout}
-\end{figure}
+    \includegraphics[trim=#2,clip,width=\linewidth,height=#3\textheight,keepaspectratio]{image/ui/current/#1.png}
+    \caption{#4}\label{fig:#5}
+\end{figure}}
 
-Three design decisions connect the screens.
-\begin{itemize}[nosep]
-    \item \textbf{Review before saving.} The Student can inspect an import or discard manual changes before updating the academic record.
-    \item \textbf{Separate progress from projections.} Analytics summarizes recorded results. The roadmap shows the consequences of assumptions about future semesters.
-    \item \textbf{Explain decisions in context.} Selecting a course reveals its dependencies. Opening a solver result shows which preferences the plan satisfies and where it falls short.
+\subsubsection{Design Objectives and Principles}
+
+Students need to distinguish three kinds of information when planning a degree: what the curriculum requires, what they have already completed and what a proposed schedule predicts. PODS gives each a distinct visual form. Tables describe requirements, charts summarise recorded progress and a semester board presents proposed course placements.
+
+\begin{itemize}[leftmargin=*,itemsep=3pt,topsep=4pt]
+    \item \textbf{Visual hierarchy.} The most useful summary sits above the evidence behind it. For example, the projected graduation semester appears above the individual course cards.
+    \item \textbf{Progressive disclosure.} A collapsed knowledge block shows earned credits. Expanding it exposes grades and editable statuses without opening a different page.
+    \item \textbf{Consistent feedback.} Text labels accompany colour cues. A warning identifies the affected course or preference so that the Student can interpret the colour in context.
 \end{itemize}
 
+\subsubsection{Visual Identity and Design System}
+
+Purple ties navigation and primary actions together. A soft tint marks the current destination, while a stronger fill gives an action such as saving a draft greater visual weight. White cards separate related information from the pale page background.
+
+\begin{table}[H]
+\centering\small
+\caption{Selected colours in the PODS light theme}\label{tab:pods-colours}
+\newcommand{\podsswatch}[1]{\definecolor{podsSample}{HTML}{#1}\fcolorbox{black!30}{podsSample}{\rule{0pt}{1.5ex}\hspace{1.4cm}}}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}lllp{.42\linewidth}@{}}
+\toprule
+Sample & Hex value & Role & Typical use \\
+\midrule
+\podsswatch{6E55C5} & \texttt{\#6E55C5} & Primary & Actions and selected controls \\
+\podsswatch{7C62D4} & \texttt{\#7C62D4} & Hover & Pointer feedback \\
+\podsswatch{5A43A8} & \texttt{\#5A43A8} & Active & Pressed controls \\
+\podsswatch{F1EBFF} & \texttt{\#F1EBFF} & Soft purple & Active navigation item \\
+\podsswatch{F9F8FD} & \texttt{\#F9F8FD} & Background & Page canvas \\
+\podsswatch{FFFFFF} & \texttt{\#FFFFFF} & Surface & Cards and dialogs \\
+\podsswatch{2C2643} & \texttt{\#2C2643} & Text & Headings and body copy \\
+\podsswatch{2F9E62} & \texttt{\#2F9E62} & Success & Positive feedback \\
+\podsswatch{D98300} & \texttt{\#D98300} & Warning & Records requiring review \\
+\podsswatch{BB4A68} & \texttt{\#BB4A68} & Error & Failed checks \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The interface pairs \emph{Plus Jakarta Sans} for headings with \emph{Nunito} for body text. The shared style definitions provide corner radii of 12, 18 and 26 pixels and page spacing that varies from 20 to 38 pixels with viewport width. Dark mode retains the same hierarchy with lighter purple accents on dark surfaces.
+
 \clearpage
-\subsubsection{Student Navigation Flow}
+\subsubsection{Information Architecture and Navigation}
 \label{subsubsec:ui-flow}
 
-After signing in, the Student can import results from myBK or record course statuses manually. Figure~\ref{fig:ui-flow} shows how the Student can check prerequisites and revise a proposed plan before choosing a roadmap.
+Figure~\ref{fig:ui-flow} groups the main destinations by access level. The public pages provide account access. After sign-in, the sidebar reflects the user's role. Students organise their own studies, while Admins maintain the reference data used across student accounts.
 
 \begin{figure}[H]
     \centering
-    \resizebox{!}{0.71\textheight}{\input{diagrams/ui/ui-flow.tex}}
-    \caption{Student navigation from sign-in to plan selection}
+    \resizebox{.94\linewidth}{!}{\input{diagrams/ui/ui-flow.tex}}
+    \caption{PODS sitemap showing public entry points and role-specific sidebar destinations}
     \label{fig:ui-flow}
 \end{figure}
 
+\paragraph{Grouping by purpose.}
+The first student group pairs \emph{Môn học \& kế hoạch} (Courses and Planning) with \emph{Gợi ý học phần} (Course Recommendation). Together these pages connect the academic record to the proposed plan. The second group contains three ways to examine the evidence behind a plan: curriculum requirements, recorded progress and course relationships. The profile has a separate account group because its curriculum and semester settings apply across pages.
+
+\paragraph{Local navigation.}
+A course name links to its outline. Within Course Recommendation, tabs switch between the roadmap and saved plans with comparison. Keeping these destinations inside their parent pages limits the number of permanent sidebar entries and preserves the context of the selected task.
+
 \clearpage
-\subsubsection{Course List and Academic Progress}
+\subsubsection{Common Interface Layout}
+\label{subsubsec:ui-layout}
+
+Figure~\ref{fig:wf-layout} separates the persistent workspace from the content of an individual page. The numbered regions show how the layout assigns different positions to system-wide messages, navigation and page-specific actions.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{.82\linewidth}{!}{\input{diagrams/ui/student-layout.tex}}
+    \caption{Shared student workspace with an optional page-level action}
+    \label{fig:wf-layout}
+\end{figure}
+
+The banner (1) reminds Students that a recommendation does not constitute official registration. The collapsible sidebar (2) marks the active destination. The header (3) pairs breadcrumbs with theme and account controls. Within the page, the heading (4) identifies the task, an optional action (5) applies to the page as a whole and the content area (6) holds the working data.
+
+\podsfigure{profile}{0 0 0 0}{.32}{The shared layout applied to the personal profile}{ui-profile}
+
+The profile groups curriculum, academic settings and account details in separate cards. Placing the save button inside the academic settings card indicates which fields it affects. The screenshots use synthetic records and retain the Vietnamese labels of the student interface (NFR-7.1).
+
+\clearpage
+\subsubsection{Main Student Interfaces}
 \label{subsubsec:ui-course-list}
 
-The Student selects a curriculum in the profile and records progress on the Course List page. Figure~\ref{fig:ui-courses} shows the course code, knowledge block, grade and status in one row. A Student who has just registered for a course can mark it as in progress even before a grade appears in myBK.
+\paragraph{Academic profile and course management.}
+The curriculum selected in Figure~\ref{fig:ui-profile} supplies the structure of the course record. An accordion places the block name and earned credits in a shared header. Expanded rows align the course code, title, credits, grade and status for comparison.
+
+\podsfigure{courses}{350bp 460bp 30bp 155bp}{.29}{An expanded knowledge block with status controls aligned on the right}{ui-courses}
+
+The action bar groups saving and discarding a draft above the list. Importing a workbook affects multiple rows, so PODS gives that operation a separate review dialog.
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{image/ui/current/courses.png}
-    \caption{Course list with editable statuses and controls for saving or discarding changes}
-    \label{fig:ui-courses}
+\centering
+\begin{minipage}{.49\linewidth}
+\includegraphics[width=\linewidth]{image/ui/current/import-review.png}
+\end{minipage}\hfill
+\begin{minipage}{.46\linewidth}
+\textbf{Review before committing changes.}
+
+The preview places the recorded status beside the incoming result. The course code anchors each row, making it possible to compare the two sources without switching between the application and the workbook.
+
+An amber panel lists discrepancies above the table. The warning remains separate from the paginated results so that the affected codes are visible even when their rows are on another page.
+
+The footer pairs a neutral cancellation control with a purple confirmation button. The option to replace the file remains near the preview.
+\end{minipage}
+\caption{Import dialog with a discrepancy summary and a row-by-row comparison}
+\label{fig:ui-import}
 \end{figure}
 
 \clearpage
-\paragraph{Reviewing a myBK import.}
-The Student uploads the Excel workbook exported from myBK. The preview places the current status beside the incoming result and grade. This lets the Student spot an unexpected change before it affects the analysis or the next solver run.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.96\linewidth]{image/ui/current/import-review.png}
-    \caption{Preview of incoming grades and curriculum discrepancies before confirmation}
-    \label{fig:ui-import}
-\end{figure}
-
-In Figure~\ref{fig:ui-import}, the warning lists three courses whose knowledge blocks differ between the file and the selected curriculum. The Student can choose another file, cancel the import or confirm the changes. The examples that follow use the previously saved record.
-
-\clearpage
-\subsubsection{Study Analytics}
-\label{subsubsec:ui-analytics}
-
-The summary separates the 78 credits with grades from the 11 credits in progress. Showing the credit count beside each GPA makes its basis explicit. The grade distribution and progress by knowledge block help the Student identify where work remains.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth,trim=0 1248bp 0 0,clip]{image/ui/current/analytics.png}
-    \caption{Grade distribution, credit totals and progress towards graduation milestones}
-    \label{fig:ui-analytics}
-\end{figure}
-
-The milestone indicators translate credit totals into planning decisions. For example, the credit threshold for the Specialized Project (CO4029) is 90. With 78 credits recorded, the Student still needs 12. Even passing all 11 credits in progress would leave one credit outstanding.
-
-\clearpage
-\subsubsection{Course Tree}
+\paragraph{Curriculum and course relationships.}
 \label{subsubsec:ui-skill-tree}
+The curriculum page and the course tree answer different questions about the same course. The teaching plan shows its suggested semester. The tree shows which other courses are connected to it.
 
-The Course Tree connects the progress record to course selection. In Figure~\ref{fig:ui-tree}, the Student selects CO2013 (Database Systems). The graph highlights related courses and fades unrelated paths. The side panel lists the connected courses so the Student can read their names without losing the selected node.
+\podsfigure{curriculum}{350bp 220bp 25bp 160bp}{.23}{Curriculum summary and the teaching plan grouped by semester}{ui-curriculum}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{image/ui/current/skill-tree.png}
-    \caption{Dependencies of CO2013 in the Computer Science curriculum}
-    \label{fig:ui-tree}
-\end{figure}
+The programme code and cohort remain above the tabs for the programme introduction, teaching plan, knowledge blocks, specialisations and regulations.
+
+\podsfigure{skill-tree}{350bp 0 20bp 80bp}{.35}{Selection of CO2013 with connected paths and a list of related courses}{ui-tree}
+
+In the tree, selecting a node dims unrelated paths. The graph preserves the position of the selection while the side panel provides full names and relationship labels. The layout selector distinguishes dependency depth from recommended semester, two different interpretations of horizontal position.
 
 \clearpage
-\subsubsection{Course Recommendation}
+\paragraph{Study analytics.}
+\label{subsubsec:ui-analytics}
+The analytics page places summary cards above two complementary charts. Each GPA card includes its scale and the number of graded credits. Separate cards distinguish earned credits from current enrolment, so an unfinished course has a visible place without counting towards completion.
+
+\podsfigure{analytics}{350bp 78bp 25bp 150bp}{.48}{Academic indicators above the grade distribution and curriculum progress charts}{ui-analytics}
+
+\textbf{Choosing a chart for each question.} Letter grades have short, ordered labels. Vertical columns give each grade a position along a common baseline, making frequencies easy to compare. Course categories have longer names, so the progress chart uses horizontal bars with labels on the left. Its legend distinguishes completed, ongoing and outstanding work.
+
+\textbf{Making the basis of a measure visible.} A progress percentage needs a denominator. The earned-credit card pairs the percentage with the number of credits earned and the programme requirement. The category chart also identifies requirements inferred from curriculum data. These annotations distinguish measured results from estimated targets where the Student encounters them.
+
+\clearpage
+\paragraph{Study plan recommendation.}
 \label{subsubsec:ui-recommendation}
+The roadmap combines two tasks that often alternate: adjusting preferences and inspecting the resulting schedule. A wide semester board occupies the left side of the workspace. A narrower panel keeps the planning inputs beside the board, allowing the Student to refer to a particular semester while adjusting a preference.
 
-\paragraph{Building a roadmap.}
-The semester board and solver settings share the same view. The Student can review the current plan while adjusting priorities, then press \emph{Giải} (Solve) to recalculate. The summary above the board shows the graduation semester, peak regular-semester load and summer credits.
+\podsfigure{roadmap}{360bp 0 25bp 175bp}{.57}{Roadmap with summary indicators, semester rows and a separate input panel}{ui-roadmap}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth,height=0.70\textheight,trim=0 354bp 0 0,clip,keepaspectratio]{image/ui/current/roadmap.png}
-    \caption{Semester roadmap and planning preferences for the demonstration account}
-    \label{fig:ui-roadmap}
-\end{figure}
+\textbf{Reading the schedule at two levels.} The summary strip gives the projected graduation semester, peak regular load and summer credits. Below it, a labelled row groups the course cards for each semester. This arrangement connects a high-level workload indicator to the courses responsible for it.
+
+\textbf{Distinguishing an edit from a computed result.} A change to a course placement may affect several later semesters. The board marks pending moves and the input panel collects changes awaiting a new solve. These cues identify the edits that the displayed solver summary has yet to incorporate.
 
 \clearpage
-\paragraph{Interpreting the result.}
-An optimal plan can leave some preferences unmet. The Student can open the result details to see how each preference affected the outcome. In Figure~\ref{fig:ui-details}, CP-SAT schedules the remaining 39 credits for graduation in semester 271. The busiest regular semester carries 21 credits, three above the preferred upper bound of 18.
+\paragraph{Result details and plan comparison.}
+The result drawer and the comparison table support two distinct judgements. The drawer explains how one plan meets individual preferences. The table aligns the same measures across two alternatives.
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.66\linewidth,height=0.56\textheight,keepaspectratio]{image/ui/current/details.png}
-    \caption{Satisfied and unmet preferences in the proposed roadmap}
-    \label{fig:ui-details}
+\centering
+\begin{minipage}{.41\linewidth}
+\centering
+\includegraphics[trim=0 405bp 0 0,clip,width=\linewidth]{image/ui/current/details.png}
+\end{minipage}\hfill
+\begin{minipage}{.54\linewidth}
+\textbf{Explaining a recommendation.}
+
+A single success message can obscure an unmet preference. The drawer separates the overall solver outcome from the checks below it. Each check pairs an icon with a short explanation.
+
+In this example, the workload falls within the preferred range, yet the proposed order of two courses differs from a recommendation. The warning names the courses involved. Additional assumptions and prerequisite data quality remain in expandable sections below the checks.
+\end{minipage}
+\caption{Result drawer separating the solver outcome from individual checks}
+\label{fig:ui-details}
 \end{figure}
 
-A Student who finds this workload too high can return to the settings, give workload balance a higher priority and solve again. Saving the first result preserves a reference for comparison.
+\podsfigure{compare}{865bp 265bp 35bp 410bp}{.285}{Aligned comparison metrics and the coverage note for the faculty reference}{ui-compare}
+
+Selectors above the columns identify the alternatives. Each row gives one measure in the same units on both sides. A note below the table states how many courses have a recommended semester. This qualification matters when the faculty reference contains only a partial schedule.
 
 \clearpage
-\paragraph{Comparing plans.}
-The comparison tab lets the Student choose two alternatives and inspect them side by side. Figure~\ref{fig:ui-compare} compares the current roadmap with the faculty's teaching plan. The first rows show when each plan ends and how heavily it loads the busiest semester.
+\subsubsection{Administrative Interfaces}
+\label{subsubsec:ui-admin}
+
+An Admin may need to correct a course in the catalogue, build a curriculum or change how a course fits into one curriculum. PODS separates these tasks into \emph{Quản lý môn học} (Course Management) and \emph{Chương trình đào tạo} (Curricula). Both pages open with a searchable table. Actions that concern the page as a whole, such as creating a record or importing a file, sit in the page header. Actions that concern a single record sit at the end of its row.
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]{image/ui/current/compare.png}
-    \caption{Current roadmap compared with the faculty's teaching plan}
-    \label{fig:ui-compare}
+\centering
+\begin{tikzpicture}[font=\small,
+    adminbox/.style={draw=black,rounded corners=3pt},
+    admintext/.style={text=black,font=\small\bfseries},
+    adminbutton/.style={draw=black,rounded corners=3pt,fill=white,font=\footnotesize}]
+    \foreach \y/\heading/\first/\second in {0/Curricula/Import file/Create,-5.65/Course Management/Import outlines/Add course}{
+       \begin{scope}[shift={(0,\y)}]
+       \draw[adminbox,fill=white] (0,0) rectangle (15.4,-4.95);
+       \node[admintext,anchor=west] at (.3,-.48) {\heading};
+       \draw[adminbutton] (9.6,-.2) rectangle (12.2,-.76) node[midway]{\first};
+       \draw[adminbutton] (12.35,-.2) rectangle (14.95,-.76) node[midway]{\second};
+       \draw[adminbox,fill=white] (.45,-.95) rectangle (7.6,-1.73) node[midway]{Search by code or name};
+       \draw[adminbox,fill=white] (.45,-2) rectangle (14.95,-3.72);
+       \draw[adminbox,fill=white] (.45,-2) rectangle (14.95,-2.82);
+       \ifdim\y pt=0pt
+          \foreach \x/\h/\v in {1/Code/CS-2023-KHMT,4.6/Programme name/Computer Science,9.6/Cohort/2023,11.6/Actions/{Edit, Delete}}{
+              \node[anchor=west,admintext] at (\x,-2.41) {\h};
+              \node[anchor=west] at (\x,-3.25) {\v};}
+       \else
+          \foreach \x/\h/\v in {1/Code/CO2013,3.6/Course name/Database Systems,8.6/Credits/4,10.6/Actions/{View, Edit, Delete}}{
+              \node[anchor=west,admintext] at (\x,-2.41) {\h};
+              \node[anchor=west] at (\x,-3.25) {\v};}
+       \fi
+       \node[anchor=east] at (14.95,-4.27) {Previous \quad 1 \quad 2 \quad Next};
+       \end{scope}
+    }
+\end{tikzpicture}
+\caption{Schematic views of the administrative lists with page-level and row-level actions}
+\label{fig:ui-admin}
 \end{figure}
 
-The teaching plan gives a reference semester only for courses with a recommended placement. In this example, the interface reports that just 4 of the 85 remaining course entries have such a placement. The earlier date in the reference column therefore does not establish that the Student can complete all remaining requirements by semester 262.
+\paragraph{Building a curriculum.}
+The curriculum table pairs the programme name with its code and cohort. An Admin can start a curriculum in two ways. A short form records the general settings: code, name, cohort, duration, the credit limits per semester and whether a specialisation is compulsory. Alternatively, an import reads a structured curriculum file and previews the additions, changes and removals in each section before the Admin confirms them. In both cases, the linked name opens a detail page. Its header repeats the general settings and offers editing and deletion. Seven tabs below the header follow the structure of a curriculum (Table~\ref{tab:ui-admin-tabs}).
+
+\begin{table}[H]
+\centering\small
+\caption{Tabs of the curriculum detail page}\label{tab:ui-admin-tabs}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}P{.25\linewidth}P{.39\linewidth}P{.3\linewidth}@{}}
+\toprule
+Tab & Content & Actions \\
+\midrule
+\emph{Môn trong CTĐT} (Courses) & Courses with their recommended year, term and knowledge blocks & Add from the catalogue, edit, remove \\
+\emph{Khối kiến thức} (Knowledge blocks) & Named blocks; the block code determines the block type & Create, edit members, delete \\
+\emph{Nhóm tự chọn} (Elective groups) & Requirements in courses or credits over a listed or open pool & Create, edit, delete \\
+\emph{Chuyên ngành} (Specialisations) & Specialisations and the blocks that narrow an elective group & Create, edit, delete; add a narrowing block \\
+\emph{Quan hệ môn} (Course relationships) & Prerequisite, prior, corequisite and recommended links & Edit per course; cycle warning \\
+\emph{Điều kiện tốt nghiệp} (Graduation conditions) & Zero-credit requirements in each condition block & Add, replace, remove \\
+\emph{Đối chiếu đề cương} (Outline comparison) & Relationship differences against the outlines for a semester & Read only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each tab edits one aspect of the selected curriculum, which remains the common context across all seven. The address records the active tab, so reloading the page or sharing its link returns to the same view. Destructive actions require confirmation and state what else they remove. For example, deleting a specialisation also deletes its narrowing blocks, while removing a course from a curriculum leaves the course in the shared catalogue.
+
+\paragraph{Catalogue changes.}
+The course table places row actions beside the course code, title and credit value: view the student-facing page, edit and delete. A modal form keeps the record being edited separate from the list behind it. Besides the code, title and credits, the form records two scheduling rules: the graduation course type (internship, specialised project or thesis) that sets the credit threshold for registration, and whether the course is unavailable in summer semesters. On the curriculum side, the knowledge block tab warns when a course in the graduation block lacks a type and lets the Admin set it beside the course. Expanding a row lists the semesters in which the course has been offered, and each semester can be removed individually. The outline import appears at page level, distinguishing a file operation from a change to one course.

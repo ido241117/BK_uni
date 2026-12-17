@@ -4,6 +4,7 @@ Every diagram in the report is built from a source in this folder. The PDF used 
 
 | Folder | Diagrams | Kind of source | Report figure |
 |---|---|---|---|
+| `implementation/` | 3 source trees | TikZ standalone, shared tree-style.tex | image/implementation/ |
 | `usecase/` | 7 use case diagrams | TikZ standalone, style `uc-style.tex` | `image/usecase/` |
 | `sequence/` | 9 sequence diagrams | TikZ standalone, style `seq-style.tex` | `image/sequence/` |
 | `activity/` | 2 activity diagrams | TikZ standalone, style `act-style.tex` | `image/activity/` |

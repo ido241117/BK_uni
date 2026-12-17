@@ -6,79 +6,38 @@ This appendix gives the configuration of each service and the steps to rebuild P
 \subsection{Environment Variables}
 \label{subsubsec:impl-env}
 
-The Backend reads its configuration from environment variables (a \texttt{.env} file, with a template in \texttt{.env.example}). At start-up it \textbf{validates the whole configuration} and stops immediately if anything is missing or invalid, instead of running with dangerous defaults (Table~\ref{tab:impl-env}).
+Table~\ref{tab:impl-env} lists the Backend settings for the bundled service. The example environment file is in \texttt{Backend/}. Keep deployment secrets outside the repository.
 
-\begingroup\small
-\begin{longtable}{|P{0.30\textwidth}|P{0.34\textwidth}|P{0.26\textwidth}|}
-\caption{Backend environment variables}\label{tab:impl-env}\\
+\begin{table}[H]
+\centering\small
+\caption{Backend environment settings for the bundled solver}\label{tab:impl-env}
+\begin{tabular}{|P{.38\linewidth}|P{.54\linewidth}|}
 \hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
+\textbf{Settings} & \textbf{Purpose and values} \\
 \hline
-\endfirsthead
+\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD}, \texttt{DB\_SSL\_MODE} & Database connection and transport configuration. The default port is 5432. \\
 \hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
+\texttt{DB\_NAME}, \texttt{DB\_SCHEMA} & The application expects database \texttt{bk\_uni\_3} and schema \texttt{bk\_uni}. \\
 \hline
-\endhead
-\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD}, \texttt{DB\_NAME}, \texttt{DB\_SCHEMA} & PostgreSQL connection & Required \\
+\texttt{JWT\_ACCESS\_SECRET}, \texttt{SESSION\_TTL\_SECONDS} & Signing secret of at least 32 characters and session duration (default 86,400 seconds). \\
 \hline
-\texttt{DB\_SSL\_MODE} & Encryption of the database connection (enabled when the database is on another machine) & \\
+\texttt{PORT}, \texttt{NODE\_ENV}, \texttt{CORS\_ORIGINS} & API port (default 3210), environment and allowed origins. Production requires HTTPS origins. \\
 \hline
-\texttt{JWT\_ACCESS\_SECRET} & Key that signs session tokens & Required, at least 32 characters \\
+\texttt{SOLVER\_URL}, \texttt{SOLVER\_API\_STYLE} & HTTP or HTTPS origin without a path. Set the style to \texttt{pods} for \texttt{Pods/solver/}. \\
 \hline
-\texttt{SESSION\_TTL\_SECONDS} & Session lifetime (default 86,400 seconds) & Integer, at most 30 days \\
+\texttt{SOLVER\_TOKEN}, \texttt{SOLVER\_TIMEOUT\_MS} & Shared key of at least 32 letters, digits, underscores or hyphens. The client timeout defaults to 65,000 ms. \\
 \hline
-\texttt{CORS\_ORIGINS} & Origins allowed to call the API & Required; must be HTTPS in production \\
-\hline
-\texttt{PORT}, \texttt{NODE\_ENV} & Port and environment & \texttt{NODE\_ENV} $\in$ \{development, test, production\} \\
-\hline
-\texttt{SOLVER\_URL} & Address of the solver service (default \texttt{http://127.0.0.1:8001}) & Required \\
-\hline
-\texttt{SOLVER\_TOKEN} & Service token sent with every solving request & Required, at least 32 characters \\
-\hline
-\texttt{SOLVER\_TIMEOUT\_MS} & How long the Backend waits for the solver service (default 65,000 ms) & Must exceed the hard limit of the service \\
-\hline
-\end{longtable}
-\endgroup
-
-The \textbf{solver service} reads its own configuration (a \texttt{.env} file in \texttt{SolverService/}) and also validates it at start-up (Table~\ref{tab:impl-env-solver}).
-
-\begingroup\small
-\begin{longtable}{|P{0.30\textwidth}|P{0.34\textwidth}|P{0.26\textwidth}|}
-\caption{Solver service environment variables}\label{tab:impl-env-solver}\\
-\hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Variable} & \textbf{Meaning} & \textbf{Checked at start-up} \\
-\hline
-\endhead
-\texttt{PLANNER\_DIR} & Directory of the solver code & Required; the \texttt{planner} package must load \\
-\hline
-\texttt{SOLVER\_TOKEN} & Service token, same as in the Backend & Required, at least 32 characters \\
-\hline
-\texttt{SOLVER\_WORKERS} & Number of workers, which is also the maximum number of concurrent runs (default 2) & Integer $\geq 1$ \\
-\hline
-\texttt{SOLVER\_HARD\_LIMIT\_S} & Hard limit of each solving run (default 60 seconds) & Integer $> 0$ \\
-\hline
-\texttt{SOLVER\_HOST}, \texttt{SOLVER\_PORT} & Listening address (default \texttt{127.0.0.1:8001}) & Must not be a public address in production \\
-\hline
-\end{longtable}
-\endgroup
-
-The Frontend only has \texttt{VITE\_API\_URL} (the API path). During development, Vite forwards \texttt{/api} to the Backend, so the Frontend and the Backend share the same origin. The \texttt{.env} files are not committed: secret keys and database passwords exist only on the machine that runs the system.
+\end{tabular}
+\end{table}
 
 \subsection{Rebuilding the System}
 \label{subsubsec:impl-rebuild}
-
-A new environment is built from scratch in the following steps:
-\begin{enumerate}
-    \item \textbf{Database:} create an empty PostgreSQL database and run the migrations (\texttt{npm run migration:run} in \texttt{Backend/}).
-    \item \textbf{Solver service:} place the solver code in a directory. In \texttt{SolverService/}, create a \texttt{.venv}, install the libraries of the service and of the solvers (following the solver documentation), configure \texttt{.env} with \texttt{PLANNER\_DIR} pointing to the solver directory, and start it with Uvicorn. Check that \texttt{GET /health} reports all workers and both solvers.
-    \item \textbf{Backend:} configure \texttt{.env} (with \texttt{SOLVER\_URL} and a \texttt{SOLVER\_TOKEN} matching the solver service), install dependencies (\texttt{npm install}), build (\texttt{npm run build}) and start (\texttt{npm start}).
-    \item \textbf{Admin account:} create it with \texttt{npm run admin:create}.
-    \item \textbf{Reference data:} the Admin signs in and imports the curriculum files (UC10) and the course outline files (UC12).
-    \item \textbf{Frontend:} configure \texttt{.env} and build (\texttt{npm run build}). The \texttt{dist/} folder contains static files, served by a web server on the same origin as the API.
+\begin{enumerate}[nosep]
+    \item Create an empty \texttt{bk\_uni\_3} database. Run the SQL files in \texttt{Backend/src/database/baseline/} in prefix order 01, 06, 07. The historical migrations target an earlier schema.
+    \item Build the image from \texttt{Pods/solver/}. Set \texttt{PORT} and supply the Backend's solver token as \texttt{SOLVER\_API\_KEY}. Start the container and check \texttt{GET /api/v1/health}. This endpoint checks reachability only.
+    \item In \texttt{Backend/}, configure the environment, run \texttt{npm ci}, \texttt{npm run build} and \texttt{npm start}. Provision the Admin with \texttt{npm run admin:create}.
+    \item In \texttt{Frontend/}, run \texttt{npm ci} and \texttt{npm run build}. Serve \texttt{dist/} with the API under the same origin. Import curricula before course outlines.
 \end{enumerate}
 
-After the rebuild, run \texttt{npm test} in \texttt{Backend/}, \texttt{pytest} in \texttt{SolverService/}, and the database constraint script (Section~\ref{subsubsec:impl-db-tests}).
+\paragraph{Test environment.}
+For Section~\ref{subsubsec:impl-db-tests}, use two disposable local PostgreSQL databases. Set \texttt{BK\_TEST\_DATABASE\_URL} to the connection URL for an empty \texttt{bk\_uni\_test}. Set \texttt{ROADMAP\_TEST\_URL} to the second database, prepared with baseline files 01 and 06. Run \texttt{npm test} in \texttt{Backend/}.

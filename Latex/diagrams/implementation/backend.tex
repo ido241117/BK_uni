@@ -1,0 +1,11 @@
+\input{tree-style.tex}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=-1cm]
+\treeroot{0}{Backend/src/}
+\draw[branch,line width=1pt] (-7.26,.93) -- (7.26,.93);
+\treegroup{-7.26}{Accounts}{auth/0,user/0}
+\treegroup{-2.42}{Academic data}{course/0,curriculum/0,outline/0}
+\treegroup{2.42}{Student planning}{student/0,analytics/0,planner/0}
+\treegroup{7.26}{Shared services}{common/0,config/0,database/0}
+\end{tikzpicture}
+\end{document}

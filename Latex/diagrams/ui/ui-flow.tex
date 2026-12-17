@@ -1,41 +1,20 @@
-\begin{tikzpicture}[
-    node distance=0.75cm and 1.1cm,
-    font=\small,
-    >=stealth,
-    box/.style={rectangle, draw, text width=4.4cm, align=center, minimum height=1.1cm, execute at begin node={\hyphenpenalty=10000\relax}},
-    term/.style={box, rounded corners=8pt},
-    dec/.style={diamond, draw, aspect=2.4, text width=2.7cm, align=center, inner sep=1pt},
-    arr/.style={->, thick},
-    lbl/.style={font=\footnotesize, fill=white, inner sep=1.5pt}
-]
-    \node[term] (start) {Lands on the \textbf{Login Page}};
-    \node[dec, below=of start] (acc) {Has an account?};
-    \node[box, left=of acc] (reg) {Creates an account on the \textbf{Register Page}};
-    \node[box, below=of acc] (signin) {Signs in with email and password};
-    \node[box, below=of signin] (list) {Navigates to the \textbf{Course List Page}};
-    \node[dec, below=of list] (imp) {Progress recorded?};
-    \node[box, left=of imp] (mybk) {Imports the myBK report, or selects a curriculum on the \textbf{Personal Profile Page} and declares statuses};
-    \node[box, below=of imp] (prof) {Checks the curriculum on the \textbf{Curriculum Page}, progress on the \textbf{Study Analytics Page} and prerequisites on the \textbf{Course Tree Page}};
-    \node[dec, below=of prof] (det) {Wants to view a course in detail?};
-    \node[box, right=of det] (detail) {Views the outline and opening history on the \textbf{Course Detail Page}};
-    \node[box, below=of det] (rec) {Solves, edits, saves, and compares plans on the \textbf{Course Recommendation Page}};
-    \node[dec, below=of rec] (fin) {Study plan finalized?};
-    \node[term, below=of fin] (end) {End};
-
-    \draw[arr] (start) -- (acc);
-    \draw[arr] (acc) -- node[lbl] {Yes} (signin);
-    \draw[arr] (acc) -- node[lbl] {No} (reg);
-    \draw[arr] (reg) |- (signin);
-    \draw[arr] (signin) -- (list);
-    \draw[arr] (list) -- (imp);
-    \draw[arr] (imp) -- node[lbl] {Yes} (prof);
-    \draw[arr] (imp) -- node[lbl] {No} (mybk);
-    \draw[arr] (mybk) |- (list);
-    \draw[arr] (prof) -- (det);
-    \draw[arr] (det) -- node[lbl] {Yes} (detail);
-    \draw[arr] (detail.south) |- ([yshift=-2mm]rec.east);
-    \draw[arr] (det) -- node[lbl] {No} (rec);
-    \draw[arr] (rec) -- (fin);
-    \draw[arr] (fin) -- node[lbl] {Yes} (end);
-    \draw[arr] (fin.east) -- node[lbl, pos=0.12] {No} ($(fin.east -| detail.east)+(0.8,0)$) |- ([yshift=2mm]rec.east);
+\begin{tikzpicture}[font=\small,
+    uiitem/.style={draw=black,rounded corners=4pt,fill=white,
+        minimum height=9mm,text width=4.25cm,align=center},
+    uigroup/.style={uiitem,line width=1.1pt,text=black,font=\small\bfseries},
+    uilink/.style={draw=black,line width=.75pt}]
+    \node[uigroup] (root) at (0,0) {PODS};
+    \foreach \x/\id/\name in {-5.6/pub/Authentication,0/stu/Student,5.6/adm/Admin}{
+        \node[uigroup] (\id) at (\x,-1.65) {\name};
+        \draw[uilink] (root.south) -- (0,-.82) -| (\id.north);
+    }
+    \foreach \x/\id/\items in {
+        -5.6/pub/{Sign in,Register},
+        0/stu/{Courses and Planning,Course\newline Recommendation,Curriculum,Study Analytics,Course Tree,Personal Profile},
+        5.6/adm/{Curricula,Course Management}}{
+        \foreach \name [count=\i] in \items {
+            \node[uiitem] (u\id\i) at (\x+.28,-1.8-1.33*\i) {\name};
+            \draw[uilink] ([xshift=1.5mm]\id.south west) |- (u\id\i.west);
+        }
+    }
 \end{tikzpicture}

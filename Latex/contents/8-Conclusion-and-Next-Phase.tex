@@ -39,8 +39,22 @@ The evaluation will use real student records and calibrate the synthetic ones ag
 \subsubsection{The Software Side}
 \label{subsec:next-software}
 
-% TODO (Thien): next-phase plan of the software system.
-\emph{To be completed by the software side.}
+\paragraph{Completing and testing PODS.}
+The team will refine the steps students follow to import their academic records, track their progress, and generate, revise, and compare plans. In particular, the interface will help students correct incomplete records and identify which parts of a saved plan need revision when new grades arrive. The team will also extend curriculum management to support additional programs and admission cohorts.
+
+Integration and end-to-end tests will cover the main tasks of students and administrators. To complete the evaluation in Section~\ref{sec:pods-evaluation}, the team will check the database constraints on a running PostgreSQL instance and measure the 95th percentile of response times for common operations. Load tests will check whether the Solver service respects its time limit and whether students can still view their progress and saved plans when all Solver workers are busy.
+
+\paragraph{Conversational academic advising.}
+The team will explore an AI agent that lets students ask questions about their degree in natural language. For example, a student might ask whether they can take a course next semester and whether postponing it would delay graduation.
+
+The language model will interpret the question, select the tools it needs, and present the answer. The agent will retrieve academic records through the Backend APIs under the student's access permissions and use retrieval-augmented generation (RAG) to consult the relevant curriculum and academic regulations. The Backend will apply the academic rules, and the Solver service will check whether a revised plan can still meet the student's graduation deadline.
+
+\paragraph{Deployment and data collection for research.}
+The team will deploy PODS and invite HCMUT students to take part in a pilot study. A continuous integration and deployment pipeline will automate testing and releases. The team will monitor the system, log errors, and back up the database regularly during the pilot.
+
+With the participants' consent, the team will collect academic records, planning requests, and the constraints and preferences students specify. It will also record which plans students choose and how they revise them. The team will restrict access to personal data and anonymize the records before analysis.
+
+The research team will use these data to calibrate the synthetic records and compare planners on real requests. Students' revisions will also help assess how well the objectives reflect their priorities. For example, if students repeatedly move courses out of heavy semesters even when this delays graduation, the team can examine how much weight the planner should give to workload. Feedback from participants will guide further changes to the interface and help the team assess how useful PODS is when students make academic decisions.
 
 \subsubsection{Integration of Both Sides}
 \label{subsec:next-integration}

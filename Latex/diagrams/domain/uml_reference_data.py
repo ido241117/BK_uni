@@ -6,24 +6,24 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from uml import *
 
-ENUM = '#f0fdf4'
+ENUM = '#ffffff'
 
 # ---------- Curriculum
-C('Curriculum', 520, 110, ['+ code: string', '+ name: string', '+ cohort: int', '+ duration in years: int',
+C('Curriculum', 480, 110, ['+ code: string', '+ name: string', '+ cohort: int', '+ duration in years: int',
                                       '+ min credits per semester: int', '+ max credits per semester: int',
                                       '+ specialization required: boolean'])
 C('Specialization', 60, 130, ['+ code: string', '+ name: string'])
-C('Knowledge block', 1000, 130, ['+ name: string', '+ code: string', '+ /kind: BlockKind'])
+C('Knowledge block', 930, 130, ['+ name: string', '+ code: string', '+ /kind: BlockKind'])
 C('Elective group', 60, 470, ['+ name: string', '+ required courses: int [0..1]', '+ required credits: int [0..1]',
                               '+ scope: GroupScope'], w=310)
-C('Curriculum course', 520, 520, ['+ term: RecommendedTerm [0..1]'])
-C('Course relation', 1000, 520, ['+ kind: RelationKind'])
-N('n1', 400, 640, ['{unique (curriculum, course)}'], to='Curriculum course')
-N('n2', 1000, 640, ['{both courses in one curriculum}'], to='Course relation')
+C('Curriculum course', 480, 520, ['+ term: RecommendedTerm [0..1]'])
+C('Course relation', 930, 520, ['+ kind: RelationKind'])
+N('n1', 342, 640, ['{unique (curriculum, course)}'], to='Curriculum course')
+N('n2', 930, 640, ['{both courses in one curriculum}'], to='Course relation')
 
 # ---------- Course catalogue
-C('Course', 520, 860, ['+ code: string', '+ name: string', '+ credits: int', '+ offered in: Semester [*]'], w=300)
-C('Course outline', 1000, 860, ['+ version: string', '+ effective from: Semester [0..1]', '+ content: document'])
+C('Course', 450, 860, ['+ code: string', '+ name: string', '+ credits: int', '+ offered in: Semester [*]'], w=285)
+C('Course outline', 930, 860, ['+ version: string', '+ effective from: Semester [0..1]', '+ content: document'])
 
 # ---------- Data types
 EY, ex, enums = 1140, 60, []
@@ -32,14 +32,14 @@ for name, stereo, vals in [('Semester', 'datatype', ['academic year: int', 'term
                            ('BlockKind', 'enumeration', ['regular', 'graduation', 'graduation condition', 'specialization']),
                            ('GroupScope', 'enumeration', ['listed courses', 'any course']),
                            ('RelationKind', 'enumeration', ['prerequisite', 'prior', 'corequisite', 'recommended'])]:
-    C(name, ex, EY, vals, stereo=stereo, fill=ENUM, w=240)
+    C(name, ex, EY, vals, stereo=stereo, fill=ENUM, w=218)
     enums.append(name)
-    ex += 240 + 30
+    ex += 218 + 20
 
 # ---------- Groups
 G('Curriculum', ['Curriculum', 'Specialization', 'Knowledge block', 'Elective group',
                            'Curriculum course', 'Course relation', 'n1', 'n2'])
-G('Course catalogue', ['Course', 'Course outline'])
+G('Course catalogue', ['Course', 'Course outline'], pad=38)
 G('Data types', enums)
 
 # ---------- Associations
@@ -55,12 +55,12 @@ AS('Elective group', 'Curriculum course', '*', '*', name='contains', sp=(1, 0.45
 AS('Knowledge block', 'Curriculum course', '*', '*', name='classifies', sp=(0.15, 1), dp=(0.9, 0))
 AS('Course relation', 'Curriculum course', '*', '1', role='course', sp=(0, 0.3), dp=(1, 0.3))
 AS('Course relation', 'Curriculum course', '*', '1', role='related course', sp=(0, 0.8), dp=(1, 0.8))
-AS('Curriculum course', 'Course', '*', '1', sp=(0.5, 1), dp=(0.43, 0))
+AS('Curriculum course', 'Course', '*', '1', sp=(0.5, 1), dp=(0.51, 0))
 AS('Course outline', 'Course', '*', '1', name='of', sp=(0, 0.3), dp=(1, 0.3))
 AS('Course outline', 'Course', '*', '*', name='states relation {kind}', sp=(0, 0.75), dp=(1, 0.75))
 
 TITLE = ''
-W, H = 1470, 1340
+W, H = 1300, 1365
 if __name__ == '__main__':
     out = sys.argv[1]
     svg(os.path.join(out, 'class-diagram-reference-data.svg'), W, H, TITLE)

@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\small,
+  zone/.style={draw=black,rounded corners=3pt,fill=white},
+  tag/.style={text=black,font=\small\bfseries}]
+  \fill[white] (0,0) rectangle (16,6);
+  \draw[zone,fill=white] (0,5.35) rectangle (16,6) node[midway,tag]{1\quad Advisory banner};
+  \draw[zone] (0,0) rectangle (3.5,5.23);
+  \node[tag] at (1.75,4.75) {2\quad Sidebar};
+  \foreach \y/\t in {3.9/Workspace,3/Explore,2.1/Account}{
+    \draw[zone,fill=white] (.25,\y-.3) rectangle (3.25,\y+.3) node[midway]{\t};}
+  \draw[zone] (3.65,4.43) rectangle (16,5.23) node[midway,tag]{3\quad Breadcrumbs, theme and account};
+  \node[tag,anchor=west] at (4,3.75) {4\quad Page title and context};
+  \draw[zone,line width=1pt] (12,3.35) rectangle (15.65,4.12) node[midway,tag]{5\quad Page action};
+  \draw[zone] (4,.35) rectangle (15.65,3) node[midway,tag]{6\quad Page content};
+\end{tikzpicture}

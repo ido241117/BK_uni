@@ -2,242 +2,59 @@
 \section{System Analysis}
 \label{sec:sys-analysis}
 
-This section analyses PODS as a software system: who has a stake in it, who uses it, what it must do and how well. It starts from an overview of the system, then identifies the stakeholders and actors, states the functional and non-functional requirements, and models the behaviour with use case, activity and sequence diagrams.
-
-PODS runs as two services: the \textbf{Backend service} (NestJS), which owns the data, the accounts and the business rules, and the \textbf{Solver service} (FastAPI), which only computes roadmaps. This section only relies on the data contract between them: the Backend prepares the input of the solver, the Solver service returns the result, and the Backend checks it and presents it to the user.
-
-Requirements and design decisions in this section are traced to the goals CG1--CG2 and SG1--SG2 of Section~\ref{subsec:objectives}.
-
-% =====================================================================
 \subsection{System Overview}
 \label{subsec:system-overview}
 
-This subsection describes the system as a whole, before the stakeholders, actors and requirements. Its functional areas are the origin of the functional requirement groups FR-1 to FR-5 (Section~\ref{subsec:fr}).
+PODS recommends a semester-by-semester roadmap from the next term to graduation. It combines the rules of the Student's curriculum with recorded progress and individual preferences (CG1--CG2 and SG1--SG2, Section~\ref{subsec:objectives}). A feasible roadmap must satisfy the mandatory rules. If a preference cannot be met, the Student needs to know which trade-off the plan makes. If no feasible plan exists, the Student needs to know which settings conflict.
 
-\textbf{What the system is.} PODS is an explainable, rule-based web application that helps HCMUT Students plan their studies from the next semester to graduation (Section~\ref{subsec:context-and-motivation}).
+Two workflows share the same curriculum data (Section~\ref{subsec:activity}). Admins import standardised curriculum and course outline files prepared from university sources. Students select a curriculum and supply their results manually or through a myBK workbook. PODS has no direct connection to myBK. Official registration remains with the university.
 
-\textbf{Two main flows.} Table~\ref{tab:main-flows} summarizes the two flows of the system.
+\subsubsection{Curriculum Terminology}
+\label{subsec:terminology}
 
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}P{0.17\textwidth}|>{\raggedright\arraybackslash}P{0.10\textwidth}|P{0.63\textwidth}|}
-\caption{Main flows of the system}\label{tab:main-flows}\\
-\hline
-\textbf{Flow} & \textbf{Actor} & \textbf{What happens} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Flow} & \textbf{Actor} & \textbf{What happens} \\
-\hline
-\endhead
-1. Bringing in reference data & Admin & Batch import from files in a standard format: curriculum files and course outline files. The system checks the whole file before writing anything. The admin interface is only for targeted edits of items that are wrong or new. \\
-\hline
-2. Planning a roadmap & Student & Choose a curriculum $\rightarrow$ bring in academic progress (the Excel file downloaded from myBK, or manual entry) $\rightarrow$ see what has been passed and what is missing $\rightarrow$ state preferences and generate a roadmap $\rightarrow$ save, reopen and compare plans. \\
-\hline
-\end{longtable}
-\endgroup
+A \emph{knowledge block} groups courses for progress reporting in myBK. A \emph{course group} in a curriculum specifies choices that can satisfy a requirement, such as a minimum number of elective credits. A course can appear in several groups. PODS uses the selected curriculum and specialisation to determine which requirement it can satisfy (FR-2.4). Prerequisites and semester credit limits further restrict registration (Section~\ref{subsec:regulation-representation}).
 
-Flow 1 supplies the data that flow 2 uses. The two flows only meet at the reference data: the Admin writes it and the Student only reads it. The personal data of a Student (academic profile, course results, scenario, plans) can only be read and written by its owner. The two activity diagrams (Section~\ref{subsec:activity}) show these flows in detail.
-
-\textbf{Functional areas.} Table~\ref{tab:functional-areas} lists the functional areas of the system and the requirement group that specifies each of them.
-
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}P{0.21\textwidth}|P{0.43\textwidth}|>{\raggedright\arraybackslash}P{0.15\textwidth}|>{\raggedright\arraybackslash}P{0.08\textwidth}|}
-\caption{Functional areas of the system}\label{tab:functional-areas}\\
-\hline
-\textbf{Area} & \textbf{What the system does} & \textbf{Users} & \textbf{Req.} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Area} & \textbf{What the system does} & \textbf{Users} & \textbf{Req.} \\
-\hline
-\endhead
-Accounts and access & Registration, sign-in and sign-out. Two fixed roles; a Student only sees their own data. & Guest, Student, Admin & FR-1 \\
-\hline
-Academic profile and progress & Choosing a curriculum. Bringing in progress from the myBK file or by manual entry, both writing to the same place. Viewing progress by knowledge block, statistics, and the graph of course relations with the reasons why a course is locked. Browsing curricula and course details. & Student & FR-2 \\
-\hline
-Reference data administration & Importing a whole curriculum (all or nothing). Importing course outlines one by one. Targeted edits of courses, course relations, offering history and graduation conditions. The system rejects every change that violates a constraint. & Admin & FR-3 \\
-\hline
-Roadmap recommendation & Taking the Student's preferences, generating a roadmap to graduation and checking it again against the rules of the curriculum. Reporting which preferences are met. When no roadmap exists, showing the conflicting settings and how to fix them. & Student & FR-4 \\
-\hline
-Personal plans & Saving a roadmap as a plan, reopening it, editing it on the roadmap, choosing a baseline, comparing plans. & Student & FR-5 \\
-\hline
-\end{longtable}
-\endgroup
-
-\textbf{Explanation is not a separate area.} The kinds of explanation defined in Section~\ref{subsec:scope} are specified inside three areas: academic progress (FR-2), roadmap recommendation (FR-4) and personal plans (FR-5).
-
-\textbf{How the system is divided.} The team has decided to build PODS as two services that run and are deployed separately (Table~\ref{tab:services}).
-
-\begingroup\small
-\begin{longtable}{|>{\raggedright\arraybackslash}P{0.17\textwidth}|P{0.47\textwidth}|>{\raggedright\arraybackslash}P{0.26\textwidth}|}
-\caption{Parts of the system}\label{tab:services}\\
-\hline
-\textbf{Part} & \textbf{Responsibility} & \textbf{Technology and location} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Part} & \textbf{Responsibility} & \textbf{Technology and location} \\
-\hline
-\endhead
-Frontend & Web interface for the Guest, the Student and the Admin. Talks only to the Backend service. & Web application in the browser \\
-\hline
-Backend service & The only entry point for users: accounts, sessions and authorization; reference data and personal data; progress import; building the planning problem; checking the returned roadmap again and explaining it. The only part connected to the database. & NestJS (TypeScript), with PostgreSQL \\
-\hline
-Solver service & Receives a planning problem and returns either a roadmap or the reasons why there is none. Keeps no data, has no database, and knows nothing of users or sessions. Accepts only requests from the Backend service. & FastAPI (Python), deployed on Google Cloud Run at \texttt{solver.pods.io.vn} \\
-\hline
-\end{longtable}
-\endgroup
-
-\textbf{How the two services work together.} Only the Backend service calls the Solver service, over HTTPS, with JSON that follows a versioned data contract and a shared service key. Each call is one request and one answer: the Backend sends the problem, the Solver service answers with a roadmap, an infeasibility report, a timeout or ``busy'' in the same call, and never calls back or reads data on its own. Everything the Solver service needs is therefore in the problem.
-
-\textbf{Why two services.} The solvers are written in Python (OR-Tools CP-SAT, \texttt{clingo}) and a solving run is CPU-heavy and can last many seconds, while every other function is a short read or write that needs transactions and authorization. Separating the solver lets each service be deployed, updated and scaled on its own, keeps the database and personal data away from the solver, and limits the effect of a solver failure to roadmap generation (UC07). The cost is one more service to deploy and a network call that can fail; NFR-3.5, NFR-5.5 and NFR-6.4 address these.
-
-\textbf{What the system interacts with.}
-\begin{itemize}
-    \item \textbf{Users:} Guest, Student and Admin (Section~\ref{subsec:actors}).
-    \item \textbf{myBK:} no direct connection. The system only receives the Excel file of course results that the Student downloads from myBK.
-    \item \textbf{Source of reference data:} data published by the university, prepared outside the system into files in the standard format. The system only understands the standard format.
-\end{itemize}
-The Solver service is part of PODS, not an external system: it is built and operated by the team, even though it runs on a different host from the Backend service.
-What the system does not do is listed in the scope of the project (Section~\ref{subsec:scope}).
-
-% =====================================================================
 \subsection{Stakeholders}
 \label{subsec:stakeholders}
 
-A stakeholder is a person or organization that is affected by the system or has an interest in its results, whether or not they use it directly. Table~\ref{tab:stakeholders} summarizes the stakeholders of PODS.
-
-\begin{longtable}{|P{0.22\textwidth}|P{0.26\textwidth}|P{0.42\textwidth}|}
-\caption{Stakeholder summary}\label{tab:stakeholders}\\
+\begin{table}[H]
+\centering\small
+\caption{Stakeholder needs and responsibilities}\label{tab:stakeholders}
+\begin{tabular}{|P{.21\linewidth}|P{.36\linewidth}|P{.33\linewidth}|}
 \hline
-\textbf{Stakeholder} & \textbf{Involvement} & \textbf{Primary concern} \\
+\textbf{Stakeholder} & \textbf{Need} & \textbf{Responsibility} \\
 \hline
-\endfirsthead
+Students & Identify missing requirements, check eligibility and compare alternative schedules. & Supply accurate records and verify recommendations before registration. \\
 \hline
-\textbf{Stakeholder} & \textbf{Involvement} & \textbf{Primary concern} \\
+Data administrators & Detect conflicting rules and correct one curriculum without changing others. & Keep shared records consistent with official publications. \\
 \hline
-\endhead
-Students & Direct, primary users & Know what they still lack, which courses to take in which semester to graduate on time, and why \\
+Office of Academic Affairs & Keep official decisions distinct from advisory results. & Provide the authoritative curricula, outlines and results as an indirect stakeholder. \\
 \hline
-Data administrators & Direct, maintain the data & Curriculum data that is correct, complete and consistent, so that recommendations can be trusted \\
-\hline
-Office of Academic Affairs (myBK) & Indirect, official data source & The system must not present information that is wrong or contradicts official information \\
-\hline
-\end{longtable}
+\end{tabular}
+\end{table}
 
-\subsubsection{Students}
-Students are the primary users and the direct beneficiaries of the system.
-
-\textbf{Needs:}
-\begin{itemize}
-    \item Know where they stand in their curriculum: what they have passed and which courses, knowledge blocks and graduation conditions are still missing.
-    \item Know which courses they are eligible to register for, which they are not, and what is missing.
-    \item Have a feasible roadmap from the next semester to graduation that fits their own preferences: credits per semester, graduation deadline, summer study, skipping a semester, courses they want to take.
-    \item Understand why the roadmap looks the way it does. When a preference cannot be met, know why and what to change.
-    \item Keep and compare several alternatives over time.
-\end{itemize}
-
-\textbf{Responsibilities:}
-\begin{itemize}
-    \item Select the correct curriculum and provide accurate academic progress.
-    \item Check results against official information before registering for courses.
-\end{itemize}
-
-\subsubsection{Data Administrators}
-Data administrators maintain the reference data on which every result of the system depends. The quality of this data directly determines the quality of the recommendations.
-
-\textbf{Needs:}
-\begin{itemize}
-    \item Update a curriculum when the university changes it, without affecting other curricula.
-    \item Load hundreds of curricula and thousands of course outlines without typing them row by row, and fix a mistake exactly where it occurs.
-    \item Detect inconsistent data, for example a course relation stated differently in a course outline and in the curriculum.
-\end{itemize}
-
-\textbf{Responsibilities:} ensure that curriculum data matches the official source.
-
-\subsubsection{Office of Academic Affairs (myBK)}
-The Office of Academic Affairs owns the official data: curricula, course outlines and the academic results of Students. It does not interact with the system directly.
-\begin{itemize}
-    \item Because the system takes data from this source, it must state the source of its data.
-    \item The results of the system are advisory only. The system does not confirm official registration eligibility and does not replace registration on myBK or academic advising.
-\end{itemize}
-
-% =====================================================================
 \subsection{Actors \& Roles}
 \label{subsec:actors}
 
-An actor is a person or external system that interacts directly with the system. A role defines the data and permissions available to an actor. PODS has three actors, whose access is summarized in Table~\ref{tab:actor-access}. The Solver service is not an actor: it is part of the system, and no person uses it directly.
+A Guest can sign in or register a Student account. Only the operator creates Admin accounts. Table~\ref{tab:actor-access} distinguishes shared reference data from each Student's profile, results, scenarios and plans. The Solver service operates inside the system boundary.
 
-\begin{longtable}{|P{0.18\textwidth}|P{0.34\textwidth}|P{0.38\textwidth}|}
-\caption{Access of each actor}\label{tab:actor-access}\\
+\begin{table}[H]
+\centering\small
+\caption{Access to shared and personal records}\label{tab:actor-access}
+\begin{tabular}{|P{.16\linewidth}|P{.30\linewidth}|P{.44\linewidth}|}
 \hline
 \textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
 \hline
-\endfirsthead
+Guest & Read public listings & None \\
+Student & Read & Read and write own records only \\
+Admin & Read and write & None \\
 \hline
-\textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
-\hline
-\endhead
-Guest & No access & No access \\
-\hline
-Student & Read only & Read and write, own data only \\
-\hline
-Admin & Read and write & No access \\
-\hline
-\end{longtable}
-
-\begin{itemize}
-    \item \emph{Reference data} is shared by all Students and comes from official university sources: curricula, courses, course outlines and offering history.
-    \item \emph{Personal data} belongs to one Student: the academic profile, academic progress and plans.
-\end{itemize}
-
-\subsubsection{Guest}
-A user who has not signed in. A Guest can do only two things: register a Student account, or sign in with an existing account. After signing in, the Guest becomes a Student or an Admin according to the role of the account.
-
-\subsubsection{Student}
-A user signed in with a Student account. Every self-registered account is a Student account.
-\begin{itemize}
-    \item Provides their academic information: which curriculum they follow and what they have taken.
-    \item Uses the reference data and their own data to view progress and plan their studies.
-    \item Views and modifies only their own data. The system identifies the owner of the data from the sign-in session and does not trust identifiers sent by the client.
-    \item Cannot modify reference data.
-\end{itemize}
-
-\subsubsection{Admin}
-The person responsible for the reference data.
-\begin{itemize}
-    \item Keeps the reference data consistent with the official source. The main way to do so is importing files in a standard format; the user interface is used only for targeted edits.
-    \item Cannot view Students' personal data, because maintaining reference data does not require it.
-    \item Admin accounts are created by the system operator and cannot be registered through the system. Users cannot raise their own privileges.
-\end{itemize}
-
-% =====================================================================
+\end{tabular}
+\end{table}
 \subsection{Functional Requirements}
 \label{subsec:fr}
 
-Functional requirements state \emph{what} the system does; how well it does it is stated by the non-functional requirements (Section~\ref{subsec:nfr}). Each group FR-1 to FR-5 corresponds to one functional area (Table~\ref{tab:functional-areas}).
-
-The column \textbf{Priority} follows the MoSCoW method (Table~\ref{tab:fr-priority}). It states how important a requirement is, not whether it has already been implemented.
-
-\begingroup\small
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
-\caption{Priority levels of functional requirements}\label{tab:fr-priority}\\
-\hline
-\textbf{Level} & \textbf{Meaning} \\
-\hline
-\endfirsthead
-\hline
-\textbf{Level} & \textbf{Meaning} \\
-\hline
-\endhead
-Must & Without it, one of the goals CG1--CG2 and SG1--SG2 is not met, or the system is not secure. The demonstration system must have it. \\
-\hline
-Should & Makes the system clearly more useful, but the goals are still met without it. The demonstration system should have it, possibly in a simple form. \\
-\hline
-Could & An additional convenience, done when time allows; a candidate for the next phase. \\
-\hline
-\end{longtable}
-\endgroup
+The five groups cover access, academic progress, reference data, recommendation and saved plans. MoSCoW priorities indicate scope. \emph{Must} covers essential goals and security, \emph{Should} marks useful additions and \emph{Could} denotes optional work. Priority is independent of implementation status.
 
 \newcommand{\frhead}{%
 \hline
@@ -261,69 +78,63 @@ FR-1.2 & Guest, Student, Admin & The system allows users to sign in and sign out
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-2.1 & Student & A Student creates and updates their academic profile: the curriculum (selected by faculty, major and cohort among the curricula that have data), the specialization and the current semester. & Must \\
+FR-2.1 & Student & A Student selects or updates their curriculum, specialization and current semester. & Must \\
 \hline
-FR-2.2 & Student & A Student records or corrects their course results by hand, for example marking a course as in progress, passed or failed. & Must \\
+FR-2.2 & Student & A Student records or corrects course results manually. & Must \\
 \hline
-FR-2.3 & Student & A Student imports their progress from the Excel file of academic results downloaded from myBK, and reviews a preview of the changes before they are saved. & Must \\
+FR-2.3 & Student & A Student imports academic results from a myBK Excel file and reviews the changes before saving them. & Must \\
 \hline
-FR-2.4 & Student & A Student views their progress by knowledge block: each course of the curriculum with its current status. The system determines which knowledge block and elective group each course counts toward from the curriculum and the specialization. & Must \\
+FR-2.4 & Student & A Student tracks course statuses, credits by knowledge block and graduation conditions. The system assigns courses to blocks and elective groups according to the curriculum and specialization. & Must \\
 \hline
-FR-2.5 & Student & Graduation conditions, such as the English-language standard, are tracked together with the course results. When a roadmap places the thesis while a required condition is not yet met, the system reminds the Student. & Must \\
+FR-2.5 & Student & A Student browses curricula and course details, including teaching plans, specializations, requirements, course outlines, offering history and course relations. & Should \\
 \hline
-FR-2.6 & Student & A Student views the details of a course: general information, course outline, offering history and course relations. & Should \\
+FR-2.6 & Student & A Student views their GPA, credits by knowledge block and courses that need attention. & Could \\
 \hline
-FR-2.7 & Student & A Student views the details of a curriculum: teaching plan, knowledge blocks with their requirements, specializations and graduation conditions. & Should \\
-\hline
-FR-2.8 & Student & A Student views study statistics computed from their course results, such as GPA, credits by knowledge block and courses that need attention. & Could \\
-\hline
-FR-2.9 & Student & A Student views the course relations of a curriculum as a graph, each course shown with its state (passed, available, or locked with its missing conditions). & Should \\
+FR-2.7 & Student & A Student views a graph of course relations showing passed, available and locked courses and the unmet conditions for each locked course. & Should \\
 \hline
 \end{longtable}
 \endgroup
 
+% Keep the heading with the table header and first requirement.
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<8\baselineskip\newpage\fi
 \subsubsection{FR-3. Admin Course and Curriculum Management}
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-3.1 & Admin & An Admin views and edits the general information of a curriculum, including the credit limits per semester. & Must \\
+FR-3.1 & Admin & An Admin manages curriculum information, semester credit limits and graduation conditions. & Must \\
 \hline
-FR-3.2 & Admin & An Admin searches and edits the course catalogue, and manages the courses of a curriculum with their recommended term and knowledge block. & Must \\
+FR-3.2 & Admin & An Admin searches and edits the course catalogue and assigns curriculum courses to terms and knowledge blocks. & Must \\
 \hline
 FR-3.3 & Admin & An Admin manages elective groups, their member courses and their completion requirements. & Must \\
 \hline
-FR-3.4 & Admin & An Admin manages the relations between courses of a curriculum: the four kinds (prerequisite, prior, corequisite and recommended) and their meanings are defined by the planning model in Section~\ref{sec:degree-planning-model}. Mandatory relations must not form a cycle. & Must \\
+FR-3.4 & Admin & An Admin manages prerequisite, prior, corequisite and recommended course relations. The system rejects cycles in mandatory relations. & Must \\
 \hline
-FR-3.5 & Admin & An Admin manages the graduation conditions of a curriculum. & Must \\
+FR-3.5 & Admin & An Admin updates course offering history. & Should \\
 \hline
-FR-3.6 & Admin & An Admin manages the offering history of each course. The system uses it to estimate whether a course will be offered in a future semester. & Should \\
+FR-3.6 & Admin & An Admin previews and imports a complete curriculum from a standard file. The system rejects the entire import if any entry is invalid. & Must \\
 \hline
-FR-3.7 & Admin & An Admin imports a complete curriculum from a file in a standard format. The system validates the whole file and shows a preview; if there is any error, nothing is written. & Must \\
-\hline
-FR-3.8 & Admin & An Admin imports course outlines from a file in a standard format. Invalid outlines are skipped with their reason, and course relations that conflict with the curriculum are reported. & Should \\
+FR-3.7 & Admin & An Admin imports course outlines from a standard file. The system explains why it skips invalid outlines and reports conflicts with curriculum rules. & Should \\
 \hline
 \end{longtable}
 \endgroup
 
-\subsubsection{FR-4. Course Recommendations}
+\subsubsection{FR-4. Roadmap Recommendation}
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-4.1 & Student & On request, the system generates a roadmap from the next semester to graduation that satisfies every rule of the curriculum and the settings the Student has fixed, with the reason each course is placed in its semester. & Must \\
+FR-4.1 & Student & The system plans each semester from the next term to graduation, respects curriculum rules and fixed constraints, and explains each course placement. & Must \\
 \hline
-FR-4.2 & Student & The system presents the roadmap semester by semester: courses, credits, the expected graduation semester, the assumptions used and warnings. & Must \\
+FR-4.2 & Student & The system shows courses and credits by semester, expected graduation, assumptions and warnings. It marks each preference as met, partly met or unmet. & Must \\
 \hline
-FR-4.3 & Student & If no roadmap exists, the system says so, shows which settings cause the conflict and suggests fixes. If solving exceeds the time limit, the system reports a timeout. & Must \\
+FR-4.3 & Student & When no feasible roadmap exists, the system identifies conflicting settings and suggests adjustments. & Must \\
 \hline
-FR-4.4 & Student & A Student states preferences, such as credits per semester, graduation deadline, summer study, skipped semesters and courses they want to take. & Must \\
+FR-4.4 & Student & A Student sets preferences for credit load, graduation date, summer study, semesters to skip and courses to take. & Must \\
 \hline
-FR-4.5 & Student & A Student sets what-if assumptions, for example that a course will be failed or will not be offered in a given semester. & Could \\
+FR-4.5 & Student & A Student explores scenarios by changing assumptions about course results or availability. & Could \\
 \hline
-FR-4.6 & Student & The system reports whether each preference is met, partly met or not met. & Must \\
-\hline
-FR-4.7 & Student & The Student's settings are saved to the account and restored at the next sign-in. & Should \\
+FR-4.6 & Student & The system saves scenario settings and restores them at sign-in. & Should \\
 \hline
 \end{longtable}
 \endgroup
@@ -335,15 +146,13 @@ FR-4.7 & Student & The Student's settings are saved to the account and restored 
 \endhead
 FR-5.1 & Student & A Student saves a roadmap as a named plan, reopens it and deletes it. & Must \\
 \hline
-FR-5.2 & Student & A Student edits a plan directly on the roadmap: moves, pins or replaces courses, and changes the settings of each semester. & Should \\
+FR-5.2 & Student & A Student moves, pins or replaces courses and adjusts semester settings. The system shows valid destination semesters and explains why other moves are blocked. & Should \\
 \hline
-FR-5.3 & Student & When the Student selects a course, the system shows the semesters it can be moved to and why the others are not allowed. & Should \\
+FR-5.3 & Student & A Student marks a plan as the baseline; later roadmaps are kept close to it, and the differences are shown. & Could \\
 \hline
-FR-5.4 & Student & A Student marks a plan as the baseline; later roadmaps are kept close to it, and the differences are shown. & Could \\
+FR-5.4 & Student & A Student compares two plans, or a plan with the teaching plan of the curriculum. & Could \\
 \hline
-FR-5.5 & Student & A Student compares two plans, or a plan with the teaching plan of the curriculum. & Could \\
-\hline
-FR-5.6 & Student & The system reports the problems of a plan at the semester concerned, for example a semester above the credit limit or a course rarely offered in that semester. & Should \\
+FR-5.5 & Student & The system flags issues in the affected semester, such as excess credits or a course rarely offered that term. & Should \\
 \hline
 \end{longtable}
 \endgroup
@@ -352,104 +161,115 @@ FR-5.6 & Student & The system reports the problems of a plan at the semester con
 \subsection{Non-functional Requirements}
 \label{subsec:nfr}
 
-Non-functional requirements state how well the system must do its job, not what it does. They are grouped by quality attribute.
+The following 20 requirements define seven quality attributes. The verification column describes how to check each requirement. Section~\ref{subsec:impl-testing} describes the tests and Table~\ref{tab:eval-objectives} lists the planned system measurements.
 
 \newcommand{\nfrhead}{%
 \hline
-\textbf{ID} & \textbf{Requirement} \\
+\textbf{ID} & \textbf{Requirement} & \textbf{Verification method} \\
 \hline}
 
-\subsubsection{NFR-1. Correctness and Consistency of the Rule Base}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
+\subsubsection{NFR-1. Rule Correctness and Consistency}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-1.1 & Each rule must be stored in only one place. If another source, such as a course outline, states a rule differently, the system must report the conflict instead of treating it as a second source. \\
+NFR-1.1 & Each academic rule must have one authoritative source. The system must flag conflicting rules in imported outlines. & Conflicting outline import \\
 \hline
-NFR-1.2 & Rules must be stored as data: adding or changing a curriculum, a knowledge block or a graduation condition must not require a code change. \\
+NFR-1.2 & Administrators must be able to update curricula, knowledge blocks and graduation conditions without code changes. & Configuration test \\
 \hline
-NFR-1.3 & The database must enforce the integrity of the reference data by itself (keys, uniqueness and allowed values), independently of the application layer. \\
-\hline
-NFR-1.4 & Changing the data of one curriculum must not affect any other curriculum. \\
+NFR-1.3 & The system must reject invalid academic data and isolate changes to each curriculum. & Constraint and isolation tests \\
 \hline
 \end{longtable}
+\endgroup
 
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
 \subsubsection{NFR-2. Explainability and Transparency}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-2.1 & Every explanation must refer to something the Student can look up, such as a course, a knowledge block, a credit limit or one of their own preferences, and not to the internal workings of the solver. \\
+NFR-2.1 & Explanations of course eligibility and roadmap decisions must identify the relevant courses, rules or student preferences. & Scenario review \\
 \hline
-NFR-2.2 & Every result must state the data and the assumptions it is based on. \\
+NFR-2.2 & Each roadmap must identify the academic data and assumptions used to generate it. & Input and output review \\
 \hline
 \end{longtable}
+\endgroup
 
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
 \subsubsection{NFR-3. Security and Privacy}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-3.1 & The system must authenticate users before allowing access to private functions or data; authorization must be checked on the server for every request. \\
+NFR-3.1 & For each private request, the server must authenticate the user and enforce role and ownership restrictions using the session identity. & API access tests \\
 \hline
-NFR-3.2 & The owner of personal data must be determined from the sign-in session, not from identifiers sent by the client. \\
+NFR-3.2 & The system must hash passwords, protect session cookies, prevent forged writes and rate limit sign-in and costly operations. & Security tests and configuration review \\
 \hline
-NFR-3.3 & Passwords must be stored as hashes; sessions must be protected by secure cookie settings; data-changing requests must be protected against request forgery; sign-in and heavy operations must be rate limited. \\
+NFR-3.3 & The system must collect only necessary personal data and discard uploaded myBK files after processing. & Data retention review \\
 \hline
-NFR-3.4 & The system must only collect and store the personal data its functions need; uploaded progress files must not be kept after processing. \\
+NFR-3.4 & Communication between the Backend and Solver services must be encrypted and authenticated. The Solver must reject invalid credentials. & Transport review and authentication tests \\
 \hline
-NFR-3.5 & Calls from the Backend service to the Solver service must travel over HTTPS and carry a shared service key; the Solver service must refuse every call without a valid key. The key must be kept out of the Frontend and the source code. \\
-\hline
-NFR-3.6 & A planning problem sent to the Solver service must contain only what planning needs; it must not contain account data, passwords, sessions or anything else that identifies the Student. \\
+NFR-3.5 & Solver requests must exclude student identifiers, account details and session credentials. & Request inspection \\
 \hline
 \end{longtable}
+\endgroup
 
-\subsubsection{NFR-4. Integrity of Personal Data}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
+\subsubsection{NFR-4. Personal Data Integrity}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-4.1 & Operations that write several records must be atomic: either all changes are saved or none are. \\
+NFR-4.1 & Each multi-record update must either succeed in full or leave all affected records unchanged. & Rollback tests \\
 \hline
-NFR-4.2 & Generating a roadmap must not change any stored data. \\
+NFR-4.2 & Roadmap computation must leave academic records, saved plans and curriculum data unchanged. Saving scenario settings is a separate operation. & Before-and-after comparison \\
 \hline
 \end{longtable}
+\endgroup
 
-\subsubsection{NFR-5. Performance and Resource Limits}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
+\subsubsection{NFR-5. Performance and Reliability}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-5.1 & Common operations, such as viewing progress, browsing and saving changes, must respond without noticeable delay on the real data. \\
+NFR-5.1 & For each of progress retrieval, course search and progress updates, the 95th percentile of API response times must be at most 2 seconds under the reference workload (Table~\ref{tab:eval-objectives}). & Latency benchmark \\
 \hline
-NFR-5.2 & Each solving run must have a configurable time limit. The Solver service must stop a run that exceeds it and answer ``timeout''; the Backend service must also stop waiting shortly after the limit, so that a lost answer cannot block the Student. \\
+NFR-5.2 & Each computation must finish or be stopped at the configured limit (60 seconds by default). The service must report a timeout when it stops a run. & Timeout test \\
 \hline
-NFR-5.3 & Large lists must be paginated and searched on the server. \\
+NFR-5.3 & The Solver must limit concurrent runs and immediately report that it is busy when all workers are occupied. & Worker saturation test \\
 \hline
-NFR-5.4 & The number of solving runs in progress at the same time must be limited by the Solver service; requests beyond the limit must be refused (``busy'') rather than queued indefinitely, and the Backend must turn this into a clear message. \\
-\hline
-NFR-5.5 & When the Solver service is unavailable, only roadmap generation may be affected: every other function must keep working, and the Student's scenario must be kept. \\
+NFR-5.4 & If the Solver is unavailable, other functions must remain usable and the Student's scenario must be preserved. & Service outage test \\
 \hline
 \end{longtable}
+\endgroup
 
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
 \subsubsection{NFR-6. Maintainability}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-6.1 & The Solver service must be connected to the Backend service only through a versioned data contract over HTTP, so that a solver can be changed or replaced without changing the database or the user interface. \\
+NFR-6.1 & The Backend and Solver must support independent deployment through a versioned interface. Replacing a compatible solver must require no database or UI changes. & Contract and deployment tests \\
 \hline
-NFR-6.2 & Database schema changes must be made through versioned migrations. \\
-\hline
-NFR-6.3 & Critical parts of the system, such as authorization, progress import and building the solver input, must be covered by automated tests. \\
-\hline
-NFR-6.4 & The Backend service and the Solver service must be built, tested and deployed independently: deploying one must not require deploying the other as long as the contract version does not change. \\
+NFR-6.2 & Automated tests must cover authorization, myBK import, solver input construction and response handling. & Test suite review \\
 \hline
 \end{longtable}
+\endgroup
 
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
 \subsubsection{NFR-7. Usability}
-\begin{longtable}{|P{0.12\textwidth}|P{0.78\textwidth}|}
+\begingroup\small
+\begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-7.1 & The user interface must be in Vietnamese and use the same terms as myBK. \\
+NFR-7.1 & The interface must use Vietnamese and follow myBK terminology for academic information. & Terminology review \\
 \hline
-NFR-7.2 & Every screen must clearly show when data is loading, when there is no data and when an error has occurred. \\
+NFR-7.2 & Each screen must distinguish loading, empty and error states. & UI state tests \\
 \hline
 \end{longtable}
+\endgroup
 
 % =====================================================================
 \subsection{Use Case Diagram}
@@ -458,7 +278,7 @@ NFR-7.2 & Every screen must clearly show when data is loading, when there is no 
 \subsubsection{Use Cases}
 \label{subsubsec:uc-list}
 
-Table~\ref{tab:uc-list} lists the use cases of the system.
+
 
 \begingroup\small
 \begin{longtable}{|P{0.08\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|>{\raggedright\arraybackslash}P{0.16\textwidth}|P{0.40\textwidth}|}
@@ -501,16 +321,16 @@ UC12 & Import Course Outlines & Admin & Load course outlines from one file in a 
 \subsubsection{Diagrams}
 \label{subsubsec:uc-diagrams}
 
-This subsection shows the overview and the two groups that make up roadmap planning. The diagrams of the other groups are given in Appendix~\ref{app:uc-specs}, next to the descriptions of their use cases.
+Appendix~\ref{app:uc-specs} pairs the remaining diagrams with their use cases.
 
-\paragraph{Overview}
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.75\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/1-uc-overview.pdf}
+    \includegraphics[width=0.75\textwidth,height=0.60\textheight,keepaspectratio]{image/usecase/1-uc-overview.pdf}
     \caption{Use case overview of PODS}
     \label{fig:uc-overview}
 \end{figure}
-The overview shows the three actors and the goal-level use cases. Apart from signing in and out, Students and Admins share no use case.
+
 
 \paragraph{Recommended Roadmap}
 \begin{figure}[H]
@@ -534,17 +354,15 @@ A Student saves, reopens and compares plans. Saving can set a baseline, and comp
 \subsection{Use Case Descriptions}
 \label{subsec:uc-descriptions}
 
-This section describes the core use case of PODS, UC07, and its extension UC07a: they are where the planning model of Section~\ref{sec:degree-planning-model} meets the user. The descriptions of the other use cases follow the same template and are given in Appendix~\ref{app:uc-specs}.
-
-\textbf{General access rule.} Use cases that require an account are available only after signing in. The system checks roles and ownership on the server for every request. Students view and modify only their own data, identified from the sign-in session; Admins operate only on reference data. Nobody can grant or raise Admin privileges by themselves. This rule applies to every use case, including those in the appendix (NFR-3.1, NFR-3.2).
-
+UC07 and its extension UC07a connect the planning model (Section~\ref{sec:degree-planning-model}) to the Student. The Backend enforces Table~\ref{tab:actor-access} using the authenticated session for all use cases, including those in Appendix~\ref{app:uc-specs} (NFR-3.1).
+\clearpage
 \subsubsection{UC07 --- Generate Recommended Roadmap}
 \label{uc:07}
 \begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
 \textbf{Name} & Generate Recommended Roadmap \\
 \hline
-\textbf{Related req.} & FR-4.1--FR-4.7, FR-5.4; NFR-3.5, NFR-3.6, NFR-4.2, NFR-5.2, NFR-5.4, NFR-5.5, NFR-6.1 \\
+\textbf{Related req.} & FR-4.1--FR-4.6, FR-5.3; NFR-3.4, NFR-3.5, NFR-4.2, NFR-5.2, NFR-5.3, NFR-5.4, NFR-6.1 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
@@ -556,9 +374,9 @@ This section describes the core use case of PODS, UC07, and its extension UC07a:
 \hline
 \textbf{Normal flow} & 1. The system restores the scenario saved last time, if any, without solving.\newline 2. The Student requests a roadmap.\newline 3. The system builds the problem from the curriculum, the course results, the offering history, the scenario and the baseline plan if any.\newline 4. The Backend service sends the problem to the Solver service and waits within the time limit.\newline 5. The Solver service returns a roadmap; the Backend checks again that it satisfies every hard constraint.\newline 6. The system presents the roadmap semester by semester: courses, credits and expected graduation semester, with explanations (UC09).\newline 7. If there is a baseline plan, the system shows the courses moved, added or removed with respect to it. \\
 \hline
-\textbf{Alternate flow} & 2a. Before solving, the Student states preferences (sub-use case \emph{State Preferences}): maximum or target credits per semester, graduation deadline, summer semesters to study, semesters to skip, wanted courses, priority order of the preferences.\newline 2b. Before solving, the Student sets assumptions (sub-use case \emph{Set What-if Assumptions}): an in-progress course will be passed or failed, a course is or is not offered in a semester.\newline 2c. Before solving, the Student pins a course to a semester (sub-use case \emph{Pin Course to Semester}). A pinned course is a hard constraint.\newline 6a. A course is placed in a semester in which it is rarely offered: the system warns, and the Student may assume the course is offered and solve again.\newline 6b. The Student wants to keep the roadmap: see UC08. \\
+\textbf{Alternate flow} & 2a. Set preferred or maximum credits, graduation deadline, summer or skipped terms, desired courses and priority order.\newline 2b. Assume a course outcome or future offering.\newline 2c. Pin a course to a semester as a hard constraint.\newline 6a. For a rarely offered placement, warn the Student and allow a revised offering assumption.\newline 6b. Save the roadmap through UC08. \\
 \hline
-\textbf{Exception} & E1. No roadmap satisfies all constraints: see UC07a.\newline E2. The solver does not finish within the time limit: the Solver service stops the run and answers ``timeout''; the system reports a timeout and shows no unconfirmed result.\newline E3. The solver fails or returns an invalid result: the system reports an error and shows no roadmap.\newline E4. A course code in the scenario is unknown: the system refuses before solving.\newline E5. Too many solving runs are in progress, or the Solver service cannot be reached or does not answer in time: the system reports that roadmap generation is temporarily unavailable and suggests trying again later; the scenario is kept and other functions keep working (NFR-5.4, NFR-5.5). \\
+\textbf{Exception} & E1. Infeasible scenario. Continue with UC07a.\newline E2. The solver reaches its time limit. Stop the run and report a timeout without displaying an unconfirmed plan.\newline E3. Solver failure or invalid output. Report the error and withhold the plan.\newline E4. Unknown course code. Reject before solving.\newline E5. Busy or unreachable service, or no timely response. Retain the scenario, keep other functions available and invite a retry (NFR-5.3, NFR-5.4). \\
 \hline
 \end{longtable}
 
@@ -578,11 +396,11 @@ This section describes the core use case of PODS, UC07, and its extension UC07a:
 \hline
 \textbf{Post-conditions} & The Student knows which settings cause the conflict. If the Student applies a suggestion, the scenario is updated.\newline The rules of the curriculum are never relaxed to obtain a result. \\
 \hline
-\textbf{Normal flow} & 1. The system reports that there is no roadmap.\newline 2. The system shows the Student's settings that cause the conflict, for example a pinned course, a skipped semester or a graduation deadline that is too early, together with the rule they run into.\newline 3. The system suggests fixes, for example unpinning a course, allowing summer study, or postponing the graduation deadline.\newline 4. The Student chooses a fix.\newline 5. The system updates the scenario and solves again (back to step 3 of UC07). \\
+\textbf{Normal flow} & 1. Report infeasibility.\newline 2. Identify the settings and rules in conflict.\newline 3. Suggest feasible changes, such as removing a pin, allowing summer study or extending the deadline.\newline 4. The Student chooses a change.\newline 5. Update the scenario and resume UC07 at step 3. \\
 \hline
-\textbf{Alternate flow} & 4a. The Student does not apply a suggestion but edits the scenario and solves again.\newline 5a. Still no roadmap after the fix: the system repeats from step 2. \\
+\textbf{Alternate flow} & 4a. The Student edits the scenario manually and retries.\newline 5a. If the conflict persists, return to step 2. \\
 \hline
-\textbf{Exception} & E1. The conflict comes not from the Student's settings but from the curriculum data itself: the system reports a data problem and does not suggest changes to the scenario. \\
+\textbf{Exception} & E1. If the curriculum itself is inconsistent, report a data error and leave the scenario unchanged. \\
 \hline
 \end{longtable}
 
@@ -590,8 +408,6 @@ This section describes the core use case of PODS, UC07, and its extension UC07a:
 % =====================================================================
 \subsection{Activity Diagrams}
 \label{subsec:activity}
-
-The activity diagrams show what each user does in the system, step by step. The steps are then detailed by sequence diagrams: the two central ones in Section~\ref{subsec:sequence}, the others in Appendix~\ref{app:sequence}.
 
 \subsubsection{Student}
 \begin{figure}[H]
@@ -609,14 +425,13 @@ The activity diagrams show what each user does in the system, step by step. The 
     \label{fig:act-admin}
 \end{figure}
 
-\textbf{Why this order?} Outlines are compared with curricula, so the curricula must come first. Targeted edits come last because they handle what the two imports leave behind.
+Curricula precede outline imports because each outline is checked against the corresponding curriculum.
 
 % =====================================================================
-\subsection{Sequence Diagram}
+\subsection{Sequence Diagrams}
 \label{subsec:sequence}
 
-Each sequence diagram details one step of the activity diagrams: how the Frontend, the Backend service, the Database and, for roadmaps, the Solver service carry it out. Messages are written in business terms, not as API paths or table names. Authorization is drawn only in the reference data diagrams; every request that needs an account carries the session, and the Backend identifies the user from it (NFR-3.2). Signing in and browsing curricula have no diagram: they are single simple reads or writes. This section shows the two flows with the most logic: importing progress, which crosses the curriculum and the student data in one transaction, and generating a roadmap, the only flow that reaches the Solver service. The other seven diagrams are given in Appendix~\ref{app:sequence}.
-
+Figures~\ref{fig:seq-mybk} and~\ref{fig:seq-roadmap} show the transaction boundary for import and the service boundary for planning. Appendix~\ref{app:sequence} contains the remaining seven sequences.
 \subsubsection{Import Progress from myBK}
 \begin{figure}[H]
     \centering
@@ -625,12 +440,7 @@ Each sequence diagram details one step of the activity diagrams: how the Fronten
     \label{fig:seq-mybk}
 \end{figure}
 
-\textbf{Why Excel instead of PDF?} A PDF is a presentation format: extracting data requires a custom parser, which breaks whenever myBK changes the layout. The Excel file is already structured by columns, so checking the headers is enough, and reading it fits inside the Backend without a separate component. The file also carries \textbf{structured block codes}, for example \texttt{TOTNGHIEP}, \texttt{DIEUKIEN\_TOTNGHIEP}, \texttt{CC\_GDTC} and \texttt{NGOAICTDT}. They match the block codes stored with the curriculum, so the preview compares by code rather than by name (NFR-1.2). The blocks of the file are not stored: the block a course counts toward is always derived from the curriculum (FR-2.4), so importing a file and declaring by hand give the same result.
-
-\textbf{Why take the curriculum from the profile?} The Excel file has no curriculum code, only a class code and total credits. The Student must therefore select the curriculum first (UC02); the preview shows whether the file matches it.
-
-\textbf{Why read the file twice instead of keeping the first result?} So that the Backend never keeps the file or its content between the two requests (NFR-3.4: the original file is not stored). Each request is self-contained and does not depend on the state of the previous one.
-
+The workbook supplies block codes but omits the curriculum identifier. The profile therefore determines which rules apply. Preview and confirmation parse the workbook independently, so the Backend retains no uploaded file between requests (NFR-3.3).
 \subsubsection{Generate Recommended Roadmap}
 \begin{figure}[H]
     \centering
