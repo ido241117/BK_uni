@@ -1,135 +1,118 @@
-\section{Evaluation}
+\section{Evaluation and Results}
 \label{sec:evaluation}
 
-This chapter asks whether the planner can be trusted and where it stops. It starts with a real student, whose final semesters are planned and then changed by two what-if questions (Section~\ref{sec:real-case}). One student shows that the planner is useful but not that its rules are right, so the main part of the chapter checks the rules one by one on small cases with known answers (Section~\ref{sec:solver-verification}). The remaining sections are shorter. They compare the two solvers on full-size inputs, their diagnoses of impossible requests, the quality of the plans, and an LLM given the same task. The last section evaluates PODS as a software system.
-
-All planner results come from the research branch of the project, and each section states the date of its runs. One date matters throughout: on 16 December 2026 the elective rule was corrected, so that a group has a minimum but no maximum and surplus courses count elsewhere or not at all. The real case, the constraint cases, and the solver benchmark were run after this change. Results measured before it are marked as such.
-
-\subsection{A Real Student Case}
-\label{sec:real-case}
-
-\subsubsection{The Student and the Request}
-\label{subsubsec:real-case-student}
-
-The case is based on the record of a Computer Science student of the 2023 cohort, one of the five real records collected for the project. Only courses, semesters, and pass or fail marks are used. The marks were supplied for the project and not checked against an official transcript, and the last semesters of the record are intended rather than completed. The student failed Calculus~1 (\texttt{MT1003}) in semester 231 and Programming Fundamentals (\texttt{CO1027}) in 232, and passed each in the semester that followed. The plan is made during semester 251, the first semester of the third year. At that point the student has 69 credits and is taking six courses worth 16 more. If all six are passed, 43 of the 128 credits remain.
-
-The request is ordinary. The student wants to graduate on time, by semester 262, and to take at most 18 credits per semester and no summer courses. The seven electives that the record lists for the last three semesters are entered as wanted courses. The deadline, the limit, and the what-if questions below were set for this evaluation; they are not part of the record.
-
-\subsubsection{The Plan}
-\label{subsubsec:real-case-plan}
-
-The student's own path through the last three semesters gives a first test. It contains 43 new credits and one voluntary retake. The independent validator accepts it, and the check mode of the ASP planner reports no violation. When the specialized project (\texttt{CO4029}) is moved from semester 261 to 262, the check mode names exactly one broken rule: the thesis (\texttt{CO4337}) needs the project in an earlier semester.
-
-Both solvers then plan the same semesters themselves. Table~\ref{tab:real-case-plan} shows the results next to the student's path. The two plans order the courses differently, yet their values agree on all six goals that the solvers share: no load outside the reference limits of 11--25 credits, graduation in 262, no recommended order broken, no wanted elective left out, 43 credits, and no deviation from the preferred 15--18 credits. A light last semester counts against neither load goal. Both solvers prove that no plan is better on these goals.
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Semester} & \textbf{Student's own path} & \textbf{ASP planner} & \textbf{CP-SAT} \\
-\midrule
-252 & \texttt{CO2001}, \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3107}, \texttt{CO3335}, \texttt{SP1039} \newline (15 credits) & \texttt{CO2001}, \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3137}, \texttt{SP1007}, \texttt{SP1039} \newline (17 credits) & \texttt{CO3005}, \texttt{CO3027}, \texttt{CO3137}, \texttt{CO3139}, \texttt{CO4031} \newline (16 credits) \\
-\addlinespace
-261 & \texttt{CO2003} (retake), \texttt{CO3057}, \texttt{CO4029}, \texttt{IM1019}, \texttt{SP1007}, \texttt{SP1037} \newline (16 credits) & \texttt{CO3057}, \texttt{CO3139}, \texttt{CO3335}, \texttt{CO4029}, \texttt{CO4031}, \texttt{CO4033}, \texttt{SP1037} \newline (18 credits) & \texttt{CO2001}, \texttt{CO3049}, \texttt{CO3057}, \texttt{CO3335}, \texttt{CO4029}, \texttt{SP1039} \newline (15 credits) \\
-\addlinespace
-262 & \texttt{CO3021}, \texttt{CO3137}, \texttt{CO3139}, \texttt{CO4031}, \texttt{CO4337} \newline (16 credits) & \texttt{CO3021}, \texttt{CO3107}, \texttt{CO4337} \newline (8 credits) & \texttt{CO3021}, \texttt{CO3107}, \texttt{CO4337}, \texttt{SP1007}, \texttt{SP1037} \newline (12 credits) \\
-\bottomrule
-\end{tabularx}
-\caption{The last three semesters of the real case. The internship is \texttt{CO3335}, the specialized project \texttt{CO4029}, and the thesis \texttt{CO4337}. Each solver adds one elective of its own choice for the free-elective credits that the student covers with \texttt{IM1019}.}
-\label{tab:real-case-plan}
-\end{table}
-
-\subsubsection{What if the Specialized Project Is Failed?}
-\label{subsubsec:real-case-fail}
-
-Both plans place the project in semester 261, as the student did. Suppose that it is failed there. The student asks whether graduation in 262 is still possible. Both solvers prove within half a second that it is not.
-
-The explain mode of the ASP planner then gives the reason, as a set of three requirements that cannot hold together:
+This section evaluates the two sides of the project. On the research side, it asks three questions about the planner:
 \begin{enumerate}
-  \item the project is retaken after the failure in semester 261;
-  \item the thesis needs the project in an earlier semester;
-  \item the thesis is compulsory.
+  \item[\textbf{Q1}] - \textbf{Correctness:} is the answer right?
+  \item[\textbf{Q2}] - \textbf{Solver comparison:} how do the solvers perform on inputs of full size?
+  \item[\textbf{Q3}] - \textbf{Cohort evaluation:} what would the plans mean for students?
 \end{enumerate}
-The retake falls in 262 at the earliest, which pushes the thesis beyond the deadline. The search stopped at its time limit before it could confirm that the set is minimal. A separate check with CP-SAT confirms it: when any one of the three requirements is dropped, a plan by 262 exists.
+The order matters. A fast solver is of no use if it breaks a rule, so Q1 comes first, and Q3 can only judge plans whose quality Q2 has measured. On the software side, Section~\ref{sec:pods-evaluation} evaluates PODS as a system. The section ends with a real student (Section~\ref{sec:real-case}), whose case shows in one story what the separate tests measure.
 
-The explanation also points to the ways out, and the planner tests them. If the student gives up the deadline, the best plan graduates in 271, with the thesis alone in the last semester. Nothing better is possible \emph{after} the failure. Before it, there is a choice. The project may share a semester with the internship, so both can be taken in 252, one semester earlier. With the project fixed there, both solvers again reach 262 with the same values on all six goals. If the project is then failed in 252, the retake fits in 261 and the thesis still fits in 262. Taking the project early therefore costs the student nothing under the stated goals, and it removes the risk of an extra semester. The student would hardly see this from the curriculum table alone.
+Table~\ref{tab:eval-overview} gives the parts of each question, what they answer, and the data they use. There are three kinds of research data. \emph{Small cases} have only a handful of courses, so their answer is known by hand and by brute force. \emph{Synthetic student records} have full size but no known answer, so the solvers check each other. The \emph{real record} of one student is used for illustration only.
 
-\subsubsection{What if the Student Skips a Semester?}
-\label{subsubsec:real-case-skip}
-
-In the second question the student wants to leave semester 261 free, for example for full-time work, and still graduate by 262. The rules do not forbid this, but the credits do not fit: 43 credits remain, and two semesters of 18 hold 36. CP-SAT proves in 0.4\,s that no plan exists.
-
-The planner then removes the student's decisions one at a time and solves again. Four single changes give a plan: do not skip 261, open the summer of 253, drop the deadline, or drop the limit of 18 credits. Each has its price, which a further solve makes visible:
-\begin{itemize}
-  \item \emph{Opening summer 253} keeps graduation in 262, with 18, 7, and 18 credits in semesters 252, 253, and 262.
-  \item \emph{Dropping the limit} also keeps 262, but one semester becomes very heavy: 25 credits in 252 in the ASP planner's plan, or 24 in 262 in CP-SAT's.
-  \item \emph{Dropping the deadline} moves graduation to 271, with no semester above 18 credits.
-\end{itemize}
-For a student who wants the free semester, the summer is the mildest change. Table~\ref{tab:real-case-resolved} shows the resulting plan beside the one that resolves the first question.
-
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.1cm}@{}}
 \toprule
-\textbf{Semester} & \textbf{Project early, and failed once} & \textbf{Semester 261 skipped, summer opened} \\
+\textbf{Part} & \textbf{What it answers} & \textbf{Data} & \textbf{Judged against} \\
 \midrule
-252 & \texttt{CO2001}, \texttt{CO3107}, \texttt{CO3139}, \texttt{CO3335}, \texttt{CO4029} (failed), \texttt{CO4031}, \texttt{SP1007}, \texttt{SP1039} \newline (18 credits, 16 earned) & \texttt{CO2001}, \texttt{CO3021}, \texttt{CO3061}, \texttt{CO3335}, \texttt{CO4029}, \texttt{CO4031}, \texttt{SP1039} \newline (18 credits) \\
-\addlinespace
-253 (summer) & -- & \texttt{CO3137}, \texttt{SP1007}, \texttt{SP1037} (7 credits) \\
-\addlinespace
-261 & \texttt{CO3005}, \texttt{CO3021}, \texttt{CO3049}, \texttt{CO3057}, \texttt{CO4029} (retake), \texttt{CO4037} \newline (18 credits) & -- \\
-\addlinespace
-262 & \texttt{CO3137}, \texttt{CO4337}, \texttt{SP1037} \newline (9 credits) & \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3057}, \texttt{CO3107}, \texttt{CO3139}, \texttt{CO4337} \newline (18 credits) \\
+\multicolumn{4}{@{}l}{\emph{Q1 Correctness (Section~\ref{sec:q1-correctness})}} \\
+Constraints & Does each solver apply every rule as intended? & 136 small cases, 191 test rows; 23 broken encodings & Hand answers, brute force \\
+Goals & Do the solvers mean the same by each objective? & 24 synthetic records, five sets of objectives & Independent scorer \\
+Check, repair, explain & Are the reported violations, repairs, and reasons right? & 21 small cases & Brute force \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Q2 Solver comparison (Section~\ref{sec:q2-solvers})}} \\
+Plan generation & How fast are plans found and proven optimal? & 97 synthetic inputs (families A, B, D) & The other solvers, validator \\
+Infeasible inputs and drafts & Is the cause of a problem named, and how fast? & 30 synthetic inputs (families C, F) & The cause that was built in \\
+LLM comparison & Can a language model replace the solver? & Test set of 80 synthetic cases, 29 answered & Answers of the exact solvers \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Q3 Cohort evaluation (Section~\ref{sec:q3-cohort})}} \\
+Planner against official plan & Are the plans better for a student, and why? & 200 synthetic students, three conditions & Official faculty plan \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Software system (Section~\ref{sec:pods-evaluation})}} \\
+PODS & Do the application paths work as specified? & Automated tests & Requirements of Section~\ref{sec:sys-analysis} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Illustration (Section~\ref{sec:real-case})}} \\
+A real student & What do priorities and what-if questions change? & One real record & Validator; greedy planner as baseline \\
 \bottomrule
 \end{tabularx}
-\caption{Two resolved what-if questions (plans of the ASP planner, both proven optimal). Each plan earns the remaining 43 credits and graduates in semester 262.}
-\label{tab:real-case-resolved}
+\caption{The parts of the evaluation, the question that each one answers, and its data.}
+\label{tab:eval-overview}
 \end{table}
 
-\subsubsection{What the Case Shows}
-\label{subsubsec:real-case-summary}
+\paragraph{The systems under test.}
+The \emph{ASP planner}, the \emph{set-based ASP}, and the \emph{CP-SAT} model are those of Section~\ref{sec:solver-encoding}. For diagnosis, the \emph{formal method} runs in the ASP planner, and the \emph{heuristic method} runs on CP-SAT.
 
-Table~\ref{tab:real-case-times} collects the answers. Every returned plan passes the validator, and the solvers never contradict each other. They do not answer everything equally well, however. The ASP planner explains the first question by naming rules, but it finds no answer to the second one within 60\,s; Section~\ref{subsubsec:solver-search} traces this to a missing credit bound. It also leaves the plan for 271 unproven, although CP-SAT shows that its goal values are optimal. Its repair mode returns nothing within 60\,s on either question, so the repairs above come from repeated solving with CP-SAT. In practice, the two solvers cover for each other.
+\paragraph{The judge.}
+An independent validator checks every plan in this section. It is written in plain Python and shares no encoding with the solvers. The values of the objectives are always recomputed from the plan and never taken from the solver's own report. The limits of the evidence are collected in Section~\ref{subsubsec:modeling-limitations}.
 
-\begin{table}[htbp]
-\centering
+\subsection{Metrics}
+\label{sec:eval-metrics}
+
+The questions ask for different things, so each has its own metrics. Table~\ref{tab:eval-metrics} defines them, and the following sections use them without further explanation.
+
+\begingroup
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xlrr@{}}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{\dimexpr\textwidth-3.6cm-2\tabcolsep\relax}@{}}
+\caption{Metrics of the planner evaluation.}\label{tab:eval-metrics}\\
 \toprule
-\textbf{Question} & \textbf{Best graduation} & \textbf{ASP planner (s)} & \textbf{CP-SAT (s)} \\
+\textbf{Metric} & \textbf{Definition} \\
 \midrule
-Original request & 262 & 1.51 & 0.95 \\
+\endfirsthead
+\toprule
+\textbf{Metric} & \textbf{Definition} \\
 \midrule
-Project failed in 261 & no plan & 0.21 & 0.39 \\
-\quad and the deadline dropped & 271 & 60, not proven & 6.41 \\
-\quad project planned in 252 instead & 262 & 1.17 & 0.97 \\
-\quad project planned and failed in 252 & 262 & 0.34 & 0.83 \\
-\midrule
-Semester 261 skipped & no plan & no answer in 60 & 0.43 \\
-\quad and summer 253 opened & 262 & 0.61 & 1.04 \\
-\quad and the load limit dropped & 262 & 1.29 & 0.87 \\
-\quad and the deadline dropped & 271 & 1.81 & 1.60 \\
+\endhead
 \bottomrule
-\end{tabularx}
-\caption{Answers and solving times for the real case (runs of 2026-12-16, one thread per solver, 60\,s limit, default goal order, other jobs running on the same computer). The main rows and the rows for a failure in 252 and an open summer are medians of three runs; the others are single runs.}
-\label{tab:real-case-times}
-\end{table}
+\endlastfoot
+\multicolumn{2}{@{}l}{\emph{All questions}} \\*
+Valid plan & The independent validator finds no broken rule or request. \\
+Objective values & One number for each objective, recomputed from the plan. Two plans are compared objective by objective in the order of priority, so the first difference decides. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Q1 Correctness}} \\*
+Rows passed & Number of test rows in which the answer of the solver equals the expected one: the verdict on a given plan, or the graduation semester and the objective values. \\
+Rows failed by a broken encoding & Number of test rows that detect a deliberate error. Every broken encoding must fail at least one. \\
+Agreement & Number of runs in which the plans of two solvers have equal values in all objectives. \\
+Equal answer sets & Number of cases in which the reported violations, repairs, or explanations are exactly those of the reference, with none missing and none added. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Q2 Solver comparison}} \\*
+Proven runs & Number of runs in which the solver proves, within the time limit, that its plan is optimal or that no plan exists. A run is one input, solved with one order of objectives and one random seed. \\
+Time & Time from the input to the answer, given as the median over all runs. A run that is stopped counts with its full time. \\
+Best known value & The best objective values that any solver found for an input. It shows how good a plan is when no proof exists. \\
+Causes named & Number of built-in causes of an infeasible input that appear in the answer. \\
+Valid-plan rate & Share of the answers of the language model that contain a valid plan, with a 95\% Wilson interval. This interval remains meaningful for few answers and for a rate of zero. \\
+False claim & An answer that no plan exists, although one does. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{Q3 Cohort evaluation (computed for each student, then averaged)}} \\*
+Semesters to graduation & Regular semesters from enrolment to the last semester that contains a course. \\
+Tuition & Fees of all semesters under the tuition policy, in million VND. \\
+Summers used & Number of summers that contain a course. \\
+Load deviation & Mean distance, over the regular semesters with courses, between the credits of a semester and the middle of the student's preferred range. Lower is closer to what the student wants. \\
+Expected failed credits & Sum over all courses of the credits times the probability of failing the first attempt, according to the score model. \\
+First-attempt GPA & Average of the simulated grades of all first attempts, weighted by credits, on the 4-point scale. \\
+Paired difference & Value of the planner minus value of the official plan for the same student. Its mean has a 95\% bootstrap interval, obtained by drawing the students again at random. \\
+Reversing workload effect & The loss in score per credit above 18 at which the mean paired difference in expected failed credits changes its sign. The larger it is, the more robust the result. \\
+\end{longtable}
+\endgroup
 
-The case has limits. It is one student. The input contains no record of when each course is offered, so every course is assumed to be open in both regular semesters. Before following such a plan, the student would have to check that the project really runs in semester 252.
+Two of these metrics are easily misread. A valid plan is not necessarily a good one: validity says that a plan is allowed, and only the objective values say how good it is. An unproven plan, in turn, is not necessarily a bad one: the solver may have found the best plan without being able to show it. The best known value separates these two cases.
 
-\subsection{Constraint Cases}
+\subsection{Correctness: Is the Answer Right?}
+\label{sec:q1-correctness}
 \label{sec:solver-verification}
 
-A plan for a real student looks right when nobody notices a mistake. The constraint cases replace this impression with known answers. They are the main evidence that the planner applies the regulations correctly, and they are the cases that any later change of the encodings must pass again.
+An answer can be wrong in three ways. The plan may break a rule, the plan may be legal but not the best one, or the reason given for a missing plan may be false. The three parts below test these in turn.
 
-\subsubsection{How a Case Works}
+\subsubsection{Constraints}
 \label{subsubsec:case-method}
 
+A plan for a real student looks right when nobody notices a mistake. The constraint cases replace this impression with known answers. They are the main evidence that the planner applies the regulations correctly, and any later change of the encodings must pass them again.
+
+\paragraph{How a case works.}
 Each case isolates one rule, or the interaction of two, on an instance of at most five courses and eight semesters. Its expected answer is derived by hand and written into the case file with the reasoning. There are two kinds of case:
 \begin{itemize}
   \item A \emph{check case} gives a complete plan and asks whether it is legal. A solver passes if it gives the right verdict. The independent validator must also reject an illegal plan for the stated reason and for no other.
@@ -149,9 +132,8 @@ offering     = { graduation = "262" }    # A in 261, B in 262
 \end{lstlisting}
 An encoding that forgot either rule would answer 262 in the first run and fail. The two repeated solves show that each rule alone costs one semester. Counted with these repeated solves, the 136 cases give 191 test rows.
 
-\subsubsection{What the Cases Cover}
+\paragraph{What the cases cover.}
 \label{subsubsec:case-coverage}
-
 Table~\ref{tab:eval-constraint-families} lists the cases by the rule they test. The elective rules receive the most cases because they are the hardest to state: a course may belong to one group, overflow into another, replace a free elective, or count nowhere. Retakes and assumed failures also receive many, since both are exceptions to ``a course is taken once'' and must still obey every other rule.
 
 \begin{table}[htbp]
@@ -201,142 +183,244 @@ Three further cases illustrate the reasoning behind the expected answers:
   \item \emph{A surplus elective.} A plan meets every requirement and contains a second course of a group that needs only one. The surplus cannot count anywhere else, and the student did not ask for the course. The plan must be rejected, because it adds work without a purpose.
 \end{itemize}
 
-\subsubsection{Results}
+\paragraph{Results.}
 \label{subsubsec:case-results}
+The ASP planner and the set-based ASP pass all 191 rows. Brute force confirms the answer of each of the 123 solved rows; the other 68 rows are check cases. The rule for surplus courses has an additional random test: 60 small instances with two or three elective groups are solved by these two encodings and two study encodings, and every answer agrees with the brute force.
 
-In the run of 16 December 2026, all 191 rows pass on CP-SAT, on the ASP planner, and on the legacy ASP engine. Brute force confirms the answer of each of the 123 solved rows; the other 68 rows are check cases. The rule for surplus courses has an additional random test: 60 small instances with two or three elective groups are solved by these three solvers and two study encodings, and every answer agrees with the brute force.
+CP-SAT passes 184 of the 191 rows. The other seven concern free electives. It fills them with whole courses of three credits and therefore misses a remainder of one or two credits (four rows), and it implements only part of the rule for surplus courses (three rows). These gaps are known and do not affect the other rules.
 
+\paragraph{Mutation check.}
 A perfect score is only meaningful if a wrong encoding would fail. The suite was therefore also run on 23 encodings, each broken on purpose in one place: a rule removed, a bound one credit too high, a closed summer treated as open. Every broken encoding fails at least one row, while the unbroken ones fail none (Figure~\ref{fig:eval-mutation}). Removing the offering rule breaks 20 rows and removing the prerequisite rule 16. Several subtler errors are caught by a single row, so even cases that look redundant earn their place.
 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{image/evaluation/fig_mutation.pdf}
-\caption{Rows failed by each of the 23 broken encodings (run of 2026-12-16), coloured by the kind of rule broken. Every broken encoding fails at least one row.}
+\caption{Rows failed by each of the 23 broken encodings, coloured by the kind of rule broken. Every broken encoding fails at least one row.}
 \label{fig:eval-mutation}
 \end{figure}
 
 Writing the cases also exposed real errors, which were then corrected. Two ASP versions allowed no course after the degree was complete and so refused a requested retake. The validator did not check frozen semesters, assumed failures, or condition courses.
 
-\subsubsection{Checking, Explaining, and Repairing}
+\subsubsection{Goals}
+\label{subsubsec:goal-agreement}
+
+The constraint cases use only three objectives. The planner has more, and an objective that two solvers define differently would break no rule. It would merely look as if one solver found worse plans. The goal-agreement check therefore asks whether every objective means the same in both solvers.
+
+The check uses 24 synthetic records, each with five sets of objectives: as given, with balanced load and wanted courses, with credit targets, with recommendations first, and with a previous plan to stay close to. The fourth set also treats the offering history as a preference. One combination is undefined for two records, which leaves 118 runs. The ASP planner and CP-SAT solve each run within 10\,s, the validator checks the plans, and the independent scorer compares their values. Table~\ref{tab:goal-agreement} shows the result.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+\textbf{Outcome} & \textbf{Runs} \\
+\midrule
+Both plans are legal and have equal values in all objectives & 48 \\
+Both plans are legal, and that of the ASP planner is better (CP-SAT stopped without a proof) & 20 \\
+Both plans are legal, and that of CP-SAT is better & 0 \\
+The validator rejects the plan of CP-SAT & 15 \\
+CP-SAT has no plan after 10\,s & 35 \\
+\midrule
+All & 118 \\
+\bottomrule
+\end{tabularx}
+\caption{Goal agreement between the ASP planner and CP-SAT. The ASP planner returns a legal plan in every run.}
+\label{tab:goal-agreement}
+\end{table}
+
+The proven runs carry the argument. In 23 runs both solvers prove that their legal plan is optimal, and all values are equal. In 25 further runs only CP-SAT has a proof, and the plan of the ASP planner reaches the same values in all of them. No objective was therefore found to be defined differently. The 20 runs in which the ASP planner is better and the 35 runs without a plan show the effect of the short time limit on CP-SAT and not a disagreement.
+
+The 15 rejected plans reveal a difference in two \emph{rules}. In ten runs, the credit target for a semester is higher than the student's own load limit. The model keeps the limit, whereas CP-SAT lets the target override it. In the other five, the offering history is treated as a preference. CP-SAT then plans any course in an opened summer, although the model still requires a course that runs in summers. Neither situation occurs in the benchmark of Section~\ref{sec:q2-solvers}.
+
+\subsubsection{Check, Repair, and Explain}
 \label{subsubsec:mode-cases}
 
-A legal best plan is one kind of answer. The check, explain, and repair modes return sets of rules or decisions, so they need another reference. For each of ten \emph{mode cases}, such as two independent conflicts or a pin placed before its prerequisite, a brute force lists the violations of every possible plan. The correct explanations and repairs follow from this list without any solver. The ASP planner reproduces the reference and the hand answer on all ten. These cases revealed three further errors, all corrected; in one of them, a speed-up that is valid for planning made an explanation shorter than it should have been.
+The other modes return sets: violated rules, decisions to give up, or constraints in conflict. Each needs its own reference. For 21 small \emph{mode cases}, such as two independent conflicts or a pin placed before its prerequisite, a brute force therefore determines the violations of every possible plan. The correct repairs and explanations follow from this list without any solver.
 
-\subsubsection{What the Cases Do Not Show}
-\label{subsubsec:case-limits}
+The two methods claim different things, so they are tested against different references. The formal method must return exactly the minimal sets. The heuristic method must return exactly the single changes that lead to a plan and, if there is none, the right group of school rules. Table~\ref{tab:q1-modes} shows that both are right in everything they claim.
 
-The small size that makes the answers certain is also the main limit. Rules that interact only in a full curriculum are not covered by a known answer, which is why the next section compares the solvers on full-size inputs. The broken encodings show that the suite catches 23 chosen errors, not every possible one. Finally, the cases encode the project's reading of the regulations. If that reading is wrong, the solvers, the validator, and the hand answers are wrong together.
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Method} & \textbf{Answer} & \textbf{Cases equal to the reference} \\
+\midrule
+ASP planner, check mode & violated rules & 4 of 4 \\
+\midrule
+Formal method & repairs & 15 of 15 \\
+(ASP planner) & explanations & 15 of 15 \\
+\midrule
+Heuristic method & single changes & 15 of 15 \\
+(CP-SAT) & groups of school rules & 15 of 15 \\
+\bottomrule
+\end{tabular}
+\caption{Check, repair, and explain on small cases. The two methods share most of their 15 cases but not all: three cases use requests that the reference of the formal method does not cover, and three others have a plan.}
+\label{tab:q1-modes}
+\end{table}
 
-\subsection{Solver Benchmark and Goal Agreement}
+The same cases also show the limit of the heuristic. It finds 11 of the 13 minimal repairs. One of the missing two gives up two pins together, and the other gives up a requested retake, which is not in its list of changes. In two cases it returns nothing at all, although the formal method explains both. Conversely, the heuristic can drop a deadline, which the formal method cannot.
+
+Writing these cases revealed three errors in the ASP planner, all corrected since. In one of them, a speed-up that is valid for planning made an explanation shorter than it should have been.
+
+\subsection{Solver Comparison: How Do the Solvers Perform at Full Size?}
+\label{sec:q2-solvers}
 \label{sec:solver-benchmark}
 
+Q1 shows that the answers are right on small inputs. Q2 moves to the full curriculum and asks how fast the solvers are, how well they diagnose impossible requests, and whether a language model could take their place. How the ASP planner became fast enough for this comparison is the subject of an ablation study in Appendix~\ref{app:solver-encoding-ablation}.
+
+\subsubsection{Synthetic Student Records}
+\label{subsubsec:synthetic-records}
+
+\paragraph{Why synthetic.}
+A comparison needs many students in many situations, but only five real records are available. The inputs therefore come from a generator. It simulates students one at a time with an agent-based model: in each semester, a student with a given ability, specialization, and preferred load registers for legal courses, and a score model decides which of them are passed. The regulations apply throughout, so failed courses are repeated and milestones are respected. Appendix~\ref{app:synthetic-students} describes the agent, the score model, and the validation of the records. The records test the solvers; they do not describe the real student population.
+
+\paragraph{An example.}
+Table~\ref{tab:syn-example} shows one generated record. This student has a below-average ability, specializes in software engineering, prefers 15--18 credits, and studies about five credits in summer. Four courses fail and are repeated, one of them in a summer. The student graduates after eight regular semesters and four summers with 128 credits and a final CPA of 2.02.
+
+\begin{table}[htbp]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xrr@{}}
+\toprule
+\textbf{Semester} & \textbf{Courses (score; F: failed)} & \textbf{Credits} & \textbf{CPA} \\
+\midrule
+231 & \texttt{CO1005} (4.7), \texttt{CO1023} (4.6), \texttt{MT1003} (5.8), \texttt{PH1003} (5.2) & 14 & 1.43 \\
+232 & \texttt{CH1003} (8.0), \texttt{CO1007} (6.0), \texttt{CO1027} (6.2), \texttt{MT1005} (5.9), \texttt{MT1007} (8.8), \texttt{PH1007} (5.2) & 18 & 2.06 \\
+233 (summer) & \texttt{SP1007} (7.2), \texttt{SP1031} (4.8) & 5 &  \\
+241 & \texttt{CO2001} (7.1), \texttt{CO2013} (5.5), \texttt{CO2017} (3.9, F), \texttt{MT2013} (5.9), \texttt{SP1033} (4.7) & 16 & 1.93 \\
+242 & \texttt{CO2011} (6.8), \texttt{CO2017} (4.8, retake), \texttt{CO2039} (6.1), \texttt{CO3093} (5.0), \texttt{SP1035} (4.5) & 14 & 1.95 \\
+243 (summer) & \texttt{CO3001} (3.7, F), \texttt{SP1039} (8.3) & 5 &  \\
+251 & \texttt{CO2003} (7.0), \texttt{CO2007} (5.4), \texttt{CO3001} (6.4, retake), \texttt{CO3109} (8.5), \texttt{CO3335} (9.0), \texttt{CO4029} (7.4), \texttt{SP1037} (3.6, F) & 18 & 2.07 \\
+252 & \texttt{CO3005} (5.2), \texttt{CO3127} (8.0), \texttt{SP1037} (5.2, retake), two free electives (4.8, 4.9) & 13 & 2.03 \\
+253 (summer) & \texttt{IM1013} (4.9) & 3 &  \\
+261 & \texttt{CO3041} (5.4), \texttt{CO3115} (4.1), \texttt{CO3131} (5.3), \texttt{CO4337} (8.3), free elective (6.8) & 16 & 2.01 \\
+262 & \texttt{CO3015} (6.4), \texttt{CO3017} (3.1, F) & 6 & 1.96 \\
+263 (summer) & \texttt{CO3017} (6.5, retake) & 3 &  \\
+\bottomrule
+\end{tabularx}
+\caption{An example of a synthetic record (student 97 of a pool of 200 with seed 2026). The four English courses were credited at entrance. CPA is on the 4-point scale and is computed after regular semesters.}
+\label{tab:syn-example}
+\end{table}
+
+\paragraph{From a record to an input.}
+A complete record leaves nothing to plan. Each record is therefore cut after some regular semesters, and the planner receives only the part before the cut. Cutting the example after semester 241, for instance, gives a student in the second year who still has to repeat the failed course \texttt{CO2017}. The benchmark consists of 127 such inputs in five families (Table~\ref{tab:instance-families}). They were fixed before any solver was run, and no result has changed them. Appendix~\ref{app:benchmark-instances} describes their construction.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lr>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+\textbf{Family} & \textbf{Inputs} & \textbf{Content} & \textbf{Used for} \\
+\midrule
+A & 47 & Records as they are, early to late in the program, with and without open failed courses & Plan generation \\
+B & 30 & Records with up to three or more requests, such as pins, deadlines, limits, and retakes & Plan generation \\
+C & 20 & Requests without a plan, with one or two known causes & Diagnosis \\
+D & 20 & Four students in five deliberately changed settings, such as a limit of 14 credits or twice as many electives & Plan generation \\
+F & 10 & Complete drafts with one to three known violations & Checking \\
+\bottomrule
+\end{tabularx}
+\caption{The 127 inputs of the benchmark.}
+\label{tab:instance-families}
+\end{table}
+
+\subsubsection{Plan Generation}
+\label{subsubsec:plan-generation}
+
 \paragraph{Protocol.}
-The benchmark moves from cases with known answers to full-size inputs, where the two independently written solvers check each other. Its 127 instances were frozen before solving and come from the synthetic students of Appendix~\ref{app:synthetic-students}. Family A holds 47 unmodified student states, family B 30 states with extra requests, and family D 20 controlled variants; the 20 infeasible inputs of family C and the 10 drafts of family F test the diagnosis modes of Section~\ref{sec:solver-explanation-evaluation}. Each solver plans families A, B, and D under two goal orders, the three \emph{core} goals (S11, S1, S2) and the \emph{full} shared order, with three seeds, one thread, and 60\,s per run. An instance that no run proved is solved once more with 300\,s.
+Each solver plans families A, B, and D twice. The \emph{core} objectives are the load within the reference limits, the earliest graduation, and the fewest credits, which have ranks 1, 2, and~6 in Table~\ref{tab:csp-objectives}. The \emph{full} order contains every objective that the solvers share. Each input is solved with three random seeds, on one thread, and with a limit of 60\,s.
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lllrrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrr@{}}
 \toprule
-\textbf{Family} & \textbf{Goals} & \textbf{Solver} & \textbf{Proven runs} & \textbf{Median (s)} & \textbf{Proven instances} & \textbf{Best known} \\
+& & \multicolumn{2}{c}{\textbf{ASP planner}} & \multicolumn{2}{c}{\textbf{CP-SAT}} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+\textbf{Family} & \textbf{Objectives} & \textbf{Proven} & \textbf{Median (s)} & \textbf{Proven} & \textbf{Median (s)} \\
 \midrule
-A (47) & Core & ASP & 99/141 & 0.34 & 33 & 47 \\
-       &      & CP-SAT & 129/141 & 6.38 & 46 & 46 \\
-       & Full & ASP & 75/141 & 2.96 & 25 & 47 \\
-       &      & CP-SAT & 130/141 & 6.88 & 47 & 47 \\
+A (47) & Core & 99/141 & 0.34 & 135/141 & 4.19 \\
+       & Full & 75/141 & 2.96 & 116/141 & 8.84 \\
 \midrule
-B (30) & Core & ASP & 72/90 & 0.21 & 24 & 30 \\
-       &      & CP-SAT & 85/90 & 1.15 & 30 & 30 \\
-       & Full & ASP & 63/90 & 0.31 & 21 & 29 \\
-       &      & CP-SAT & 82/90 & 1.47 & 30 & 30 \\
+B (30) & Core & 72/90 & 0.21 & 84/90 & 1.05 \\
+       & Full & 63/90 & 0.31 & 75/90 & 2.16 \\
 \midrule
-D (20) & Core & ASP & 30/60 & 30.28 & 10 & 20 \\
-       &      & CP-SAT & 56/60 & 5.07 & 20 & 20 \\
-       & Full & ASP & 15/60 & 60.05 & 5 & 19 \\
-       &      & CP-SAT & 48/60 & 8.57 & 18 & 20 \\
+D (20) & Core & 30/60 & 30.28 & 57/60 & 2.32 \\
+       & Full & 15/60 & 60.05 & 39/60 & 8.88 \\
+\midrule
+All (97) & Core & 201/291 & & 276/291 & \\
+         & Full & 153/291 & & 230/291 & \\
 \bottomrule
 \end{tabular}
-\caption{Solver benchmark (runs of 2026-12-16). \emph{Proven runs} and \emph{Median} refer to the 60\,s runs. \emph{Proven instances} includes the 300\,s rerun, and \emph{Best known} counts the instances on which the solver reaches the best value found by any run.}
+\caption{Plan generation at full size (three seeds, 60\,s per run). The median is the time over all runs, including those stopped at the limit.}
 \label{tab:eval-solver-benchmark}
 \end{table}
 
-\paragraph{Results.}
-The two solvers never contradict each other, and the validator accepts the plan of every run. Table~\ref{tab:eval-solver-benchmark} shows the pattern that the real case already suggested: \textbf{ASP finds, CP-SAT proves}. The ASP planner reaches the best known plan on nearly every instance, with a median run below 3\,s on families A and B. Its proofs come early or not at all (Figure~\ref{fig:eval-solver-benchmark}), and the longer rerun adds none. CP-SAT is slower at the median but proves all but three of the 194 pairs of instance and goal order. When it stops early, it has usually proven the first goals, whereas the ASP planner proves all goals together or none. An unproven plan is therefore usually a good plan whose quality is not certified.
+\paragraph{Agreement.}
+Both solvers return a valid plan in every run, and no proof contradicts a plan or a proof of the other. For 118 of the 194 pairs of input and objective order, both solvers prove an optimum, and all values are equal. This is strong evidence, because the two programs were written independently. It extends the result of Q1 to inputs of full size.
+
+\paragraph{ASP finds, CP-SAT proves.}
+Table~\ref{tab:eval-solver-benchmark} shows a clear division of strengths. The ASP planner is the fastest in the typical run of families A and B, but its proofs come early or not at all (Figure~\ref{fig:eval-solver-benchmark}). CP-SAT needs more time and proves more: at least one of its three runs ends with a proof for 181 of the 194 pairs, against 118 for the ASP planner.
+
+A missing proof means something different for each solver. The ASP planner reaches the best values found by either solver in all but 2 of the 194 pairs, so its unproven plans are usually optimal without a certificate. An unproven plan of CP-SAT is usually not: in 60 of its 76 unproven runs, it misses the best known value already in the first two objectives. A plausible reason is the weighted sum, in which a search that is stopped early has settled no objective. No experiment isolates this cause, however.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.92\textwidth]{image/evaluation/fig_cactus.pdf}
-\caption{Runs proven optimal within a given time (runs of 2026-12-16, three seeds, 60\,s limit; dotted line: all runs).}
+\caption{Runs of the ASP planner and of CP-SAT proven optimal within a given time (dotted line: all runs).}
 \label{fig:eval-solver-benchmark}
 \end{figure}
 
-\paragraph{Goal agreement.}
-The benchmark also asks whether both solvers mean the same thing by a goal. In a separate test, 24 instances were solved under different goal orders, and an independent scorer recomputed every value. In the 26 runs that both solvers prove optimal, all goal values are equal. In 41 further runs only CP-SAT has a proof, and the ASP planner's plan has the same values in 40 of them. No goal was found to be defined differently. This test was run on 11 December 2026, before the change of the elective rule, and has not been repeated.
-
-\subsection{Explanation and Repair}
+\subsubsection{Infeasible Inputs and Drafts}
+\label{sec:q2-infeasible}
 \label{sec:solver-explanation-evaluation}
 
-The 20 infeasible inputs of family C contain a known cause each, or two causes in four of them. They compare the two ways to diagnose a request without a plan: the explain and repair modes of the ASP planner, and the heuristic of the command-line interface, which relaxes one decision or rule group at a time and solves again with CP-SAT. Table~\ref{tab:eval-explanations} counts the inputs on which a method names every constructed cause.
+\paragraph{Naming the cause.}
+Family C contains 20 requests without a plan. Sixteen have one built-in cause and four have two, which gives 24 causes. Both methods of Section~\ref{sec:rule-explanations} diagnose every request, and Table~\ref{tab:eval-explanations} counts the causes that they name.
 
 \begin{table}[htbp]
 \centering
 \small
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrrrr@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrrr@{}}
 \toprule
-\textbf{Constructed cause} & \textbf{Inputs} & \textbf{ASP explain} & \textbf{Repair cut off} & \textbf{Heuristic} \\
+\textbf{Built-in cause} & \textbf{Causes} & \textbf{Formal method} & \textbf{Heuristic method} \\
 \midrule
-Course not offered & 4 & 4 & 0 & 4 \\
-Pin before its prerequisite & 4 & 4 & 4 & 4 \\
-Both of these causes & 4 & 4 & 0 & 0 \\
-Deadline before the earliest graduation & 4 & 2 & 3 & 4 \\
-Load limit too low & 4 & 1 & 3 & 4 \\
+Deadline before the earliest graduation & 4 & cannot be named & 4 \\
+Load limit too low & 4 & 1 & 4 \\
+Course not offered & 8 & 8 & 4 \\
+Pin before its prerequisite & 8 & 8 & 4 \\
 \midrule
-All & 20 & 15 & 10 & 16 \\
+All & 24 & 17 of 20 & 16 of 24 \\
+\midrule
+Median time per input (s) & & 61.4 & 9.5 \\
+Longest time (s) & & 81.9 & 107.8 \\
 \bottomrule
 \end{tabularx}
-\caption{Inputs on which each method names every constructed cause. \emph{Repair cut off}: inputs on which the ASP repair mode reached its limit of 60\,s. \emph{Heuristic}: the CP-SAT heuristic. ASP planner: run of 2026-12-16, 5\,s per check and 60\,s per call. Heuristic: run of 2026-12-13, before the change of the elective rule, 30\,s per solve.}
+\caption{Causes named by each method on family C. The formal method runs in the ASP planner with 60\,s for repairs and 60\,s for explanations; the heuristic runs on CP-SAT with 30\,s per solve.}
 \label{tab:eval-explanations}
 \end{table}
 
-The two methods fail on different inputs. The ASP planner explains every conflict between named rules, including two conflicts at once, but it struggles when the cause is a credit total, as in the second question of the real case. The heuristic is the reverse: it finds every single cause and no pair, because removing one cause leaves the other in place. Repair is the weakest part. It stops at its limit on 10 of the 20 inputs, and of the eight inputs that a student decision could repair, it solves one. The heuristic's repairs are always confirmed by a solve, but they change only one decision and cannot be called complete. The two methods should therefore be used together, as in Section~\ref{sec:real-case}.
+The two methods miss different causes. The heuristic names the cause of every request that has exactly one, but none on the four requests with two causes, where every single change leaves the other conflict in place. The formal method separates these double causes without difficulty. It struggles with load limits instead, because a conflict over a credit total involves many constraints at once, and the search reaches its limit.
 
-\subsection{Plan Quality}
-\label{sec:plan-quality-evaluation}
+The difference is larger for repairs. The heuristic offers at least one confirmed change for 16 of the 20 requests. The formal method finds a repair for only one. In nine cases it proves that giving up the student's other decisions does not help, since neither the deadline nor an offering is among the decisions that it can give up. In the remaining ten it reaches the time limit.
 
-A plan that is optimal for the stated goals is not necessarily good for the student. This evaluation therefore compares the planner's plans with the official faculty plan for 200 synthetic students, under three conditions. Condition A gives the planner only the record and the interests. Condition B adds the student's preferred maximum load as a hard limit, and condition C also closes the summers. A score model (Appendix~\ref{app:synthetic-students}) estimates failed credits with the same random noise for both plans. The runs predate the change of the elective rule.
+These results support the choice of the heuristic for the software: it is faster, and it answers with a change that the student can make. They also show how to improve it. When no single change helps, the formal method should take over, because this is exactly the situation in which it is strong.
 
-\begin{table}[htbp]
-\centering
-\small
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-\textbf{Mean per student} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{Official} \\
-\midrule
-Regular semesters to graduation & 5.01 & 7.22 & 7.53 & 8.00 \\
-Tuition (million VND) & 102.7 & 105.8 & 104.0 & 110.0 \\
-Summers used & 1.01 & 1.31 & 0 & 0 \\
-Load deviation from preferred band & 6.83 & 1.63 & 1.57 & 1.60 \\
-Expected failed credits & 12.7 & 12.7 & 12.7 & 13.1 \\
-\bottomrule
-\end{tabular}
-\caption{Plan quality for 200 synthetic students under three conditions (run before 2026-12-16).}
-\label{tab:eval-plan-quality}
-\end{table}
+\paragraph{Checking drafts.}
+Family F contains ten complete drafts with labelled violations, such as a course before its prerequisite. The check mode of the ASP planner reports exactly the labelled violations for seven of them. The other three place a course after the deadline, where the calendar of the planner ends, so the draft cannot be represented and the planner says so.
 
-Condition A looks impressive, with graduation three semesters early, but the gain comes from very heavy semesters: the median semester holds 24 credits. Once the student's own limit applies, the advantage falls to 0.78 semesters, and to 0.47 without summers (Figure~\ref{fig:eval-cohort-conditions}). In condition C, ten students even graduate later than under the official plan. Tuition stays 4--7 million VND lower in all conditions. The small advantage in failed credits should not be relied on, since it disappears if a heavier load lowers grades slightly. Moreover, the synthetic students match the five real records in load but not in grades, so these figures describe the synthetic population and not real HCMUT outcomes.
-
-\begin{figure}[htbp]
-\centering
-\includegraphics[width=\textwidth]{image/evaluation/cohort_conditions_paired.pdf}
-\caption{Planner minus official plan, mean over 200 synthetic students with 95\% bootstrap intervals, in conditions A--C.}
-\label{fig:eval-cohort-conditions}
-\end{figure}
-
-\subsection{Comparison with an LLM}
+\subsubsection{Comparison with an LLM}
 \label{sec:llm-evaluation}
 
-A student could also ask a language model for a plan, so the same task was given to one. The model, Qwen3-8B, received the rules, the courses, and the student's state in one prompt and returned a plan as JSON. The independent validator judged every answer. The test set has 60 cases with known best plans, and Appendix~\ref{app:llm-prompt-example} describes it together with the settings and a complete prompt. The run stopped after the first 29 cases because GPU time ran out.
+A student could also ask a language model for a plan. The last part of Q2 therefore gives the same task to an LLM and judges its answers with the same validator.
+
+\paragraph{Test set.}
+The questions come from a separate test set, which shares no input with the benchmark: 60 test cases, 10 development cases for writing the prompt, and 10 cases without a plan. Each case is a cut record with a deadline, a load limit, and interests. Exact solvers solved every case in advance, and the best plan became the reference. To confirm the references, CP-SAT solved all 80 cases again with 30\,s per case. It proves that the 10 cases have no plan, and it reaches the reference in 68 of the other 70, with a proof in 67. In the last two it runs out of time, but there an ASP encoding has proven the reference optimal.
+
+\paragraph{Model.}
+The model, Qwen3-8B, received the rules, the courses, and the student's state in one prompt and returned a plan as JSON. Appendix~\ref{app:llm-prompt-example} describes the test set, the settings, and a complete prompt. The run stopped after the first 29 test cases because GPU time ran out. It used an earlier version of the test set, built before a correction of the elective rule. The answers are judged by the corrected rule, under which a group has a minimum but no maximum. The rebuilt test set has not been given to a model yet.
 
 \begin{table}[htbp]
 \centering
@@ -353,15 +437,68 @@ No readable plan & 2 & one malformed, one cut off \\
 All & 29 & \\
 \bottomrule
 \end{tabular}
-\caption{Answers of Qwen3-8B on 29 test cases (run of 2026-12-12, judged again on 2026-12-16 with the current elective rule).}
+\caption{Answers of Qwen3-8B on 29 test cases, judged with the corrected elective rule.}
 \label{tab:llm-heldout}
 \end{table}
 
 No answer is valid (Table~\ref{tab:llm-heldout}). Among the 12 rejected plans, 9 place a course in a semester in which it does not run, 8 miss a graduation requirement, 7 start a capstone course with too few credits, and 5 contain surplus electives that nobody requested. Two plans come close, with a single violation each. A typical answer takes about eight minutes, whereas the exact solvers usually need seconds.
 
-The result is limited. It covers one small model, one prompt, and fewer than half of the cases, and the prompt itself was ambiguous in two places (Appendix~\ref{app:llm-prompt-example}). A larger model with a better prompt may do better. One difference would remain: an exact solver can prove that a plan is optimal or that none exists, while the answer of an LLM always needs an independent check.
+One difference does not depend on the model. An exact solver can prove that a plan is optimal or that none exists, while the answer of an LLM always needs an independent check.
 
-\subsection{PODS Software-System Evaluation}
+\subsection{Cohort Evaluation: What Would the Plans Mean for Students?}
+\label{sec:q3-cohort}
+\label{sec:plan-quality-evaluation}
+
+A plan that is optimal for the stated objectives is not necessarily good for the student. Q3 therefore compares the plans of the ASP planner with the official faculty plan for 200 synthetic students, each planned from enrolment to graduation with the core objectives.
+
+\paragraph{Three conditions.}
+How heavy a plan becomes depends on what the planner is told about the student:
+\begin{itemize}
+  \item \textbf{Condition A} gives the planner only the specialization, the interests, and whether summers may be used.
+  \item \textbf{Condition B} adds the student's preferred maximum load as a hard limit.
+  \item \textbf{Condition C} also closes all summers. It is the fairest comparison, because the official plan uses no summers either.
+\end{itemize}
+A score model (Appendix~\ref{app:synthetic-students}) then estimates the failed credits of both plans, with the same random noise for the same course. Each student is thus compared with the same student.
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Mean per student} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{Official} \\
+\midrule
+Regular semesters to graduation & 5.01 & 7.22 & 7.53 & 8.00 \\
+Tuition (million VND) & 101.3 & 105.5 & 103.9 & 110.0 \\
+Summers used & 0.88 & 1.23 & 0 & 0 \\
+Load deviation (credits) & 6.97 & 1.60 & 1.61 & 1.60 \\
+Expected failed credits & 12.9 & 12.8 & 12.8 & 13.1 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Planner minus official plan, paired by student}} \\
+Regular semesters to graduation & $-2.98$ & $-0.78$ & $-0.47$ & \\
+Tuition (million VND) & $-8.68$ & $-4.47$ & $-6.13$ & \\
+Expected failed credits & $-0.18$ & $-0.30$ & $-0.24$ & \\
+\midrule
+Reversing workload effect (points per credit) & 0.003 & 0.068 & 0.053 & \\
+\bottomrule
+\end{tabular}
+\caption{Cohort evaluation for 200 synthetic students. Table~\ref{tab:eval-metrics} defines the metrics.}
+\label{tab:eval-plan-quality}
+\end{table}
+
+\paragraph{Most of the gain is load.}
+Condition A looks impressive, with graduation three semesters early, but the gain comes from very heavy semesters: the median semester holds 24 credits. Once the student's own limit applies, the advantage falls to 0.78 semesters, and to 0.47 without summers (Figure~\ref{fig:eval-cohort-conditions}). In condition C, ten students even graduate later than under the official plan. Mean tuition stays 4--9 million VND lower in all conditions.
+
+\paragraph{The advantage in failed credits is fragile.}
+The score model assumes that a heavy load does not lower grades, and there are no data to support this. The last row of Table~\ref{tab:eval-plan-quality} therefore asks how strong the effect would have to be to reverse the result. In condition A, a loss of 0.003 points per credit above 18 is enough. With the student's own limit it takes about 20 times more, since the heaviest semesters are gone. The small advantage should not be relied on in either case.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{image/evaluation/cohort_conditions_paired.pdf}
+\caption{Planner minus official plan, mean over 200 synthetic students with 95\% bootstrap intervals, in conditions A--C.}
+\label{fig:eval-cohort-conditions}
+\end{figure}
+
+\subsection{Software System Evaluation}
 \label{sec:pods-evaluation}
 
 Table~\ref{tab:eval-objectives} lists what is evaluated in this phase; it only covers what can actually be measured without real users.
@@ -389,8 +526,198 @@ Bounded solving time and concurrency & Tests with a very small time limit; tests
 \endgroup
 
 \paragraph{Recorded verification result.}
-A Backend run of \texttt{npm test} on 2026-12-13 completed in 83.8 seconds with \textbf{106 tests passed and 11 skipped across 12 of 13 suites}. The suite exercises authorization, curriculum and myBK import handling, planner-input construction, API wiring, and solver-service result mapping; it uses in-memory PostgreSQL and, where the live service is unavailable, a fake solver. This verifies those application paths at the test level.
+A Backend run of \texttt{npm test} completed in 83.8 seconds with \textbf{106 tests passed and 11 skipped across 12 of 13 suites}. The suite exercises authorization, curriculum and myBK import handling, planner-input construction, API wiring, and solver-service result mapping; it uses in-memory PostgreSQL and, where the live service is unavailable, a fake solver. This verifies those application paths at the test level.
 
 The table above is an evaluation protocol, not a complete result table. No p95 latency measurement and no controlled concurrency/worker-exhaustion run were recorded in this pass, so NFR-5.1, NFR-5.2, and NFR-5.4 remain \emph{not verified}. The database constraint check likewise requires a running PostgreSQL instance and is not implied by the unit-test count. Those three measurements must be added before the system-evaluation section can claim performance coverage.
+
+\subsection{A Real Student Case}
+\label{sec:real-case}
+
+The last part follows one student through the planner. It starts with an ordinary request and then shows how the priority of the objectives changes the plan, how the planner answers two what-if questions, and how a greedy planner, used as a baseline, handles the same questions.
+
+\subsubsection{The Student and the Request}
+\label{subsubsec:real-case-student}
+
+The case is based on the record of a Computer Science student of the 2023 cohort, one of the five real records collected for the project. Only courses, semesters, and pass or fail marks are used. The marks were supplied for the project and not checked against an official transcript, and the last semesters of the record are intended rather than completed. The student failed Calculus~1 (\texttt{MT1003}) in semester 231 and Programming Fundamentals (\texttt{CO1027}) in 232, and passed each in the semester that followed. The plan is made during semester 251, the first semester of the third year. At that point the student has 69 credits and is taking six courses worth 16 more. If all six are passed, 43 of the 128 credits remain.
+
+The request is ordinary. The student wants to graduate on time, by semester 262, and to take at most 18 credits per semester and no summer courses. The seven electives that the record lists for the last three semesters are entered as wanted courses. The deadline, the limit, and the what-if questions below were set for this evaluation; they are not part of the record.
+
+\subsubsection{The Plan}
+\label{subsubsec:real-case-plan}
+
+The student's own path through the last three semesters gives a first test. It contains 43 new credits and one voluntary retake. The independent validator accepts it, and the check mode of the ASP planner reports no violation. When the specialized project (\texttt{CO4029}) is moved from semester 261 to 262, the check mode names exactly one broken rule: the thesis (\texttt{CO4337}) needs the project in an earlier semester.
+
+Both solvers then plan the same semesters themselves. Table~\ref{tab:real-case-plan} shows the results next to the student's path. The two plans order the courses differently, yet their values agree on all six goals that the solvers share: no load outside the reference limits of 11--25 credits, graduation in 262, no recommended order broken, no wanted elective left out, 43 credits, and no deviation from the preferred 15--18 credits. A light last semester counts against neither load goal. Both solvers prove that no plan is better on these goals.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Semester} & \textbf{Student's own path} & \textbf{ASP planner} & \textbf{CP-SAT} \\
+\midrule
+252 & \texttt{CO2001}, \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3107}, \texttt{CO3335}, \texttt{SP1039} \newline (15 credits) & \texttt{CO2001}, \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3137}, \texttt{SP1007}, \texttt{SP1039} \newline (17 credits) & \texttt{CO2001}, \texttt{CO3021}, \texttt{CO3107}, \texttt{CO3137}, \texttt{CO3139}, \texttt{SP1039} \newline (15 credits) \\
+\addlinespace
+261 & \texttt{CO2003} (retake), \texttt{CO3057}, \texttt{CO4029}, \texttt{IM1019}, \texttt{SP1007}, \texttt{SP1037} \newline (16 credits) & \texttt{CO3057}, \texttt{CO3139}, \texttt{CO3335}, \texttt{CO4029}, \texttt{CO4031}, \texttt{CO4033}, \texttt{SP1037} \newline (18 credits) & \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3335}, \texttt{CO4029}, \texttt{CO4031}, \texttt{SP1007}, \texttt{SP1037} \newline (18 credits) \\
+\addlinespace
+262 & \texttt{CO3021}, \texttt{CO3137}, \texttt{CO3139}, \texttt{CO4031}, \texttt{CO4337} \newline (16 credits) & \texttt{CO3021}, \texttt{CO3107}, \texttt{CO4337} \newline (8 credits) & \texttt{CO3057}, \texttt{CO4337}, one free elective \newline (10 credits) \\
+\bottomrule
+\end{tabularx}
+\caption{The last three semesters of the real case. The internship is \texttt{CO3335}, the specialized project \texttt{CO4029}, and the thesis \texttt{CO4337}. The student covers the last free-elective credits with \texttt{IM1019}. The ASP planner uses a listed elective of its own choice for them, and CP-SAT leaves the choice open.}
+\label{tab:real-case-plan}
+\end{table}
+
+\subsubsection{How the Priority of Objectives Changes the Plan}
+\label{subsubsec:real-case-priority}
+
+The request above leaves little room, because the deadline and the limit of 18 credits almost fix the shape of the plan. To see the objectives at work, both requests are now dropped. The planner then decides between an early graduation and comfortable semesters, and the order of the objectives settles this decision. Table~\ref{tab:real-case-priority} shows four orders for the same student.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.1cm}@{}}
+\toprule
+\textbf{Order of objectives} & \textbf{Credits in 252 / 261 / 262} & \textbf{Graduation} & \textbf{Credits outside 15--18} & \textbf{Wanted courses missing} \\
+\midrule
+\textbf{Default:} graduation before comfortable load & 24 / 19 / -- & 261 & 7 & 0 of 7 \\
+\addlinespace
+\textbf{Comfort first:} comfortable load before graduation & 18 / 16 / 9 & 262 & 0 & 0 of 7 \\
+\addlinespace
+\textbf{Balanced:} lowest peak right after graduation & 22 / 21 / -- & 261 & 7 & 0 of 7 \\
+\addlinespace
+\textbf{Graduation only:} wanted courses and recommendations switched off & 23 / 20 / -- & 261 & 7 & 5 of 7 \\
+\bottomrule
+\end{tabularx}
+\caption{One student, four orders of objectives, without a deadline or a load limit (plans of the ASP planner; CP-SAT proves that their values are optimal). Staying within the reference loads always comes first, and a light last semester is not counted as a deviation.}
+\label{tab:real-case-priority}
+\end{table}
+
+Three effects of the lexicographic order can be read from the table:
+\begin{itemize}
+  \item \textbf{A higher objective is never traded for a lower one.} In the default order, the student graduates in 261, although this costs 7 credits outside the comfortable range. When the two objectives change places, the same student graduates one semester later with no deviation at all. There is no compromise in between, because no amount of comfort outweighs one semester.
+  \item \textbf{A lower objective still matters among equals.} The default plan has a semester of 24 credits. The balanced order reaches the same graduation with a peak of 22, so the lighter peak costs nothing. The default order does not look for it, since nobody asked.
+  \item \textbf{An objective that is switched off is ignored.} Without the wanted courses in the order, the plan of the ASP planner drops five of the seven, while CP-SAT happens to keep all of them. Both plans are equally good under the stated order, so the wishes are left to chance.
+\end{itemize}
+The same holds for wishes that cost credits. If the student adds four more wanted electives to the original request, the default order includes all eleven and plans 52 credits instead of 43. If the fewest credits rank above the wishes, the plan stays at 43 credits and leaves out three of them.
+
+Both solvers return the same values for the ranked objectives in all of these orders. The priorities are thus a decision with visible consequences, and the student should make it knowingly. The web application therefore lets the student set the order.
+
+\subsubsection{What if the Specialized Project Is Failed?}
+\label{subsubsec:real-case-fail}
+
+Both plans place the project in semester 261, as the student did. Suppose that it is failed there. The student asks whether graduation in 262 is still possible. Both solvers prove within half a second that it is not.
+
+The formal method of Section~\ref{sec:rule-explanations} then gives the reason, as a set of three requirements that cannot hold together:
+\begin{enumerate}
+  \item the project is retaken after the failure in semester 261;
+  \item the thesis needs the project in an earlier semester;
+  \item the thesis is compulsory.
+\end{enumerate}
+The retake falls in 262 at the earliest, which pushes the thesis beyond the deadline. The search stopped at its time limit before it could confirm that the set is minimal. A separate check with CP-SAT confirms it: when any one of the three requirements is dropped, a plan by 262 exists.
+
+The heuristic method adds what can be changed. It finds exactly two single changes that lead to a plan: to drop the assumed failure or to drop the deadline. If the student gives up the deadline, the best plan graduates in 271, with the thesis alone in the last semester. Nothing better is possible \emph{after} the failure. Before it, there is a choice. The project may share a semester with the internship, so both can be taken in 252, one semester earlier. With the project fixed there, both solvers again reach 262 with the same values on all six goals. If the project is then failed in 252, the retake fits in 261 and the thesis still fits in 262. Taking the project early therefore costs the student nothing under the stated goals, and it removes the risk of an extra semester. The student would hardly see this from the curriculum table alone.
+
+\subsubsection{What if the Student Skips a Semester?}
+\label{subsubsec:real-case-skip}
+
+In the second question the student wants to leave semester 261 free, for example for full-time work, and still graduate by 262. The rules do not forbid this, but the credits do not fit: 43 credits remain, and two semesters of 18 hold 36. CP-SAT proves in 0.6\,s that no plan exists.
+
+The heuristic method then removes the student's decisions one at a time and solves again. Four single changes give a plan: do not skip 261, open the summer of 253, drop the deadline, or drop the limit of 18 credits. Each has its price, which a further solve makes visible:
+\begin{itemize}
+  \item \emph{Opening summer 253} keeps graduation in 262, with 18, 7, and 18 credits in semesters 252, 253, and 262.
+  \item \emph{Dropping the limit} also keeps 262, but semester 252 becomes very heavy, with 25 credits in the plans of both solvers.
+  \item \emph{Dropping the deadline} moves graduation to 271, with no semester above 18 credits.
+\end{itemize}
+For a student who wants the free semester, the summer is the mildest change. Table~\ref{tab:real-case-resolved} shows the resulting plan beside the one that resolves the first question.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Semester} & \textbf{Project early, and failed once} & \textbf{Semester 261 skipped, summer opened} \\
+\midrule
+252 & \texttt{CO2001}, \texttt{CO3107}, \texttt{CO3139}, \texttt{CO3335}, \texttt{CO4029} (failed), \texttt{CO4031}, \texttt{SP1007}, \texttt{SP1039} \newline (18 credits, 16 earned) & \texttt{CO2001}, \texttt{CO3021}, \texttt{CO3061}, \texttt{CO3335}, \texttt{CO4029}, \texttt{CO4031}, \texttt{SP1039} \newline (18 credits) \\
+\addlinespace
+253 (summer) & -- & \texttt{CO3137}, \texttt{SP1007}, \texttt{SP1037} (7 credits) \\
+\addlinespace
+261 & \texttt{CO3005}, \texttt{CO3021}, \texttt{CO3049}, \texttt{CO3057}, \texttt{CO4029} (retake), \texttt{CO4037} \newline (18 credits) & -- \\
+\addlinespace
+262 & \texttt{CO3137}, \texttt{CO4337}, \texttt{SP1037} \newline (9 credits) & \texttt{CO3005}, \texttt{CO3049}, \texttt{CO3057}, \texttt{CO3107}, \texttt{CO3139}, \texttt{CO4337} \newline (18 credits) \\
+\bottomrule
+\end{tabularx}
+\caption{Two resolved what-if questions (plans of the ASP planner, both proven optimal). Each plan earns the remaining 43 credits and graduates in semester 262.}
+\label{tab:real-case-resolved}
+\end{table}
+
+\subsubsection{A Greedy Planner as the Baseline}
+\label{subsubsec:real-case-greedy}
+
+To see what the search of an exact solver adds, one needs a planner that does not search. The software side of the project contains such a \emph{greedy} planner, which is still under development. It serves as the \textbf{baseline for this real student only}; the tests of Q1 to Q3 do not include it. It received the same input without any change to its code, and the same validator judged its plans.
+
+\paragraph{In which respect is it greedy?}
+A greedy method builds a solution step by step, takes what looks best at each step, and never reconsiders it. This planner does so in two respects:
+\begin{itemize}
+  \item \textbf{The semester.} It fills the semesters in order of time. Each one receives courses until it reaches the lower end of the preferred load, and is then closed. Whether another distribution would help a later semester is not examined.
+  \item \textbf{The course.} Within a semester, it ranks the courses that the student may take at that moment and adds them from the top. Overdue courses come first, then wanted ones, then those recommended for an earlier semester, and then those that open a longer chain of later courses.
+\end{itemize}
+The ranking is thus a guess about what is good for the whole plan. The planner does not compute the objectives of Table~\ref{tab:csp-objectives} for complete plans, and it does not compare plans with each other. There is one exception: if the deadline is missed, it builds a second plan with heavier semesters and keeps the one that finishes earlier.
+
+\paragraph{Why is it easier to implement?}
+The planner is an ordinary Python program that needs no solver. Three things make it simpler than the encodings of Section~\ref{sec:solver-encoding}:
+\begin{itemize}
+  \item \textbf{Rules are checks and not constraints.} When a semester is filled, all earlier ones are already fixed. The passed courses are a known set, and the accumulated credits are a known number. A prerequisite or a milestone therefore becomes a yes-or-no test on one course, whereas an encoding has to state it for every semester in which the course \emph{could} be taken.
+  \item \textbf{Preferences are a sorting order.} The exact solvers need an objective function with priorities or weights. The greedy planner needs only the ranking and a target load.
+  \item \textbf{There is no search to control.} The planner passes through the semesters once or twice and stops. Lower bounds, symmetry breaking, and time limits, on which the speed of the exact solvers depends, play no role.
+\end{itemize}
+Simpler does not mean shorter, because the program still contains every rule that it checks. The simplicity also has a price. A requirement on the whole plan, such as a deadline, does not fit into a step-by-step method and needs a special case, and the result carries no guarantee. The real student shows what this means in practice.
+
+\paragraph{Results.}
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.7cm}@{}}
+\toprule
+& \multicolumn{3}{l}{\textbf{Exact solvers}} & \textbf{Greedy planner} \\
+\cmidrule(r){2-4}\cmidrule(l){5-5}
+\textbf{Question} & \textbf{Best graduation} & \textbf{ASP planner (s)} & \textbf{CP-SAT (s)} & \textbf{Graduation} \\
+\midrule
+Original request & 262, all 7 wanted courses & 1.51 & 0.51 & 262, 6 of 7 wanted courses, one recommendation broken \\
+\quad without deadline and limit & 261 & 2.26 & 0.54 & 262 \\
+\midrule
+Project failed in 261 & no plan & 0.21 & 0.40 & 271, after the deadline \\
+\quad and the deadline dropped & 271 & 60, not proven & 1.10 & 271 \\
+\quad project early, in 252 & 262 & 1.17 & 0.75 & 262, corequisite broken \\
+\quad project early, failed in 252 & 262 & 0.34 & 0.51 & 262, corequisite broken \\
+\midrule
+Semester 261 skipped & no plan & no answer in 60 & 0.60 & 271, after the deadline \\
+\quad and summer 253 opened & 262 & 0.61 & 0.50 & 271, after the deadline \\
+\quad and the load limit dropped & 262 & 1.29 & 0.54 & 271, after the deadline \\
+\quad and the deadline dropped & 271 & 1.81 & 0.58 & 271 \\
+\bottomrule
+\end{tabularx}
+\caption{Answers of the exact solvers and of the greedy planner on the real case (one thread per solver, 60\,s limit, default order of the objectives, other jobs running on the same computer). Times of CP-SAT are medians of three runs; times of the ASP planner are single runs or medians of three. The greedy planner needs 3--12\,ms for every question.}
+\label{tab:real-case-answers}
+\end{table}
+
+Table~\ref{tab:real-case-answers} compares the answers. For the original request, the greedy planner does well. It returns a legal plan that graduates on time, and it needs a few milliseconds instead of about a second. The what-if questions show its limits:
+\begin{itemize}
+  \item \textbf{It cannot prove anything.} A plan for 271 does not tell the student whether 262 is impossible or was merely not found. In the first question it is impossible; after the skipped semester, with the summer opened or the limit dropped, it was not found, because the planner examines at most two plans.
+  \item \textbf{It does not look ahead.} The thesis needs the project in an earlier semester, so an early graduation requires an early project. The greedy planner ranks the project by its recommended semester and fills semester 252 with other courses, even when the limit is dropped and the preference for a comfortable load is switched off.
+  \item \textbf{Its advice is general.} In both questions, it suggests opening a summer or raising the load limit. After the failed project, neither helps, as the exact solver proves. After the skipped semester, both help, but the greedy planner itself does not find the plans.
+  \item \textbf{It can break a rule to follow a request.} When the student places the project in semester 252, the greedy planner leaves the internship, its corequisite, in 261. The validator rejects this plan.
+\end{itemize}
+The two approaches therefore suit different moments. A greedy plan is a good first draft that appears at once, while a question of the form ``is it still possible, and if not, why?'' needs an exact solver.
+
+\subsubsection{What the Case Shows}
+\label{subsubsec:real-case-summary}
+
+Every plan of the exact solvers passes the validator, and the two solvers never contradict each other. The skipped semester is the hardest question, because its answer depends on a credit total: 43 credits are needed and only 36 fit. CP-SAT proves this at once. The ASP planner does not, and the formal method built on it explains only the failed project. The heuristic method finds a way out of both questions.
+
+The case also shows what rule-grounded explanations are good for. The answer ``no plan'' became a choice between concrete changes, each with a visible price. In the first question, it even led to a better original plan, with the project one semester earlier.
 
 \newpage

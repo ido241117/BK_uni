@@ -196,3 +196,49 @@ Let $C=\sum_{(m,k)\in A_i}c(m)$ be the registered credits of semester $i$. A sem
   \end{cases}
 \]
 in a regular semester, and $1.23\,C$ in a summer semester, where $F=13.75$ is the full-load fee of the program. For example, a regular semester of 20 credits costs $13.75+0.805\cdot2=15.36$ million VND. Tuition enters the planner only when a fee schedule is supplied with the input.
+
+\subsection{Linear Forms of the Rules}
+\label{app:hcmut-linear}
+
+Table~\ref{tab:csp-linear-forms} writes every rule of the planning CSP as a linear constraint on the decision variables $x$ and $y$. It uses the expressions of Table~\ref{tab:csp-readings} and the five readings of Section~\ref{subsubsec:csp-linear}.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{6.2cm}@{}}
+\toprule
+\textbf{Constraint} & \textbf{Set meaning} & \textbf{Linear form} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Regulation}} \\
+Offering & available only when offered & $x_{m,i}=0$ if $\neg\Offer(i,m)$ \\
+Credit milestone & accumulated credits reach $q$ & $\sum_{m'\ne m}c(m')K^\le_{m',i}\ge q\,x_{m,i}$ \\
+Course level & accumulated prior credits reach the level gate & $\sum_{m'}c(m')K^<_{m',i}\ge 28(\min(\mathit{level}(m),3)-1)x_{m,i}$ \\
+Prerequisite & every clause has a prior course & $x_{m,i}\le\sum_{m'\in O}P^<_{m',i}$ for every $O\in\mathit{Pre}(m)$ \\
+Corequisite & every clause is met by semester $i$ & $x_{m,i}\le\sum_{m'\in O}P^\le_{m',i}$ for every $O\in\mathit{Co}(m)$ \\
+Compulsory group & every member is passed or pending & $P^\le_{m,n}=1$ \\
+Elective minimum & each group reaches its minimum & $\sum_m c(m)y_{m,H}\ge l(H)$ \\
+No redundant course & without $m$, group $H$ misses its minimum & $\sum_{m'}c(m')y_{m',H}-c(m)\le l(H)-1+B_H(1-y_{m,H})$ \\
+Single counting & each course counts at most once & $\sum_{H\ni m}y_{m,H}\le1$, $y_{m,H}\le P^\le_{m,n}$ \\
+Total credits & counted credits reach the degree & $\sum_{m\in C_{\mathrm{comp}}}c(m)P^\le_{m,n}+\sum_H\sum_m c(m)y_{m,H}\ge128$ \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Student input}} \\
+Pin, ban, skip, deadline & fixed placement or exclusion & $x_{m,j}=1$ or $0$; $P^\le_{m,j}=1$ for a deadline \\
+Major, retake, load, budget & declared specialization and requests & $y_{m,H_{\mathrm{spec}}}=0$ outside the declared major list; $\sum_{i\in P}x_{m,i}=1$; $L_i\le q$; $\sum_{i\in P}\sum_{v\ge1}(f_{i,v}-f_{i,v-1})\,\delta_{i,v}\le B$ \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Strategy}} \\
+(P1), (P4) & one future attempt; no unrequested retake & $\sum_{i\in P}x_{m,i}\le1$; $x_{m,i}=0$ \\
+(P2) & nothing after graduation & $E_{r,i}\le b_r-1+B_r\,d_{r,i}$ for every requirement $r$; $x_{m,i}\le\sum_r(1-d_{r,i-1})$ \\
+(P5) & a planned elective counts, unless it is in the set $Q$ of requested courses & $x_{m,i}\le\sum_{H\ni m}y_{m,H}$ for $m\notin C_{\mathrm{comp}}\cup Q$ \\
+\bottomrule
+\end{tabularx}
+\caption{Linear forms of the HCMUT constraint families.}
+\label{tab:csp-linear-forms}
+\end{table}
+
+Three rows use symbols of their own:
+\begin{itemize}
+  \item \emph{No redundant course.} $B_H$ is the total number of credits in group $H$. If $y_{m,H}=0$, it makes the inequality hold for any plan.
+  \item \emph{Budget.} $f_{i,v}$ is the fee of $v$ credits in semester $i$, with $f_{i,0}=0$, and $B$ is the budget.
+  \item \emph{Nothing after graduation.} A requirement $r$ is a requirement of the degree, or a requested retake or unused elective. $E_{r,i}$ is the amount of it completed by semester $i$, $b_r$ is the amount needed, and $B_r$ is an upper bound on $E_{r,i}$. The variable $d_{r,i}$ can be 0 only while $r$ is still open, so a course can be placed in semester $i$ only if some requirement is open after semester $i-1$. For an elective group, $E_{r,i}$ adds the credits $c(m)\,w_{m,H,i}$. The 0--1 variable $w_{m,H,i}$ states that $m$ counts toward $H$ and is completed by $i$: $w_{m,H,i}\le y_{m,H}$, $w_{m,H,i}\le P^\le_{m,i}$, and $w_{m,H,i}\ge y_{m,H}+P^\le_{m,i}-1$.
+\end{itemize}

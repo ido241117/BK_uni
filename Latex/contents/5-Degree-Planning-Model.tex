@@ -17,55 +17,29 @@
 \providecommand{\Qp}{\mathbb{Q}_{+}}
 \providecommand{\Ns}{\mathbb{N}^{*}}
 
-\section{Degree Planning Model and Solvers}
+\section{Degree Planning Model and Methods}
 \label{sec:degree-planning-model}
 
 This section covers the research side of the work: how a degree plan is defined, computed, and explained. It can be read on its own after the Introduction. The software that lets students use the planner is the subject of Sections~\ref{sec:sys-analysis}--\ref{sec:implementation}.
 
-The section moves from one concrete problem to a general method. Each part answers one question, and its answer raises the next:
+Four questions lead through the section, from the problem to its solution:
 \begin{enumerate}
-  \item \emph{What has to be solved?} Section~\ref{subsec:planning-problem} presents the planning problem for one curriculum. It shows that credits and choices, rather than prerequisites, make the problem hard.
-  \item \emph{Which plans are legal?} Section~\ref{subsec:regulation-representation} represents study regulations formally, so that the rules are not tied to this curriculum.
-  \item \emph{How does finding a legal plan become a search problem?} Section~\ref{sec:csp-formulation} turns the representation into a 0--1 constraint satisfaction problem (CSP) and ranks its solutions by objectives.
-  \item \emph{How is the search carried out?} Section~\ref{sec:solver-encoding} encodes the CSP in ASP and CP-SAT and compares the two.
-  \item \emph{What if no plan exists?} Section~\ref{sec:rule-explanations} names the rules in conflict and the decisions that the student could change.
+  \item \emph{What is the big picture?} Section~\ref{subsec:planning-problem} describes the planning problem for one curriculum: its input, its output, and its structure. It also collects the situations that need special care.
+  \item \emph{How is the problem approached?} In two steps. Section~\ref{subsec:regulation-representation} represents study regulations as sets and constraints on sets, and fills this representation with the rules of HCMUT. Section~\ref{sec:csp-formulation} then turns it into a 0--1 constraint satisfaction problem (CSP), shows that its constraints are linear, and ranks its solutions by objectives.
+  \item \emph{How is the approach implemented?} Section~\ref{sec:solver-encoding} encodes the CSP for two solvers, clingo and CP-SAT. It compares the two styles of programming and shows what each of them makes easy or difficult.
+  \item \emph{What if no plan exists?} Section~\ref{sec:rule-explanations} presents two methods that name the rules in conflict and the decisions that the student could change.
 \end{enumerate}
-Section~\ref{sec:modeling-discussion} closes with the limits of the model and its possible extensions.
+The results of the solvers and of both methods follow in Section~\ref{sec:evaluation}. The limits of the model are discussed after them, in Section~\ref{sec:modeling-discussion}.
 
 \subsection{The Planning Problem}
 \label{subsec:planning-problem}
 
-This work focuses on the 2023 Computer Science curriculum of HCMUT, with the aim of extending the formulation and the solving methods to other curricula and universities. This section introduces the problem in words, before any formal notation. It first states what the planner receives and returns (Section~\ref{subsubsec:input-output}) and describes the curriculum (Section~\ref{subsubsec:target-curriculum}). It then analyses the curriculum twice: simple arithmetic gives bounds on any plan (Section~\ref{subsubsec:simple-bounds}), and the network of course relations shows how much of the problem those relations explain (Section~\ref{subsubsec:cpn-analysis}).
+This work focuses on the 2023 Computer Science curriculum of HCMUT, with the aim of extending the formulation and the solving methods to other curricula and universities. This section introduces the problem in words, before any formal notation. It first states what the planner receives and returns (Section~\ref{subsubsec:input-output}) and describes the curriculum (Section~\ref{subsubsec:target-curriculum}). It then analyses the curriculum twice: simple arithmetic gives bounds on any plan (Section~\ref{subsubsec:simple-bounds}), and the network of course relations shows how much of the problem those relations explain (Section~\ref{subsubsec:cpn-analysis}). Finally, it remarks on the situations that the curriculum leaves open and states how the planner treats each of them (Section~\ref{subsubsec:problem-remarks}).
 
 \subsubsection{Input and Output}
 \label{subsubsec:input-output}
 
-\paragraph{Input.}
-The planner reads three inputs:
-\begin{itemize}
-  \item \textbf{A degree program with its regulations.} This covers the courses and their credits, the compulsory courses, the elective groups, the specializations, the relations between courses, the credit thresholds, the reference loads, and the semesters in which each course runs. It is the same for all students of the program.
-  \item \textbf{The history record of a student.} It gives the current semester and the status of every course: passed, failed, or in progress. It also names the specialization, if the student has declared one. Grades do not influence the plan.
-  \item \textbf{What the student asks for.} There are two kinds:
-  \begin{itemize}
-    \item \emph{Requests} are hard, so the planner returns no plan that breaks one. They are a graduation deadline, load limits, courses pinned to a semester, courses not offered in a semester, summers to study in, semesters to skip, courses to retake, and courses assumed to be failed.
-    \item \emph{Preferences} are soft, so the planner follows them as far as the higher-ranked objectives allow. They are the wanted courses, a target load for a semester, the preferred range of loads, and the order of the objectives.
-  \end{itemize}
-\end{itemize}
-Only the first two inputs are required; everything the student asks for is optional.
-
-\paragraph{Output.}
-The planner returns one of two results:
-\begin{itemize}
-  \item \textbf{A plan}: an assignment of courses to the remaining semesters that completes the degree, satisfies every hard constraint, and is best for the stated objectives. It comes with the graduation semester, the value of each objective, the requests and preferences that are met, and any warnings.
-  \item \textbf{An explanation}, if no such assignment exists: the constraints that make the request infeasible, and the changes suggested to the student.
-\end{itemize}
-The search has a time limit. If it ends early, the planner returns the best plan found so far and marks it as not proven best, or reports that it found no answer.
-
-\paragraph{Open choices in a plan.}
-Many electives fit a plan equally well, and the planner has no reason to prefer one of them. A plan therefore names a course only if it is compulsory or the student has asked for it. Every other elective is reported as a \emph{slot}, which states the group and the credits to be filled. For a group with a course list, the solver still places a real course behind the slot, so at least one choice is known to fit. The free electives form one slot that holds all the credits still required, because their courses do not have a uniform number of credits. When the student chooses a course for a slot, the choice becomes a request, and the next run checks it against every rule.
-
-\paragraph{Example.}
-Table~\ref{tab:planner-io-example} shows one input and its output for a synthetic student. A semester code ends in 1 or 2 for a regular semester and in 3 for a summer, so 262 is the second regular semester of the academic year 2026--2027. The student has failed the specialized project \texttt{CO4029}, which must therefore be repeated before the capstone project \texttt{CO4337}. The planner places it in 262 and the capstone project in 271, the requested deadline.
+Table~\ref{tab:planner-io} lists what the planner reads and what it returns. Only the degree program and the history record are required; everything the student asks for is optional. \emph{Requests} are hard, so the planner returns no plan that breaks one. \emph{Preferences} are soft, so the planner follows them as far as the higher-ranked objectives allow.
 
 \begin{table}[!htb]
 \centering
@@ -73,34 +47,30 @@ Table~\ref{tab:planner-io-example} shows one input and its output for a syntheti
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
 \multicolumn{2}{@{}l}{\emph{Input}} \\
-Degree program & \texttt{CS-2023-KHMT} \\
-History record & 32 courses passed (92 credits) by the end of semester 261; \texttt{CO4029} failed; specialization in Cybersecurity \\
-Requests & At most 17 credits per semester; finish by semester 271; summers 263, 273, and 283 open \\
-Preferences & None; default order of the objectives \\
+Degree program & Courses and credits, compulsory courses, elective groups, specializations, course relations, credit thresholds, reference loads, and the semesters in which each course runs. The same for all students of the program \\
+\addlinespace
+History record & The current semester, the status of every course (passed, failed, or in progress), and the specialization, if declared. Grades do not influence the plan \\
+\addlinespace
+Requests (hard) & A graduation deadline, load limits, courses pinned to a semester, courses not offered in a semester, summers to study in, semesters to skip, courses to retake, and courses assumed to be failed \\
+\addlinespace
+Preferences (soft) & Wanted courses, a target load for a semester, the preferred range of loads, and the order of the objectives \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Output}} \\
-Semester 262 & \texttt{CO4029} (2), \texttt{SP1037} (2), three specialized-elective slots (3 each), one integration-project slot (1), one management-elective slot (3): 17 credits \\
-Summer 263 & Two specialized-elective slots (3 each): 6 credits \\
-Semester 271 & \texttt{CO4337} (4), the free-elective slot (9): 13 credits \\
-Result & Proven best for the objectives; 36 planned credits complete the 128 credits in semester 271 \\
+A plan & Courses assigned to the remaining semesters, so that the degree is completed, every hard constraint holds, and the stated objectives are best met. It comes with the graduation semester, the value of each objective, the requests and preferences that are met, and any warnings \\
+\addlinespace
+An explanation, if no plan exists & The constraints that make the request infeasible, and the changes suggested to the student \\
 \bottomrule
 \end{tabularx}
-\caption{Input and output for one synthetic student, solved by the ASP planner. Credits are in parentheses.}
-\label{tab:planner-io-example}
+\caption{Input and output of the planner.}
+\label{tab:planner-io}
 \end{table}
 
-\paragraph{What a plan assumes.}
-A plan describes a future that is not yet known, so it is a scenario and not a prediction. It rests on three assumptions, each of which the student can change:
-\begin{itemize}
-  \item \emph{Results.} Every planned course is assumed to be passed, and so is a course in progress. To examine a failure, the student marks a course as failed in a chosen semester. The failed attempt still adds to the load of that semester, and the courses that depend on it move. A failed compulsory course must be repeated, whereas a failed elective may be replaced by another course of its group.
-  \item \emph{Offerings.} Future timetables are unknown. The planner uses the offering history and treats a course without recent history as open.
-  \item \emph{Summers.} No course is planned in a summer unless the student opens it.
-\end{itemize}
+The search has a time limit. If it ends early, the planner returns the best plan found so far and marks it as not proven best, or reports that it found no answer.
 
 \subsubsection{Target Curriculum}
 \label{subsubsec:target-curriculum}
 
-The degree program in the example is the curriculum issued with Decision~4468/QĐ-ĐHBK for the 2023 intake~\cite{HCMUTCS2023}, called \texttt{CS-2023-KHMT} in the curriculum data. It is read together with the academic regulation of HCMUT, Decision~285~\cite{HCMUT285}, and its 2026 amendment, Decision~1260~\cite{HCMUT1260}. Where the two decisions differ, the amendment applies. The only exception is the course-level rule, which the project keeps (Section~\ref{subsubsec:hcmut-instance}). Together, these documents answer two questions: what a student must complete, and when each course can be taken.
+The degree program studied here is the curriculum issued with Decision~4468/QĐ-ĐHBK for the 2023 intake~\cite{HCMUTCS2023}, called \texttt{CS-2023-KHMT} in the curriculum data. It is read together with the academic regulation of HCMUT, Decision~285~\cite{HCMUT285}, and its 2026 amendment, Decision~1260~\cite{HCMUT1260}. Where the two decisions differ, the amendment applies. The only exception is the course-level rule, which the project keeps (Section~\ref{subsubsec:hcmut-instance}). Together, these documents answer two questions: what a student must complete, and when each course can be taken.
 
 \paragraph{What a student must complete.}
 The degree requires 128 credits. Compulsory courses supply 99 of them (77\%), including the internship, the specialized project, and the capstone project. Electives supply the other 29:
@@ -111,9 +81,6 @@ The degree requires 128 credits. Compulsory courses supply 99 of them (77\%), in
   \item 9 credits of free electives.
 \end{itemize}
 A student may follow the general Computer Science track or declare one of five named specializations, which restrict the choice of specialized electives. Outside the 128 credits, the curriculum has five requirements without credits: two physical-education courses, defence education, student activities, and the English graduation condition. The planner does not schedule them.
-
-\paragraph{What happens to extra electives.}
-An elective group sets a minimum number of credits and no maximum. A course beyond that minimum is a \emph{surplus} course. It counts toward another group that accepts it and still needs credits; in this curriculum, only the specialized electives pass on their surplus, and only to the free electives. Otherwise the course is \emph{unused}: it stays on the record but adds nothing to the accumulated credits. A course always counts as a whole and in one group only.
 
 \paragraph{When a course can be taken.}
 The academic year has two regular semesters and an optional summer semester. Within it, four kinds of rule restrict the placement of a course:
@@ -213,17 +180,55 @@ The network says equally little about electives. Apart from one recommendation, 
 
 Specializations do not change this picture, because their lists overlap. \texttt{CO3089}, for instance, belongs to four of the five named specializations. Since the 15 credits of specialized electives are required in any case, a specialization adds no credits; it only narrows the choice.
 
-\paragraph{What the formulation must express.}
-The relations between courses are thus necessary but not sufficient to describe the problem. A plan is shaped mainly by credit thresholds, semester loads, the choice of electives, and the student's own record and requests. These are sums, choices, and conditions on attempts, which a graph of courses cannot express. Section~\ref{subsec:regulation-representation} therefore develops a representation that covers all of them and is not tied to this curriculum, and Section~\ref{sec:csp-formulation} turns it into a search problem.
+\paragraph{What the analysis shows.}
+The relations between courses are thus necessary but not sufficient to describe the problem. A plan is shaped mainly by credit thresholds, semester loads, the choice of electives, and the student's own record and requests. These are sums, choices, and conditions on attempts, which a graph of courses cannot express.
 
-\subsection{Knowledge Representation of Study Regulations}
+\subsubsection{Remarks on the Problem}
+\label{subsubsec:problem-remarks}
+
+The rules and the analysis leave several situations open. A planner has to decide how to treat each of them, and the reader should keep these decisions in mind in the rest of the section.
+
+\paragraph{Surplus electives.}
+An elective group sets a minimum number of credits and no maximum, so a student may take more electives than a group needs. A course beyond the minimum is a \emph{surplus} course. It counts toward another group that accepts it and still needs credits; in this curriculum, only the specialized electives pass on their surplus, and only to the free electives. Otherwise the course is \emph{unused}: it stays on the record but adds nothing to the accumulated credits. A course always counts as a whole and in one group only. The planner proposes an unused course only if the student asks for it.
+
+\paragraph{Interchangeable electives.}
+Many courses of an elective group fit a plan equally well, and the planner has no reason to prefer one of them. The student should therefore see a choice and not a course. A plan names a course only if it is compulsory or the student has asked for it. Every other elective is reported as a \emph{slot}, which states the group and the credits to be filled. When the student chooses a course for a slot, the choice becomes a request, and the next run checks it against every rule. Section~\ref{subsubsec:csp-objectives} explains what interchangeable courses mean for the solver.
+
+\paragraph{Listed and free electives.}
+A slot has a different meaning for the two kinds of group. Within each group that has a course list, all courses carry the same number of credits. The solver can therefore place a real course behind each slot, which shows that at least one choice fits, while the web interface shows only the group and its credits and offers the courses of the list.
+
+The free electives have neither a fixed list nor a uniform number of credits, so the number of courses they require is unknown until the student chooses them. The planner represents them by placeholders of one credit each, which add up to exactly the credits still required. (The CP-SAT model uses placeholders of three credits instead, the size of a typical course.) It keeps the placeholders in one semester and divides them only if no plan exists otherwise. The web interface shows them as a single slot with the remaining credits, lets the student pick any course that is not already passed or planned, and reduces the slot by the credits of that course. Because a course counts as a whole, the chosen courses may exceed the required credits.
+
+\paragraph{Assumed results and offerings.}
+A plan describes a future that is not yet known, so it is a scenario and not a prediction. Every planned course is assumed to be passed, and so is a course in progress. To examine a failure, the student marks a course as failed in a chosen semester. This assumption applies to one named course of the program that has not been passed, and not to an open slot. The failed attempt still adds to the load of its semester, and the courses that depend on it move. A failed compulsory course must be repeated, whereas a failed elective may be replaced by another course of its group. Future timetables are unknown as well, so the planner uses the offering history and treats a course without recent history as open.
+
+\paragraph{Failures that affect the same semester.}
+Some rules are satisfied by a course of the same semester: a corequisite may be taken together with the course that needs it, and the credits of a semester count toward the milestone of a graduation module in that semester. If the supporting course is then failed, the result of the dependent course is in doubt; it may be suspended or lost as well. The planner does not model this consequence. It warns when a course and its corequisite share a semester, and it expects the student to update the record or the assumptions and to plan again once the results are known. Section~\ref{sec:modeling-discussion} discusses this limitation.
+
+\paragraph{Summer semesters.}
+Studying in summer is optional for the student. The planner therefore places no course in a summer unless the student opens that summer.
+
+\paragraph{The internship.}
+The internship \texttt{CO3335} is planned under the same rules as any other course: it has credits, a milestone, and semesters in which it is offered. In reality, it is registered in a regular semester and carried out in the following summer (Appendix~\ref{app:hcmut-instance}), and the plan shows only the registration. Students should therefore confirm its arrangements with the faculty instead of relying on the plan alone.
+
+\medskip
+These remarks complete the informal description of the problem. Section~\ref{subsec:regulation-representation} now represents the rules formally, in a way that is not tied to this curriculum, and Section~\ref{sec:csp-formulation} turns them into a search problem.
+
+\subsection{Formulation of Study Regulations}
 \label{subsec:regulation-representation}
 
-The problem introduced above belongs to one curriculum. This section generalizes it: the representation fixes only the structure that study regulations share, and HCMUT becomes one instance of it.
+Almost every constraint on a degree plan comes from a study regulation. Representing the regulation formally is therefore the way to model the constraints of the planning problem. This section first gives a general representation, which fixes only the structure that study regulations share, and then applies it to HCMUT as one instance.
 
-The planning model separates \emph{what makes a plan legal} from \emph{how a legal plan is found}. A study regulation defines the legal plans once per program; a solver only searches among them. This separation keeps the regulation independent of OR-Tools or \texttt{clingo}, allows a curriculum to change without changing solver code, and lets the same model support plan generation, validation, repair, and explanation.
+Three notions carry the representation:
+\begin{itemize}
+  \item A \emph{regulation} is what the institution imposes on every student of a program: the courses, the groups, the grades, and the rules about them.
+  \item An \emph{input} is what distinguishes one planning problem from another under the same regulation: the student's record, the changes that an authority imposes, and the student's own requests.
+  \item A \emph{planning strategy} is what the planner decides by itself when several legal plans remain, such as not planning anything after graduation.
+\end{itemize}
 
-The representation is built in four steps. Section~\ref{subsubsec:formal-regulation} defines the regulation, meaning the courses, groups, grades, and fees that a program fixes. Section~\ref{subsubsec:graded-plans} defines a student's plan and the rules that decide whether it is legal. Section~\ref{subsubsec:planning-inputs} adds what varies from one student to the next and what the planner chooses by itself. Finally, Section~\ref{subsubsec:hcmut-instance} fills every part of the model with the rules of HCMUT. Table~\ref{tab:regulation-layers} previews the four layers among which these rules are divided.
+These notions are kept apart because they have different sources and change at different times. A regulation changes with a new decision of the university, an input changes with every student and every run, and a strategy changes when the planner is redesigned. The separation also keeps legality independent of the search: the regulation and the input define which plans are legal, whereas a solver only searches among them. As a result, a curriculum can change without changing solver code, and the same model supports generating, checking, repairing, and explaining a plan.
+
+Table~\ref{tab:regulation-layers} divides the rules into four layers accordingly. The constraints of the input occupy two of them, because an authority and a student are different sources. Section~\ref{subsubsec:formal-regulation} defines the regulation. Section~\ref{subsubsec:graded-plans} defines a student's plan and the rules that decide whether it is legal. Section~\ref{subsubsec:planning-inputs} adds the inputs and the strategy. Section~\ref{subsubsec:hcmut-instance} fills every layer with the values of HCMUT, and Section~\ref{subsubsec:hcmut-example} applies the rules to one student.
 
 \begin{table}[!htb]
 \centering
@@ -360,11 +365,7 @@ $\GPA=\{\GPA_1,\dots,\GPA_s\}$ & The grade point averages used by the institutio
 For each semester $i$, the function $\fee_i$ takes the set $A_i\subseteq X$ of attempts registered in that semester and returns its tuition, $\fee_i(A_i)\in\Qp$.
 \end{conceptbox}
 
-The last two components contain the rules. A rule is treated as \emph{the set of all plans that obey it}. Saying that a plan obeys rule $r$ is therefore the same as saying that the plan belongs to $r$, and combining rules means keeping only the plans that belong to all of them.
-
-\begin{conceptbox}{Constraints $R_g$ and $R_t$}
-Let $\Plans$ be the set of all graded plans of length $n$, defined in Section~\ref{subsubsec:graded-plans}. A \emph{constraint} is a set $r\subseteq\Plans$, and a plan $\pl$ \emph{satisfies} $r$ if $\pl\in r$. Both $R_g$ and $R_t$ are sets of such constraints.
-\end{conceptbox}
+The last two components, $R_g$ and $R_t$, contain the rules. A rule is a condition on a student's plan, so it is defined in the next section, after the plan itself.
 
 \subsubsection{Graded Plans and Study Plans}
 \label{subsubsec:graded-plans}
@@ -429,6 +430,13 @@ A semester average uses only the attempts in $A_i$.
 \end{conceptbox}
 
 A module whose counted attempt is still pending is not in $Y$, so it neither raises nor lowers the GPA until it is graded.
+
+\paragraph{Rules as sets of plans.}
+With plans defined, the two rule components of the regulation can be completed. A rule is treated as \emph{the set of all plans that obey it}. Saying that a plan obeys rule $r$ is therefore the same as saying that the plan belongs to $r$, and combining rules means keeping only the plans that belong to all of them.
+
+\begin{conceptbox}{Constraints $R_g$ and $R_t$}
+A \emph{constraint} is a set $r\subseteq\Plans$, and a plan $\pl$ \emph{satisfies} $r$ if $\pl\in r$. Both $R_g$ and $R_t$ are sets of such constraints.
+\end{conceptbox}
 
 \paragraph{The forms of a rule.}
 All the objects that a rule may refer to are now available. Tables~\ref{tab:module-constraints} and~\ref{tab:group-attempt-constraints} list the general forms from which an institution writes its constraints. Each form has a code, such as (M3), by which the HCMUT rules refer to it later. Three forms use \emph{clauses}. A clause $O\subseteq M$ is a set of alternatives, of which the student needs at least one; when a module has several clauses, each of them must be met. For example, $\mathit{Pre}(m)=\{\{a\},\{b,d\}\}$ means ``$a$, and also $b$ or $d$''.
@@ -562,7 +570,7 @@ At the University of Potsdam, only failed examinations may be repeated~\cite{bam
 \subsubsection{HCMUT Instance}
 \label{subsubsec:hcmut-instance}
 
-The general model now returns to the curriculum of Section~\ref{subsubsec:target-curriculum}, \texttt{CS-2023-KHMT}, and is filled with its rules. This section shows \emph{which part of the model represents which HCMUT rule}, with a concrete case for each. The complete data, including all course lists, relations, and tuition levels, are in Appendix~\ref{app:hcmut-instance}.
+The general model now returns to the curriculum of Section~\ref{subsubsec:target-curriculum}, \texttt{CS-2023-KHMT}, and is filled with its rules. This section shows \emph{which part of the model represents which HCMUT rule}, starting with the regulation and ending with the planner's strategy. The complete data, including all course lists, relations, and tuition levels, are in Appendix~\ref{app:hcmut-instance}.
 
 \paragraph{Courses, semesters, and grades.}
 Table~\ref{tab:hcmut-formal-instance} gives the HCMUT values of the three descriptive components $\mathcal{M}$, $\mathcal{V}$, and $\mathcal{F}$, except for the groups, which follow separately.
@@ -636,7 +644,7 @@ Table~\ref{tab:hcmut-constraints} expresses each HCMUT rule about the course pla
 \multicolumn{3}{@{}l}{\emph{Global constraints $R_g$}} \\
 Pass all compulsory courses & (G1), compulsory & $C_{\mathrm{comp}}\subseteq S$ \\
 Earn enough elective credits & (G1) with (G2) & $\sum_{m\in C_H}c(m)\ge l(H)$ for each elective group; for example, at least 15 for $H_{\mathrm{spec}}$ \\
-Plan no unnecessary elective & Condition on $\eta$ & No counted course is redundant: without it, its group would miss $l(H)$. A planned elective has $\eta(m)\ne\text{none}$ unless the student requested it \\
+Count no surplus elective & Condition on $\eta$ & No counted course is redundant: without it, its group would miss $l(H)$ \\
 Earn 128 credits & Sum over groups & Credits of $C_{\mathrm{comp}}\cap S$ plus those of all $C_H$ are at least 128 \\
 Graduate with a GPA of at least 2.50 & Minimum average & $\GPA_4(\pl)\ge2.50$ \\
 Study at most 12 regular semesters & Maximum duration & $n\le18$, because six years also contain six summers \\
@@ -657,11 +665,40 @@ Retake a course & (A1), (A2) & Any course may be retaken, so $r_{\mathrm{fail}}$
 
 Two rows of the table need a comment. First, the credits in (M2) are \emph{accumulated} credits, so an unused elective does not help to reach a milestone or a study year. Second, the course-level rule comes from Decision~285~\cite{HCMUT285}. Decision~1260 later repeals that clause~\cite{HCMUT1260}, and the project deliberately keeps it as a hard rule.
 
-\paragraph{Student requests.}
-The constraints $R_s$ have the general forms of Section~\ref{subsubsec:planning-inputs}, with two cases specific to HCMUT. Summer semesters are optional, so a summer $j$ that the student does not open is a skipped semester, $A_j=\emptyset$. A declared specialization restricts the courses counted in $H_{\mathrm{spec}}$, as described above.
+\paragraph{Inputs and strategy.}
+The remaining layers need no new form. Section~\ref{subsubsec:planning-inputs} defines them as sets of plans, and Table~\ref{tab:csp-linear-forms} in the appendix gives their linear form. Only one request is specific to HCMUT: a summer that the student does not open is a skipped semester. The planner's strategy ranks plans by the objectives of Section~\ref{subsubsec:csp-objectives} and makes five further choices:
+\begin{description}[leftmargin=2.8em,style=sameline]
+  \item[(P1)] A module is planned at most once.
+  \item[(P2)] Nothing is planned after the \emph{graduation semester}, the first semester by whose end all credit and course requirements are met and all requested retakes and unused electives are completed.
+  \item[(P3)] The graduation GPA is neither enforced nor optimized, because a plan with pending grades cannot prove it. Its use is left to the next phase (Section~\ref{sec:next-phase}).
+  \item[(P4)] A module that is passed or pending in the record is planned again only if the student requests a retake.
+  \item[(P5)] A planned elective counts toward a group, unless the student requested the course.
+\end{description}
 
-\paragraph{Example: registering for the Specialized Project.}
-The rules are easiest to understand when applied to one decision. A student has accumulated 84 credits by the end of semester 9 and wants to take \texttt{CO4029}, the Specialized Project, in semester 10. This is the first semester of the fourth year, so it is regular. The student also plans to take the internship \texttt{CO3335} (2 credits) and three 3-credit electives in the same semester, all of which still count toward a group. Table~\ref{tab:hcmut-worked-example} checks every rule of Table~\ref{tab:module-constraints} that HCMUT applies to \texttt{CO4029}.
+\paragraph{Rules outside the constraints.}
+Besides the GPA, three kinds of rule are deliberately not enforced as constraints on a plan:
+\begin{itemize}
+  \item \emph{Recommended orders.} The 18 recommended relations are advice, so ignoring one does not make a plan illegal.
+  \item \emph{Semester loads.} HCMUT sets 11 to 25 credits for a regular semester~\cite{HCMUT1260}; for a summer, where the regulations give no maximum, the project uses 12 credits as a reference. The model treats these limits as an objective, and a plan that departs from them carries a warning, because the school reviews such cases individually. This is a modeling decision of the project; it does not change the university rule. A limit set by the student is a hard constraint in $R_s$.
+  \item \emph{Conditions without credits.} Physical education, defence education, student activities, and the English requirement are needed for graduation, but they are not modules in $M$. They are tracked next to the plan rather than scheduled.
+\end{itemize}
+
+The general model itself contains nothing specific to this curriculum. Another program, cohort, or amendment changes the values in Tables~\ref{tab:hcmut-formal-instance}--\ref{tab:hcmut-constraints}, while the definitions and the solvers stay the same.
+
+\subsubsection{Example: Registering for the Specialized Project}
+\label{subsubsec:hcmut-example}
+
+The rules are easiest to understand when applied to one decision. This example follows a student who wants to take \texttt{CO4029}, the Specialized Project, in semester 10. This is the first semester of the fourth year, so it is regular.
+
+\paragraph{The sets.}
+By the end of semester 9, the student has accumulated 84 credits. They include four specialized electives, all counted toward $H_{\mathrm{spec}}$ (12 of its 15 credits), and one outside course of 3 credits, counted toward $H_{\mathrm{free}}$. For semester 10, the student plans the project (2 credits), the internship \texttt{CO3335} (2 credits), and three further specialized electives $e_1,e_2,e_3$ (3 credits each). None of these courses was taken before, so every attempt is a first attempt:
+\[
+  A_{10}=\{(\texttt{CO4029},1),\,(\texttt{CO3335},1),\,(e_1,1),\,(e_2,1),\,(e_3,1)\}.
+\]
+All five attempts have grade $\bot$. They are pending and not failed, so their modules belong to $S_{\le10}$ but not to $S_{<10}$. This difference decides which credits each rule may use.
+
+\paragraph{The rules for one module.}
+Table~\ref{tab:hcmut-worked-example} checks every rule of Table~\ref{tab:module-constraints} that HCMUT applies to \texttt{CO4029}.
 
 \begin{table}[!htb]
 \centering
@@ -681,23 +718,23 @@ Corequisite (M4) & Is \texttt{CO3335} in $S_{\le10}$? & Yes, it is taken in the 
 \label{tab:hcmut-worked-example}
 \end{table}
 
-The registration is legal, but it depends on the internship. If the student drops \texttt{CO3335}, the milestone still holds with $84+9=93$ credits, yet the corequisite fails and the plan is no longer a study plan. The capstone project \texttt{CO4337} cannot join the same semester either. Both \texttt{CO3335} and \texttt{CO4029} are its prerequisites, so they must be in $S_{<i}$, and semester 11 is the earliest possible choice. These conclusions combine relations between courses with accumulated credits, which a prerequisite graph alone cannot express.
+The registration is legal, but it depends on the internship. If the student drops \texttt{CO3335}, the milestone still holds with $84+9=93$ credits, yet the corequisite fails and the plan is no longer a study plan. The capstone project \texttt{CO4337} cannot join the same semester either. Both \texttt{CO3335} and \texttt{CO4029} are its prerequisites, so they must be in $S_{<i}$, and semester 11 is the earliest possible choice.
 
-\paragraph{Rules outside the constraints.}
-Four kinds of rule are deliberately not enforced as constraints on a plan:
-\begin{itemize}
-  \item \emph{Recommended orders.} The 18 recommended relations are advice, so ignoring one does not make a plan illegal.
-  \item \emph{Semester loads.} HCMUT sets 11 to 25 credits for a regular semester~\cite{HCMUT1260}; for a summer, where the regulations give no maximum, the project uses 12 credits as a reference. The model treats these limits as an objective, and a plan that departs from them carries a warning, because the school reviews such cases individually. This is a modeling decision of the project; it does not change the university rule. A limit set by the student is a hard constraint in $R_s$.
-  \item \emph{Graduation GPA.} The GPA condition belongs to the regulation, but future grades are unknown. The planner therefore reports it and does not enforce it (Section~\ref{subsubsec:csp-constraints}).
-  \item \emph{Conditions without credits.} Physical education, defence education, student activities, and the English requirement are needed for graduation, but they are not modules in $M$. They are tracked next to the plan rather than scheduled.
-\end{itemize}
+\paragraph{The rules for groups.}
+The milestone above counts all 9 elective credits, which is correct only if each elective counts toward a group. The allocation $\eta(e_1)=H_{\mathrm{spec}}$ and $\eta(e_2)=\eta(e_3)=H_{\mathrm{free}}$ achieves this. The specialized electives then reach $12+3=15$ credits, the free electives reach $3+6=9$, and no counted course is redundant.
 
-The model itself contains nothing specific to this curriculum. Another program, cohort, or amendment changes the values in Tables~\ref{tab:hcmut-formal-instance}--\ref{tab:hcmut-constraints}, while the definitions and the solvers stay the same.
+\paragraph{Regulation and strategy.}
+Suppose that the student adds a fourth new specialized elective $e_4$. Both groups are already complete, so one of the electives must remain unused, for instance $\eta(e_4)=\text{none}$: it adds 3 credits to the load of semester 10 but none to the milestone. The plan remains legal, because no rule forbids an unused elective. The planner would not propose it, however, because of (P5), unless the student requests it. The example thus shows the two roles of the layers: the regulation decides what is allowed, and the strategy decides what is proposed.
 
-\subsection{CSP Formulation}
+\subsection{The Planning Problem as a CSP}
 \label{sec:csp-formulation}
 
-The structural analysis in Section~\ref{subsubsec:cpn-analysis} found few relations between courses but many credit thresholds and choices. Table~\ref{tab:csp-choice} compares the modeling paradigms against this structure.
+The previous section defines which plans are legal, but it does not say how to find one. This section completes it to a search problem: a constraint satisfaction problem (CSP) with decision variables, their domains, constraints, and objectives. The result is the full model of the planning problem, and it does not depend on a particular solver.
+
+\subsubsection{Why a CSP}
+\label{subsubsec:csp-motivation}
+
+The structural analysis in Section~\ref{subsubsec:cpn-analysis} found few relations between courses but many credit thresholds and choices. Table~\ref{tab:csp-choice} compares the modeling paradigms against this structure and shows why a CSP was chosen.
 
 \begin{table}[htbp]
 \centering
@@ -716,9 +753,10 @@ The structural analysis in Section~\ref{subsubsec:cpn-analysis} found few relati
 \label{tab:csp-choice}
 \end{table}
 
-The regulation specifies which graded plans are legal but does not search for one. The CSP keeps that specification and adds variables, domains, and constraints whose assignments correspond to legal plans. The same formulation is independent of the solving technology: it can be given to CP-SAT, an ASP grounder and solver, or another 0--1 solver.
+\subsubsection{Planner Architecture}
+\label{subsubsec:planner-architecture}
 
-Figure~\ref{fig:planner-architecture} shows the resulting architecture. Student inputs and authority overrides enter through one interface; the program-wide regulation and planner strategy are encoded once; all constraints are assembled into one CSP; and the selected operating mode determines whether the result is a plan, a check report, a repair or explanation, or a warning. The same output contract serves the software system even though its hosted tables and pages are described separately.
+Figure~\ref{fig:planner-architecture} shows how the layers of Section~\ref{subsec:regulation-representation} meet in one planner. The student record, the student's requests, and the exogenous input change with every run and enter through one interface. The regulation and the planning strategy are encoded once per program. All of them are assembled into a single CSP, and the operating mode decides how the CSP is used: to generate a plan, to check a draft, or to repair or explain a request that has no plan.
 
 \begin{figure}[!htbp]
 \centering
@@ -727,47 +765,43 @@ Figure~\ref{fig:planner-architecture} shows the resulting architecture. Student 
 \label{fig:planner-architecture}
 \end{figure}
 
-\subsubsection{Variables and Plan Reconstruction}
+\subsubsection{Decision Variables and Domains}
 \label{subsubsec:csp-variables}
 
-The record covers semesters $1,\dots,t$, and the plan ends at a chosen horizon $n$ with $t<n\le n_{\max}$. The planned semesters are $P=\{t+1,\dots,n\}$. The formulation uses two families of 0--1 variables:
+The record covers semesters $1,\dots,t$, and the plan ends at a chosen horizon $n$ with $t<n\le n_{\max}$. The planned semesters are $P=\{t+1,\dots,n\}$. The horizon is an input and not a decision: if no plan exists only because $n$ is too small, the student has to choose a longer one. A plan answers two questions for every module: when it is taken, and which group it counts toward. The formulation therefore has two families of decision variables, each with the domain $\{0,1\}$:
 \begin{itemize}
   \item $x_{m,i}=1$ if module $m$ is attempted in semester $i\in P$, and $0$ otherwise;
   \item $y_{m,H}=1$ if module $m$ counts toward elective group $H$, and $0$ otherwise.
 \end{itemize}
-The $x$ variables form a course--semester matrix; the recorded semesters are constants rather than variables. At HCMUT this gives at most $91\cdot18$ variables $x$ and 101 variables $y$.
+The $x$ variables form a course--semester matrix; the recorded semesters are constants rather than variables. For the 91 courses of the HCMUT curriculum, this gives at most $91\cdot18$ variables $x$ and 101 variables $y$.
 
+\paragraph{From an assignment to a plan.}
 Every assignment reconstructs a graded plan. Semester $i$ contains the modules with $x_{m,i}=1$; the selected semesters of a module are numbered in chronological order to give its attempts; recorded attempts keep their grades, and planned attempts receive $\bot$; and $y$ gives the allocation $\eta$ of overlapping groups. The reconstruction completes the record and satisfies the uniqueness and sequencing constraints by construction, so grades and attempt numbers are not decision variables.
 
-The allocation $y$ makes the existential group allocation part of the solution: a CSP cannot state ``some allocation exists'' without selecting one. At HCMUT, $y$ is not needed to check the group minimums. The specialized and free-elective groups overlap, but both have only lower bounds and every specialized elective has three credits, so their two minimums can be checked together. The project and management groups share no course with another group, and one course is enough to complete each of them. An encoding may therefore replace $y$ by such sums, but it must still know how many credits count, because an unused elective adds nothing to the accumulated credits. The general formulation retains $y$, which also covers overlapping groups with different credits or upper bounds.
+\paragraph{Why the allocation is a variable.}
+The allocation $y$ is part of the solution, because a CSP cannot state ``some allocation exists'' without selecting one. For HCMUT, an encoding may replace $y$ by sums of credits: the only groups that overlap, the specialized and the free electives, have minimums only, and every specialized elective has three credits. The sums must still leave out unused electives, which add nothing to the accumulated credits. The general formulation keeps $y$, so that it also covers overlapping groups with different credits or upper bounds.
 
-\subsubsection{Constraints and Planning Strategy}
+\subsubsection{Constraints}
 \label{subsubsec:csp-constraints}
 
+The CSP introduces no new rule. Its constraints are those of Section~\ref{subsec:regulation-representation}, now read as conditions on $x$ and $y$.
+
 \begin{conceptbox}{Planning CSP}
-The constraints are: (i) the regulation $R_g\cup R_t$ except the graduation GPA, read under the exogenous overrides $\Omega$; (ii) the exogenous constraints $R_x$; (iii) the student constraints $R_s$; and (iv) the strategy constraints below.
+The constraints are: (i) the regulation $R_g\cup R_t$ except the graduation GPA, read under the exogenous overrides $\Omega$; (ii) the exogenous constraints $R_x$; (iii) the student constraints $R_s$; and (iv) the strategy constraints (P1), (P2), (P4), and (P5) of Section~\ref{subsubsec:hcmut-instance}.
 \end{conceptbox}
 
-Layers (i)--(iii) are exactly the study plans of the input. Every departure of the solver's feasible set from that definition is therefore isolated in layer (iv) and in the decision (P3) to leave the graduation GPA out.
-
-\paragraph{Planning strategy.}
-Four items are planner choices, not HCMUT rules:
-\begin{description}[leftmargin=2.8em,style=sameline]
-  \item[(P1)] \emph{One planned attempt per module:} $\sum_{i\in P}x_{m,i}\le1$. A future attempt is pending, so a second planned attempt cannot help a regulatory condition; it only adds load and tuition.
-  \item[(P2)] \emph{Nothing after graduation:} $x_{m,i}=0$ for $i>T$, where $T$ is the graduation semester. A requested retake extends $T$ and is never cut off by this rule.
-  \item[(P3)] \emph{Graduation GPA reported, not planned for:} a plan with pending grades cannot prove a final GPA, and excluding every student who is currently below 2.50 would leave them without a plan. The CSP therefore neither enforces nor optimizes the GPA; the planner reports it after the plan is found.
-  \item[(P4)] \emph{Retakes only after failure or request:} if $m$ is already passed or pending in the record, $x_{m,i}=0$ unless the student requests a retake. This prevents the planner from proposing improvement retakes on its own; it does not force a retake.
-\end{description}
-
 \begin{conceptbox}{Correctness of the formulation}
-Every solution of the CSP describes a study plan for the input, apart from the graduation GPA, and satisfies (P1), (P2), and (P4). Conversely, every study plan satisfying those strategy constraints corresponds to some solution.
+Every solution of the CSP describes a study plan for the input, apart from the graduation GPA, and satisfies (P1), (P2), (P4), and (P5). Conversely, every study plan satisfying those strategy constraints corresponds to some solution.
 \end{conceptbox}
 
 The first direction follows because each constraint is the variable reading of an input or strategy constraint; the converse follows because (P1) fixes at most one planned attempt per module and $y$ records the group allocation.
 
-\subsubsection{Linear Reading}
+\subsubsection{Linearity of the Constraints}
 \label{subsubsec:csp-linear}
 
+The constraints share a property that matters for the choice of a solver: all of them can be written as linear inequalities over 0--1 variables. This section shows how, and then draws the conclusion.
+
+\paragraph{Reading the sets.}
 For a module $m$, let $r_m=1$ if the record contains a non-failed attempt of $m$ and $a_m=1$ if it contains any attempt, both constants. The record contributes fixed semester load $\ell_i$. The sets of the regulation then read on the variables as in Table~\ref{tab:csp-readings}.
 
 \begin{table}[htbp]
@@ -795,59 +829,36 @@ If (P1) holds and the counted attempt is non-failed whenever one exists, the exp
 
 The reason is as follows. Recorded semesters are constant and precede every planned semester. A planned attempt has grade $\bot$, hence is pending and non-failed; by (P1), each planned sum is at most one, so the disjunction of a recorded and a planned attempt is exactly $r_m+(1-r_m)\sum x_{m,j}$.
 
-Five conversions are not plain substitution:
+\paragraph{Reading the rules.}
+Most rules need only this substitution. A prerequisite clause $O$, for example, becomes $x_{m,i}\le\sum_{m'\in O}P^<_{m',i}$, and a load limit becomes $L_i\le q$. Five readings need a further step:
 \begin{enumerate}[label=(\roman*),leftmargin=*]
-  \item If $E\ge0$ is linear, ``$x_{m,i}=1$ implies $E\ge q$'' is $E\ge q\,x_{m,i}$. This gives milestones, course-level gates, and prerequisite clauses.
+  \item If $E\ge0$ is linear, ``$x_{m,i}=1$ implies $E\ge q$'' is $E\ge q\,x_{m,i}$. This gives milestones and course-level gates.
+  \item An upper bound that applies only if a variable is 1 becomes linear by adding a large constant that cancels the bound otherwise. This gives the condition that no counted course is redundant.
   \item Milestones and course levels read \emph{accumulated} credits, which exclude unused electives. Let $K^\le_{m,i}$ state that $m$ is passed or pending by $i$ and counts. For a compulsory course, $K^\le_{m,i}=P^\le_{m,i}$. For an elective, $K^\le_{m,i}$ is an auxiliary 0--1 variable with $K^\le_{m,i}\le P^\le_{m,i}$ and $K^\le_{m,i}\le\sum_{H\ni m}y_{m,H}$. Replacing $\le i$ by $<i$ gives $K^<_{m,i}$.
   \item Tuition uses $\delta_{i,v}=1$ when $L_i\ge v$, with $\delta_{i,v}\ge\delta_{i,v+1}$ and $L_i=\sum_v\delta_{i,v}$; the fee and a budget then become linear.
-  \item The graduation semester uses indicators for requirements met by semester $i$; (P2) is then linear in those indicators.
-  \item The graduation GPA is not part of the CSP, but it would also be linear: if each planned course had an expected grade, the numerator $N$ and the denominator $D$ would be linear in $x$, and rounding to two decimals makes $\mathrm{GPA}_4\ge2.50$ equivalent to $N-2.495D\ge0$.
+  \item (P2) uses one 0--1 variable for each requirement and semester, which states whether the requirement is met by then. A course may be placed in semester $i$ only while some requirement is still open.
 \end{enumerate}
+Table~\ref{tab:csp-linear-forms} in Appendix~\ref{app:hcmut-linear} gives the linear form of every rule in the CSP, including the student's requests and the strategy. The objectives are linear as well. The deviation from a load, for instance, is a missing or an excess amount, and each of them is a variable bounded below by a linear expression.
 
-Table~\ref{tab:csp-linear-forms} applies these readings to the HCMUT constraint families. The result is a 0--1 integer linear program, but linearity does not make it easy: 0--1 ILP remains NP-hard.
+\paragraph{What linearity implies.}
+Every constraint is thus linear in the decision variables $x$ and $y$ and a few auxiliary 0--1 variables. This places the problem in a well-studied class.
 
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{6.2cm}@{}}
-\toprule
-\textbf{Constraint} & \textbf{Set meaning} & \textbf{Linear form} \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Regulation}} \\
-Offering & available only when offered & $x_{m,i}=0$ if $\neg\Offer(i,m)$ \\
-Credit milestone & accumulated credits reach $q$ & $\sum_{m'\ne m}c(m')K^\le_{m',i}\ge q\,x_{m,i}$ \\
-Course level & accumulated prior credits reach the level gate & $\sum_{m'}c(m')K^<_{m',i}\ge 28(\min(\mathit{level}(m),3)-1)x_{m,i}$ \\
-Prerequisite & every clause has a prior course & $x_{m,i}\le\sum_{m'\in O}P^<_{m',i}$ for every $O\in\mathit{Pre}(m)$ \\
-Corequisite & every clause is met by semester $i$ & $x_{m,i}\le\sum_{m'\in O}P^\le_{m',i}$ for every $O\in\mathit{Co}(m)$ \\
-Compulsory group & every member is passed or pending & $P^\le_{m,n}=1$ \\
-Elective minimum & each group reaches its minimum & $\sum_m c(m)y_{m,H}\ge l(H)$ \\
-No redundant course & without $m$, group $H$ misses its minimum & $\sum_{m'}c(m')y_{m',H}-c(m)<l(H)$ if $y_{m,H}=1$ \\
-Single counting & each course counts at most once & $\sum_{H\ni m}y_{m,H}\le1$, $y_{m,H}\le P^\le_{m,n}$ \\
-Total credits & counted credits reach the degree & $\sum_{m\in C_{\mathrm{comp}}}c(m)P^\le_{m,n}+\sum_H\sum_m c(m)y_{m,H}\ge128$ \\
-Unused only if requested & a planned elective counts, unless it is in the set $Q$ of requested courses & $x_{m,i}\le\sum_{H\ni m}y_{m,H}$ for $m\notin C_{\mathrm{comp}}\cup Q$ \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Student input}} \\
-Pin, ban, skip, deadline & fixed placement or exclusion & $x_{m,j}=1$ or $0$; $P^\le_{m,j}=1$ for a deadline \\
-Major, retake, load, budget & declared specialization and requests & $y_{m,H_{\mathrm{spec}}}=0$ outside the declared major list; $\sum_{i\in P}x_{m,i}=1$; $L_i\le q$; linear budget \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Strategy}} \\
-(P1), (P4) & one future attempt; no unrequested retake & $\sum_{i\in P}x_{m,i}\le1$; $x_{m,i}=0$ \\
-(P2) & nothing after graduation & linear in the indicators of $T$ \\
-\bottomrule
-\end{tabularx}
-\caption{Linear forms of the HCMUT constraint families.}
-\label{tab:csp-linear-forms}
-\end{table}
+\begin{conceptbox}{The planning problem is a 0--1 linear problem}
+The planning CSP is a 0--1 integer linear program (ILP), also called a \emph{pseudo-Boolean} problem. It can therefore be given to any technology that handles linear constraints over 0--1 variables:
+\begin{itemize}
+  \item an \emph{ILP} solver, which reads the inequalities directly;
+  \item a \emph{constraint programming} (CP) solver, which treats them as linear constraints over Boolean variables;
+  \item a \emph{SAT} solver, after the inequalities are translated into clauses;
+  \item a \emph{logic programming} system such as ASP, which states them as rules and aggregates.
+\end{itemize}
+\end{conceptbox}
 
-\subsubsection{Graduation Semester, Objectives, and Solution Semantics}
+The choice of a solver is therefore open: it affects the speed of the search, but not the set of legal plans. Linearity does not make the problem easy, however, because 0--1 ILP is NP-hard in general. Section~\ref{sec:solver-encoding} encodes the model in two of these technologies, ASP and CP-SAT, and compares them.
+
+\subsubsection{Objectives and Further Analysis}
 \label{subsubsec:csp-objectives}
 
-\paragraph{Graduation semester.}
-A graduation requirement is met at semester $i$ when its lower bound holds over $S_{\le i}$ instead of $S$. The graduation semester $T$ is the first semester in which all such requirements hold, extended to the last requested retake when one exists. Because passed courses stay passed, meeting a requirement is monotone over time.
-
-\paragraph{GPA report.}
-Once the plan is found, the planner reports three numbers: $\GPA_4$ of the graded record, the best GPA still reachable if every pending or planned course receives the highest grade, and the average that those courses need for a GPA of 2.50. If even the best case stays below 2.50, the report says that the plan cannot meet the requirement. Unused electives enter none of the three numbers.
+The constraints decide which plans are possible, and the objectives decide which of them is returned. The returned plan is therefore the best one under the stated order of objectives; it is not necessarily the best one for the student's education. This section explains how the objectives affect the plan, and then how courses that can replace each other affect the search for it.
 
 \paragraph{Objectives.}
 The default order is lexicographic: a later objective only distinguishes plans tied on every earlier one. Table~\ref{tab:csp-objectives} gives the order, and an objective that does not apply to a request is skipped.
@@ -872,7 +883,6 @@ The default order is lexicographic: a later objective only distinguishes plans t
 10 & Late or unneeded retakes of failed courses & ASP only \\
 11 & Tuition of the planned semesters & ASP only, with tuition data \\
 12 & Late placement of level-1 and level-2 courses & ASP only \\
-13 & Interest score of the planned electives, negated & ASP only, if interests are stated \\
 \bottomrule
 \end{tabularx}
 \caption{Default lexicographic objective order.}
@@ -881,293 +891,326 @@ The default order is lexicographic: a later objective only distinguishes plans t
 
 Four situations change this order. Credit targets for single semesters rank first, because the student set them explicitly. When an earlier plan is revised, the number of its placements that the new plan does not keep ranks directly after the school loads. When the offering history is treated as a preference, placements against it rank directly before the total credits. Finally, a student may rank recommended orders first or arrange the objectives personally; in a personal order, the school loads still precede the student's choices. In repair mode, the number of soft families given up ranks above all objectives.
 
-The same constraints support generating a plan, checking a draft with $x$ fixed, and, in the explanation stage, repairing or explaining an infeasibility. ``Best'' in this section always means best under the stated objective order, not educationally best. The horizon $n$ is not a decision variable, and the planner does not extend it by itself. If the constraints conflict only because $n$ is too small, the student has to choose a longer horizon, up to $n_{\max}$.
+Changing the order can change the plan considerably, as Section~\ref{subsubsec:real-case-priority} shows for a real student.
 
-\subsection{Solver Encoding: ASP and CP-SAT}
-\label{sec:solver-encoding}
+\paragraph{Interchangeable courses.}
+Two courses are \emph{interchangeable} for an input if exchanging them turns every possible plan into another possible plan with the same objective values. This holds, for example, for two electives with the same credits, groups, specializations, and available semesters, as long as no relation, request, or active objective singles out one of them. Interchangeable courses change neither which plans are possible nor how good the best plan is. They only multiply the plans that a solver may have to visit.
 
-The CSP defines admissible plans; an encoding states how a solver finds one. Three implementation tracks are compared here. The legacy ASP engine declares sets and derives violation rules over them; the current ASP planner derives a named violation family for every rule instance so generation, checking, repair, and explanation can share one program; and the CP-SAT model writes linear (in)equalities over Boolean variables. This section first maps the shared input to the encodings, then follows one small example through all three, explains how each solver finds and proves a plan, and ends with their advantages and disadvantages. Only representative constraints are discussed here: Appendix~\ref{app:solver-encoding-ablation} gives the complete side-by-side mapping and the ASP ablation study.
+\paragraph{Symmetry breaking.}
+These copies matter most in a proof of optimality, which has to exclude all of them. \emph{Symmetry breaking} avoids this work by keeping one representative. The ASP planner uses interchangeable electives in the order of their course codes. The CP-SAT model adds no such rule, so its answers are unaffected, but its proofs may take longer. The order is only a convention, and the course that it selects is not a recommendation.
 
-\subsubsection{Shared Input and Encoding Maps}
-\label{subsubsec:solver-input-map}
+\subsubsection{Example: One Input and Its Solution}
+\label{subsubsec:solution-example}
 
-Normalization precedes both encodings. Zero-credit condition courses leave the course-planning variables, prior-study relations become prerequisites, a declared major restricts its parent group, and free electives become allocation slots with candidate courses. After that step, the encodings differ in representation, not in what a legal plan means. Table~\ref{tab:solver-encoding-map} summarizes the main correspondences.
+Table~\ref{tab:planner-io-example} completes the formulation with one input and its best solution, for a synthetic student. A semester code ends in 1 or 2 for a regular semester and in 3 for a summer, so 262 is the second regular semester of the academic year 2026--2027. The student has failed the specialized project \texttt{CO4029}, which must therefore be repeated before the capstone project \texttt{CO4337}. The planner places it in 262 and the capstone project in 271, the requested deadline.
 
-\begin{table}[!htbp]
+\begin{table}[!htb]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{CSP element} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
+\multicolumn{2}{@{}l}{\emph{Input}} \\
+Degree program & \texttt{CS-2023-KHMT} \\
+History record & 32 courses passed (92 credits) by the end of semester 261; \texttt{CO4029} failed; specialization in Cybersecurity \\
+Requests & At most 17 credits per semester; finish by semester 271; summers 263, 273, and 283 open \\
+Preferences & None; default order of the objectives \\
 \midrule
-Student record & \texttt{rec(C)}, with recorded credits constant \texttt{rec\_cr} & \texttt{passed}, with accumulated credits constant \texttt{base\_acc} \\
-Course attempts & Choice \texttt{take(C,S)} on admissible cells of an open course or requested retake & Boolean $x_{c,i}$ for every open course and future semester; requested retakes also receive variables \\
-Group allocation & One \texttt{eta(C,G)} per counted elective and group, selected by the solver & A fixed number of courses per group when all courses of a group have equal credits, as in the KHMT curriculum; otherwise one allocation variable per course and group \\
-Credited by a semester & \texttt{by(C,S)}, carried from earlier semesters and the record & $\operatorname{before}(c,i)=\sum_{j<i}x_{c,j}$, with $\operatorname{attempt}$ adding a fixed failure \\
-Constraint families & A statement derives \texttt{viol(F,K,X)} for violated family $F$, instance $K$, and detail $X$ & Each rule becomes $\texttt{model.add(linear inequality)}$ or an \texttt{only\_enforce\_if} condition \\
-Objectives & \texttt{\#minimize} at priority levels, so objective order is native to the encoding & Sequential optimization: minimize one goal, fix its optimum as a bound, and use the previous plan as a hint for the next goal \\
-Operating modes & \texttt{gen}, \texttt{rep}, \texttt{chk}, and \texttt{exp} switch which families are enforced & Generate only; checks of a fixed draft and explanations by repeated solving are handled outside the model \\
+\multicolumn{2}{@{}l}{\emph{Output}} \\
+Semester 262 & \texttt{CO4029} (2), \texttt{SP1037} (2), three specialized-elective slots (3 each), one integration-project slot (1), one management-elective slot (3): 17 credits \\
+Summer 263 & Two specialized-elective slots (3 each): 6 credits \\
+Semester 271 & \texttt{CO4337} (4), the free-elective slot (9): 13 credits \\
+Result & Proven best for the objectives; 36 planned credits complete the 128 credits in semester 271 \\
 \bottomrule
 \end{tabularx}
-\caption{Mapping from the common CSP to the native ASP planner and the CP-SAT model.}
-\label{tab:solver-encoding-map}
+\caption{Input and output for one synthetic student, solved by the ASP planner. Credits are in parentheses.}
+\label{tab:planner-io-example}
 \end{table}
 
-An ASP choice statement lets the solver select an attempt in at most one cell per course. A headless constraint forbids a violation; an aggregate sums over distinct course--credit tuples. In CP-SAT, the decision is only the Boolean placement variable: attempts, cumulative credit, and all higher-level predicates are derived by linear expressions rather than by choice atoms. The record is a constant in both, which removes most of the input from the search space.
+\subsection{Solver Encoding}
+\label{sec:solver-encoding}
 
-\subsubsection{A Running Example in the Three Encodings}
-\label{subsubsec:encoding-example}
+The CSP defines which plans are legal, and an \emph{encoding} states this definition in the language of a solver. This work uses two solvers, clingo and CP-SAT, because they stand for two different styles of programming. Section~\ref{subsubsec:solver-paradigms} introduces these styles. Section~\ref{subsubsec:asp-encodings} then compares the two encodings written for clingo, the \emph{set-based ASP} and the \emph{ASP planner}, and Section~\ref{subsubsec:solver-constraint-encoding} compares the ASP planner with the CP-SAT model. All encodings read the same normalized input, so they differ only in how they state the constraints. Both comparisons use representative constraints; Appendix~\ref{app:solver-encoding-ablation} contains the full table, and Section~\ref{sec:q2-solvers} measures the solvers.
 
-A small instance shows what the encodings have in common and where they part. It keeps the final-year chain of the curriculum and one elective choice. A student still needs the internship (2 credits), the specialized project (2), the thesis (4), and one of two electives $e_1,e_2$ (3 each). The project needs the internship in the same semester or earlier, the thesis needs both in an earlier semester, and the student takes at most 6 credits in each of three remaining semesters. The goals are the earliest graduation first, then the fewest credits.
+\subsubsection{Two Solvers and Two Styles of Programming}
+\label{subsubsec:solver-paradigms}
 
-The answer can be found by hand. Two semesters hold 12 credits and the student needs only 11, so the credit total alone does not rule out two semesters. The courses themselves do. With two semesters, the thesis must be in the second, so the internship and the project are both in the first. Each semester then holds 4 credits, and a 3-credit elective fits in neither. Three semesters are therefore necessary, and they suffice: internship and project, then thesis, then elective. Ten plans reach this optimum of three semesters and 11 credits.
-
-\paragraph{Legacy ASP engine: sets and declarations.}
-The plan is a set $s(I)$ for each semester, and a rule of the regulation declares a property of named sets. A small generic layer, shown at the end, turns every declaration into a constraint.
-\begin{lstlisting}
-{ in(C,s(I)) } :- in(C,m), I = 1..n.          % any course, any semester
-in(C,ok)        :- in(C,s(I)).
-in(C,before(J)) :- in(C,s(I)), J = I+1..n.    % credited before J
-in(C,by(J))     :- in(C,s(I)), J = I..n.      % credited by the end of J
-in(C,credit)    :- in(C,ok), in(C,elec).
-empty(int(s(I),s(J))) :- I = 1..n, J = I+1..n.  % one semester per course
-subseteq(comp,ok).                              % compulsory courses
-sum(credit,c,geq,3).                            % elective minimum
-sum(s(I),c,leq,cap) :- I = 1..n.                % student's load limit
-:- pre(C,A), in(C,s(J)), not in(A,before(J)).
-:- co(C,A),  in(C,s(J)), not in(A,by(J)).
-% generic layer: what a declaration means
-in(E,int(A,B)) :- empty(int(A,B)), in(E,A), in(E,B).
-:- empty(A), in(_,A).
-:- subseteq(A,B), in(E,A), not in(E,B).
-:- sum(A,c,geq,L), #sum{ V,E : in(E,A), c(E,V) } < L.
-:- sum(A,c,leq,U), #sum{ V,E : in(E,A), c(E,V) } > U.
-\end{lstlisting}
-
-\paragraph{ASP planner: cells and violation families.}
-The planner first computes the \emph{cells}, the course--semester pairs that are possible at all, and chooses only among them. Each rule then derives a named violation. One constraint forbids all of them when a plan is generated; the other modes drop or relax that constraint and report the names.
-\begin{lstlisting}
-could_before(A,S) :- cell(A,S2), plan(S), S2 < S.
-could_by(A,S)     :- cell(A,S2), plan(S), S2 <= S.
-cell(C,S) :- credits(C,_), plan(S),
-             could_before(A,S) : pre(C,A); could_by(B,S) : co(C,B).
-{ take(C,S) : cell(C,S) } 1 :- credits(C,_).  % at most one cell per course
-by(C,S) :- take(C,S).      by(C,S) :- by(C,S-1), plan(S).
-viol(m3,(C,A),S) :- take(C,S), pre(C,A), not by(A,S-1).
-viol(m4,(C,A),S) :- take(C,S), co(C,A), not by(A,S).
-viol(cap,S,0)  :- plan(S), #sum{ Cr,C : take(C,S), credits(C,Cr) } > cap.
-viol(grad,C,0) :- comp(C), not by(C,n).
-viol(grad,el,0) :- #sum{ Cr,C : elec(C), by(C,n), credits(C,Cr) } < 3.
-:- viol(F,K,X).                               % generate mode
-:- take(e2,S), not by(e1,S).                  % e1 before its look-alike e2
-late(S) :- take(_,S).      late(S) :- late(S+1), plan(S).
-#minimize{ 1@2,S : late(S) }.                 % first goal: graduation
-#minimize{ Cr@1,C : take(C,_), credits(C,Cr) }.  % second goal: credits
-\end{lstlisting}
-
-\paragraph{CP-SAT model: Boolean variables and linear inequalities.}
-Each course--semester pair is a 0--1 variable, and every rule is a linear inequality over sums of these variables. The goals are solved one after the other.
-\begin{lstlisting}[language=Python]
-x = {(c, i): model.new_bool_var(f"x_{c}_{i}") for c in credits for i in sems}
-before = lambda c, i: sum(x[c, j] for j in sems if j < i)
-taken = {c: sum(x[c, i] for i in sems) for c in credits}
-for c in credits:
-    model.add(taken[c] <= 1)
-for i in sems:
-    model.add(x["thesis", i] <= before("intern", i))
-    model.add(x["thesis", i] <= before("project", i))
-    model.add(x["project", i] <= before("intern", i + 1))   # or same semester
-    model.add(sum(cr * x[c, i] for c, cr in credits.items()) <= 6)
-for c in ("intern", "project", "thesis"):
-    model.add(taken[c] == 1)
-model.add(3 * taken["e1"] + 3 * taken["e2"] >= 3)
-for c, i in x:
-    model.add(last >= i * x[c, i])
-for goal in (last, sum(cr * taken[c] for c, cr in credits.items())):
-    model.minimize(goal)
-    solver.solve(model)
-    model.add(goal <= solver.value(goal))     # keep this optimum, go on
-\end{lstlisting}
-
-The three programs abridge the production encodings to the rules of the example, and each was run as printed, with the five courses added as data. All three return three semesters and 11 credits, and so do the production ASP planner, the production CP-SAT model, and the brute force of the test suite on the same instance. Listing all solutions confirms the hand count: the legacy program has 15 legal plans, 10 of them optimal. The ASP planner lists only 9 and 5, because its last constraint keeps one plan out of every pair that differs only in which look-alike elective is used.
-
-\subsubsection{How Each Solver Finds and Proves a Plan}
-\label{subsubsec:solver-search}
-
-A solver has two jobs: to \emph{find} a plan and to \emph{prove} that no better plan exists, or that no plan exists at all. Both ASP encodings run on clingo, which grounds the program and then searches; the CP-SAT model is simplified and then searched with the help of arithmetic bounds.
-
-\paragraph{ASP: ground, search, improve.}
-\begin{enumerate}
-  \item \emph{Grounding.} The grounder replaces the variables of every rule by the courses and semesters of the input. The legacy program gives the search all 15 course--semester pairs. The planner gives it 14, because a thesis in the first semester has no cell. The gain is small here and grows with the length of the prerequisite chains.
-  \item \emph{Search.} The solver assumes a value for one atom, derives everything that follows, and repeats. When it meets a contradiction, it learns a new constraint that excludes the cause and jumps back. The question ``is there a plan in two semesters?'' needs no assumption at all: the thesis has one cell, family \texttt{m3} then fixes the internship and the project, family \texttt{cap} excludes the elective from both semesters, and family \texttt{grad} is violated. The run reports one conflict and no choice.
-  \item \emph{Improvement.} Each plan found becomes a bound: the next one must be better in the first goal, or equal in it and better in the second. Optimality is proven when no such plan exists. All goals are compared together, so a search that is stopped early proves nothing about any single goal.
-\end{enumerate}
-
-\paragraph{CP-SAT: simplify, bound, one goal at a time.}
-\begin{enumerate}
-  \item \emph{Model and presolve.} The example has 16 variables, the 15 pairs and the last semester, and 36 constraints. Before the search, presolve removes fixed variables and tightens or merges inequalities.
-  \item \emph{Search with bounds.} CP-SAT also assumes, derives, and learns from contradictions. In addition, it treats the inequalities as arithmetic: it propagates bounds through the credit sums and can solve a relaxation in which a course may be taken in fractions. The value of the relaxation limits how good any real plan can be.
-  \item \emph{One goal per stage.} The first stage minimizes the last semester and proves the value 3. The model then receives the bound \texttt{last <= 3}, and the second stage starts from the plan found and proves 11 credits. A search that is stopped early therefore keeps the proofs of the stages it has finished.
-\end{enumerate}
-
-\paragraph{The same steps at full size.}
-The real student of Section~\ref{sec:real-case} has 43 credits left and six goals that both solvers share; the ASP planner adds two of its own, tuition and early low-level courses. Grounding the ASP planner gives 8,021 atoms and 9,037 rules in 0.17\,s. The first plan appears after 0.19\,s, and the proof of optimality ends after about 1.5\,s. The CP-SAT model has 796 variables and 2,653 constraints. Its first plan appears after 0.43\,s, and all six stages are proven after 0.92\,s. The plans differ, but their goal values are equal.
-
-\paragraph{Where the proofs differ.}
-A second question about the same student separates the two methods. The student skips one semester and still wants to finish on time, so 43 credits would have to fit into two semesters of 18. The sum $43>36$ settles the question by hand. CP-SAT proves that no plan exists in 0.4\,s, and in 0.9\,s with the fractional relaxation switched off, so the relaxation is not what decides the case. The legacy engine also proves it, in 1.5\,s; why it succeeds was not examined. The ASP planner gives no answer in 60\,s. It computes both numbers, the 43 credits needed and the 36 available, but its credit bound only moves graduation to a later semester, and after the deadline there is none. With one more constraint in an experimental copy, which forbids a plan when the available credits are fewer than the credits needed, the planner proves the same result in 0.15\,s. The weakness is therefore not in what ASP can express. CP-SAT reached the proof from the rules alone, whereas the ASP planner needed the implied bound written down.
-
-\subsubsection{Constraints and Implementation Choices}
-\label{subsubsec:solver-constraint-encoding}
-
-The running example leaves out retakes, credit milestones, and the allocation of electives to groups. Table~\ref{tab:solver-constraint-encoding} shows how the production encodings state these rules, next to two that the example already contains.
+clingo~\cite{Gebser2019clingo} solves programs written in \emph{answer set programming} (ASP), a form of logic programming. A \emph{choice rule} lets the solver select the courses of a plan, ordinary rules derive what follows from the selection, and a rule without a head forbids a situation. CP-SAT, the solver of Google OR-Tools, belongs to \emph{constraint programming} (CP): a Python program declares variables with finite domains and states constraints over them. Table~\ref{tab:solver-paradigms} compares how the two solvers state a problem, find a plan, and prove that it is the best one.
 
 \begin{table}[!htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Rule instance} & \textbf{Legacy ASP engine} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
+\textbf{Aspect} & \textbf{clingo} & \textbf{CP-SAT} \\
 \midrule
-One planned attempt and a requested retake & Attempts are objects with (A1) disjoint semesters and (A2) ordered retakes; one retake object per failed or requested course & One admissible cell per open course; a requested retake appears once (family \texttt{rtk}) & $\sum_i x_{c,i}\le1$ for open courses and $=1$ for a requested retake; unrequested passed courses get no variable in generate mode \\
-Prerequisite $m$ after $r$ corequisite & \texttt{pre/3} over \texttt{ok\_before(J)}; \texttt{co/3} over \texttt{ok\_by(J)} & Families \texttt{m3}/\texttt{m4} from \texttt{by(A,S-1)} and \texttt{by(A,S)} & $\operatorname{attempt}(m,i)\le\operatorname{before}(r,i)$, with an inclusive sum for corequisites \\
-Milestone and student load & A \texttt{sum} on credited sets before the course's semester and a second \texttt{sum} on the semester's attempted credits & Families \texttt{m2}, \texttt{cap}, and \texttt{smin}, each as one aggregate over planned and recorded credits & $\operatorname{acc\_before}(i)$ for milestones and $L_i\le U$ or $L_i\ge L$ for the student's own bounds \\
-Graduation groups and free allocation & \texttt{comp}$\subseteq$\texttt{ok}, group sums, and \texttt{eta} allocation into at most one elective group & A \texttt{grad} family for missing compulsory, elective, and major credits, with \texttt{surplus} for uncredited planned courses & $\operatorname{done}(c)=1$ and a credit minimum per group, with surplus courses counted in the free group; the 128 credits follow from these minimums \\
+\multicolumn{3}{@{}l}{\emph{Stating the problem}} \\
+Style of programming & Answer set programming: rules that choose, derive, and forbid & Constraint programming: variables, domains, and constraints \\
+Formulation it leans toward & SAT: logical statements over Boolean atoms & ILP: linear inequalities over 0--1 variables \\
+Decision $x_{m,i}$ & An atom, \texttt{take(C,S)} & A Boolean variable, \texttt{x[c,i]} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Finding a plan}} \\
+Before the search & Grounding: the variables of every rule are replaced by the courses and semesters of the input & Presolve: fixed variables are removed, and inequalities are tightened or merged \\
+Search & Assumes a value, derives the consequences, and learns a constraint from every conflict & The same, combined with arithmetic bounds on the sums and with linear relaxations \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Proving that it is the best one}} \\
+Ordered objectives & One search; each objective has its own priority level & One search; the objectives are added into one weighted sum \\
+Proof & No plan is better than the last one found & A lower bound on the sum reaches the value of the best plan \\
 \bottomrule
 \end{tabularx}
-\caption{Representative rule instances across the three encodings. The exhaustive comparison is in Appendix~\ref{app:solver-encoding-ablation}.}
+\caption{How clingo and CP-SAT state a problem, find a plan, and prove that it is the best one.}
+\label{tab:solver-paradigms}
+\end{table}
+
+The main difference is the kind of statement that comes naturally. Both solvers fit the model of Section~\ref{sec:csp-formulation}, because a linear 0--1 constraint can be read as a logical rule or as an inequality. A condition such as ``the prerequisite is passed earlier'' is a logical statement, which ASP expresses directly and CP-SAT needs as an inequality. A limit on the credits of a semester is the reverse: it is an inequality in CP-SAT, whereas ASP needs an aggregate, an addition to its logical core. The second difference concerns the objectives. clingo keeps them apart and compares two plans level by level. CP-SAT minimizes a single number, so the model multiplies every objective by a weight that exceeds the largest possible total of all lower ones. Both forms rank the plans in the same order. The weights grow quickly with the number of objectives, however, and a sum that would become too large is split into parts that are minimized one after the other.
+
+\subsubsection{Set-Based ASP and the ASP Planner}
+\label{subsubsec:asp-encodings}
+
+The constraints were written for clingo in two ways. The first follows the mathematics of Section~\ref{subsec:regulation-representation}, and the second speaks about courses and semesters directly.
+
+\paragraph{The set-based ASP.}
+Hahn et al.~\cite{Hahn2024} accompany their representation of study regulations with an ASP encoding, and the first encoding of this work builds on it. Its central predicate, \texttt{in(E,A)}, says that element \texttt{E} belongs to set \texttt{A}. A rule of the regulation is written as a \emph{declaration} about named sets, for example that one set is a subset of another or that the credits of a set reach a minimum. A small generic layer then turns every declaration into a constraint. The advantage is the short way from the regulation to the program: whoever has stated a rule over sets can almost copy it.
+
+\paragraph{The ASP planner.}
+The second encoding drops the set layer. It first computes the \emph{cells}, the pairs of course and semester that are possible at all, and the solver chooses among them. Every rule then derives a named violation \texttt{viol(F,K,X)}: instance \texttt{K} of the constraint family \texttt{F} is broken, with detail \texttt{X}. A single statement forbids all violations when a plan is generated. Because the violations have names, the same program can also report them, which Section~\ref{sec:rule-explanations} uses for explanations. The project plans with this encoding and keeps the set-based ASP as a reference.
+
+Table~\ref{tab:asp-two-encodings} shows three representative constraints in both encodings, abridged from the programs.
+
+\begin{table}[!htbp]
+\centering
+\lstset{basicstyle=\ttfamily\scriptsize,numbers=none,frame=none,backgroundcolor={},aboveskip=0pt,belowskip=0pt,breakindent=8pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.48\textwidth}>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\toprule
+\textbf{Set-based ASP} & \textbf{ASP planner} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{(1) A course is planned in at most one semester}} \\
+\begin{lstlisting}
+{ in(E,s(I)) } :- in(E,m),
+                  I = t+1..horizon.
+empty(int(s(I),s(J))) :- I = 1..horizon,
+               J = 1..horizon, I < J.
+% generic layer
+:- empty(A), in(E,A).
+\end{lstlisting} &
+\begin{lstlisting}
+{ take(C,S) : cell(C,S) } 1 :-
+                  plannable(C), not chk.
+\end{lstlisting} \\
+Every course may enter the set \texttt{s(I)} of every future semester; the sets of two semesters have an empty intersection. &
+The solver picks at most one cell per course. Semesters in which the course cannot be taken have no cell. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{(2) A prerequisite is passed in an earlier semester}} \\
+\begin{lstlisting}
+in(E,ok_before(J)) :- in(E,ok(I)),
+                I < J, J = 1..horizon.
+pre_ok(C,G,J) :- pre(C,G,A),
+                 in(A,ok_before(J)).
+:- pre(C,G,_), in(C,attempted(J)),
+   not pre_ok(C,G,J).
+\end{lstlisting} &
+\begin{lstlisting}
+by(C,S) :- take(C,S), open_c(C).
+by(C,S) :- by(C,S-1), plan(S).
+pre_ok(C,K,S) :- pre(C,K,A),
+                 by(A,S-1), att(C,S).
+viol(m3,(C,K),S) :- att(C,S),
+       pre(C,K,_), not pre_ok(C,K,S).
+\end{lstlisting} \\
+The set of courses passed before semester \texttt{J} is built for every \texttt{J} from the record and the plan. &
+``Passed by semester \texttt{S}'' is carried forward one semester at a time. Passed courses of the record are handled by a separate rule. \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{(3) The credits of a semester stay within the student's limit}} \\
+\begin{lstlisting}
+sum(s(I),c,leq,X) :- load_cap(I,X), I > t.
+% generic layer
+:- sum(A,F,leq,U), not
+   #sum{ V,E : in(E,A), map(F,E,V) } U.
+\end{lstlisting} &
+\begin{lstlisting}
+viol(cap,S,0) :- usable(S), load_cap(S,M),
+  M < #sum{ Cr,C,t : take(C,S),
+                     credits(C,Cr) ;
+            Cr,C,f : fixed(C,S),
+                     credits(C,Cr) }.
+\end{lstlisting} \\
+One declaration. Its meaning is defined in the generic layer, which serves every set and every attribute. &
+One aggregate over the planned courses and the assumed failures. The violation names the semester. \\
+\bottomrule
+\end{tabular}
+\caption{Three representative constraints in the two ASP encodings. The ASP planner also contains the statement \texttt{:- viol(F,K,X), gen.}, which forbids every violation when a plan is generated.}
+\label{tab:asp-two-encodings}
+\end{table}
+
+The table shows where the effort lies. In the set-based ASP, a rule of the regulation is short, but its meaning depends on the generic layer and on the sets built before it. In the ASP planner, a rule is longer but can be read on its own.
+
+The caveat of the set-based ASP therefore concerns the programmer and not the solver. To add a rule correctly, one has to know the set representation: which sets exist, whether they contain the record, the plan, or both, and how the generic layer reads a declaration. An ASP programmer who does not know the representation will find this encoding harder to understand, although it is the closer translation of the regulation.
+
+\subsubsection{The ASP Planner and the CP-SAT Model}
+\label{subsubsec:solver-constraint-encoding}
+
+The CP-SAT model is written independently of both ASP programs. It has one Boolean variable \texttt{x[c,i]} for each course \texttt{c} that is still open and each future semester \texttt{i}. Table~\ref{tab:solver-constraint-encoding} sets its code beside that of the ASP planner for three constraints of different kinds: a relation between two courses, a sum over a semester, and a sum that applies only if a course is taken.
+
+\begin{table}[!htbp]
+\centering
+\lstset{basicstyle=\ttfamily\scriptsize,numbers=none,frame=none,backgroundcolor={},aboveskip=0pt,belowskip=0pt,breakindent=8pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.48\textwidth}>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\toprule
+\textbf{ASP planner} & \textbf{CP-SAT model} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{(1) A prerequisite is passed in an earlier semester}} \\
+\begin{lstlisting}
+by(C,S) :- take(C,S), open_c(C).
+by(C,S) :- by(C,S-1), plan(S).
+pre_ok(C,K,S) :- pre(C,K,A),
+                 by(A,S-1), att(C,S).
+viol(m3,(C,K),S) :- att(C,S),
+       pre(C,K,_), not pre_ok(C,K,S).
+\end{lstlisting} &
+\begin{lstlisting}
+def before(c, i):
+  return sum(x[c,j] for j in sems
+             if j < i)
+
+for i in sems:
+  model.add(attempt[c,i] <= before(r,i))
+\end{lstlisting} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{(2) The credits of a semester stay within the student's limit}} \\
+\begin{lstlisting}
+viol(cap,S,0) :- usable(S), load_cap(S,M),
+  M < #sum{ Cr,C,t : take(C,S),
+                     credits(C,Cr) ;
+            Cr,C,f : fixed(C,S),
+                     credits(C,Cr) }.
+\end{lstlisting} &
+\begin{lstlisting}
+load[i] = sum(credits[c] * x[c,i]
+              for c in open_courses)
+          + fail_load[i]
+model.add(load[i] <= hi)
+\end{lstlisting} \\
+\midrule
+\multicolumn{2}{@{}l}{\emph{(3) A graduation module needs a number of accumulated credits}} \\
+\begin{lstlisting}
+viol(m2,C,S) :- att(C,S),
+  need_upto(C,Q), rec_cr(H),
+  #sum{ Cr,D : acc(D,S), D != C,
+               credits(D,Cr) } < Q - H.
+\end{lstlisting} &
+\begin{lstlisting}
+own = credits[c] * x[c,i]
+model.add(acc_before(i) + acc_load[i]
+          - own >= need_credits
+          ).only_enforce_if(attempt[c,i])
+\end{lstlisting} \\
+\bottomrule
+\end{tabular}
+\caption{Three representative constraints in the ASP planner and in the CP-SAT model, abridged from the programs. An attempt (\texttt{att}, \texttt{attempt}) is a planned course or an assumed failure, which is why the failed courses (\texttt{fixed}, \texttt{fail\_load}) add to the load. Special cases for retakes are left out.}
 \label{tab:solver-constraint-encoding}
 \end{table}
 
-Two implementation choices must not be confused with changing the CSP. First, objective order can be implemented in one lexicographic solve or as a sequence of bounded single-goal solves; the intended ranking is unchanged. Second, interchangeable electives and multiple valid allocations can create symmetric encodings of the same legal plans. The ASP planner orders interchangeable electives by name to reduce that search space without changing which plans are legal. CP-SAT currently uses no explicit symmetry breaking; whether its presolve exploits this symmetry has not been examined. Similarly, implied constraints can be added or omitted by encoding policy: CP-SAT omits the degree-total constraint because the group lower bounds already give it, while ASP states it explicitly. These choices affect proof effort, not the set of admissible plans.
-
-\subsubsection{Advantages and Disadvantages}
-\label{subsubsec:solver-tradeoffs}
-
-Table~\ref{tab:solver-tradeoffs} compares the three encodings on the tasks of the planner. The measured entries come from the real case of Section~\ref{sec:real-case} and the benchmark of Section~\ref{sec:solver-benchmark}; the entries on writing and changing rules are a judgement from building the encodings.
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Task} & \textbf{Legacy ASP engine} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
-\midrule
-Stating a rule & $+$ Closest to the set notation of the regulation \newline $-$ The generic layer hides which rule a constraint came from & $+$ One short statement per rule, with a name that the student can be shown \newline $-$ Speed-ups such as cells must be kept consistent with the rules & $+$ Sums and limits are direct \newline $-$ ``Passed before'' and conditional rules must be rewritten as inequalities \\
-Finding a plan & $-$ Every course is tried in every semester & $+$ A valid plan in every benchmark run \newline $+$ Fast: the median run takes 0.21--0.34\,s on families A and B with the core goals & $+$ A valid plan in every benchmark run \newline $-$ Slower: 1.15--6.38\,s on the same families \\
-Proving the optimum & $-$ Slower than the planner, which was derived from it (Appendix~\ref{app:solver-encoding-ablation}) & $-$ Most proofs come early or not at all; more time rarely helps & $+$ Proves more: 46 of 47 realistic instances, against 33 for the planner \\
-Proving that no plan exists & $-$ Reports only that there is none & $+$ Fast when a chain of rules conflicts \newline $-$ May fail when only a credit total conflicts & $+$ Fast in both cases \\
-Stopping early & $-$ A plan without any proof & $-$ A plan without any proof & $+$ Keeps the proofs of the finished goals \\
-Explaining and repairing & $-$ Not available & $+$ Checks a draft, names minimal sets of conflicting rules, and proposes repairs & $-$ No rule names in the answer; changes are tested one at a time from outside \\
-\bottomrule
-\end{tabularx}
-\caption{Advantages ($+$) and disadvantages ($-$) of the three encodings.}
-\label{tab:solver-tradeoffs}
-\end{table}
-
-No encoding is best at every task, and the two current ones complement each other. The ASP planner suits interactive work: it finds a good plan quickly, and it can say which rules a draft breaks or why a request fails. CP-SAT suits the cases that need a proof, above all when credit totals decide. Keeping both has a further benefit. They were written independently, so a plan or a verdict on which they agree is better supported than either answer alone. The legacy engine remains only as a reference for the rules and for the ablation study.
+Three differences are visible in the code:
+\begin{itemize}
+  \item \textbf{Time.} In the ASP planner, ``passed by semester \texttt{S}'' is an atom that is carried from one semester to the next. In CP-SAT it is a sum over the earlier semesters, which is 0 or~1 because a course is planned at most once.
+  \item \textbf{Direction.} An ASP rule describes when a constraint is \emph{broken}, whereas CP-SAT states what must \emph{hold}. The inequality signs of constraints~(2) and~(3) are therefore reversed.
+  \item \textbf{Names.} Every violation in the ASP planner carries the name of its family and instance. A CP-SAT constraint has no such name, so the model alone can say that no plan exists, but not which rule is responsible.
+\end{itemize}
+Despite these differences, the two programs are meant to describe the same legal plans. Section~\ref{sec:evaluation} tests where they do and measures how fast each solver is.
 
 \subsection{Rule-Grounded Explanation and Repair}
 \label{sec:rule-explanations}
 
-When no plan is feasible, the solver's verdict alone is not useful. An explanation says \emph{why} the request cannot hold; a repair says \emph{what to change}. Two implementations provide different versions of these answers: the native ASP modes compute minimal diagnoses, while the command-line CP-SAT heuristic searches by relaxing decisions and rule groups.
+A request may have no plan at all. The verdict ``no plan exists'' is then correct but of little use to a student. Objective CG2 asks for more: the system should name the rules that cause the problem and the decisions that the student could change. This section presents two methods that give such answers. The \emph{formal method} computes minimal sets of conflicting constraints, whereas the \emph{heuristic method} changes one decision at a time and tests whether a plan appears. Both start from the same view of the constraints, which is introduced first.
 
-\subsubsection{Constraint Families and Minimal Diagnoses}
+\subsubsection{Constraint Families, Explanations, and Repairs}
 \label{subsubsec:constraint-families}
 
-For diagnosis, the CSP is partitioned into \emph{constraint families}, one per rule instance that a student can understand. Examples are a prerequisite clause, the workload limit of one semester, the milestone of CO4337, a pinned course, or a requested graduation deadline. The same family identifier is used by the solver and the explanation, so a returned diagnosis can be traced to its source and tested independently.
+For a diagnosis, the constraints of the CSP are divided into \emph{constraint families}. Each instance of a family is one statement that a student can understand, for example a prerequisite of one course, the load limit of one semester, the milestone of the thesis, or a pinned course. The answers below are sets of such instances, so each reason can be traced to a rule or to a decision.
 
+Not every constraint may be given up. The families are therefore of two kinds:
 \begin{itemize}
-  \item \textbf{Hard families} are never traded away: the regulation, exogenous constraints, and the structural planner rules (P1) and (P2).
-  \item \textbf{Soft families} are decisions that repair may give up: student constraints, the unrequested-retake strategy (P4), and the cells of a draft that the student wants to keep.
+  \item \textbf{Hard families} are never traded away: the regulation, the exogenous constraints, and the strategy constraints (P1), (P2), and (P5).
+  \item \textbf{Soft families} are decisions of the student that a repair may give up: the student's constraints, the rule against unrequested retakes (P4), and the cells of a draft that the student wants to keep.
 \end{itemize}
-
-A draft cell that repeats another student decision appears in only one family; counting it twice would exaggerate the repair cost. If the draft and another decision disagree, both families remain: a repair must give up at least one of them.
 
 \label{subsubsec:mus-repair}
-Let $\mathcal{F}$ be the families of an instance and $\mathcal{F}_s\subseteq\mathcal{F}$ its soft families.
+Let $\mathcal{F}$ be the set of all instances and $\mathcal{F}_s\subseteq\mathcal{F}$ the soft ones. The two questions of the student then have precise answers.
 
-\begin{conceptbox}{Explanation}
-An \emph{explanation} is a \emph{minimal unsatisfiable subset} (MUS): a family set $E\subseteq\mathcal{F}$ that is infeasible, although every proper subset of $E$ is feasible.
+\begin{conceptbox}{Explanation: why is there no plan?}
+An \emph{explanation} is a \emph{minimal unsatisfiable subset} (MUS): a set $E\subseteq\mathcal{F}$ that no plan satisfies, although every proper subset of $E$ can be satisfied.
 \end{conceptbox}
 
-Minimality excludes irrelevant details and makes each explanation smaller than the full set of rules that happen to be active.
-
-\begin{conceptbox}{Repair}
-A \emph{repair} is a \emph{minimal correction set} (MCS): a set $R\subseteq\mathcal{F}_s$ whose removal makes the CSP feasible, while no proper subset of $R$ does.
+\begin{conceptbox}{Repair: what can be changed?}
+A \emph{repair} is a \emph{minimal correction set} (MCS): a set $R\subseteq\mathcal{F}_s$ whose removal makes a plan possible, while the removal of any proper subset does not.
 \end{conceptbox}
 
-The returned repair also includes the best feasible plan under the objective order after removing $R$. Thus a repair is not merely a relaxation target; it produces an actionable alternative.
+Minimality keeps the answers short, because an explanation contains no constraint that is irrelevant to the conflict, and a repair gives up no decision without need. The two notions are also related: a repair has to break every conflict, so it contains at least one soft instance from every explanation~\cite{Liffiton2008}. If an explanation contains hard instances only, no repair exists.
 
-If the hard families are already infeasible, no repair exists: changing student decisions cannot remove a conflict in the regulation, the record, and the exogenous input themselves. Otherwise, explanations and repairs are related by \emph{hitting sets}: every repair includes at least one soft family from every explanation~\cite{Liffiton2008}.
+\subsubsection{The Formal Method: Minimal Sets}
+\label{subsubsec:formal-method}
 
-\subsubsection{Explanation Methods: Native Modes and CP-SAT Heuristic}
+The formal method computes these sets as defined. It requires an encoding in which every instance can be switched on and off, and it asks the solver about many combinations of instances.
+\begin{itemize}
+  \item \textbf{Repairs.} All hard instances stay on. The solver looks for a plan that breaks as few soft instances as possible, and the broken instances form the first repair. This repair is then forbidden, and the search continues until the requested number of repairs is found. Each repair comes with the best plan that it permits.
+  \item \textbf{Explanations.} The method follows the MARCO algorithm~\cite{Liffiton2016MARCO}. It proposes a set of instances and tests whether a plan satisfies them. A set without a plan is reduced until no instance can be removed, which gives an explanation. A set with a plan is enlarged as far as possible. The result excludes other sets from later proposals.
+\end{itemize}
+If the search ends, the answers are exact and complete. If a time limit stops it, the answers found so far are returned and marked as incomplete.
+
+\subsubsection{The Heuristic Method: One Change at a Time}
+\label{subsubsec:heuristic-method}
+
+The heuristic method treats the solver as a black box. It needs neither named instances nor a special encoding, because it only changes the input and solves again.
+\begin{enumerate}
+  \item \textbf{Remove one decision.} For each decision of the student, the method removes this decision alone and asks whether a plan exists. The decisions are pinned courses, skipped semesters, courses reported as not offered, credit targets, assumed failures, frozen semesters, load limits, and the graduation deadline. It also tries to open one of the next three closed summers. Every change that leads to a plan is offered to the student.
+  \item \textbf{Relax one group of rules.} If no single change helps, the method relaxes one of three groups of school rules at a time: the course levels, the credit milestones, or the prerequisites and corequisites. A group whose relaxation leads to a plan is reported as the reason. It is not offered as a change, since the student cannot give up a school rule.
+\end{enumerate}
+Every change that the method offers has been confirmed by a solver, so it does lead to a plan. The list may be incomplete, however. The method does not see a remedy that needs two changes together, and a test that reaches its time limit counts as a failure.
+
+\subsubsection{Comparison and Use}
 \label{subsubsec:modes-computation}
 
-The ASP planner has four native modes. Generate enforces every family and optimizes goals; check reports the families of a fixed draft; repair finds up to $k$ minimal soft-family correction sets and their best surviving plans; explain finds up to $k$ MUSs. Repair starts by minimizing the violated soft families and then forbids each discovered repair as a whole before the next solve. Explanation uses MARCO, which enlarges feasible seeds and shrinks infeasible seeds to MUSs with a small map problem~\cite{Liffiton2016MARCO}.
-
-The command-line CP-SAT path does not use these modes directly. Its heuristic calls the CP-SAT model once per candidate change:
-\begin{itemize}
-  \item Try removing one student decision at a time: a pin, a skipped term, a not-offered term, a credit target, an assumed failure, an in-progress failure, an unopened summer, the graduation deadline, or the maximum load. If one trial succeeds, report that single decision as a repair.
-  \item If no single decision succeeds, try relaxing one whole group of school rules—course levels, graduation-module thresholds, or prerequisites and corequisites. A successful trial names the corresponding group as the reason.
-\end{itemize}
-These retries identify a feasible alternative only when it is reachable through one of the candidate changes. They are not a general MUS/MCS enumeration, and a timeout must not be confused with a proof of infeasibility.
+Table~\ref{tab:explanation-implementations} compares the two methods. The formal method is strong where the answer must be precise, and the heuristic is strong where it must be simple and quick to act on.
 
 \begin{table}[htbp]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Aspect} & \textbf{ASP native modes} & \textbf{CLI CP-SAT heuristic} \\
+\textbf{Aspect} & \textbf{Formal method} & \textbf{Heuristic method} \\
 \midrule
-Repair returned & Every minimal set of student decisions whose removal leaves a plan, smallest first & Only single decisions whose removal leaves a plan \\
-Explanation returned & Minimal incompatible constraint instances using MARCO & Single decisions first; otherwise relaxation of one of three rule groups \\
-Solver calls & One solver object per mode, switching families by assumptions & One complete CP-SAT solve per decision and per rule group \\
-Timeout & Search marked incomplete & Counted as not feasible, so it can hide an answer \\
-Cannot give up & Deadline and an unavailable course-term offering & A requested retake \\
+Explanation & Minimal sets of conflicting constraint instances & The decisions that help if removed alone; otherwise a group of school rules \\
+Repair & Every minimal set of decisions, of any size & Single decisions only \\
+Several causes at once & One explanation for each cause & No answer, because each single change leaves the other cause \\
+Deadline, missing offering & Part of the calendar and of the hard constraints, so they cannot be given up & Can be given up like any other decision \\
+Requirement on the solver & Named instances that can be switched & None \\
+Work & Many tests inside one solver session & One complete solve for each change \\
+After a time limit & Marked as incomplete & A remedy may be missed without notice \\
+\midrule
+Best at & Naming the exact rules in conflict, and separating independent conflicts & Showing quickly which single change leads to a plan \\
+Use it when & The student asks \emph{why}, or when no single change helps & The student asks \emph{what can I change} \\
 \bottomrule
 \end{tabularx}
-\caption{Native ASP diagnosis compared with the CLI's CP-SAT heuristic.}
+\caption{The formal and the heuristic method, as implemented in this phase.}
 \label{tab:explanation-implementations}
 \end{table}
 
-The heuristic has three important blind spots. First, it never finds a repair requiring two decisions together. Second, relaxing one decision or one rule group cannot reveal two independent causes: one remaining cause is enough to make every trial infeasible. Third, the groups are coarser than the ASP families: the maximum load, semester limits, and frozen terms move as a whole, whereas native ASP can relax a single term-specific instance. Its advantage is that relaxing the deadline or an unavailable offering can expose a different remedy without extending the underlying CP-SAT model.
-
 \paragraph{Worked example.}
-Consider four required three-credit courses, $A$, $B$, $C$, and $D$, at most six credits per semester, with prerequisites $A$ before $B$ and $C$ before $D$. Suppose $B$ and $D$ are pinned in the first regular semester after the record, but the only earlier summer semester is closed. The exact explanations are
-\[
-  \{\text{closed summer}, \text{pin of }B, \text{prerequisite of }B\},
-\]
-\[
-  \{\text{closed summer}, \text{pin of }D, \text{prerequisite of }D\}.
-\]
-The two repairs are to open the summer so $A$ and $C$ can precede their dependents, or to remove both pins. Removing one pin alone leaves the other conflict. Thus the heuristic can discover the summer-opening repair but cannot return the joint two-pin repair, and relaxing one rule group cannot expose both independent explanations. The contrast shows why the native minimal diagnoses and the heuristic must not be treated as semantically identical.
+Four compulsory courses $A$, $B$, $C$, and $D$ have three credits each, and a semester holds at most six. $A$ is a prerequisite of $B$, and $C$ of $D$. The student pins $B$ and $D$ to the next regular semester, and the summer before it is closed. The formal method returns two explanations:
+\begin{gather*}
+  \{\text{closed summer},\ \text{pin of }B,\ \text{prerequisite of }B\},\\
+  \{\text{closed summer},\ \text{pin of }D,\ \text{prerequisite of }D\}.
+\end{gather*}
+There are two repairs. Either the summer is opened, so that $A$ and $C$ come first, or both pins are removed. The heuristic finds the first repair, because it is a single change. It cannot find the second, because the removal of one pin leaves the other conflict in place.
 
-\subsection{Discussion and Extensions}
-\label{sec:modeling-discussion}
+\paragraph{Which method is implemented where.}
+Both methods are defined on the constraints and not on one solver. In this phase, the formal method is part of the ASP planner, whose named violations provide the required instances. The heuristic method works around either solver.
 
-The comparison in Table~\ref{tab:csp-choice} is not a claim that every planning problem needs this amount of formalism. It follows from the structure of HCMUT: sparse course relations coexist with group credit bounds, accumulated-credit thresholds, graduation milestones, and student progress. A prerequisite graph captures the first part but not the second. A requirement tree handles nested degree-audit requirements, but would be flat for this curriculum and would add no expressive power for the aggregate rules. The set-based regulation followed by a 0--1 CSP keeps the institutional knowledge intact while making the problem solver-independent~\cite{Stavrinides2023,Skaggs2025,Hahn2024}.
+\textbf{The software uses the heuristic method.} There, an answer should be a button that the student can press, such as ``open this summer'' or ``remove the deadline'', and each option of the heuristic corresponds to one setting of the planning page. The formal method is part of the planner's code, but it is not yet connected to the web application. Section~\ref{sec:q2-infeasible} measures both methods and suggests how they could be combined.
 
-The main benefits are separability and reuse. The regulation, graded-plan semantics, student record, and strategy have different sources and can be verified separately. The same 0--1 formulation describes legal plans for generation and checking, while optimization layers rank them rather than changing legality. This prevents a planning preference from silently becoming a regulation and makes another curriculum a matter of changing data and constraints rather than rewriting the planner.
-
-\paragraph{Limitations of the current formulation.}
-\label{subsubsec:modeling-limitations}
-
-\begin{itemize}
-  \item \textbf{Assumed outcomes.} Every planned future attempt is treated as passing, and the GPA report bounds ungraded marks by the highest grade. These assumptions are necessary to construct a plan, but its feasibility is not a graduation guarantee. A robust model would need probabilistic or worst-case grades.
-  \item \textbf{A failed corequisite in the same semester.} A course and its corequisite may be taken together, and then the corequisite may be failed while the course is passed. In the target curriculum, this concerns the specialized project \texttt{CO4029} and the internship \texttt{CO3335}. The regulation recognizes a course only once its corequisite is passed~\cite{HCMUT285}, but it is not settled for this project whether the result is suspended until then or counts as a failure. The same question arises when a failed course supplied the credits for a milestone in its own semester. The planner therefore warns whenever a plan places a course in the same semester as its corequisite, and does not model the consequence. As a result, a plan can be too optimistic if the record already contains such a failure, and the planner finds no plan if the student assumes that both courses fail together.
-  \item \textbf{Offering uncertainty.} Future offerings are derived from history and explicit overrides, not guaranteed availability. Missing history defaults to an assumption-open course; availability must therefore remain visible as a warning rather than a verified institutional rule.
-  \item \textbf{Scope beyond the course graph.} Zero-credit requirements can block graduation without appearing as planning variables. Academic standing, projected failure, and equipment or instructor constraints are outside the current formulation.
-  \item \textbf{Objective and horizon choices.} ``Best'' depends on a lexicographic order chosen by planner strategy, and the search stops at a declared horizon. Both choices affect which plan appears optimal and must be stated with the result.
-  \item \textbf{Finite explanation budget.} The number of minimal conflicts and repairs can grow exponentially. Returning only the first few diagnoses makes the response bounded but not exhaustive. Multiple equally optimal plans are also possible; a single result should not be presented as the only reasonable plan.
-\end{itemize}
-
-\paragraph{Extensions enabled by the representation.}
-\label{subsubsec:modeling-extensions}
-
-The model provides clear extension points without changing the decision variables. Grades can become distributions or expected values for risk-aware planning; offerings can become known constraints or probabilistic availability; interests and course difficulty can join the objective order; and further operating modes can evaluate rescue plans or alternatives. The most important qualifier is semantic: these additions must be labeled as prediction, scenario, preference, or institution-imposed rule rather than mixed into the regulation.
-
-A second curriculum or cohort would be the strongest current validation of the modeling method. It would test whether the separation actually removes hard-coded HCMUT assumptions. In that setting, the same machinery could compare regulations, teaching plans, student records, and solver encodings without confusing their roles. HCMUT therefore serves as an instance of the representation, not as a justified assumption for every curriculum or degree-planning problem.
+\newpage

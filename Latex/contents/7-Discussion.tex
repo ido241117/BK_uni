@@ -1,0 +1,41 @@
+\section{Discussion}
+\label{sec:modeling-discussion}
+
+The evaluation answers its questions one by one. This section steps back and asks what the answers mean together and where they stop. It concerns the research side of the project; Section~\ref{sec:pods-evaluation} states what has and has not been verified for the software.
+
+\subsection{What the Results Mean}
+\label{subsec:discussion-results}
+
+\paragraph{Explanations need two methods.}
+Neither method for infeasible requests dominates. The heuristic is fast and answers with a change that the student can make, but it fails when two causes meet. The formal method separates such causes and names the rules, but it runs out of time on load limits. The evaluation therefore suggests a combination: first try single changes, and call the formal method when none of them helps.
+
+\paragraph{An optimal plan is optimal only for its objectives.}
+The cohort evaluation and the real student show the same effect at two scales. Without a limit on the load, the planner graduates students very early with very heavy semesters, because the objectives ask for exactly that. The order of the objectives is thus not a technical setting but a statement about what the student wants, and it has to be visible to the student.
+
+\subsection{Limitations}
+\label{subsubsec:modeling-limitations}
+
+Some limitations lie in the model itself and others in the evidence.
+
+\paragraph{Limitations of the model.}
+\begin{itemize}
+  \item \textbf{Assumed outcomes.} Every planned course is treated as passed. This assumption is necessary to construct a plan, but it means that a feasible plan does not guarantee graduation.
+  \item \textbf{A failed corequisite in the same semester.} A course and its corequisite may be taken together, and then the corequisite may be failed while the course is passed. In the target curriculum, this concerns the specialized project \texttt{CO4029} and the internship \texttt{CO3335}. The regulation recognizes a course only once its corequisite is passed~\cite{HCMUT285}, but it is not settled for this project whether the result is suspended until then or counts as a failure. The same question arises when a failed course supplied the credits for a milestone in its own semester. The planner therefore warns whenever a plan places a course in the same semester as its corequisite, and does not model the consequence. As a result, a plan can be too optimistic if the record already contains such a failure, and the planner finds no plan if the student assumes that both courses fail together.
+  \item \textbf{Uncertain offerings.} Future offerings are derived from the past and from what the student reports. A course without a history is treated as open, so availability must remain a warning and not a fact.
+  \item \textbf{Scope.} Requirements without credits can block graduation but are not planning variables. Academic standing, seat limits, and timetables are outside the model.
+  \item \textbf{One plan among many.} Several plans can be equally good. The planner returns one of them, which should not be presented as the only reasonable plan.
+  \item \textbf{Limited time for explanations.} The number of minimal conflicts can grow exponentially, so only the first few are computed, and the list may be incomplete.
+\end{itemize}
+
+\paragraph{Limitations of the evidence.}
+\begin{itemize}
+  \item \textbf{One curriculum.} All results concern the 2023 Computer Science curriculum of HCMUT. Whether the representation carries over to another program without changes to the planner has not been tested.
+  \item \textbf{Small cases with known answers.} Only small cases have an answer that is known for certain. Rules that interact only in a full curriculum are checked by the agreement of the solvers. Likewise, the broken encodings show that the tests catch 23 chosen errors, not every possible one.
+  \item \textbf{One reading of the rules.} The solvers, the validator, and the hand answers share the project's interpretation of the regulations. A misreading would pass every test.
+  \item \textbf{Synthetic students.} The generator is not fitted to data, and its students match the five real records in load but not in grades. They are sufficient to compare solvers, but they do not predict what happens to real students.
+  \item \textbf{A short LLM test.} The comparison covers one small model, one prompt that was ambiguous in two places (Appendix~\ref{app:llm-prompt-example}), and 29 of 60 cases, which were built before a correction of the elective rule. A larger model with a better prompt may do better.
+  \item \textbf{One real student.} The real case illustrates the planner but cannot show how often its answers differ from those of a greedy planner. Its input also has no record of when courses are offered, so every course is assumed to be open in both regular semesters.
+  \item \textbf{No real users.} Whether students find the plans useful and the explanations clear has not been measured.
+\end{itemize}
+
+\newpage

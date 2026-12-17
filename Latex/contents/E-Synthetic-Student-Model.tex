@@ -1,7 +1,7 @@
 \section{Synthetic Student Modeling, Verification, and Validation}
 \label{app:synthetic-students}
 
-Only five per-term records of real KHMT 2023 students are available to this project. The solver benchmark therefore uses records constructed with the \texttt{pipeline/synthetic} generator. Synthetic records are a testing instrument, not a fitted dataset, and parameters are assumptions rather than estimates. The subsequent 127-instance benchmark construction is described elsewhere in the research branch; this appendix documents the records behind it using Overview, Design concepts, and Details (ODD)~\cite{Grimm2020ODD}, together with Sargent's distinction between conceptual correctness, implementation verification, and operational validation~\cite{Sargent2013VV}.
+Only five per-term records of real KHMT 2023 students are available to this project. The solver benchmark therefore uses records constructed with the \texttt{pipeline/synthetic} generator. Synthetic records are a testing instrument, not a fitted dataset, and parameters are assumptions rather than estimates. This appendix documents these records using Overview, Design concepts, and Details (ODD)~\cite{Grimm2020ODD}, together with Sargent's distinction between conceptual correctness, implementation verification, and operational validation~\cite{Sargent2013VV}.
 
 \subsection{Purpose and Types of Evidence}
 \label{app:syn-purpose}
@@ -106,7 +106,20 @@ The solver benchmark uses \textbf{pool \texttt{main}: 200 students, seed 1}. Of 
 
 Before cases are selected, every registration in every record is validated against the regulations, and rerunning produces identical histories. Cases are chosen by named record factors or by documented requests and infeasibility causes, frozen before comparison, and rebuilt from the stored state before scoring. This checks the input pipeline without allowing solver performance to influence the examples.
 
-For a trajectory-level check, one recorded example has ability $\theta=-0.64$, prefers 15--18 credits, studies 5 credits per summer, and completes the English requirement before enrolment. Its transcript contains failed and repeated courses, summer prerequisites, free-elective placeholders, and a capstone attempt before eventual graduation with 128 credits. It demonstrates retakes, transfer credits, deferral, and an individual history that can be inspected rather than accepted as a generic synthetic average.
+For a trajectory-level check, every record can be printed and read semester by semester. Table~\ref{tab:syn-example} shows one from a second pool (200 students, seed 2026), a student with ability $\theta=-0.64$. It contains transfer credits, retakes, a failed summer course, free electives, and the thesis before the graduation with 128 credits.
+
+\subsection{The Benchmark Inputs}
+\label{app:benchmark-instances}
+
+The 127 inputs of the solver comparison (Section~\ref{sec:q2-solvers}) start from records of pool \texttt{main} that are cut after some regular semesters. The records are chosen by two properties that can be read from them, the progress (early, middle, or late) and the number of open failed courses (none, one, or more), and never by the result of a solver. No input shares a record state with the test set of the LLM comparison.
+\begin{itemize}
+  \item \textbf{Family A (47)} contains cut records without changes, five or six for each combination of the two properties.
+  \item \textbf{Family B (30)} adds requests: ten inputs without any, ten with one or two, and ten with three or more. The requests are pins, courses reported as not offered, deadlines, load limits, retakes, assumed failures, frozen semesters, closed summers, and skipped semesters.
+  \item \textbf{Family C (20)} contains requests without a plan, with four inputs for each of five causes: a deadline one semester before the proven minimum, a load limit that is too low, a compulsory course that is not offered before the deadline, a pin before the prerequisite can be passed, and the last two causes together. CP-SAT proves for each of the 20 inputs that no plan exists.
+  \item \textbf{Family D (20)} applies five changes to the same four students. The changes duplicate the 44 specialized electives, offer them only in alternate regular semesters, shorten the time to graduation, limit the load to 14 credits, and raise the milestones by 5\%.
+  \item \textbf{Family F (10)} contains drafts, each an optimal plan with one to three deliberate errors: a course before its prerequisite, an exceeded limit, a missing compulsory course, a course after the deadline, or a repeated course that was already passed.
+\end{itemize}
+The set was built under the corrected elective rule, in which a group has a minimum but no maximum, and has been frozen since. Loading it rebuilds every input and stops if one differs from the stored version.
 
 \subsection{Limitations and Permitted Claims}
 \label{app:syn-limitations}

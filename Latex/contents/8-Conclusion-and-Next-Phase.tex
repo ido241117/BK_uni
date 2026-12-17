@@ -1,0 +1,57 @@
+\section{Conclusion and Next Phase}
+\label{sec:conclusion}
+
+This section closes the report. It first summarizes what this phase has achieved on both sides of the project, and then plans the work that follows.
+
+\subsection{Conclusion}
+\label{subsec:conclusion}
+
+This phase set out to give students degree plans that comply with the regulations and explain themselves. The work had two sides: the research side studied the planning problem and its solvers, and the software side built PODS, the web application through which students use them.
+
+On the research side, the regulations were first given a precise form. The set-based model of Hahn et al.~\cite{Hahn2024} was extended with retakes, grades, flexible semesters, and the requests of a student, and it was then filled with the rules of HCMUT and its 2023 Computer Science curriculum. On this basis, degree planning was formulated as a 0--1 constraint satisfaction problem. All its constraints are linear, so the formulation is not tied to one kind of solver. It serves four tasks: generating a plan, checking a draft, repairing a request, and explaining why no plan exists.
+
+The formulation was then implemented for two solvers, clingo and CP-SAT, and tested. The ASP planner passes all 191 tests with known answers. CP-SAT passes 184, and its known gaps concern the free electives. On 97 inputs of full size, every plan is accepted by an independent validator, and the two solvers never contradict each other. They also complement each other: the ASP planner usually finds the best plan quickly, while CP-SAT proves more often that no better plan exists.
+
+For requests without a plan, two methods provide an explanation. The heuristic method, which the software uses, names the cause of all 16 full-size requests that have a single cause. The formal method separates the causes when there are two. The case of a real student shows the value of such answers, because ``no plan'' became a choice between concrete changes, each with a visible price.
+
+Two further results put the planner into perspective. The language model in the test returned no valid plan in 29 attempts, which supports the use of exact solvers, although the test covers only one small model. The cohort evaluation shows that a plan is only as good as its objectives: most of the time saved by the planner comes from heavier semesters, and the gain is small once the student's own limit is respected.
+
+On the software side, the analysis, the architecture, and the design of the database and the user interface have been completed. PODS consists of two services. The Backend, written in NestJS, owns the data, the accounts, and the business rules, whereas the Solver service, written in FastAPI, only computes plans and is called through a versioned contract. A React frontend and a PostgreSQL database complete the system. With it, students can import their results from myBK, follow their progress, and generate, save, and compare plans, while administrators maintain the curriculum data. The automated tests of the Backend pass, but response times and behaviour under concurrent requests have not been measured yet (Section~\ref{sec:pods-evaluation}).
+
+Together, the two sides show that compliant and explainable degree planning is feasible for one real curriculum. Whether it also holds for other curricula and for real students is the question that leads to the next phase.
+
+\subsection{Next-Phase Plan}
+\label{sec:next-phase}
+
+The next phase continues on both sides of the project and brings them closer together.
+
+\subsubsection{The Research Side}
+\label{subsec:next-research}
+
+The research continues along the three parts of this phase: the formulation and modeling, the solvers, and the evaluation.
+
+\paragraph{Formulation and modeling.}
+The formulation will be applied to a second program of HCMUT and to the regulations of a second university. For the second HCMUT program, the CSP solvers will also generate plans. Together, the two cases test whether the representation adapts to new rules and whether the planner needs changes for a new curriculum.
+
+A prediction or classification model will be added to help the planner choose specific electives. At present, many electives fit a plan equally well, and the planner has no reason to prefer one unless the student names it. A model could supply this reason, for example by predicting the GPA or by tagging courses with interests, so that the chosen electives suit the student's taste. With predicted grades, the planner could also take the average of 2.50 required for graduation into account. The output of the model will remain a prediction, kept apart from the rules, so that the planner can still explain its answers.
+
+\paragraph{Solvers and planners.}
+More planners will be implemented and compared, for example local search and metaheuristics. To understand their differences and not only measure them, the project will trace how each solver searches for its plans and analyse these traces. The findings should then guide further optimization of the search strategies.
+
+\paragraph{Evaluation.}
+The evaluation will use real student records and calibrate the synthetic ones against them. It also needs a concrete baseline, that is, a fixed reference against which every planner is compared. In this phase, the greedy planner played this role only for one real student (Section~\ref{subsubsec:real-case-greedy}).
+
+\subsubsection{The Software Side}
+\label{subsec:next-software}
+
+% TODO (Thien): next-phase plan of the software system.
+\emph{To be completed by the software side.}
+
+\subsubsection{Integration of Both Sides}
+\label{subsec:next-integration}
+
+The two sides meet in the Solver service and in the screens that present its results. The next phase will therefore improve the Solver service, so that the progress of the research reaches students, and the interface in which students state a request, read a plan, and respond to an explanation.
+
+A user study will then examine how useful the explanations are. This question belongs to both sides, because an explanation is computed by the research side and presented by the software. So far, only its correctness has been tested. The study will ask students whether they understand why no plan exists or why a course is placed in a semester, and whether the explanation helps them to decide what to change.
+
+\newpage

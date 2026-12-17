@@ -239,8 +239,8 @@ Table~\ref{tab:objectives} links each goal to the problem it addresses and to ho
 \toprule
 \textbf{Goal} & \textbf{Problem} & \textbf{Verified by} \\
 \midrule
-CG1 -- Compliant degree plans & 3 & UC07, UC08; independent validator; solver benchmarks (Section~\ref{sec:evaluation}) \\
-CG2 -- Rule-grounded explanations & 4 & UC09, UC07a; explanation and repair evaluation \\
+CG1 -- Compliant degree plans & 3 & UC07, UC08; independent validator; constraint cases and solver comparison (Sections~\ref{sec:q1-correctness} and~\ref{sec:q2-solvers}) \\
+CG2 -- Rule-grounded explanations & 4 & UC09, UC07a; explanation and repair on small cases and at full size (Sections~\ref{subsubsec:mode-cases} and~\ref{sec:q2-infeasible}) \\
 RG1--RG3 & -- & Constraint and mode verification; cross-solver comparison \\
 SG1 -- Rule base & 1 & Database constraints (NFR-1.3); validated curriculum import (UC10) \\
 SG2 -- Student progress & 2 & UC03, UC04; import tests \\
@@ -249,7 +249,7 @@ SG2 -- Student progress & 2 & UC03, UC04; import tests \\
 \end{table}
 
 \paragraph{Evaluation objectives}
-This phase evaluates what can be measured without real users, in three parts: solver verification (CG1, CG2, RG1--RG3), system evaluation (SG1, SG2 and the application paths, latency, timeouts and concurrency), and a comparison with large language models using the same independent validator. Synthetic student records are used as test instruments with explicit assumptions, not as a model of the student population. User satisfaction and the perceived clarity of explanations are \textbf{not} evaluated in this phase, because the system has no real users yet; a user study is part of the next phase (Section~\ref{sec:next-phase}).
+This phase evaluates what can be measured without real users, in two parts. The evaluation of the planner (CG1, CG2, RG1--RG3) asks whether the answers are correct, how the solvers perform at full size, also in comparison with a large language model, and what the plans would mean for a cohort of students. The system evaluation covers SG1, SG2 and the application paths, latency, timeouts and concurrency. Synthetic student records are used as test instruments with explicit assumptions, not as a model of the student population. User satisfaction and the perceived clarity of explanations are \textbf{not} evaluated in this phase, because the system has no real users yet; a user study is part of the next phase (Section~\ref{sec:next-phase}).
 
 \subsection{Scope}
 \label{subsec:scope}
@@ -303,7 +303,7 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
 \begin{itemize}
     \item \textbf{For students:} they see what they are missing directly from their own myBK progress report, without entering it by hand; they get a feasible degree plan that follows their preferences, and can try many scenarios without any effect on their data (NFR-4.2); when a preference cannot be met, they understand why and know what to change.
     \item \textbf{For the people who maintain the data:} curricula are imported in batches and checked before anything is written, so an erroneous file writes nothing; inconsistencies, such as a course relation in an outline that differs from the curriculum, are detected at import time.
-    \item \textbf{For the university:} the results are advisory only and replace neither myBK nor academic advising, but they are expected to reduce repeated questions such as ``can I take this course yet?''. This expectation will be measured in the next phase (Section~\ref{sec:next-phase}).
+    \item \textbf{For the university:} the results are advisory only and replace neither myBK nor academic advising, but they are expected to reduce repeated questions such as ``can I take this course yet?''.
 \end{itemize}
 
 \subsection{Report Structure}
@@ -312,9 +312,10 @@ The scope of this phase is summarized below. It collects decisions argued in Sec
 The report begins with the motivation, terminology, related work, problem statement, objectives, scope, and significance of PODS. After this shared foundation, it follows a software-system path and a planning-problem path, which meet in the evaluation:
 \begin{itemize}
     \item \textbf{Sections~\ref{sec:sys-analysis}--\ref{sec:implementation} --- Software-system path:} stakeholder and system requirements, architecture, database and user-interface design, followed by implementation decisions, testing, and configuration.
-    \item \textbf{Section~\ref{sec:degree-planning-model} --- Planning-problem path:} the planning problem for the 2023 Computer Science curriculum, with its input, output, and structural analysis, followed by the general study-regulation representation, the 0--1 CSP formulation, ASP and CP-SAT encodings, and rule-grounded explanation and repair, ending with a discussion of modeling choices and extensions.
-    \item \textbf{Section~\ref{sec:evaluation} --- Evaluation:} a real student case with two what-if questions, the constraint cases that verify each rule against a known answer, shorter comparisons of the solvers, their explanations, plan quality, and an LLM, and the evaluation of PODS as a software system. Synthetic records are evaluated as test instruments with explicit assumptions rather than presented as real-user evidence.
-    \item \textbf{Sections~\ref{sec:conclusion} and~\ref{sec:next-phase} --- Conclusion and Next Phase:} the main findings of this phase and the priorities for continuing work.
+    \item \textbf{Section~\ref{sec:degree-planning-model} --- Planning-problem path:} the planning problem for the 2023 Computer Science curriculum, with its input, output, and structural analysis, followed by the general study-regulation representation, the 0--1 CSP formulation, the ASP and CP-SAT encodings, and two methods for rule-grounded explanation and repair.
+    \item \textbf{Section~\ref{sec:evaluation} --- Evaluation:} three questions about the planner, namely whether its answers are correct, how the solvers perform at full size, and what the plans would mean for students, followed by the evaluation of PODS as a software system and the case of one real student. Synthetic records serve as test instruments with explicit assumptions and not as evidence from real users.
+    \item \textbf{Section~\ref{sec:modeling-discussion} --- Discussion:} what the results mean together, and the limits of the model and of the evidence.
+    \item \textbf{Section~\ref{sec:conclusion} --- Conclusion and Next Phase:} the main findings of this phase and the plan for continuing the work.
 \end{itemize}
 
 Six appendices provide supporting detail without interrupting either reading path. Appendix~A defines the database tables; Appendix~B records the original study-regulation formulation and a worked example; Appendix~C supplies the HCMUT instance constants, specialization lists, course relations, and grading map; Appendix~D presents the full side-by-side encoding comparison and the ASP ablation study; Appendix~E documents the synthetic-student generator, its verification and validation, and the assumptions behind its permitted claims; and Appendix~F records the protocol of the LLM comparison and reproduces a complete prompt.

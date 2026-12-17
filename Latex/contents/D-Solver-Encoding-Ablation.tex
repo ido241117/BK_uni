@@ -1,51 +1,74 @@
 \section{Full Solver Encoding Comparison and ASP Ablation}
 \label{app:solver-encoding-ablation}
 
-This appendix expands the representative constraint encodings of Section~\ref{sec:solver-encoding}. It first compares the legacy ASP set layer, the violation-family ASP planner, and CP-SAT on every HCMUT constraint family. It then records the ASP ablation that motivates the optimized encoding and the planner, separating conclusions supported by the measured results from differences that should not be attributed to one patch.
+This appendix expands the representative constraint encodings of Section~\ref{sec:solver-encoding}. It first compares the set-based ASP, the ASP planner, and the CP-SAT model on every HCMUT constraint family. It then records the ASP ablation that motivates the optimized encoding and the planner, separating conclusions supported by the measured results from differences that should not be attributed to one patch.
 
 \subsection{Complete Constraint Mapping}
 \label{app:full-encoding-map}
 
-All three encodings consume the same normalized curriculum, student record, and scenario. Across the legacy engine, its set-layer separates element membership \texttt{in} and attribute mappings \texttt{map}. The ASP planner instead groups diagnosis by named violation families. CP-SAT expresses the same rules as linear arithmetic, with Python helpers such as \texttt{before}, \texttt{attempt}, and \texttt{done}. Table~\ref{tab:full-encoding-map} makes those differences explicit rule by rule.
+All three encodings consume the same normalized curriculum, student record, and scenario. The set-based ASP separates element membership \texttt{in} from attribute mappings \texttt{map}. The ASP planner instead groups diagnosis by named violation families. CP-SAT expresses the same rules as linear arithmetic, with Python helpers such as \texttt{before}, \texttt{attempt}, and \texttt{done}. Table~\ref{tab:full-encoding-map} makes those differences explicit rule by rule.
+
+Table~\ref{tab:solver-encoding-map} first maps the elements of the CSP to the ASP planner and the CP-SAT model.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{CSP element} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
+\midrule
+Student record & \texttt{rec(C)}, with recorded credits constant \texttt{rec\_cr} & \texttt{passed}, with accumulated credits constant \texttt{base\_acc} \\
+Course attempts & Choice \texttt{take(C,S)} on admissible cells of an open course or requested retake & Boolean $x_{c,i}$ for every open course and future semester; requested retakes also receive variables \\
+Group allocation & One \texttt{eta(C,G)} per counted elective and group, selected by the solver & Sums of credits with one surplus variable per group when all courses of a group have equal credits, as in the KHMT curriculum; otherwise one allocation variable per course and group \\
+Credited by a semester & \texttt{by(C,S)}, carried from earlier semesters and the record & $\operatorname{before}(c,i)=\sum_{j<i}x_{c,j}$, with $\operatorname{attempt}$ adding a fixed failure \\
+Constraint families & A statement derives \texttt{viol(F,K,X)} for violated family $F$, instance $K$, and detail $X$ & Each rule becomes $\texttt{model.add(linear inequality)}$ or an \texttt{only\_enforce\_if} condition \\
+Objectives & \texttt{\#minimize} at priority levels, so objective order is native to the encoding & One weighted sum, in which the weight of a goal exceeds the largest total of all lower goals; a sum that would become too large is split into parts solved in order \\
+Operating modes & \texttt{gen}, \texttt{rep}, \texttt{chk}, and \texttt{exp} switch which families are enforced & Generate only; checks of a fixed draft and explanations by repeated solving are handled outside the model \\
+\bottomrule
+\end{tabularx}
+\caption{Mapping from the common CSP to the native ASP planner and the CP-SAT model.}
+\label{tab:solver-encoding-map}
+\end{table}
 
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}
 \begin{longtable}{@{}p{1.45cm}p{3.0cm}p{3.0cm}p{3.0cm}@{}}
 \caption{Complete HCMUT constraint mapping across the three encodings.}\label{tab:full-encoding-map}\\
 \toprule
-\textbf{Rule} & \textbf{Legacy ASP engine} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
+\textbf{Rule} & \textbf{Set-based ASP} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
 \midrule
 \endfirsthead
 \toprule
-\textbf{Rule} & \textbf{Legacy ASP engine} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
+\textbf{Rule} & \textbf{Set-based ASP} & \textbf{ASP planner} & \textbf{CP-SAT model} \\
 \midrule
 \endhead
 H1, one planned attempt & Attempt objects; distinct semesters by (A1), ordered retakes by (A2) & Choice of at most one admissible cell per open course & $\sum_i x_{c,i}\le1$ \\
 HI, a requested retake & Its retake object must lie in the plan & \texttt{rtk}: a requested retake is present once & $\sum_i x_{c,i}=1$ \\
 H2, compulsory courses & \texttt{comp} $\subseteq$ \texttt{ok} & Family \texttt{grad}, key \texttt{(comp,G)} & $\operatorname{done}(c)=1$ \\
-H3, elective minimum, no redundant course & \texttt{sum} declaration on \texttt{credit(G)}; headless statements on \texttt{eta} & Family \texttt{grad}, key \texttt{(cr,G)}; headless statements on \texttt{eta}; family \texttt{surplus} & A fixed number of courses per group, or allocation variables with credit sum $\ge$ minimum \\
+H3, elective minimum, no redundant course & \texttt{sum} declaration on \texttt{credit(G)}; headless statements on \texttt{eta} & Family \texttt{grad}, key \texttt{(cr,G)}; headless statements on \texttt{eta}; family \texttt{surplus} & Credit sum of the group $\ge$ minimum, directly or over allocation variables \\
 $-$ total credits & \texttt{sum} on \texttt{credit(total\_degree)} & Family \texttt{grad(total)} & Omitted: implied by compulsory and elective lower bounds \\
 H4, H6, prerequisite & \texttt{pre/3} over \texttt{ok\_before(J)} & Family \texttt{m3} over \texttt{by(A,S-1)} & $\operatorname{attempt}(c,i)\le\operatorname{before}(r,i)$ \\
 H5, corequisite & \texttt{co/3} over \texttt{ok\_by(J)} & Family \texttt{m4} over \texttt{by(A,S)} & $\operatorname{attempt}(c,i)\le\operatorname{before}(r,i)$ inclusive \\
 H7, maximum term load & \texttt{sum(s(I),c,leq,X)} & Family \texttt{cap} & $\mathrm{load}_i\le X$ \\
 HM, minimum term load & \texttt{sum(s(I),c,geq,X)} & Family \texttt{smin} & $\mathrm{load}_i\ge X$ \\
 H8, offered terms only & \texttt{noff(I)} $\cap$ \texttt{s(I)} empty & No such cell in generate mode; otherwise family \texttt{m1} & $\operatorname{attempt}(c,i)=0$ \\
-H9, pin in its term & A headless statement requiring an attempt there & Family \texttt{pin} & $\operatorname{attempt}(c,i)=1$; if no variable exists, an empty clause \\
+H9, pin in its term & A headless statement requiring an attempt there & Family \texttt{pin} & $x_{c,i}=1$; if no variable exists, an empty clause \\
 H10, deadline & Calendar ends at the deadline & Calendar ends at the deadline & $\operatorname{attempt}(c,i)=0$ after the deadline \\
 H11, course level & \texttt{not\_before}, or \texttt{need\_before} over \texttt{ok\_before(J)} & Cells and family \texttt{nb}; credit form family \texttt{m2} & $\operatorname{attempt}(c,i)=0$ before the year, or a prior-credit condition on an attempt \\
 H12, capstone credit milestone & \texttt{need\_upto} constrains a \texttt{sum} over \texttt{ok\_through(C,J)} & Family \texttt{m2}, excluding the course's own credits & Credits through the term, excluding no-credit attempts and the course itself, $\ge$ required \\
-H13, free electives and allocation & \texttt{eta} allocation; planned $\subseteq$ \texttt{credit(total\_degree)} & \texttt{eta}; \texttt{surplus} when a planned course counts nowhere & The free group takes a fixed number of courses on KHMT; otherwise allocation variables \\
+H13, free electives and allocation & \texttt{eta} allocation; planned $\subseteq$ \texttt{credit(total\_degree)} & \texttt{eta}; \texttt{surplus} when a planned course counts nowhere & Free electives, outside courses, and surplus variables sum to $\ge$ minimum on KHMT; otherwise allocation variables. Placeholders have three credits \\
 H14, summer opt-in & \texttt{s(I)} empty when the summer is not opened & Closed term; family \texttt{skip} & $\operatorname{attempt}(c,i)=0$ \\
 H15, declared major & Normalization plus \texttt{sum} on the major list intersected with completed courses & Normalization plus family \texttt{grad(major,H)} & Normalization only \\
 HC, condition courses & Normalization removes them & Normalization removes them & Normalization removes them \\
 HS, skipped term & \texttt{s(J)} empty & Closed term; \texttt{skip} & $\operatorname{attempt}(c,i)=0$ \\
 HF, frozen term & \texttt{s(J)} $\subseteq$ \texttt{locked(J)} (core only) & Closed term, with only its pins open; family \texttt{frz} & $\operatorname{attempt}(c,i)=0$ unless pinned \\
 HA, assumed failure & Fixed failed attempt object; a retake is ordered afterward & \texttt{fixed} in \texttt{att}; later cells only, with family \texttt{afl} & \texttt{attempt} includes the failure, which contributes load but no credit; $x_{c,i}=0$ up to it \\
-Objectives & \texttt{\#minimize} by declared priority & \texttt{\#minimize} by declared priority, including repair priorities & Sequential single-goal minimization with each optimum fixed as a bound \\
+Objectives & \texttt{\#minimize} by declared priority & \texttt{\#minimize} by declared priority, including repair priorities & Minimization of one weighted sum \\
 \bottomrule
 \end{longtable}
 \endgroup
 
-Native CP-SAT has no repair/explain mode built into this model. The legacy engine likewise generates plans but does not provide those modes. The diagnostic paths therefore come from the planner's native ASP violation families and from the command-line CP-SAT retries described in Section~\ref{sec:rule-explanations}.
+Native CP-SAT has no repair/explain mode built into this model. The set-based ASP likewise generates plans but does not provide those modes. The diagnostic paths therefore come from the planner's native ASP violation families and from the command-line CP-SAT retries described in Section~\ref{sec:rule-explanations}.
 
 \subsection{Changes Evaluated by the Ablation}
 \label{app:ablation-design}
@@ -57,7 +80,7 @@ The earlier ASP ablation asked which changes made encodings smaller and which ac
 \small
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Change} & \textbf{Old / legacy} & \textbf{Patched variant or study encoding} \\
+\textbf{Change} & \textbf{Set-based ASP} & \textbf{Patched variant or study encoding} \\
 \midrule
 \texttt{carry} & $S_{<J}$ and $S_{\le J}$ by a rule per pair $I\le J$ ($n^2$ rules per course) & Carry credit forward one term at a time ($n$ rules per course) \\
 \texttt{once} & Disjoint-semester set declarations per attempt & A direct constraint on that attempt's terms \\
@@ -72,9 +95,9 @@ The earlier ASP ablation asked which changes made encodings smaller and which ac
 \label{tab:ablation-variants}
 \end{table}
 
-The historical ablation compared old, singly patched, cumulatively patched, left-out-from-full-set, and new encodings on seven realistic instances, three seeds per instance, one \texttt{clasp} thread, and a 30-second limit. Every plan was checked by the independent validator; CP-SAT supplied the reference optimum. The newer ingredient ablation separately measured 47 realistic instances from family A with the same 30-second limit and three seeds.
+The historical ablation starts from the set-based ASP. It compared this encoding, variants with one, several, or all of the changes in Table~\ref{tab:ablation-variants}, and a \emph{new} study encoding without the set layer. It used seven realistic instances, three seeds per instance, one \texttt{clasp} thread, and a 30-second limit. Every plan was checked by the independent validator; a separate exact solver supplied the reference optimum. The newer ingredient ablation separately measured the \emph{optimized} study encoding, out of which the ASP planner grew, on 47 realistic instances from family A with the same 30-second limit and three seeds.
 
-\subsection{Results: Old, Patched, and New}
+\subsection{Results: Set-Based ASP, Patched Variants, and New Encoding}
 \label{app:ablation-old-new}
 
 \begin{table}[htbp]
@@ -83,19 +106,19 @@ The historical ablation compared old, singly patched, cumulatively patched, left
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-& \multicolumn{2}{c}{\textbf{S1}} & \multicolumn{2}{c}{\textbf{S1, S2, S11}} & & \\
+& \multicolumn{2}{c}{\textbf{Graduation}} & \multicolumn{2}{c}{\textbf{Three objectives}} & & \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 \textbf{Version} & \textbf{Proven} & \textbf{Proof (s)} & \textbf{Proven} & \textbf{Reached} & \textbf{Atoms} & \textbf{Rules} \\
 \midrule
-old & 21/21 & 0.61 & 17/21 & 21/21 & 50,560 & 92,896 \\
-old + carry & 20/21 & 0.60 & 17/21 & 21/21 & 50,569 & 87,276 \\
-old + once & 20/21 & 0.53 & 17/21 & 21/21 & 46,734 & 87,354 \\
-old + offer & 21/21 & 0.65 & 17/21 & 21/21 & 49,199 & 90,949 \\
-old + mile & 21/21 & 0.66 & 17/21 & 21/21 & 48,532 & 90,856 \\
-old + sums & 18/21 & 0.92 & 15/21 & 21/21 & 64,698 & 228,007 \\
-old + grad & 18/21 & 0.75 & 17/21 & 21/21 & 51,617 & 97,396 \\
-old + carry, once, offer, mile & 21/21 & 0.53 & 16/21 & 21/21 & 43,354 & 77,373 \\
-old + all patches & 15/21 & 0.79 & 15/21 & 21/21 & 58,549 & 215,210 \\
+set-based & 21/21 & 0.61 & 17/21 & 21/21 & 50,560 & 92,896 \\
+set-based + carry & 20/21 & 0.60 & 17/21 & 21/21 & 50,569 & 87,276 \\
+set-based + once & 20/21 & 0.53 & 17/21 & 21/21 & 46,734 & 87,354 \\
+set-based + offer & 21/21 & 0.65 & 17/21 & 21/21 & 49,199 & 90,949 \\
+set-based + mile & 21/21 & 0.66 & 17/21 & 21/21 & 48,532 & 90,856 \\
+set-based + sums & 18/21 & 0.92 & 15/21 & 21/21 & 64,698 & 228,007 \\
+set-based + grad & 18/21 & 0.75 & 17/21 & 21/21 & 51,617 & 97,396 \\
+set-based + carry, once, offer, mile & 21/21 & 0.53 & 16/21 & 21/21 & 43,354 & 77,373 \\
+set-based + all patches & 15/21 & 0.79 & 15/21 & 21/21 & 58,549 & 215,210 \\
 all patches $-$ sums & 16/21 & 0.71 & 17/21 & 21/21 & 44,411 & 81,873 \\
 all patches $-$ grad & 18/21 & 0.80 & 15/21 & 21/21 & 57,492 & 210,710 \\
 new & 18/21 & 0.70 & 9/21 & 20/21 & 46,875 & 75,859 \\
@@ -103,13 +126,13 @@ new $-$ enf & 18/21 & 0.64 & 9/21 & 18/21 & 46,875 & 76,216 \\
 new + elective classes & 21/21 & 0.67 & 12/21 & 21/21 & 47,644 & 78,168 \\
 \bottomrule
 \end{tabular}
-\caption{Historical ablation of old, patched, and new encodings: seven instances, three seeds, 2026-12-04. \emph{Reached}: best plan equals CP-SAT's optimum.}
+\caption{Historical ablation of the set-based ASP, its patched variants, and the new encoding: seven instances, three seeds. \emph{Graduation} is the objective of rank~2 in Table~\ref{tab:csp-objectives}, the last semester used, alone; \emph{three objectives} adds the school loads (rank~1) and the total credits (rank~6). \emph{Reached}: best plan equals the reference optimum.}
 \label{tab:ablation-old-new}
 \end{table}
 
-The four sparse-rule changes \texttt{carry}, \texttt{once}, \texttt{offer}, and \texttt{mile} jointly reduce atoms by about 14\% and rules by about 17\%, while preserving the S1 proof on all 21 runs and retaining the best plan everywhere. By contrast, \texttt{sums} increases the ground program by about 2.5 times (93k to 228k rules), raises grounding from 0.40 to 0.65\,s and S1 proof time from 0.61 to 0.92\,s, and loses one instance's S1 proof on every seed. The \texttt{grad} form damages the KHMT S1 proof: the \texttt{\#max} formulation proves a smaller last term by excluding assignments directly, whereas the requirement-by-term formulation lets conflict learning struggle through the negated count aggregates.
+The four sparse-rule changes \texttt{carry}, \texttt{once}, \texttt{offer}, and \texttt{mile} jointly reduce atoms by about 14\% and rules by about 17\%, while preserving the proof of the earliest graduation on all 21 runs and retaining the best plan everywhere. By contrast, \texttt{sums} increases the ground program by about 2.5 times (93k to 228k rules), raises grounding from 0.40 to 0.65\,s and the proof time for the earliest graduation from 0.61 to 0.92\,s, and loses this proof for one instance on every seed. The \texttt{grad} form damages the same proof on KHMT: the \texttt{\#max} formulation proves a smaller last term by excluding assignments directly, whereas the requirement-by-term formulation lets conflict learning struggle through the negated count aggregates.
 
-The direct new encoding has fewer atoms and rules than old but is slower on S1 (0.70 versus 0.61\,s) and proves fewer S1/S2/S11 instances (9 versus 17 of 21). The flat predicates, rather than the individual patches, account for the size gain. Adding elective classes removes enough symmetry for the new encoding to prove all 21 S1 runs and 12 full-goal runs. No experiment supports the claim that a smaller ground program automatically gives a faster proof.
+The new encoding has fewer atoms and rules than the set-based ASP, but it is slower on the earliest graduation (0.70 versus 0.61\,s) and proves fewer runs with three objectives (9 versus 17 of 21). The flat predicates, rather than the individual patches, account for the size gain. Adding elective classes removes enough symmetry for the new encoding to prove all 21 runs on the earliest graduation and 12 with three objectives. No experiment supports the claim that a smaller ground program automatically gives a faster proof.
 
 \subsection{Results: Optimized-Encoding Ingredients}
 \label{app:ablation-ingredients}
@@ -121,28 +144,27 @@ The direct new encoding has fewer atoms and rules than old but is slower on S1 (
 \toprule
 \textbf{Version} & \textbf{Runs} & \textbf{Proven} & \textbf{Instances proven in every seed} & \textbf{Median of proven (s)} \\
 \midrule
-CP-SAT (one worker) & 47 & 36 & 36 & 2.00 \\
 optimized & 141 & 50 & 16 & 0.59 \\
-\quad $-$ lower bound $LB$ & 141 & 41 & 13 & 0.59 \\
+\quad $-$ lower bound $LB$ on the credits & 141 & 41 & 13 & 0.59 \\
 \quad $-$ symmetry breaking & 141 & 39 & 13 & 0.44 \\
 \quad $-$ $LB$ $-$ symmetry breaking & 141 & 12 & 4 & 8.14 \\
-\quad $-$ capacity bound (O6) & 141 & 33 & 11 & 0.63 \\
-\quad $-$ thresholds (O4 for S1, S11) & 141 & 33 & 11 & 0.55 \\
-\quad $-$ earliest-term pruning (O1) & 141 & 50 & 16 & 0.64 \\
-\quad $-$ one choice per course (O2) & 141 & 50 & 16 & 0.60 \\
-old encoding & 47 & 2 & 2 & 10.16 \\
+\quad $-$ capacity bound & 141 & 33 & 11 & 0.63 \\
+\quad $-$ thresholds for graduation and school loads & 141 & 33 & 11 & 0.55 \\
+\quad $-$ earliest-term pruning & 141 & 50 & 16 & 0.64 \\
+\quad $-$ one choice per course & 141 & 50 & 16 & 0.60 \\
+set-based ASP & 47 & 2 & 2 & 10.16 \\
 new encoding & 47 & 1 & 1 & 0.96 \\
 \bottomrule
 \end{tabularx}
-\caption{Optimized-encoding ingredients on 47 realistic instances with core goals and 30\,s per run (2026-12-11). Every unbroken plan passes the validator.}
+\caption{Optimized-encoding ingredients on 47 realistic instances with the three objectives of Table~\ref{tab:ablation-old-new} and 30\,s per run. Every unbroken plan passes the validator.}
 \label{tab:ablation-ingredients}
 \end{table}
 
-The two largest losses come from the capacity bound O6 and the threshold form of S1/S11 (50 to 33 proven runs). Removing only the S2 lower bound or only symmetry breaking costs proofs (41 and 39 runs respectively). Removing both collapses the number of proven instances to four. Pruning and the per-course choice restriction make no measurable difference here, so they remain useful for compactness rather than for speed.
+The two largest losses come from the capacity bound and the threshold form of the first two objectives, school loads and graduation (50 to 33 proven runs). Removing only the lower bound on the total credits or only symmetry breaking costs proofs (41 and 39 runs respectively). Removing both collapses the number of proven instances to four. Pruning and the per-course choice restriction make no measurable difference here, so they remain useful for compactness rather than for speed.
 
 \subsection{Limits of the Ablation Evidence}
 \label{app:ablation-limits}
 
-Across all versions the important distinction is \textbf{finding versus proving}. Many versions reach CP-SAT's optimum without proving it; time is spent proving the lower bounds on electives and implying capacity, not on structural size alone. The lower bound on total credits and the conflicts between symmetry classes determine where proofs fail.
+Across all versions the important distinction is \textbf{finding versus proving}. Many versions reach the reference optimum without proving it; time is spent proving the lower bounds on electives and implying capacity, not on structural size alone. The lower bound on total credits and the conflicts between symmetry classes determine where proofs fail.
 
-This appendix deliberately preserves three cautions. First, the old/patched/new seven-instance run is a historical run of 2026-12-04 on a deleted benchmark, not a comparison repeated on the current instance set. Second, the newer ingredient results use 47 realistic instances from one family, one thread and 30 seconds, so they cannot establish universal performance across curricula or objective orders. Third, the planner's later fixes were also changed during development: its better proof count cannot be assigned to one individual speed-up. In every reported comparison, a valid plan is a necessary but insufficient condition for a correct solver; only matching goal values or an independently checked reference permits an optimality claim.
+This appendix deliberately preserves three cautions. First, the seven-instance run of Table~\ref{tab:ablation-old-new} is an early run on a benchmark that has since been replaced, not a comparison repeated on the current instance set. Both ablation runs also precede a correction of the elective rule, under which a group has a minimum but no maximum. Second, the newer ingredient results use 47 realistic instances from one family, one thread and 30 seconds, so they cannot establish universal performance across curricula or objective orders. Third, the planner's later fixes were also changed during development: its better proof count cannot be assigned to one individual speed-up. In every reported comparison, a valid plan is a necessary but insufficient condition for a correct solver; only matching goal values or an independently checked reference permits an optimality claim.
