@@ -8,9 +8,8 @@ Everything here works for any solver (`solvers.py`): the solver's plan is read i
 format (`{term: [courses]}` plus a common status), and every metric is computed by the
 pipeline itself, not taken from the solver's own report.
 
-**State 2026-12-16:** the rerun under the elective-surplus rule is on hold. Condition A is solved and scored
-(`solver_full.json`, `eval_full.csv`, `summary.json`); its `breakeven.json`, `report.md` and figures, and all of B and
-C, are older and may be outdated.
+**State 2026-12-17:** conditions A, B and C follow the elective-surplus rule. The runs before it are in
+`evaluation/results/before-2026-12-16/`.
 
 ## 1. Techniques
 

@@ -2,7 +2,8 @@
 
     python -m evaluation.asp_speed_study.ablation pilot    # one instance, every version, one seed; prints, writes nothing
     python -m evaluation.asp_speed_study.ablation run      # solve everything -> results/ablation_runs.json (resumes)
-    python -m evaluation.asp_speed_study.ablation report   # render results/ablation.md from the json
+    python -m evaluation.asp_speed_study.ablation run 12   # the same on the first 12 instances only
+    python -m evaluation.asp_speed_study.ablation report   # render results/ablation.md from the json (complete instances only)
 
 Settings (fixed so runs are comparable): 1 clasp thread, TIME_LIMIT seconds per run (grounding
 included), seeds SEEDS with --rand-freq=RAND_FREQ (a little randomness, so one lucky search
@@ -90,8 +91,8 @@ def pilot() -> None:
                 raise SystemExit(f"{v}: invalid {r['invalid']} or better than the optimum")
 
 
-def run() -> None:
-    names = list(instances())
+def run(first: int | None = None) -> None:
+    names = list(instances())[:first]
     cp_jobs = [(n, g) for n in names for g in GOAL_SETS]
     jobs = list(dict.fromkeys((n, g, v, s) for n in names for g in GOAL_SETS for v in VARIANTS for s in SEEDS))
     if RUNS.exists():
@@ -170,7 +171,9 @@ def summarize(data: dict) -> dict:
         out[key] = {
             "runs": len(rs), "proven": sum(r["status"] == "OPTIMAL" for r in rs),
             "reached": sum(reached), "invalid": sum(bool(r["invalid"]) for r in rs),
+            "no_plan": sum(r["value"] is None for r in rs),
             "better_than_cpsat": sum(r["value"] is not None and opt is not None and r["value"] < opt for r in rs),
+            "cpsat_proven": ref[(inst, goals)]["status"] == "OPTIMAL",
             "t_opt": _med([r["time_to_best"] + r["ground_s"] if ok else None for r, ok in zip(rs, reached)]),
             "t_proof": _med([r["total_s"] if r["status"] == "OPTIMAL" else None for r in rs]),
             "ground_s": _med([r["ground_s"] for r in rs]), "atoms": _med([r["atoms"] for r in rs]),
@@ -178,6 +181,15 @@ def summarize(data: dict) -> dict:
             "worst": max((r["value"] for r in rs if r["value"] is not None), default=None),
         }
     return out
+
+
+def complete_instances(data: dict) -> list[str]:
+    """Instances with every (goals, variant, seed) run; an interrupted run leaves the others out."""
+    want = {(g, v, s) for g in GOAL_SETS for v in VARIANTS for s in data["settings"]["seeds"]}
+    have: dict = {}
+    for r in data["asp"]:
+        have.setdefault(r["instance"], set()).add((r["goals"], r["variant"], r["seed"]))
+    return sorted(n for n, keys in have.items() if keys >= want)
 
 
 def _fmt(x, nd=2):
@@ -198,8 +210,10 @@ def _derived(data: dict, variants: list[str]) -> list[str]:
     def change(v, k):
         return 100 * (med[v][k] - med["old"][k]) / med["old"][k]
     return ["## Derived figures", "",
-            f"- ASP runs: {len(data['asp'])}; CP-SAT's slowest proof: {max(c['seconds'] for c in data['cpsat']):.2f} s.",
-            f"- Goals {g}, runs that reach CP-SAT's optimum per version: {min(reached.values())} to "
+            f"- ASP runs: {len(data['asp'])}; CP-SAT's slowest proof: "
+            f"{max(c['seconds'] for c in data['cpsat'] if c['status'] == 'OPTIMAL'):.2f} s.",
+            *_derived_by_goals(data, variants),
+            f"- Goals {g}, runs that reach CP-SAT's goal values per version: {min(reached.values())} to "
             f"{max(reached.values())} of {len(data['asp']) // (2 * len(variants))}.",
             f"- Goals {g}, {label(four)} against old: atoms {change(four, 'atoms'):+.1f}%, rules {change(four, 'rules'):+.1f}%.",
             f"- Goals {g}, {label(sums)} against old: rules x{med[sums]['rules'] / med['old']['rules']:.2f} "
@@ -207,21 +221,55 @@ def _derived(data: dict, variants: list[str]) -> list[str]:
             f"{med[sums]['ground_s']:.2f} s."]
 
 
+def _derived_by_goals(data: dict, variants: list[str]) -> list[str]:
+    """Counts per goal set, and the versions with and without the patch `sums` side by side."""
+    ref = {(c["instance"], c["goals"]): c for c in data["cpsat"]}
+    out = [f"- Longest ASP run: {max(r['total_s'] for r in data['asp']):.1f} s; runs over 33 s: "
+           f"{sum(r['total_s'] > 33 for r in data['asp'])}, of them with `sums`: "
+           f"{sum(r['total_s'] > 33 and 'sums' in r['variant'] for r in data['asp'])}."]
+    for g in GOAL_SETS:
+        rs = [r for r in data["asp"] if r["goals"] == g]
+        hit = [r for r in rs if r["value"] == ref[r["instance"], g]["value"]]
+        proven = {n for n, q in ref if q == g and ref[n, q]["status"] == "OPTIMAL"}
+        on = [r for r in rs if r["instance"] in proven]
+        open_ = [r for r in rs if r["instance"] not in proven]
+        out += [f"- Goals {g}: CP-SAT proves {len(proven)} of {len({r['instance'] for r in rs})} instances; ASP runs "
+                f"proven {sum(r['status'] == 'OPTIMAL' for r in rs)} of {len(rs)}, without a plan "
+                f"{sum(r['value'] is None for r in rs)}; optimum reached in "
+                f"{sum(r in hit for r in on)} of {len(on)} runs where CP-SAT proves it; better than CP-SAT's plan in "
+                f"{sum(r['value'] is not None and r['value'] < ref[r['instance'], g]['value'] for r in open_)} of "
+                f"{len(open_)} runs where it does not."]
+        for name, keep in (("old or patched, without `sums`", lambda v: not v.startswith("new") and "sums" not in v),
+                           ("patched, with `sums`", lambda v: "sums" in v),
+                           ("new, all three", lambda v: v.startswith("new"))):
+            vs = [v for v in variants if keep(v)]
+            t = [_med([r["time_to_best"] + r["ground_s"] for r in hit if r["variant"] == v]) for v in vs]
+            n = [sum(r["variant"] == v for r in hit) for v in vs]
+            t = [x for x in t if x is not None]
+            out.append(f"  - {name} ({len(vs)} versions): reached {min(n)} to {max(n)} runs, median time to reach "
+                       f"{min(t):.2f} to {max(t):.2f} s.")
+    return out
+
+
 def report() -> None:
     data = json.loads(RUNS.read_text(encoding="utf-8"))
     data["asp"] = dedupe(data["asp"])
+    names = complete_instances(data)
+    total = len({c["instance"] for c in data["cpsat"]})
+    for k in ("asp", "cpsat"):
+        data[k] = [r for r in data[k] if r["instance"] in names]
     s = summarize(data)
     st = data["settings"]
-    names = sorted({c["instance"] for c in data["cpsat"]})
     variants = [v for v in VARIANTS if any(k[1] == v for k in s)]
     L = ["# ASP ablation report", "",
          f"Generated {datetime.now():%Y-%m-%d %H:%M} from `results/ablation_runs.json` (runs started "
          f"{st['started']}) by `python -m evaluation.asp_speed_study.ablation report`. Do not edit by hand.", "",
          f"Settings: 1 clasp thread, {st['time_limit']:.0f} s per run including grounding, seeds "
          f"{', '.join(map(str, st['seeds']))} with `--rand-freq={st['rand_freq']}`, {st['workers']} runs in "
-         "parallel processes. Instances: `evaluation/instance_set.py`. Versions: `engines/__init__.py` (patches) and "
+         f"parallel processes. Instances: {len(names)} of the {total} of family A (`evaluation/instance_set.py`), those "
+         "with every run. Versions: `engines/__init__.py` (patches) and "
          "`version_grid.py` VARIANTS. Every plan is checked with `evaluation/validate.py` and rescored with "
-         "`planner.model.report.objective`; the reference optimum is CP-SAT's, proven optimal.", "",
+         "`planner.model.report.objective`; the reference is CP-SAT's plan, proven optimal where its status below is OPTIMAL.", "",
          "## Patches", "", "| Patch | Change |", "|---|---|"]
     L += [f"| `{p}` | {PATCHES[p][0]} |" for p in PATCH_ORDER]
     L += ["| `new − enf` | new engine with every constraint family always on (no `enf/2` externals) |", ""]
@@ -232,12 +280,12 @@ def report() -> None:
         L += ["", f"## Goals {gname}", "",
               f"Totals over {len(names)} instances x {len(st['seeds'])} seeds = {len(names) * len(st['seeds'])} "
               "runs per version. **Proven**: runs that proved optimality. **Reached**: runs whose best plan "
-              "has CP-SAT's optimal goal values. **Median time to optimum**: grounding plus time to the plan "
+              "has CP-SAT's goal values. **Better**: runs whose plan beats CP-SAT's. **No plan**: runs without a plan. **Median time to optimum**: grounding plus time to the plan "
               "with those values, median over the runs that reached it (seconds). **Median proof**: total time "
               "of the proven runs. Size and conflicts are medians over all runs of the version.", "",
-              "| Version | Proven | Reached | Invalid | Median time to optimum (s) | Median proof (s) | "
+              "| Version | Proven | Reached | Better | No plan | Invalid | Median time to optimum (s) | Median proof (s) | "
               "Median ground (s) | Median atoms | Median rules | Median conflicts |",
-              "|---|---|---|---|---|---|---|---|---|---|"]
+              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
         for v in variants:
             ks = [s[(gname, v, n)] for n in names if (gname, v, n) in s]
             allr = [r for r in data["asp"] if r["goals"] == gname and r["variant"] == v]
@@ -246,7 +294,8 @@ def report() -> None:
                                                if c["instance"] == r["instance"] and c["goals"] == gname)]
             L.append("| " + " | ".join([
                 label(v), f"{sum(k['proven'] for k in ks)}/{sum(k['runs'] for k in ks)}",
-                f"{sum(k['reached'] for k in ks)}/{sum(k['runs'] for k in ks)}", str(sum(k["invalid"] for k in ks)),
+                f"{sum(k['reached'] for k in ks)}/{sum(k['runs'] for k in ks)}",
+                *(str(sum(k[c] for k in ks)) for c in ("better_than_cpsat", "no_plan", "invalid")),
                 _fmt(_med(reached_t)),
                 _fmt(_med([r["total_s"] for r in allr if r["status"] == "OPTIMAL"])),
                 _fmt(_med([r["ground_s"] for r in allr])), _fmt(_med([r["atoms"] for r in allr]), 0),
@@ -262,7 +311,7 @@ def report() -> None:
                 cells.append("–" if k is None else f"{k['proven']}/{k['reached']}, {_fmt(k['t_opt'])}")
             L.append(f"| {label(v)} | " + " | ".join(cells) + " |")
     bad = [r for r in data["asp"] if r["invalid"]]
-    better = [(k, x) for k, x in s.items() if x["better_than_cpsat"]]
+    better = [(k, x) for k, x in s.items() if x["better_than_cpsat"] and x["cpsat_proven"]]
     L += ["", "## Checks", "",
           f"- Plans rejected by the validator: {len(bad)}.",
           f"- Runs with goal values better than CP-SAT's proven optimum (would mean a wrong encoding): "
@@ -273,4 +322,5 @@ def report() -> None:
 
 
 if __name__ == "__main__":
-    {"pilot": pilot, "run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]()
+    cmd = {"pilot": pilot, "run": run, "report": report}[sys.argv[1] if len(sys.argv) > 1 else "report"]
+    cmd(*map(int, sys.argv[2:3]))

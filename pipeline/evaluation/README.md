@@ -50,12 +50,12 @@ independent of the study: `constraint_cases` (`Asp`), `mode_cases` and `plan_qua
 | `python -m evaluation.mode_cases.run_cases` | the mode cases: check; repair and explain |
 | `python -m evaluation.solver_comparison.explain_compare run`, `run-branch`, `report` | repair and explanation on family C; `run-branch` ~2 min |
 | `python -m evaluation.asp_speed_study.version_grid` | every ASP version on the cases, ~2.5 min |
-| `python -m evaluation.asp_speed_study.ablation run` then `report` (resumes; on hold 2026-12-16) | up to ~12 h (estimate) |
+| `python -m evaluation.asp_speed_study.ablation run` then `report` (resumes; `run 12`: the first 12 instances only, the state of the results) | up to ~12 h (estimate); 12 instances ~3.5 h |
 | `python -m evaluation.solver_comparison.versus_cpsat run` then `report` | ~45 min |
 | `python -m evaluation.solver_comparison.all_goals run` then `report`, then `pin` | ~40 min |
 | `python -m evaluation.instance_set build` (once; refuses to overwrite the frozen file) | ~30 min (estimate) |
 | `python -m evaluation.solver_comparison.benchmark pilot`, then `run generate`, `run single`, `run rerun`, `run modes`, `run branch` (the CP-SAT of branch `cp_sat_solver`), `report` | pilot ~5 min; generate up to ~5 h (plan §10) |
-| `python -m evaluation.asp_speed_study.planner_edits run` then `report`; `planner_edits s8` | ~1 h (estimate; on hold 2026-12-16); ~5 min |
+| `python -m evaluation.asp_speed_study.planner_edits run` then `report`; `planner_edits s8` | 65 min (measured 2026-12-17); ~5 min |
 | `python -m evaluation.asp_speed_study.explain_edits run` then `report` | ~15 min |
 | `python -m evaluation.constraint_cases.mutation` | ~20 min |
 | `python -m evaluation.solver_vs_llm.report` | ~10 s |
