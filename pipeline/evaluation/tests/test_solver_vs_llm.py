@@ -18,9 +18,10 @@ def test_prompt_exposes_free_allocations_and_their_constraints():
             "free": {"credits": 0, "per": 3}, "min_load": 0, "max_load": 30}
     fx, sc = to_input(inst)
     text = render(fx, sc)
-    assert "- X, 3" in text
+    assert "- X, 3, terms 1 2 3" in text
     assert "D: 3 credits, from Z" in text
-    assert "counts nowhere unless another group lists it" in text
+    assert "may count in another group that lists it and still needs credits" in text
+    assert "Do not plan a new course that counts in no requirement group" in text
     assert "at most one group" in text
     assert "Free (o trong): 0 credits, from X" in text  # D is not transferable: Z is not listed
     assert "First minimize S11 deviation" in text
@@ -137,7 +138,8 @@ def test_prompt_states_the_case_and_no_rule_the_solvers_lack(small_pool):
     text = render(fx, sc)
     assert f"Current term (finished): {row['current']}" in text
     assert "at most 14 credits" in text and "finish by 272" in text
-    assert "- CO2001, 3, summer" in text or "CO2001" in row["passed"]
+    assert "- CO2001, 3, terms" in text or "CO2001" in row["passed"]
+    assert "Interests" not in text
     assert "school minimum" not in text and "holds no other course" not in text
     for c in [x for x in row["failed"].split("|") if x]:
         assert c in text.split("Failed, not yet passed:")[1].splitlines()[0]
@@ -148,7 +150,7 @@ def test_prompt_uses_accumulated_credit_gate_when_thresholds_are_active():
     from planner.model.input import curriculum_fixture
 
     text = render(curriculum_fixture(), {"in_progress_results": {}})
-    assert "level 2 requires at least 28 accumulated credits passed before its term" in text
+    assert "level 2 requires at least 28 accumulated counted credits passed before its term" in text
     assert "levels 3 and above require at least 56. Study year follows these accumulated-credit thresholds" in text
     assert "not the cohort year" in text and "Term YYS is study year" not in text
 

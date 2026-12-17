@@ -33,9 +33,12 @@ their mutation; every discard with its reason) and `frozen/review.md` (the 22 re
 | `score_llm.py` | Scores the returned answers: validator, recomputed (S11, S1, S2), labels, Wilson intervals |
 | `preflight.py` | Exact-solver preflight: re-solves the 80 restored cases with CP-SAT and the optimized ASP (`solve_both`, 30 s) and compares them with the frozen results; writes `preflight/preflight.json` (2026-12-16: 80 of 80 pass, one unproven CP-SAT plan differs); `--cpsat-only` re-solves with CP-SAT alone into `preflight_cpsat.json` |
 
-The test set stores, for every case, the prompt the model receives (`planner/solvers/llm/prompt.py`, `render`;
-version in `settings.prompt_version`); the trials, the scorer and the tests render it again from the restored
-case. Until 2026-12-16 the file stored an older JSON-only variant (`v1-frozen`), now removed.
+The test set stores, for every case, the `v2.1` prompt (`planner/solvers/llm/prompt.py`, `render(...,
+"v2.1")`; version in `settings.prompt_version`); the scorer can reproduce it for old answers. The active
+prompt is `v2.2` (`render` with no version), rendered again by the trials, scorer and bundle from the
+restored case. `v2.2` adds passed/group credits and allowed term types, corrects the failed/surplus
+rules and omits interests. Until 2026-12-16 the file stored an older JSON-only variant (`v1-frozen`),
+now removed.
 
 ## LLM trials (Colab, free T4)
 

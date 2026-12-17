@@ -3,12 +3,14 @@ No model is called. The frozen-case tests need the source pool (synthetic/data/m
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from evaluation.constraint_cases.case_input import to_input
 from evaluation.solver_vs_llm.restore import Case
 from evaluation.solver_vs_llm.score_llm import category, markdown, score_trial, summarize, wilson
-from planner.solvers.llm.prompt import render
+from planner.solvers.llm.prompt import LEGACY_PROMPT_VERSION, render
 from planner.solvers.llm.transport import Completion, prompt_sha256
 
 PLAN = '{"semesters": [{"semester_code": "261", "courses": ["A"]}, {"semester_code": "262", "courses": ["B"]}]}'
@@ -25,7 +27,7 @@ def cases():
 
 def test_every_stored_prompt_is_reproduced_byte_for_byte(cases):
     assert len(cases) == 80
-    assert [c.id for c in cases if render(c.fixture, c.scenario) != c.prompt] == []
+    assert [c.id for c in cases if render(c.fixture, c.scenario, LEGACY_PROMPT_VERSION) != c.prompt] == []
 
 
 def test_v2_lists_the_full_horizon_and_every_not_offered_pair(cases):
@@ -37,6 +39,51 @@ def test_v2_lists_the_full_horizon_and_every_not_offered_pair(cases):
         for rec in c.scenario.get("not_offered") or []:
             assert f"- {rec['course_code']} in {rec['semester_code']}: student not offered" in p
     assert sum(1 for c in cases if c.scenario.get("not_offered")) == 3
+
+
+def test_v22_shows_passed_credits_group_coverage_and_allowed_terms(cases):
+    prompts = {c.id: render(c.fixture, c.scenario) for c in cases}
+    p = prompts["s000-k7"]
+    assert "- Passed (code, credits):" in p and "CO1005 (3)" in p
+    assert "- Total passed credits: 108" in p
+    assert "Tự chọn nhóm C (học kỳ 7 và 8) [XLA]: 15 credits" in p
+    assert "passed accepted: CO3059 (3)" in p
+    lines = [line for text in prompts.values() for line in text.splitlines()]
+    assert any(line.startswith("- CO2001, 3, terms 1 2 3") for line in lines)
+    assert any(line.startswith("- CO3129, 3, terms 2") and "terms 2 3" not in line for line in lines)
+    assert any(line.startswith("- CO3133, 3, terms 2 3") for line in lines)
+    assert any(line.startswith("- CO3135, 3, terms 2 3") for line in lines)
+
+
+def test_v22_removes_interests_and_corrects_failed_and_surplus_rules(cases):
+    for c in cases:
+        p = render(c.fixture, c.scenario)
+        assert "- Interests:" not in p
+        assert "A failed course must be taken again" not in p
+        assert "Group C electives must come from" not in p
+    p = render(next(c for c in cases if c.id == "s102-k3").fixture,
+                next(c for c in cases if c.id == "s102-k3").scenario)
+    assert "software design" not in p
+    assert "A failed required course must be passed again; a failed elective may be retaken or replaced" in p
+    assert "Do not plan a new course that counts in no requirement group" in p
+
+
+def test_runner_tolerates_truncated_final_record(tmp_path):
+    from evaluation.solver_vs_llm.colab.run_bundle import done_trials
+    rows = [{"trial_id": "a#r0", "prompt_sha256": "abc"}]
+    out = tmp_path / "results.jsonl"
+    out.write_text(json.dumps({"trial_id": "a#r0", "prompt_sha256": "abc",
+                               "completion": {"error": None}}) + "\n" + '{"trial_id": "b#r0"',
+                   encoding="utf-8")
+    assert done_trials(out, rows) == {"a#r0"}
+
+
+def test_scoring_uses_the_stored_prompt_version():
+    c = tiny_case(value=[99, 99, 99])
+    rec = record(PLAN)
+    rec["prompt_version"] = LEGACY_PROMPT_VERSION
+    rec["prompt_sha256"] = prompt_sha256(render(c.fixture, c.scenario, LEGACY_PROMPT_VERSION))
+    assert "prompt hash differs from the re-rendered prompt" not in score_trial(c, rec)["alarms"]
 
 
 def test_trials_are_fixed_by_case_id_only(cases):

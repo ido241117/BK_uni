@@ -186,3 +186,35 @@ def test_v2_states_skipped_terms_deadline_and_cap():
     fx, sc = tiny()
     p = render(fx, {**sc, "skip_semesters": ["261"], "graduate_by": "262", "max_credits": 14})
     assert "- Skipped terms: 261" in p and "- Deadline: finish by 262" in p and "at most 14 credits every term" in p
+
+
+def test_prompt_v22_omits_interests_and_keeps_v21_for_frozen_provenance():
+    fx, sc = tiny()
+    p = render(fx, {**sc, "interests": ["AI", "data"]})
+    assert "- Interests:" not in p and "AI" not in p and "data" not in p
+    old = render(fx, {**sc, "interests": ["AI", "data"]}, "v2.1")
+    assert "- Interests: AI, data" in old
+    with pytest.raises(ValueError, match="unsupported prompt version"):
+        render(fx, sc, "v9")
+
+
+def test_llama_server_transport_turns_bad_response_shape_into_transport_error():
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = b'{"error": "no choices"}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        c = LlamaServerTransport(f"http://127.0.0.1:{server.server_port}", retries=0).complete("hello", 5)
+    finally:
+        server.shutdown()
+    assert c.error and c.text == ""

@@ -19,7 +19,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from transport import SAMPLING, SAMPLING_NO_THINK, LlamaServerTransport, prompt_sha256  # noqa: E402
+try:
+    from transport import SAMPLING, SAMPLING_NO_THINK, LlamaServerTransport, prompt_sha256  # noqa: E402
+except ModuleNotFoundError:                       # source tree, where transport.py lives in planner/solvers/llm
+    from planner.solvers.llm.transport import SAMPLING, SAMPLING_NO_THINK, LlamaServerTransport, prompt_sha256  # noqa: E402
 
 
 def done_trials(out: Path, rows: list[dict]) -> set[str]:
@@ -27,13 +30,20 @@ def done_trials(out: Path, rows: list[dict]) -> set[str]:
     if not out.exists():
         return set()
     done = set()
-    for line in out.read_text(encoding="utf-8").splitlines():
-        if line.strip():
+    lines = out.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if not line.strip():
+            continue
+        try:
             r = json.loads(line)
-            if "completion" in r and prompts.get(r["trial_id"], r["prompt_sha256"]) != r["prompt_sha256"]:
-                raise SystemExit(f"{out}: {r['trial_id']} answers another prompt (old bundle?); use a new --out file")
-            if "completion" in r and not r["completion"].get("error"):
-                done.add(r["trial_id"])
+        except json.JSONDecodeError as e:
+            if all(not rest.strip() for rest in lines[i + 1:]):
+                break                                  # partial final record from an interrupted write
+            raise SystemExit(f"{out}: line {i + 1} is not valid JSON: {e}") from e
+        if "completion" in r and prompts.get(r["trial_id"], r["prompt_sha256"]) != r["prompt_sha256"]:
+            raise SystemExit(f"{out}: {r['trial_id']} answers another prompt (old bundle?); use a new --out file")
+        if "completion" in r and not r["completion"].get("error"):
+            done.add(r["trial_id"])
     return done
 
 

@@ -272,6 +272,9 @@ syllabi at solve time.
 
 > **Superseded 2026-12-16.** The test set was rebuilt after the elective-surplus rule changed. There is one
 > prompt (`render`, version `v2.1`), and the test set stores it; `v1-frozen` was removed.
+> **Update 2026-12-17.** The active prompt is `v2.2`: it adds passed/group credits and allowed term types,
+> corrects the failed/surplus wording and omits interests. `v2.1` is retained only to reproduce the frozen
+> stored prompts (`render(..., "v2.1")`); the bundle is re-exported with `v2.2`.
 
 Use two explicit versions:
 

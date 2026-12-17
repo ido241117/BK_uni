@@ -105,15 +105,23 @@ class LlamaServerTransport:
                 req = urllib.request.Request(self.url, body, {"Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
-            except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError) as e:
+                choice = data["choices"][0]
+                if not isinstance(choice, dict):
+                    raise TypeError("choice is not an object")
+                msg = choice.get("message") or {}
+                if not isinstance(msg, dict):
+                    raise TypeError("message is not an object")
+                usage = data.get("usage") or {}
+                if not isinstance(usage, dict):
+                    raise TypeError("usage is not an object")
+            except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError,
+                    KeyError, IndexError, TypeError, AttributeError) as e:
                 reply = e.read()[:300].decode("utf-8", "replace") if isinstance(e, urllib.error.HTTPError) else ""
                 last = f"attempt {attempt + 1}: {e!r}" + (f" {reply}" if reply else "")
-                time.sleep(min(30, 5 * (attempt + 1)))
+                if attempt < self.retries:
+                    time.sleep(min(30, 5 * (attempt + 1)))
                 continue
             seconds = time.perf_counter() - t0
-            choice = data["choices"][0]
-            msg = choice.get("message") or {}
-            usage = data.get("usage") or {}
             return Completion(join_reasoning(msg.get("reasoning_content"), msg.get("content")),
                               choice.get("finish_reason"), usage.get("prompt_tokens"),
                               usage.get("completion_tokens"), round(seconds, 3), data.get("model"))

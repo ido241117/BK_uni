@@ -34,10 +34,10 @@ from planner.model.facts import FixtureError, check_capabilities, goal_order, pl
 from planner.model.normalize import normalize
 from planner.model.result import make_result
 from planner.solvers.llm.parse import PARSER_VERSION, parse_answer
-from planner.solvers.llm.prompt import render
+from planner.solvers.llm.prompt import PROMPT_VERSION, render
 from planner.solvers.llm.transport import prompt_sha256
 
-PROMPT_VERSION = "v2.1"  # v2 with the surplus rule of 2026-12-16
+# interests is accepted for frozen scenarios but no solver scores it and the prompt omits it.
 FIELDS = frozenset({"not_offered", "graduate_by", "max_credits", "summer_opt_in", "skip_semesters", "interests"})
 GOALS = ("S11", "S1", "S2")
 SOLVER = "llm"

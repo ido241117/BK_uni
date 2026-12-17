@@ -6,7 +6,7 @@ benchmark context: `docs/Solver benchmark plan.md` §7.
 
 | File | Role |
 |---|---|
-| `prompt.py` | The one prompt template, filled by `render` from the planner input: rules, courses, student, goal, full horizon; the answer may reason first and ends with one JSON object. Version: `adapter.PROMPT_VERSION` |
+| `prompt.py` | `render` fills the active `v2.2` template from the planner input: rules, courses with allowed term types, student passed/failed credits, groups, goal, full horizon; the answer may reason first and ends with one JSON object. `v2.1` is kept only to reproduce the frozen test set's stored prompts. Version: `PROMPT_VERSION` |
 | `parse.py` | Strict parser: one terminal JSON object, no repair; outcomes `plan`, `infeasible_claim`, `parse_error`, `schema_error`, `token_limit` |
 | `transport.py` | `LlamaServerTransport` (llama.cpp `llama-server`), `ReplayTransport` (stored answers), `FakeTransport` (tests). Standard library only; shipped in the Colab bundle |
 | `adapter.py` | Scope check, prompt, transport, parse, validator gate, `make_result`, `solver_details` |
@@ -28,8 +28,9 @@ infeasibility answer is `NO_PLAN` with outcome `infeasible_claim`, never `UNSAT`
 ## Scope
 
 Request fields `graduate_by`, `max_credits`, `summer_opt_in`, `skip_semesters`, `not_offered`,
-`interests` (metadata only); goals S11, S1, S2 in that order (`evaluation.goals.study_goals`). Anything
-else, or a non-empty `in_progress_results`, raises `FixtureError` before the model is called.
+`interests` (accepted for frozen scenarios but ignored and not rendered); goals S11, S1, S2 in that
+order (`evaluation.goals.study_goals`). Anything else, or a non-empty `in_progress_results`, raises
+`FixtureError` before the model is called.
 
 ## Use
 

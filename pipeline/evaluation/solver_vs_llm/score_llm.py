@@ -36,7 +36,7 @@ from evaluation.solver_vs_llm.restore import load_cases
 from evaluation.validate import validate_plan
 from planner.model.normalize import normalize
 from planner.model.report import objective
-from planner.solvers.llm.adapter import solve
+from planner.solvers.llm.adapter import PROMPT_VERSION, solve
 from planner.solvers.llm.prompt import render
 from planner.solvers.llm.transport import Completion, prompt_sha256
 
@@ -84,7 +84,12 @@ def read_records(paths) -> dict[str, dict]:
 def score_trial(case, rec: dict) -> dict:
     fx, sc = case.fixture, case.scenario
     alarms = []
-    if prompt_sha256(render(fx, sc)) != rec["prompt_sha256"]:
+    version = rec.get("prompt_version") or PROMPT_VERSION
+    try:
+        expected_hash = prompt_sha256(render(fx, sc, version))
+    except ValueError:
+        expected_hash = None
+    if expected_hash != rec["prompt_sha256"]:
         alarms.append("prompt hash differs from the re-rendered prompt")
     with study_goals():
         r = solve(fx, sc, _Replay(Completion(**rec["completion"])), rec["seed"])

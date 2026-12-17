@@ -250,8 +250,9 @@ Built by `python -m evaluation.solver_vs_llm.colab.export` from the frozen test 
 | `protocol.json` | Prompt and parser versions, sampling, seeds, repeat subset, frozen-file hash |
 | `run_bundle.py`, `transport.py` | Runner (resumable) and the solver's own transport |
 
-Steps: upload `llm_bundle.zip` to `MyDrive/llm/`, open `llm_colab.ipynb` in Colab with a T4 runtime, run the
-cells in order. Results: `MyDrive/llm/{results_dir}/*.jsonl`; bring them back to
+Steps: upload `llm_bundle.zip` to `MyDrive/llm/`, extract `llm_colab.ipynb` from the zip and open it in
+Colab with a T4 runtime (the notebook reads the zip from Drive), then run the cells in order. Results:
+`MyDrive/llm/{results_dir}/*.jsonl`; bring them back to
 `pipeline/evaluation/solver_vs_llm/results/llm/` and score them with
 `python -m evaluation.solver_vs_llm.score_llm`.
 """
