@@ -1,0 +1,51 @@
+% ===== DECLARATION =====
+\vspace*{1em}
+\begin{center}
+    {\fontsize{14pt}{17pt}\selectfont\bfseries DECLARATION}
+\end{center}
+
+\vspace{1.5em}
+
+We, Phan Lê Thiên, Nguyễn Khánh Trinh, and Lê Đặng Khánh Quỳnh, hereby declare that this Specialized Project report, entitled \textit{Explainable Rule-Based Course Registration Recommendation System}, is the result of our own work and research conducted under the guidance of our supervisor, Vũ Ngọc Tú. All sources of information, data, and materials used in this report have been properly acknowledged and cited in accordance with academic standards. This report has not been submitted, in whole or in part, for the award of any degree or qualification at any other institution. We take full responsibility for the accuracy, integrity, and originality of the content presented in this report.
+
+\vspace{3cm}
+
+\begin{flushright}
+Phan Lê Thiên\\[0.3ex]
+Nguyễn Khánh Trinh\\[0.3ex]
+Lê Đặng Khánh Quỳnh
+\end{flushright}
+
+\newpage
+
+% ===== ACKNOWLEDGEMENT =====
+\vspace*{1em}
+\begin{center}
+    {\fontsize{14pt}{17pt}\selectfont\bfseries ACKNOWLEDGEMENT}
+\end{center}
+
+\vspace{1.5em}
+
+We would like to express our sincere gratitude to our supervisor, Vũ Ngọc Tú, for the invaluable guidance, constructive feedback, and continuous support provided throughout the completion of this Specialized Project. The advice and encouragement received have been indispensable at every stage of our work.
+
+We also wish to extend our sincere appreciation to the lecturers and staff of the Faculty of Computer Science and Engineering, Ho Chi Minh City University of Technology (HCMUT), for the knowledge imparted and the supportive academic environment that enabled us to carry out this project. Furthermore, we are grateful to our classmates, friends, and family members for their encouragement and support throughout our studies.
+
+Finally, we acknowledge the open-source tools and technologies that contributed to the development and evaluation of this project.
+
+\newpage
+
+% ===== ABSTRACT =====
+\vspace*{1em}
+\begin{center}
+    {\fontsize{14pt}{17pt}\selectfont\bfseries ABSTRACT}
+\end{center}
+
+\vspace{1.5em}
+
+Every semester, students at Ho Chi Minh City University of Technology (HCMUT) choose their courses within a credit-based curriculum. Because these choices interact with course prerequisites, credit limits, and course offerings, course registration is a recurring planning problem rather than a single transaction. Existing support is general, while a plan that violates academic regulations is worse than none. This report presents PODS (Planning Optimized Degree-path System), an explainable, rule-based system for semester-by-semester degree planning.
+
+The core of this work is a formal model of the degree-planning problem. Regulations and the requests of a student are represented as a 0--1 constraint satisfaction problem whose constraints are all linear, so the formulation is not tied to a particular solver. It is implemented independently as an answer set programming encoding on clingo and a constraint programming model on OR-Tools CP-SAT, and supports generating, checking, repairing, and explaining degree plans. When no plan exists, the failure is explained in terms of named rule families. Around this core, PODS provides a web application that imports curricula and student progress from myBK and lets students generate, save, and compare degree plans.
+
+The formulation is evaluated on the 2023 Computer Science curriculum of HCMUT. The ASP planner passes all 191 tests with known answers and CP-SAT passes 184, while every full-size plan is accepted by an independent validator. These results show that compliant and explainable degree planning is feasible for a real curriculum.
+
+\newpage
