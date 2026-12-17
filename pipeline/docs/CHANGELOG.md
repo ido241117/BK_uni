@@ -30,6 +30,26 @@ Copy this template to the top of the entries:
 
 ---
 
+## 2026-12-17 11:40 (+07:00) · Claude · evaluation
+
+- **Area:** evaluation, docs
+- **Commit:** 248402a (evaluation)
+
+### What changed
+- Reruns under the elective-surplus rule: cohort evaluation (conditions A, B, C), `planner_edits` (47 instances), `ablation` on A01 to A12. The ablation was stopped at 1 420 of 5 640 runs (low memory; user: use the current data); 4 runs corrupted by a laptop sleep were solved again. 35 instances have not run.
+- `evaluation/asp_speed_study/ablation.py`: `run N` limits the run to the first N instances; `report` uses complete instances only, counts runs better than CP-SAT's plan and runs without a plan, calls CP-SAT's plan an optimum only where it is proven, and prints the figures the report quotes.
+- `docs/latex/main.tex`: cohort numbers, fixes of the ASP planner and the ablation (text, table, limitations) rewritten from these runs. Changed conclusions of the ablation: the mode switches have a cost, new is larger than old, and almost no run ends with a proof.
+
+### Tests
+- Added: `evaluation/tests/test_ablation_report.py`
+- Ran: `python -m pytest planner/tests evaluation/tests instances -q`, result: 1 237 passed, 21 skipped, 1 failed: `test_solve_asp.py::test_time_limit_is_respected` (grounding alone takes about 8 s, the test allows 10 s in all; the planner is unchanged here)
+- Ran: `latexmk -pdf main.tex`, no undefined references
+
+### Docs updated
+- `docs/latex/NUMBERS.md`, `evaluation/README.md`, `evaluation/asp_speed_study/README.md`, `evaluation/plan_quality/EVALUATION.md`, `docs/Solver benchmark plan.md`, `docs/ASP-SPEED-FIXES.md`, `docs/core/UNRESOLVED.md`
+
+---
+
 ## 2026-12-17 01:20 (+07:00) · Claude · evaluation
 
 - **Area:** evaluation, docs

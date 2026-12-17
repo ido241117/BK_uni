@@ -18,6 +18,8 @@ A resolved item is removed from this doc only when one behavior exists across ev
 
 ## Rerun gate
 
+**Lifted by the user on 2026-12-17** for the runs outdated by the elective-surplus rule (cohort evaluation, `planner_edits`, `ablation`). The text below is the earlier decision.
+
 Do **not** rerun the experiments yet: the broader function review comes first. Until then, frozen results remain historical measurements of their recorded code, data, and rule configuration—not evidence for current planner behavior.
 
 After that review, rerun the affected comparisons and evaluations under a recorded current configuration, regenerate dependent report values and `../latex/NUMBERS.md`, and keep any superseded results clearly separated from the new run.

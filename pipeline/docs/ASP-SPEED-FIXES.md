@@ -60,7 +60,8 @@ cell(C,S) } 1`), so a closed term's load is at most the credits of its cells plu
 (assumed-failure) attempts. The bound only drops values no plan can reach.
 
 **Measured** (47 instances x 3 seeds, 30 s, without vs with F1, benchmark of 2026-12-04;
-`python -m evaluation.asp_speed_study.planner_edits run` then `report` -> `results/planner_edits.md`):
+`python -m evaluation.asp_speed_study.planner_edits run` then `report`; that benchmark is deleted. On family A, run
+2026-12-17, F1 changes no proof and no optimum: 42 of 141 runs unproven with and without it, `results/planner_edits.md`):
 
 | | Without F1 | With F1 |
 |---|---|---|
@@ -180,7 +181,8 @@ defaults, SAT with free switches). The driver does this; scripts that test check
 - 144/144 constraint-case rows on CP-SAT, ASP and legacy ASP
   (`python -m evaluation.constraint_cases.run_cases`).
 - 608 tests in `evaluation/tests` and `planner/tests`, including the mode tests.
-- Generate on 47 instances x 3 seeds (`evaluation/asp_speed_study/results/planner_edits.md`): 46 of
+- Generate on 47 instances x 3 seeds (deleted benchmark of 2026-12-04; on family A, run 2026-12-17, 33 of 47,
+  `evaluation/asp_speed_study/results/planner_edits.md`): 46 of
   47 instances proven in every seed, median 0.06 s per run; `B-s043-cut5-warned` unproven (F1 above)
   (F2, F3 and F5 do not touch generate mode).
 

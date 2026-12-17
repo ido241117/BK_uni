@@ -33,14 +33,15 @@ must use the reviewed code and parameter `year_credit_thresholds = [28,56,84]`.
 | Test set of partial records (counts, proofs, prompt length) | rebuilt 2026-12-16 05:23 under the new rule |
 | Instance set (Appendix "The Benchmark Instances") | rebuilt 2026-12-16 05:54 under the new rule |
 | Solver benchmark, ingredients of the optimized encoding, goal agreement, explanation and repair | new rule, run 2026-12-16 |
-| Old/patched/new ablation; fixes of the ASP planner | old rule, may be outdated; rerun ON HOLD (user, 2026-12-16) |
+| Fixes of the ASP planner | new rule, run 2026-12-17 06:08 (a first run the same night was discarded: the laptop slept during it and corrupted one timing) |
+| Old/patched/new ablation | new rule, run 2026-12-17 on A01 to A12 only; 35 instances not run |
 | Exact-solver preflight | rebuilt test set, run 2026-12-16 |
 | LLM trials, their prompt description and the appendix prompt | prompt `v2` on the old test set; `v2.1` not run |
-| Cohort evaluation | old rule, runs of 2026-12-09/10; may be outdated; rerun ON HOLD (user, 2026-12-16). Only condition A is solved and scored again, quoted in the box at the start of the section |
+| Cohort evaluation | new rule: condition A solved 2026-12-16 (break-even and figures 2026-12-17), conditions B and C run 2026-12-17 |
 
 Each old result is marked "Not rerun yet" in `main.tex`, or in the sentence that introduces it.
 
-**Mixed cohort folder: do not run `figures.py` for the cohort yet.** In `evaluation/results/main/solver-asp_opt/` the files `solver_full.json`, `eval_full.csv` and `summary.json` are new (2026-12-16), while `breakeven.json`, `report.md` and `figures/` are old; conditions B and C are old. The complete old runs are in `evaluation/results/before-2026-12-16/`. To finish: `python -m evaluation.plan_quality.run --pool main --steps 5,viz`, then conditions B and C, then `python docs/latex/figures.py`.
+The old cohort runs (2026-12-09/10) are in `evaluation/results/before-2026-12-16/`; logs of the new runs in `evaluation/results/queue-logs/` (`cohort_A.log`, `cohort_A_5viz.log`, `cohort_B.log`, `cohort_C.log`).
 
 The old test set and its prompts are in git (`git show a8d795f:pipeline/evaluation/solver_vs_llm/frozen/testset.json`).
 
@@ -92,9 +93,9 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m synthetic.run --pool main-nosummer --n 200 --seed 1 --workers 4 --no-summer`; `summary`, `anchors`, `checks pool` with `--pool main-nosummer` | `synthetic/data/main-nosummer/` (pool `main-nosummer`, condition C) | not measured |
 | `python -m synthetic.sensitivity seeds --name main-nosummer --no-summer --n 300 --seeds 1-10 --workers 4`, then `report --name main-nosummer` | `synthetic/data/analysis/main-nosummer/report.md` | not measured |
 | `python -m evaluation.plan_quality.run --pool main --workers 4` | `evaluation/results/main/solver-asp_opt/` (`report.md`, `summary.json`, `breakeven.json`, `solver_full.json`) | not measured |
-| `python -m evaluation.plan_quality.run --pool main --steps 3r,4,5,viz --workers 4` | the same files: flagged plans re-solved at 240 s (`first_pass`, `resolve` in `solver_full.json`), evaluation and break-even redone | ~9 min (2026-12-10: 6 plans) |
-| `python -m evaluation.plan_quality.run --pool main --load-mapping preferred --workers 4` | `evaluation/results/main/solver-asp_opt-preferred/` (condition B) | ~20 min (2026-12-10) |
-| `python -m evaluation.plan_quality.run --pool main-nosummer --load-mapping preferred --workers 4` | `evaluation/results/main-nosummer/solver-asp_opt-preferred/` (condition C) | ~20 min (2026-12-10) |
+| `python -m evaluation.plan_quality.run --pool main --steps 3r,4,5,viz --workers 4` | the same files: flagged plans re-solved at 240 s (`first_pass`, `resolve` in `solver_full.json`), evaluation and break-even redone | re-solves 482 s (2026-12-16: 7 plans) |
+| `python -m evaluation.plan_quality.run --pool main --load-mapping preferred --workers 4` | `evaluation/results/main/solver-asp_opt-preferred/` (condition B) | 2 min 2 s (2026-12-17) |
+| `python -m evaluation.plan_quality.run --pool main-nosummer --load-mapping preferred --workers 4` | `evaluation/results/main-nosummer/solver-asp_opt-preferred/` (condition C) | 1 min 35 s (2026-12-17) |
 | `python -m evaluation.solver_vs_llm.preflight` | `evaluation/solver_vs_llm/preflight/preflight.json` | 1,404 s |
 | `python -m evaluation.solver_vs_llm.score_llm results/llm/pilot.jsonl` (and `results/llm/smoke.jsonl`, `results/llm/heldout.jsonl`) | `results/llm/pilot.score.json`, `.score.md` (aggregate table and per-trial table); same for `smoke` and `heldout` | not measured |
 | `python docs/latex/llm_prompt.py` | stdout (run setup from the results headers, prompt sizes, parts of the prompt, hash check); `docs/latex/figures/llm_prompt_s102-k3.txt`, `docs/latex/figures/llm_prompt_s119-k3_student.txt` | 2.7 s (`time`, 2026-12-13) |
@@ -108,8 +109,8 @@ tier count "R2--R3 (6 instances)" is already updated (an input count). Rerun: `a
 | `python -m evaluation.mode_cases.run_cases` | `evaluation/mode_cases/results/report.md` | not measured |
 | `python -m evaluation.constraint_cases.mutation` | `evaluation/constraint_cases/results/mutation.md` | not measured |
 | `python -m evaluation.asp_speed_study.version_grid` | `evaluation/asp_speed_study/results/version_grid.md` | not measured |
-| `python -m evaluation.asp_speed_study.ablation run`, `report` | `evaluation/asp_speed_study/results/ablation.md` | not measured |
-| `python -m evaluation.asp_speed_study.planner_edits run`, `report`; `planner_edits s8` | `results/planner_edits.md`, `results/planner_edits_s8.md` | not measured |
+| `python -m evaluation.asp_speed_study.ablation run`, `report` | `evaluation/asp_speed_study/results/ablation.md` | about 3.5 h for 12 instances (`queue-logs/ablation_run.log`, `ablation_run_12.log`) |
+| `python -m evaluation.asp_speed_study.planner_edits run`, `report`; `planner_edits s8` | `results/planner_edits.md`, `results/planner_edits_s8.md` | `run` 65 min, `report` 2 s (2026-12-17, `queue2.log`); `s8` not measured |
 | `python -m evaluation.asp_speed_study.explain_speed` | `results/explain_speed.md` | not measured |
 | `python -m evaluation.asp_speed_study.explain_edits run`, `report` | `results/explain_edits.md` | not measured |
 | `python -m evaluation.solver_comparison.versus_cpsat run`, `report` | `evaluation/solver_comparison/results/versus_cpsat.md` | not measured |
@@ -231,27 +232,24 @@ Rewritten 2026-12-13 as a constraint-by-constraint comparison of the legacy ASP 
 
 Moved 2026-12-13 from Section 3.4 ("Making the Encoding Fast"), which now holds only the design; the rows are unchanged.
 
-**Unverified (user decision 2026-12-13).** `ablation.md` and its 7 instances (toy R1, demo student R2-khmt, five synthetic R3 students; deleted `evaluation/benchmark/realistic.py`, commit before 4166d7e) were deleted on 2026-12-09, so the rows below have no command that regenerates them; main.tex labels them unverified.
+**2026-12-17: run on A01 to A12.** `python -m evaluation.asp_speed_study.ablation run` was stopped after 1 420 of 5 640 runs (low memory; user: use the current data). The laptop slept 09:00-09:49 during it: the 4 runs it corrupted were removed and solved again, with the 20 runs A12 still missed, by `ablation run 12`. `report` uses complete instances only. The runs of 2026-12-04 on the deleted instances are no longer in the report.
 
-**2026-12-11 (user): ablation not rerun.** The rows below are the old run of 2026-12-04 on the deleted benchmark, labelled "old run" in the text and caption; 5 640 runs = 47 x 20 versions x 2 goal sets x 3 seeds (`ablation.py`, `VARIANTS`, `GOAL_SETS`, `SEEDS`), about 12 h at 30 s / 4 workers worst case.
-
-Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run`, `report`).
+Source: `evaluation/asp_speed_study/results/ablation.md` (`ablation run 12`, `report`).
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| seven instances, one thread, 30 s, three seeds, `--rand-freq=0.01` | report | `ablation.md`, "Settings" |
-| 840 ASP runs; CP-SAT proves in at most 0.64 s | report | `ablation.md`, "Derived figures" |
-| Table "Ablation": every Proven, Proof, Reached, Atoms, Rules cell | report | `ablation.md`, tables "Goals S1" and "Goals S1-S2-S11" |
-| old proves four synthetic students in every seed, the student cut after 5 terms in two | report | `ablation.md`, per-instance table S1-S2-S11, row `old` |
-| 18 to 21 of 21 runs reach CP-SAT's optimum | report | `ablation.md`, "Derived figures" |
-| KHMT: at least 41 credits, best plan 41; 57 open electives | report | `python -m evaluation.benchmark.describe R2-khmt` (LB 41, 57 candidates); CP-SAT optimum `[3, 41, 0]` in `ablation.md`, "Reference" |
-| 14 % of the atoms, 17 % of the rules | report | `ablation.md`, "Derived figures": -14.3 %, -16.7 % |
-| S1 proof 0.61 to 0.53 s; carry and once lose one seed of the cut-5 student | report | `ablation.md`, "Goals S1" and its per-instance table |
-| sums: rules x2.5 (93k to 228k), grounding 0.40 to 0.65 s, S1 proof 0.61 to 0.92 s, 18/21 | report | `ablation.md`, "Derived figures" (x2.45) and "Goals S1" |
-| grad: 18/21, 0.75 instead of 0.61 s | report | `ablation.md`, "Goals S1" |
-| noenf: 0.70 against 0.64 s, 18 of 21 | report | `ablation.md`, "Goals S1", rows `new`, `new − enf (D6)` |
-| up to three runs of difference in reached | report | `ablation.md`, "Derived figures" (18 to 21) |
-| new: 47k atoms, 76k rules against 51k and 93k; S1 0.70 against 0.61 s; 18 against 21; S2 9 against 17; with elective classes 21 and 12 | report | `ablation.md`, both goal tables |
+| 12 of 47 instances, one thread, 30 s, three seeds, `--rand-freq=0.01` | report | `ablation.md`, "Settings" |
+| cut after one or two main semesters | input | instance names `-k1`, `-k2` in `ablation.md`, "Reference" |
+| 1 440 ASP runs; CP-SAT proves 12 and 8 of 12, at most 24.18 s; 2 and 0 of 720 proven; 648 of 720, 363 of 480, 164 of 240 | report | `ablation.md`, "Derived figures" |
+| no plan rejected, none better than a proven optimum | report | `ablation.md`, "Checks" |
+| Table "Ablation": Reached, Time, Better, No plan, Atoms, Rules | report | `ablation.md`, tables "Goals S1" and "Goals S1-S2-S11" |
+| 11 % of the atoms, 15 % of the rules; S1 2.86 to 2.07 s | report | `ablation.md`, "Derived figures" (-11.1 %, -14.6 %) and "Goals S1" |
+| sums: rules x2.5 (229k to 573k), grounding 1.65 to 2.60 s; 5.83-7.00 s (7 versions) against 1.93-3.01 s (10) | report | `ablation.md`, "Derived figures" |
+| grad: 33 and 33 runs; 32 to 34 | report | `ablation.md`, "Goals S1" |
+| noenf: 34 against 24; 16 against 0 | report | `ablation.md`, both goal tables, rows `new`, `new − enf (D6)` |
+| old and patched: 30 to 36, 17 to 23 runs | report | `ablation.md`, "Derived figures" |
+| new: 210k atoms, 309k rules against 117k and 229k; 24 against 33; 10.25 against 2.86 s; elective classes 26 and 4 | report | `ablation.md`, both goal tables |
+| old 2, new 1 of 47 | report | `versus_cpsat.md`, Summary |
 
 ## Section 4.3.1 (ASP ablation study): ingredients of the optimized ASP encoding
 
@@ -264,7 +262,7 @@ Measurements moved 2026-12-13 from Section 3.4.1, which keeps O1-O6, the lower b
 | early 11 of 22 vs 12 of 66; late 24 of 25 vs 39 of 75 | report | `versus_cpsat.md` "By instance group" |
 | A05, A08, A15, A19, A33 proven by optimized, not by CP-SAT; faster on 22 of 47; ratio 1.24; old 2, new 1 | report | `versus_cpsat.md` "Per instance" (CP-SAT at about 30 s, optimized OPTIMAL), "Derived figures" and Summary |
 | 51 to 33, 17 to 11; 42, 41; 12 runs, 4 instances; 48 and 50 | report | `versus_cpsat.md` Summary |
-| planner 33 every seed, includes all 17; 6 not CP-SAT, 8 CP-SAT not planner | report | `versus_cpsat.md` "Planner on the same instances"; the planner side is the `planner_edits` run of 2026-12-11 (old rule), so rerun `versus_cpsat report` after the new `planner_edits` run |
+| planner 33 every seed, includes all 17; 6 not CP-SAT, 8 CP-SAT not planner | report | `versus_cpsat.md` "Planner on the same instances"; the planner side is the `planner_edits` run of 2026-12-17; `versus_cpsat report` rerun after it |
 
 ## Section 3.4.2 (From the Optimized Encoding to the Planner) and Section 4.3.1 (results: planner fixes)
 
@@ -272,15 +270,15 @@ The F1, S6-guard and "33 of 47" measurements moved 2026-12-13 to Section 4.3.1; 
 
 **Speed with every goal (2026-12-11):** 28 of 112, 0.30 s, 67, 41, 40; 3 of 24, legacy 7 from `all_goals.md` "Derived figures (part 1)" and part 2 "Proven".
 
-**Update 2026-12-11.** F1 and S6-guard measurements and "33 of 47, none of the other 14, 0.29 s" now come from `python -m evaluation.asp_speed_study.planner_edits run` + `report` on family A -> `planner_edits.md` ("Current planner", "-F1", "-S6guard"); "9 to 3" and the S8 bound (1.02 s to 0.14 s) are the 2026-12-04 runs on the deleted benchmark, labelled as such.
+**Update 2026-12-11.** F1 and S6-guard measurements and "33 of 47, none of the other 14" and the median time now come from `python -m evaluation.asp_speed_study.planner_edits run` + `report` on family A -> `planner_edits.md` ("Current planner", "-F1", "-S6guard"); "9 to 3" and the S8 bound (1.02 s to 0.14 s) are the 2026-12-04 runs on the deleted benchmark, labelled as such.
 
 | Number in the text | Kind | Source |
 |---|---|---|
-| F1 (2026-12-11, family A): 42 runs (14 instances) unproven with and without, same optima, ratio 1.00 | report | `planner_edits.md`, sections "Current planner" and "-F1" |
+| F1 (2026-12-17, family A): 42 runs (14 instances) unproven with and without, same optima, ratio 1.00 | report | `planner_edits.md`, sections "Current planner" and "-F1" |
 | F5: 5 s per check, 60 s per call | code | `planner/solvers/asp/asp/driver.py`, `explanations(... check_limit=5.0, time_limit=60.0)` |
 | QuickXplain | text | no number; the code is no longer in the planner (`docs/ASP-SPEED-FIXES.md`) |
-| S6 guard: no proof changes, 0.08 against 0.15 s | report | `planner_edits.md`, section "-S6guard" |
-| 33 of the 47 instances in every seed, none of the other 14, median 0.29 s (2026-12-11, family A) | report | `planner_edits.md`, "Current planner" |
+| S6 guard (2026-12-17, family A): no proof and no optimum changes, ratio 1.00 | report | `planner_edits.md`, section "-S6guard" |
+| 33 of the 47 instances in every seed, none of the other 14, median 0.19 s (2026-12-17, family A) | report | `planner_edits.md`, "Current planner" |
 | Speed with every goal: 57 of 105, median 0.08 s, CP-SAT 83, 35 runs, 28, 1; part 2: 11 of 21 vs 13 | report | `all_goals.md`, "Derived figures (part 1)" and "(part 2)" |
 | three attempts at further bounds for S8 | text | the three attempts are listed in the sentence |
 
@@ -355,7 +353,7 @@ Restructured 2026-12-13: the former Sections "Evaluation" and "Evaluation Result
 | four mode cases about a draft (check); three errors found by the mode tests | report / text | `mode_cases/results/report.md`, "Check"; the errors are listed in the text |
 | Table "Constraint cases by rule family" (19 families; per family cases, check, solve, rows, brute-force rows, passed rows; totals 136, 68, 68, 191, 123, 191); sentence: 68 check rows, 123 solved rows all confirmed by brute force | report | `python docs/latex/eval_figures.py` (stdout and `figures/eval_numbers.md`, "Constraint cases by rule family"; read from `constraint_cases/results/report.md`, run 2026-12-16 02:58) |
 | Figure "Mutation" and sentence: 23 mutants, 16 or 20 rows for the core rules, 1 to 14 for the other 21 | report | `python docs/latex/eval_figures.py` ("Mutation check": per-mutant rows failed; from `mutation.md`, run 2026-12-16) |
-| Table "Q2 parts": 7 instances (old run, unverified), family A 47, 127, 24 x 5, 70 + 10 | report | as the rows of the ablation (`ablation.md`), the instance set, `all_goals.md` and the test set below |
+| Table "Q2 parts": ablation 12 instances, family A 47, 127, 24 x 5, 70 + 10 | report | as the rows of the ablation (`ablation.md`), the instance set, `all_goals.md` and the test set below |
 | Appendix B: Table "Benchmark instances" (per family: instances, k = 1..7, construction counts) and Figure "Instances"; 5 or 6 per cell of A; four students in D; 127 | report | `python docs/latex/eval_figures.py` ("Benchmark instances"; from `evaluation/frozen/instance_set.json`) |
 | Appendix B text: 1 835 s, 39 log entries, versions | report | as the instance-set row of Section 4 (methods) above |
 | tests 2026-12-17: 1 230 passed, 21 skipped (`planner/tests evaluation/tests instances`, idle machine: two timing tests of the legacy engine can fail under load); 95 passed (`synthetic/tests`, `test_plan_quality.py`) | report | `python -m pytest planner/tests evaluation/tests instances -q`; `python -m pytest synthetic/tests evaluation/tests/test_plan_quality.py -q` (stdout) |
@@ -372,21 +370,20 @@ Restructured 2026-12-13: the former Sections "Evaluation" and "Evaluation Result
 | random surplus check: 60 instances, five engines, all equal to brute force | report | `python -m pytest planner/tests/test_surplus.py -q` (`test_engines_match_brute_force`, seeds 0-59) |
 | preflight (2026-12-16): 80 cases, none failed, 10 infeasible proven again by both; one difference, s180-k3: CP-SAT (0, 10, 97) -> (0, 12, 97), unproven | report | `python -m evaluation.solver_vs_llm.preflight` -> `preflight/preflight.json` `summary` ("failed": 0, "with_notes": 1) and stdout |
 | Section "Design Decisions on Electives and Failures" (2026-12-16): planner side from `planner/model/allocation.py`, `surplus.py`, `normalize.py` (placeholders), `report.py` (`corequisite` warning; none for milestones), `planner.lp` O5; web side from `Frontend/src/pages/recommendations/{SemesterBoard,FreeCoursePicker}.tsx` of branch `feature/asp-planner`, commit 477c0dd | code | read, no command |
-| box at the start of the cohort section, condition A under the new rule (2026-12-16): solver minus official -2.985 main semesters, -8.684585 M VND, -0.180855 expected failed credits, first-attempt GPA +0.00875 [-0.00074, 0.01824] | report | `python -m evaluation.plan_quality.run --pool main --steps 4` -> `results/main/solver-asp_opt/summary.json`, `full.paired.solver_minus_official` |
-| cohort (condition A): 200 plans legal, complete, every first solve stopped at 60 s; 6 flagged, (1, 8, 0) -> (0, 8, 0) at 240 s, kept, 194 unchanged; Table "Cohort"; paired differences (-2.98, -7.26, -0.36, -0.26, +5.23, -0.32, 2.60, 3.39) | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status"); `figures/numbers.md`, "re-solve (step 3r)" |
-| first-attempt GPA +0.018 [0.009, 0.027] | report | `figures/numbers.md`, "Paired differences" |
-| graduation semesters 4 (46), 5 (105), 6 (49); records 7-12; loads median 24, 78 %, no term above 25 after the re-solve; 101 opted-in plans with 2 summers of 9 to 12, 99 with none | report | `figures/numbers.md`, "Graduation semester", "Solver plan loads" |
-| break-even: 0.360; 0.0058 [0.0044, 0.0072]; 0.038 [0.028, 0.047]; bound 3.33, every resample | report | `figures/numbers.md`, "Break-even scans" (from `breakeven.json`) |
-| 25-credit term costs about 0.04 points | text | $7\times0.0058=0.041$ |
+| cohort (condition A): 200 plans legal, complete, every first solve stopped at 60 s; 7 flagged, (1, 8, 0) -> (0, 8, 0) at 240 s, kept, 193 unchanged; Table "Cohort"; paired differences (-2.98, -8.68, -0.18, -0.26, +5.37, -0.30, 2.60, 3.57) | report | `results/main/solver-asp_opt/report.md` (tables, "Plans the validator accepts", "Solver status"); `figures/numbers.md`, "re-solve (step 3r)" |
+| first-attempt GPA +0.009 [-0.001, 0.018] | report | `figures/numbers.md`, "Paired differences" |
+| graduation semesters 4 (46), 5 (105), 6 (49); records 7-12; loads median 24, 80 %, no term above 25 after the re-solve; 101 opted-in plans with summers (75 with 2, 26 with 1) of 7 to 12 credits, 99 with none | report | `figures/numbers.md`, "Graduation semester", "Solver plan loads" |
+| break-even: 0.181; 0.0028 [0.0012, 0.0044]; 0.019 [0.008, 0.029]; bound 3.33, every resample | report | `figures/numbers.md`, "Break-even scans" (from `breakeven.json`) |
+| 25-credit term costs about 0.02 points | text | $7\times0.0028=0.020$ |
 | realism: 37 of 39 loads within the band (22 in semester 6, 19 in 7); 115 scores, mean 8.33, no failure; 8 038, 6.56, 7.3 % | report | `figures/numbers.md` "Realism"; `anchors.md` |
 | speed summary: 46 of 47 | report | `planner_edits.md` |
 | conditions paragraph: same time rule for A, B, C; C on pool `main-nosummer`; S2 in the planner's own objective | text, code | `evaluation/plan_quality/solve.py` (`resolve_pass`, `RESOLVE_GOALS`), `config.toml` `resolve_time_limit = 240` |
-| Section "Conditions B and C": 200 valid, complete, proven in B and C; first pass proven 194 (B), 193 (C); 6 and 7 re-solved, S2 6 or 9 -> 0, same S1, proven | report | `figures/numbers.md`, "Conditions A, B and C" (first pass stopped by, final statuses, re-solve) |
+| Section "Conditions B and C": 200 valid, complete, proven in B and C; every first pass proven, none flagged | report | `figures/numbers.md`, "Conditions A, B and C" (first pass stopped by, final statuses, re-solve) |
 | Table "Conditions" (means, CIs, paired differences, break-even) | report | `figures/numbers.md`, "Conditions A, B and C"; B and C break-even also in each `report.md`, "Step 5" |
 | C graduation 7: 105, 8: 85, 9: 10 | report | `figures/numbers.md`, "solver graduation semester" of condition C |
-| about 15 times (0.083/0.0058 = 14.3, 0.093/0.0058 = 16.0); A median main semester 24 credits | text, report | ratio; `figures/numbers.md`, "Solver plan loads (condition A)" |
+| about 24 and 19 times (0.06802/0.002831 = 24.0, 0.05319/0.002831 = 18.8); A median main semester 24 credits | text, report | ratio; `figures/numbers.md`, "Solver plan loads (condition A)" |
 | Figure "Conditions" | report | `figures/cohort_conditions.pdf`, `figures/cohort_conditions_paired.pdf` (`python docs/latex/figures.py`) |
-| Section 5.3, what the results show (former discussion item 4): 0.78, 0.47, 4 to 7 M VND, about 0.4, below about 0.09 (B, C), 0.006 (A) | report | Table "Conditions" |
+| Section 5.3, what the results show (former discussion item 4): 0.78, 0.47, 4 to 9 M VND, 0.2 to 0.3, below 0.068 (B), 0.053 (C), 0.003 (A) | report | Table "Conditions" |
 
 ## Section 5 (Discussion, Limitations and Future Work)
 
@@ -396,7 +393,7 @@ Section 5.2, what the results show ("Speed is about proofs", 2026-12-11):
 |---|---|---|
 | CP-SAT 35, optimized 17; 36 of 36 runs | report | `versus_cpsat.md` Summary; 36 = 12 instances CP-SAT does not prove x 3 seeds |
 | Section 5.1 limitations: at most five courses and eight terms; 23 errors | input, report | `evaluation/constraint_cases/cases/*/*.toml`; `constraint_cases/results/mutation.md` (23 mutants) |
-| Section 5.2 limitations of the ablation study: old run 2026-12-04, 7 instances, 5 640 runs, about 12 h | report | as Section 4.3.1 (`ablation.md`; 5 640 = 47 x 20 x 2 x 3, estimate of 12 h from the ablation header note above) |
+| Section 5.2 limitations of the ablation study: 12 of 47 instances, 2 proofs in 1 440 runs | report | `ablation.md`, "Settings" and "Derived figures" |
 | Section 5.1: all 191 rows pass on all three solvers (run of 2026-12-16) | report | `constraint_cases/results/report.md`: "Rows with a failure on any solver: 0", "Every solver" table 191/191 (as the Section 4 results row); replaced the historical 160-row sentence 2026-12-13 |
 | Section 5.2 limitations of the LLM trials: five development answers, 29 of 130 held-out trials, infeasible cases and repeats not run; 15 of 15 held-out claims cite summers, 12 of them from 17 no-summer students; 15 of 29 | report | `python -m evaluation.solver_vs_llm.score_llm results/llm/pilot.jsonl` (`Trials scored: 5`); `score_llm results/llm/heldout.jsonl` (as the held-out results row) |
 | Section 5.2, what the results show: LLM 0 of 29 valid, interval up to 0.12; 15 false claims; 12 plans, none valid | report | `heldout.score.md` (as the held-out results row) |
@@ -406,7 +403,7 @@ Section 5.2, what the results show ("Speed is about proofs", 2026-12-11):
 | Section 5, the branch solver: 184 rows; 564 equal runs; 276 vs 270, 230 vs 260; proves the 2 pairs open in both other solvers | report | as the branch-solver rows of Section 4 |
 
 
-**Removed 2026-12-11 (user):** every measurement from runs before the new instance set: F1's 9 to 3, the explain-mode timings of F2, F3, F5 and Table "Explain" (KHMT student), the S8-bound timing, "all 141 runs", and the Explain Speed evaluation subsection. The ablation stays, labelled old run.
+**Removed 2026-12-11 (user):** every measurement from runs before the new instance set: F1's 9 to 3, the explain-mode timings of F2, F3, F5 and Table "Explain" (KHMT student), the S8-bound timing, "all 141 runs", and the Explain Speed evaluation subsection. The ablation stayed, labelled old run, until its rerun of 2026-12-17.
 
 ## Repair and explanation (Section 3.4 method; Q1: Section 4.2.3; Q2: Section 4.3.3; Section 5)
 
