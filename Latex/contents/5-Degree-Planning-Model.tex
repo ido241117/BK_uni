@@ -14,7 +14,7 @@
 \providecommand{\gp}{\mathit{gp}}
 \providecommand{\cnt}{\mathit{cnt}}
 \providecommand{\Q}{\mathbb{Q}}
-\providecommand{\Qp}{\mathbb{Q}_{+}}
+\providecommand{\Qp}{\mathbb{Q}_{\ge 0}}
 \providecommand{\Ns}{\mathbb{N}^{*}}
 
 \section{Degree Planning Model and Methods}
@@ -83,7 +83,7 @@ The degree requires 128 credits. Compulsory courses supply 99 of them (77\%), in
 A student may follow the general Computer Science track or declare one of five named specializations, which restrict the choice of specialized electives. Outside the 128 credits, the curriculum has five requirements without credits: two physical-education courses, defence education, student activities, and the English graduation condition. The planner does not schedule them.
 
 \paragraph{When a course can be taken.}
-The academic year has two regular semesters and an optional summer semester. Within it, four kinds of rule restrict the placement of a course:
+The academic year has two regular semesters and an optional summer semester. A three-digit code names each semester: the first two digits give the year in which the academic year starts, and the last is 1 or 2 for a regular semester and 3 for the summer. For example, 262 is the second regular semester of the academic year 2026--2027. Within an academic year, four kinds of rule restrict the placement of a course:
 \begin{itemize}
   \item \emph{Relations between courses.} A prerequisite must be passed in an earlier semester, whereas a corequisite may also be taken in the same semester. The curriculum also contains \emph{prior study} (HT), which the regulation does not define; this report treats it as a prerequisite.
   \item \emph{Course level.} Level-2 courses require 28 accumulated credits, and courses of level~3 and above require 56~\cite{HCMUT285,BKSI80}.
@@ -289,7 +289,7 @@ $f:A\to B$ & A function $f$ that gives each element of $A$ one value in $B$ \\
 $A\times B$ & All pairs $(a,b)$ with $a\in A$ and $b\in B$ \\
 $A\setminus B$, $|A|$, $\emptyset$ & The elements of $A$ that are not in $B$; the number of elements of $A$; the empty set \\
 $\lceil x\rceil$ & $x$ rounded up to an integer \\
-$\bot$ & The special grade ``not graded yet'' \\
+$\bot$ & The symbol \emph{bottom}. In computer science it stands for a missing or undefined value, similar to \emph{null} in programming, so this report uses it as the special grade ``not graded yet'' \\
 \midrule
 $m$, $i$, $k$ & A module (course), a semester number, and an attempt number \\
 $H$ & A module group, which is a set of modules \\
@@ -337,7 +337,7 @@ $M$ & The set of modules. \\
 $G$ & The set of module groups. Each group $H\in G$ is a set of modules, $H\subseteq M$; groups may overlap. \\
 $c:M\to\Qp$ & $c(m)$ is the number of credits of module $m$. \\
 $l:G\to\Qp$ & $l(H)$ is the minimum number of credits required from group $H$. If the regulation gives no minimum, $l(H)=0$. \\
-$u:G\to\Qp\cup\{+\infty\}$ & $u(H)$ is the maximum number of credits counted for group $H$. If the regulation gives no maximum, $u(H)=+\infty$. Setting $l(H)=u(H)$ requires an exact number of credits. \\
+$u:G\to\Qp\cup\{+\infty\}$ & $u(H)$ is the maximum number of credits counted for group $H$. The notation $\Qp\cup\{+\infty\}$ means that this value is either a number in $\Qp$ or the additional symbol $+\infty$ (infinity). We write $u(H)=+\infty$ when the regulation gives no maximum. Setting $l(H)=u(H)$ requires an exact number of credits. \\
 $\tau:\{1,\dots,n\}\to T$ & $\tau(i)$ is the type of semester $i$, taken from a set of types $T$ such as $\{\text{regular},\text{summer}\}$. \\
 $\Offer(i,m)$ & True if module $m$ is offered in semester $i$, and false otherwise. \\
 \end{tabularx}
@@ -439,7 +439,9 @@ A \emph{constraint} is a set $r\subseteq\Plans$, and a plan $\pl$ \emph{satisfie
 \end{conceptbox}
 
 \paragraph{The forms of a rule.}
-All the objects that a rule may refer to are now available. Tables~\ref{tab:module-constraints} and~\ref{tab:group-attempt-constraints} list the general forms from which an institution writes its constraints. Each form has a code, such as (M3), by which the HCMUT rules refer to it later. Three forms use \emph{clauses}. A clause $O\subseteq M$ is a set of alternatives, of which the student needs at least one; when a module has several clauses, each of them must be met. For example, $\mathit{Pre}(m)=\{\{a\},\{b,d\}\}$ means ``$a$, and also $b$ or $d$''.
+All the objects that a rule may refer to are now available. Tables~\ref{tab:module-constraints} and~\ref{tab:group-attempt-constraints} list the general forms from which an institution writes its constraints. Each form has a code, such as (M3), by which the HCMUT rules refer to it later.
+
+Three forms use \emph{clauses}, a term from propositional logic~\cite{Gomes2008SAT}. Here, a clause is a set $O\subseteq M$ of modules joined by ``or'': it is met when at least one of them meets the condition of the form. For every module $m$, the regulation gives three sets of clauses, $\mathit{Pre}(m)$ for prerequisites, $\mathit{Co}(m)$ for corequisites, and $\mathit{Pri}(m)$ for prior modules. The clauses of one set are joined by ``and'', so each of them must be met; in logic, this shape is called \emph{conjunctive normal form}. For example, $\mathit{Pre}(m)=\{\{a\},\{b,d\}\}$ means ``$a$, and also $b$ or $d$''.
 
 \begin{table}[!htb]
 \centering
@@ -663,7 +665,7 @@ Retake a course & (A1), (A2) & Any course may be retaken, so $r_{\mathrm{fail}}$
 \label{tab:hcmut-constraints}
 \end{table}
 
-Two rows of the table need a comment. First, the credits in (M2) are \emph{accumulated} credits, so an unused elective does not help to reach a milestone or a study year. Second, the course-level rule comes from Decision~285~\cite{HCMUT285}. Decision~1260 later repeals that clause~\cite{HCMUT1260}, and the project deliberately keeps it as a hard rule.
+Two rows of the table need a comment. First, the credits in (M2) are \emph{accumulated} credits, so an unused elective does not help to reach a milestone or a study year. Second, the course-level rule comes from Decision~285~\cite{HCMUT285}. Decision~1260 later repeals that provision~\cite{HCMUT1260}, and the project deliberately keeps it as a hard rule.
 
 \paragraph{Inputs and strategy.}
 The remaining layers need no new form. Section~\ref{subsubsec:planning-inputs} defines them as sets of plans, and Table~\ref{tab:csp-linear-forms} in the appendix gives their linear form. Only one request is specific to HCMUT: a summer that the student does not open is a skipped semester. The planner's strategy ranks plans by the objectives of Section~\ref{subsubsec:csp-objectives} and makes five further choices:
@@ -802,7 +804,19 @@ The first direction follows because each constraint is the variable reading of a
 The constraints share a property that matters for the choice of a solver: all of them can be written as linear inequalities over 0--1 variables. This section shows how, and then draws the conclusion.
 
 \paragraph{Reading the sets.}
-For a module $m$, let $r_m=1$ if the record contains a non-failed attempt of $m$ and $a_m=1$ if it contains any attempt, both constants. The record contributes fixed semester load $\ell_i$. The sets of the regulation then read on the variables as in Table~\ref{tab:csp-readings}.
+The rules are stated on sets such as $S_{<i}$, whereas the CSP has only the variables $x$ and $y$. Each set therefore needs an expression that takes the value 1 if a module belongs to it and 0 otherwise. Such an expression combines what the record already fixes with what the plan still decides.
+
+The fixed part consists of two constants, which are known before the search:
+\begin{itemize}
+  \item $r_m=1$ if the record contains a passed or pending attempt of module $m$, and $0$ otherwise;
+  \item $\ell_i$ is the number of credits already fixed in semester $i$, for example by a course that the student assumes to fail there.
+\end{itemize}
+Adding the planned part gives the following expressions for each planned semester $i\in P$. The superscript $<$ means ``before semester $i$'', and $\le$ means ``up to and including semester $i$'':
+\begin{itemize}
+  \item $P^<_{m,i}$ and $P^\le_{m,i}$ are 1 if $m$ is \emph{passed or pending} by that time. They carry two indices and should not be confused with the set $P$ of planned semesters;
+  \item $L_i$ is the load of semester $i$ in credits.
+\end{itemize}
+Table~\ref{tab:csp-readings} defines them. In the first row, for example, the sum counts the planned attempts of $m$ before semester $i$. If the record already contains a passed attempt, then $r_m=1$, the factor $1-r_m$ removes the sum, and $P^<_{m,i}=1$ in every semester. If $m$ was only failed, then $r_m=0$, and $P^<_{m,i}$ becomes 1 in the semester after the planned retake.
 
 \begin{table}[htbp]
 \centering
@@ -814,17 +828,16 @@ For a module $m$, let $r_m=1$ if the record contains a non-failed attempt of $m$
 $m\in S_{<i}$ & passed or pending before $i$ & $P^<_{m,i}=r_m+(1-r_m)\sum_{j\in P,\,j<i}x_{m,j}$ \\
 $m\in S_{\le i}$ & passed or pending by $i$ & $P^\le_{m,i}=r_m+(1-r_m)\sum_{j\in P,\,j\le i}x_{m,j}$ \\
 $m\in S$ & passed or pending at the end & $P^\le_{m,n}$ \\
-$m$ attempted before $i$ & any result before $i$ & $X^<_{m,i}=a_m+(1-a_m)\sum_{j\in P,\,j<i}x_{m,j}$ \\
 Load of semester $i$ & credits attempted in $i$ & $L_i=\sum_m c(m)x_{m,i}+\ell_i$ \\
 $m\in C_H$ & $m$ counted for group $H$ & $y_{m,H}$ \\
 \bottomrule
 \end{tabularx}
-\caption{The regulation's sets read on the decision variables.}
+\caption[The regulation's sets read on the decision variables.]{The regulation's sets read on the decision variables. Here $P$ is the set of planned semesters, $n$ the last one, and $c(m)$ the credits of module $m$; $r_m$ and $\ell_i$ are constants.}
 \label{tab:csp-readings}
 \end{table}
 
 \begin{conceptbox}{Exactness of the linear reading}
-If (P1) holds and the counted attempt is non-failed whenever one exists, the expressions in Table~\ref{tab:csp-readings} are exact, and the first four lie in $\{0,1\}$.
+If (P1) holds and the counted attempt is non-failed whenever one exists, the expressions in Table~\ref{tab:csp-readings} are exact, and the first three lie in $\{0,1\}$.
 \end{conceptbox}
 
 The reason is as follows. Recorded semesters are constant and precede every planned semester. A planned attempt has grade $\bot$, hence is pending and non-failed; by (P1), each planned sum is at most one, so the disjunction of a recorded and a planned attempt is exactly $r_m+(1-r_m)\sum x_{m,j}$.
@@ -899,32 +912,7 @@ Two courses are \emph{interchangeable} for an input if exchanging them turns eve
 \paragraph{Symmetry breaking.}
 These copies matter most in a proof of optimality, which has to exclude all of them. \emph{Symmetry breaking} avoids this work by keeping one representative. The ASP planner uses interchangeable electives in the order of their course codes. The CP-SAT model adds no such rule, so its answers are unaffected, but its proofs may take longer. The order is only a convention, and the course that it selects is not a recommendation.
 
-\subsubsection{Example: One Input and Its Solution}
-\label{subsubsec:solution-example}
-
-Table~\ref{tab:planner-io-example} completes the formulation with one input and its best solution, for a synthetic student. A semester code ends in 1 or 2 for a regular semester and in 3 for a summer, so 262 is the second regular semester of the academic year 2026--2027. The student has failed the specialized project \texttt{CO4029}, which must therefore be repeated before the capstone project \texttt{CO4337}. The planner places it in 262 and the capstone project in 271, the requested deadline.
-
-\begin{table}[!htb]
-\centering
-\small
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\multicolumn{2}{@{}l}{\emph{Input}} \\
-Degree program & \texttt{CS-2023-KHMT} \\
-History record & 32 courses passed (92 credits) by the end of semester 261; \texttt{CO4029} failed; specialization in Cybersecurity \\
-Requests & At most 17 credits per semester; finish by semester 271; summers 263, 273, and 283 open \\
-Preferences & None; default order of the objectives \\
-\midrule
-\multicolumn{2}{@{}l}{\emph{Output}} \\
-Semester 262 & \texttt{CO4029} (2), \texttt{SP1037} (2), three specialized-elective slots (3 each), one integration-project slot (1), one management-elective slot (3): 17 credits \\
-Summer 263 & Two specialized-elective slots (3 each): 6 credits \\
-Semester 271 & \texttt{CO4337} (4), the free-elective slot (9): 13 credits \\
-Result & Proven best for the objectives; 36 planned credits complete the 128 credits in semester 271 \\
-\bottomrule
-\end{tabularx}
-\caption{Input and output for one synthetic student, solved by the ASP planner. Credits are in parentheses.}
-\label{tab:planner-io-example}
-\end{table}
+This completes the formulation. Section~\ref{sec:real-case} applies it to a real student, from the request to the plans and the what-if questions.
 
 \subsection{Solver Encoding}
 \label{sec:solver-encoding}
@@ -934,50 +922,16 @@ The CSP defines which plans are legal, and an \emph{encoding} states this defini
 \subsubsection{Two Solvers and Two Styles of Programming}
 \label{subsubsec:solver-paradigms}
 
-clingo~\cite{Gebser2019clingo} solves programs written in \emph{answer set programming} (ASP), a form of logic programming. A \emph{choice rule} lets the solver select the courses of a plan, ordinary rules derive what follows from the selection, and a rule without a head forbids a situation. CP-SAT, the solver of Google OR-Tools, belongs to \emph{constraint programming} (CP): a Python program declares variables with finite domains and states constraints over them. Table~\ref{tab:solver-paradigms} compares how the two solvers state a problem, find a plan, and prove that it is the best one.
-
-\begin{table}[!htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{Aspect} & \textbf{clingo} & \textbf{CP-SAT} \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Stating the problem}} \\
-Style of programming & Answer set programming: rules that choose, derive, and forbid & Constraint programming: variables, domains, and constraints \\
-Formulation it leans toward & SAT: logical statements over Boolean atoms & ILP: linear inequalities over 0--1 variables \\
-Decision $x_{m,i}$ & An atom, \texttt{take(C,S)} & A Boolean variable, \texttt{x[c,i]} \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Finding a plan}} \\
-Before the search & Grounding: the variables of every rule are replaced by the courses and semesters of the input & Presolve: fixed variables are removed, and inequalities are tightened or merged \\
-Search & Assumes a value, derives the consequences, and learns a constraint from every conflict & The same, combined with arithmetic bounds on the sums and with linear relaxations \\
-\midrule
-\multicolumn{3}{@{}l}{\emph{Proving that it is the best one}} \\
-Ordered objectives & One search; each objective has its own priority level & One search; the objectives are added into one weighted sum \\
-Proof & No plan is better than the last one found & A lower bound on the sum reaches the value of the best plan \\
-\bottomrule
-\end{tabularx}
-\caption{How clingo and CP-SAT state a problem, find a plan, and prove that it is the best one.}
-\label{tab:solver-paradigms}
-\end{table}
+clingo~\cite{Gebser2019clingo} solves programs written in \emph{answer set programming} (ASP), a form of logic programming. A \emph{choice rule} lets the solver select the courses of a plan, ordinary rules derive what follows from the selection, and a rule without a head forbids a situation. CP-SAT, the solver of Google OR-Tools, belongs to \emph{constraint programming} (CP): a Python program declares variables with finite domains and states constraints over them.
 
 The main difference is the kind of statement that comes naturally. Both solvers fit the model of Section~\ref{sec:csp-formulation}, because a linear 0--1 constraint can be read as a logical rule or as an inequality. A condition such as ``the prerequisite is passed earlier'' is a logical statement, which ASP expresses directly and CP-SAT needs as an inequality. A limit on the credits of a semester is the reverse: it is an inequality in CP-SAT, whereas ASP needs an aggregate, an addition to its logical core. The second difference concerns the objectives. clingo keeps them apart and compares two plans level by level. CP-SAT minimizes a single number, so the model multiplies every objective by a weight that exceeds the largest possible total of all lower ones. Both forms rank the plans in the same order. The weights grow quickly with the number of objectives, however, and a sum that would become too large is split into parts that are minimized one after the other.
 
 \subsubsection{Set-Based ASP and the ASP Planner}
 \label{subsubsec:asp-encodings}
 
-The constraints were written for clingo in two ways. The first follows the mathematics of Section~\ref{subsec:regulation-representation}, and the second speaks about courses and semesters directly.
+The constraints were written for clingo in two ways. The first follows the mathematics of Section~\ref{subsec:regulation-representation}, and the second speaks about courses and semesters directly. Table~\ref{tab:asp-two-encodings} shows two representative constraints in both encodings, abridged from the programs.
 
-\paragraph{The set-based ASP.}
-Hahn et al.~\cite{Hahn2024} accompany their representation of study regulations with an ASP encoding, and the first encoding of this work builds on it. Its central predicate, \texttt{in(E,A)}, says that element \texttt{E} belongs to set \texttt{A}. A rule of the regulation is written as a \emph{declaration} about named sets, for example that one set is a subset of another or that the credits of a set reach a minimum. A small generic layer then turns every declaration into a constraint. The advantage is the short way from the regulation to the program: whoever has stated a rule over sets can almost copy it.
-
-\paragraph{The ASP planner.}
-The second encoding drops the set layer. It first computes the \emph{cells}, the pairs of course and semester that are possible at all, and the solver chooses among them. Every rule then derives a named violation \texttt{viol(F,K,X)}: instance \texttt{K} of the constraint family \texttt{F} is broken, with detail \texttt{X}. A single statement forbids all violations when a plan is generated. Because the violations have names, the same program can also report them, which Section~\ref{sec:rule-explanations} uses for explanations. The project plans with this encoding and keeps the set-based ASP as a reference.
-
-Table~\ref{tab:asp-two-encodings} shows three representative constraints in both encodings, abridged from the programs.
-
-\begin{table}[!htbp]
+\begin{table}[!ht]
 \centering
 \lstset{basicstyle=\ttfamily\scriptsize,numbers=none,frame=none,backgroundcolor={},aboveskip=0pt,belowskip=0pt,breakindent=8pt}
 \footnotesize
@@ -986,23 +940,7 @@ Table~\ref{tab:asp-two-encodings} shows three representative constraints in both
 \toprule
 \textbf{Set-based ASP} & \textbf{ASP planner} \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{(1) A course is planned in at most one semester}} \\
-\begin{lstlisting}
-{ in(E,s(I)) } :- in(E,m),
-                  I = t+1..horizon.
-empty(int(s(I),s(J))) :- I = 1..horizon,
-               J = 1..horizon, I < J.
-% generic layer
-:- empty(A), in(E,A).
-\end{lstlisting} &
-\begin{lstlisting}
-{ take(C,S) : cell(C,S) } 1 :-
-                  plannable(C), not chk.
-\end{lstlisting} \\
-Every course may enter the set \texttt{s(I)} of every future semester; the sets of two semesters have an empty intersection. &
-The solver picks at most one cell per course. Semesters in which the course cannot be taken have no cell. \\
-\midrule
-\multicolumn{2}{@{}l}{\emph{(2) A prerequisite is passed in an earlier semester}} \\
+\multicolumn{2}{@{}l}{\emph{(1) A prerequisite is passed in an earlier semester}} \\
 \begin{lstlisting}
 in(E,ok_before(J)) :- in(E,ok(I)),
                 I < J, J = 1..horizon.
@@ -1022,7 +960,7 @@ viol(m3,(C,K),S) :- att(C,S),
 The set of courses passed before semester \texttt{J} is built for every \texttt{J} from the record and the plan. &
 ``Passed by semester \texttt{S}'' is carried forward one semester at a time. Passed courses of the record are handled by a separate rule. \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{(3) The credits of a semester stay within the student's limit}} \\
+\multicolumn{2}{@{}l}{\emph{(2) The credits of a semester stay within the student's limit}} \\
 \begin{lstlisting}
 sum(s(I),c,leq,X) :- load_cap(I,X), I > t.
 % generic layer
@@ -1040,20 +978,26 @@ One declaration. Its meaning is defined in the generic layer, which serves every
 One aggregate over the planned courses and the assumed failures. The violation names the semester. \\
 \bottomrule
 \end{tabular}
-\caption{Three representative constraints in the two ASP encodings. The ASP planner also contains the statement \texttt{:- viol(F,K,X), gen.}, which forbids every violation when a plan is generated.}
+\caption{Two representative constraints in the two ASP encodings. The ASP planner also contains the statement \texttt{:- viol(F,K,X), gen.}, which forbids every violation when a plan is generated.}
 \label{tab:asp-two-encodings}
 \end{table}
 
-The table shows where the effort lies. In the set-based ASP, a rule of the regulation is short, but its meaning depends on the generic layer and on the sets built before it. In the ASP planner, a rule is longer but can be read on its own.
+\paragraph{The set-based ASP.}
+Hahn et al.~\cite{Hahn2024} accompany their representation of study regulations with an ASP encoding, and the first encoding of this work builds on it. Its central predicate, \texttt{in(E,A)}, says that element \texttt{E} belongs to set \texttt{A}. A rule of the regulation is written as a \emph{declaration} about named sets, for example that one set is a subset of another or that the credits of a set reach a minimum. A small generic layer then turns every declaration into a constraint. The advantage is the short way from the regulation to the program: whoever has stated a rule over sets can almost copy it.
+
+\paragraph{The ASP planner.}
+The second encoding drops the set layer. It first computes the \emph{cells}, the pairs of course and semester that are possible at all, and the solver chooses among them. Every rule then derives a named violation \texttt{viol(F,K,X)}: instance \texttt{K} of the constraint family \texttt{F} is broken, with detail \texttt{X}. A single statement forbids all violations when a plan is generated. Because the violations have names, the same program can also report them, which Section~\ref{sec:rule-explanations} uses for explanations. The project plans with this encoding and keeps the set-based ASP as a reference.
+
+Table~\ref{tab:asp-two-encodings} shows where the effort lies. In the set-based ASP, a rule of the regulation is short, but its meaning depends on the generic layer and on the sets built before it. In the ASP planner, a rule is longer but can be read on its own.
 
 The caveat of the set-based ASP therefore concerns the programmer and not the solver. To add a rule correctly, one has to know the set representation: which sets exist, whether they contain the record, the plan, or both, and how the generic layer reads a declaration. An ASP programmer who does not know the representation will find this encoding harder to understand, although it is the closer translation of the regulation.
 
 \subsubsection{The ASP Planner and the CP-SAT Model}
 \label{subsubsec:solver-constraint-encoding}
 
-The CP-SAT model is written independently of both ASP programs. It has one Boolean variable \texttt{x[c,i]} for each course \texttt{c} that is still open and each future semester \texttt{i}. Table~\ref{tab:solver-constraint-encoding} sets its code beside that of the ASP planner for three constraints of different kinds: a relation between two courses, a sum over a semester, and a sum that applies only if a course is taken.
+The CP-SAT model is written independently of both ASP programs. It has one Boolean variable \texttt{x[c,i]} for each course \texttt{c} that is still open and each future semester \texttt{i}. Table~\ref{tab:solver-constraint-encoding} sets its code beside that of the ASP planner for two constraints of different kinds: a relation between two courses, and a sum of credits that applies only if a course is taken.
 
-\begin{table}[!htbp]
+\begin{table}[!ht]
 \centering
 \lstset{basicstyle=\ttfamily\scriptsize,numbers=none,frame=none,backgroundcolor={},aboveskip=0pt,belowskip=0pt,breakindent=8pt}
 \footnotesize
@@ -1080,22 +1024,7 @@ for i in sems:
   model.add(attempt[c,i] <= before(r,i))
 \end{lstlisting} \\
 \midrule
-\multicolumn{2}{@{}l}{\emph{(2) The credits of a semester stay within the student's limit}} \\
-\begin{lstlisting}
-viol(cap,S,0) :- usable(S), load_cap(S,M),
-  M < #sum{ Cr,C,t : take(C,S),
-                     credits(C,Cr) ;
-            Cr,C,f : fixed(C,S),
-                     credits(C,Cr) }.
-\end{lstlisting} &
-\begin{lstlisting}
-load[i] = sum(credits[c] * x[c,i]
-              for c in open_courses)
-          + fail_load[i]
-model.add(load[i] <= hi)
-\end{lstlisting} \\
-\midrule
-\multicolumn{2}{@{}l}{\emph{(3) A graduation module needs a number of accumulated credits}} \\
+\multicolumn{2}{@{}l}{\emph{(2) A graduation module needs a number of accumulated credits}} \\
 \begin{lstlisting}
 viol(m2,C,S) :- att(C,S),
   need_upto(C,Q), rec_cr(H),
@@ -1110,15 +1039,15 @@ model.add(acc_before(i) + acc_load[i]
 \end{lstlisting} \\
 \bottomrule
 \end{tabular}
-\caption{Three representative constraints in the ASP planner and in the CP-SAT model, abridged from the programs. An attempt (\texttt{att}, \texttt{attempt}) is a planned course or an assumed failure, which is why the failed courses (\texttt{fixed}, \texttt{fail\_load}) add to the load. Special cases for retakes are left out.}
+\caption{Two representative constraints in the ASP planner and in the CP-SAT model, abridged from the programs. An attempt (\texttt{att}, \texttt{attempt}) is a planned course or an assumed failure. Special cases for retakes are left out.}
 \label{tab:solver-constraint-encoding}
 \end{table}
 
 Three differences are visible in the code:
 \begin{itemize}
   \item \textbf{Time.} In the ASP planner, ``passed by semester \texttt{S}'' is an atom that is carried from one semester to the next. In CP-SAT it is a sum over the earlier semesters, which is 0 or~1 because a course is planned at most once.
-  \item \textbf{Direction.} An ASP rule describes when a constraint is \emph{broken}, whereas CP-SAT states what must \emph{hold}. The inequality signs of constraints~(2) and~(3) are therefore reversed.
-  \item \textbf{Names.} Every violation in the ASP planner carries the name of its family and instance. A CP-SAT constraint has no such name, so the model alone can say that no plan exists, but not which rule is responsible.
+  \item \textbf{Direction.} An ASP rule describes when a constraint is \emph{broken}, whereas CP-SAT states what must \emph{hold}. The inequality sign of constraint~(2) is therefore reversed.
+  \item \textbf{Names.} Every violation in the ASP planner carries the name of its family and instance. A CP-SAT constraint has no such name, so the model alone can say that no plan exists, but not which rule is responsible. CP-SAT therefore needs an extra layer around the model: a separate validator to check a draft, and repeated solves with changed inputs to explain or repair a request (Section~\ref{subsubsec:heuristic-method}).
 \end{itemize}
 Despite these differences, the two programs are meant to describe the same legal plans. Section~\ref{sec:evaluation} tests where they do and measures how fast each solver is.
 
@@ -1207,10 +1136,5 @@ Four compulsory courses $A$, $B$, $C$, and $D$ have three credits each, and a se
   \{\text{closed summer},\ \text{pin of }D,\ \text{prerequisite of }D\}.
 \end{gather*}
 There are two repairs. Either the summer is opened, so that $A$ and $C$ come first, or both pins are removed. The heuristic finds the first repair, because it is a single change. It cannot find the second, because the removal of one pin leaves the other conflict in place.
-
-\paragraph{Which method is implemented where.}
-Both methods are defined on the constraints and not on one solver. In this phase, the formal method is part of the ASP planner, whose named violations provide the required instances. The heuristic method works around either solver.
-
-\textbf{The software uses the heuristic method.} There, an answer should be a button that the student can press, such as ``open this summer'' or ``remove the deadline'', and each option of the heuristic corresponds to one setting of the planning page. The formal method is part of the planner's code, but it is not yet connected to the web application. Section~\ref{sec:q2-infeasible} measures both methods and suggests how they could be combined.
 
 \newpage

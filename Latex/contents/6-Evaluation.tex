@@ -47,7 +47,7 @@ A real student & What do priorities and what-if questions change? & One real rec
 The \emph{ASP planner}, the \emph{set-based ASP}, and the \emph{CP-SAT} model are those of Section~\ref{sec:solver-encoding}. For diagnosis, the \emph{formal method} runs in the ASP planner, and the \emph{heuristic method} runs on CP-SAT.
 
 \paragraph{The judge.}
-An independent validator checks every plan in this section. It is written in plain Python and shares no encoding with the solvers. The values of the objectives are always recomputed from the plan and never taken from the solver's own report. The limits of the evidence are collected in Section~\ref{subsubsec:modeling-limitations}.
+An independent validator checks every plan in this section. It is written in plain Python and shares no encoding with the solvers. The values of the objectives are always recomputed from the plan and never taken from the solver's own report. The limits of the evidence are collected in Section~\ref{sec:modeling-discussion}.
 
 \subsection{Metrics}
 \label{sec:eval-metrics}
@@ -134,47 +134,7 @@ An encoding that forgot either rule would answer 262 in the first run and fail. 
 
 \paragraph{What the cases cover.}
 \label{subsubsec:case-coverage}
-Table~\ref{tab:eval-constraint-families} lists the cases by the rule they test. The elective rules receive the most cases because they are the hardest to state: a course may belong to one group, overflow into another, replace a free elective, or count nowhere. Retakes and assumed failures also receive many, since both are exceptions to ``a course is taken once'' and must still obey every other rule.
-
-\begin{table}[htbp]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}Xrrr@{}}
-\toprule
-\textbf{Rules} & \textbf{Questions the cases ask} & \textbf{Check} & \textbf{Solve} & \textbf{Rows} \\
-\midrule
-\multicolumn{5}{@{}l}{\emph{Degree requirements}} \\
-Compulsory courses and record & Is every requirement met, with passed courses not repeated and failed ones retaken? & 6 & 6 & 15 \\
-Elective groups & Is the elective that fits chosen when two look alike? & 0 & 5 & 9 \\
-Free electives and surplus & Where does a surplus course count, and when may it not be planned? & 19 & 10 & 32 \\
-Specialization & Does a declared specialization restrict its group? & 2 & 1 & 4 \\
-Condition courses & Are courses with 0 credits left out of the plan? & 5 & 0 & 5 \\
-\midrule
-\multicolumn{5}{@{}l}{\emph{Order and timing}} \\
-Prerequisites & Is the earlier semester enforced? & 2 & 2 & 6 \\
-Corequisites & Is the same semester allowed, and a later one refused? & 2 & 1 & 3 \\
-Offerings & Is a course planned only where it runs? & 5 & 4 & 13 \\
-Course levels & Do higher-level courses wait for the right year? & 2 & 1 & 4 \\
-Credit milestones & Do capstone courses wait for enough credits? & 4 & 1 & 6 \\
-Summers & Does a summer stay closed until the student opens it? & 3 & 3 & 8 \\
-\midrule
-\multicolumn{5}{@{}l}{\emph{Load and student requests}} \\
-Loads & Are the school's limits soft and the student's own limits hard? & 5 & 4 & 11 \\
-Skipped semesters, limits, deadlines & Is each request followed? & 4 & 6 & 14 \\
-Locked and pinned courses & Does a pin hold, and does it still obey the rules? & 2 & 3 & 9 \\
-Frozen semesters & Are only locked courses kept there? & 2 & 1 & 4 \\
-Requested retakes & Is the retake planned, without counting credits twice? & 2 & 8 & 18 \\
-Assumed failures & Does a failure take load, earn nothing, and force a later retake? & 3 & 6 & 15 \\
-\midrule
-Interactions & Do two rules together give the right answer? & 0 & 6 & 15 \\
-\midrule
-\textbf{All} & & \textbf{68} & \textbf{68} & \textbf{191} \\
-\bottomrule
-\end{tabularx}
-\caption{Constraint cases by rule. \emph{Rows} adds the solves without a rule to the cases.}
-\label{tab:eval-constraint-families}
-\end{table}
+The 136 cases, half of them check cases and half solve cases, cover the degree requirements, the order and timing of courses, the loads, the student's requests, and the interactions between rules. Appendix~\ref{app:constraint-cases} lists them by the rule they test. The elective rules receive the most cases because they are the hardest to state: a course may belong to one group, overflow into another, replace a free elective, or count nowhere. Retakes and assumed failures also receive many, since both are exceptions to ``a course is taken once'' and must still obey every other rule.
 
 Three further cases illustrate the reasoning behind the expected answers:
 \begin{itemize}
