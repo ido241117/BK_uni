@@ -1,0 +1,4210 @@
+[
+  {
+    "id": "e901c15b-bc54-4f76-945c-f1af319e4a53",
+    "created_at": "2026-11-20T11:36:13.970Z",
+    "updated_at": "2026-11-20T11:36:13.970Z",
+    "curriculum_id": "ab965098-d4fb-49c8-99d0-997bc2080969",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1d249555-b69b-4e8c-b6e7-ba7ff9dd8d9d",
+    "created_at": "2026-11-20T11:36:14.329Z",
+    "updated_at": "2026-11-20T11:36:14.329Z",
+    "curriculum_id": "ab965098-d4fb-49c8-99d0-997bc2080969",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a82e5136-3994-4274-ac5e-1dfa48ff615c",
+    "created_at": "2026-11-20T11:36:14.672Z",
+    "updated_at": "2026-11-20T11:36:14.672Z",
+    "curriculum_id": "ab965098-d4fb-49c8-99d0-997bc2080969",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "466b3208-bbed-414b-a0f2-55a6512ade06",
+    "created_at": "2026-11-20T11:36:14.995Z",
+    "updated_at": "2026-11-20T11:36:14.995Z",
+    "curriculum_id": "ab965098-d4fb-49c8-99d0-997bc2080969",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "2df760a4-c1e1-4e30-a86f-d3b0fcfb7edd",
+    "created_at": "2026-11-20T11:38:13.546Z",
+    "updated_at": "2026-11-20T11:38:13.546Z",
+    "curriculum_id": "cb5c238f-6240-429f-8923-5bf7aff0fa62",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "0472007f-e35f-48bf-8bfd-7df670f57a88",
+    "created_at": "2026-11-20T11:38:13.833Z",
+    "updated_at": "2026-11-20T11:38:13.833Z",
+    "curriculum_id": "cb5c238f-6240-429f-8923-5bf7aff0fa62",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "6ab5cf9d-d1aa-4be5-8984-08ec2285f941",
+    "created_at": "2026-11-20T11:38:14.134Z",
+    "updated_at": "2026-11-20T11:38:14.134Z",
+    "curriculum_id": "cb5c238f-6240-429f-8923-5bf7aff0fa62",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "41179c38-fe74-4c6f-854a-62d0eae38a88",
+    "created_at": "2026-11-20T11:38:14.419Z",
+    "updated_at": "2026-11-20T11:38:14.419Z",
+    "curriculum_id": "cb5c238f-6240-429f-8923-5bf7aff0fa62",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "c37306cf-2a71-4aa8-b26f-d6c50f0a930a",
+    "created_at": "2026-11-20T11:40:34.419Z",
+    "updated_at": "2026-11-20T11:40:34.419Z",
+    "curriculum_id": "b155344d-4698-45bc-9e2b-e48eac12d21b",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "d6927612-77a2-450b-8b51-210f61779f43",
+    "created_at": "2026-11-20T11:40:34.731Z",
+    "updated_at": "2026-11-20T11:40:34.731Z",
+    "curriculum_id": "b155344d-4698-45bc-9e2b-e48eac12d21b",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "6bf309af-7051-4b4f-8f25-51d8e3703f3a",
+    "created_at": "2026-11-20T11:40:34.971Z",
+    "updated_at": "2026-11-20T11:40:34.971Z",
+    "curriculum_id": "b155344d-4698-45bc-9e2b-e48eac12d21b",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "f0a42c08-f9f1-4bc7-9f2c-e4292f7d5229",
+    "created_at": "2026-11-20T11:40:35.211Z",
+    "updated_at": "2026-11-20T11:40:35.211Z",
+    "curriculum_id": "b155344d-4698-45bc-9e2b-e48eac12d21b",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "3785a78d-7bd5-4e43-82d5-c3b1d346fda8",
+    "created_at": "2026-11-20T11:41:50.563Z",
+    "updated_at": "2026-11-20T11:41:50.563Z",
+    "curriculum_id": "95c7a321-a20d-4ffe-9f9d-95a3793070c7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "35419ed7-3c41-489f-8ebd-570a21601b8f",
+    "created_at": "2026-11-20T11:41:50.869Z",
+    "updated_at": "2026-11-20T11:41:50.869Z",
+    "curriculum_id": "95c7a321-a20d-4ffe-9f9d-95a3793070c7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "52107b04-408b-4760-bdf1-a0ba1d0b251a",
+    "created_at": "2026-11-20T11:41:51.136Z",
+    "updated_at": "2026-11-20T11:41:51.136Z",
+    "curriculum_id": "95c7a321-a20d-4ffe-9f9d-95a3793070c7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "e1327e94-11ba-4012-9e11-f7bee91a799d",
+    "created_at": "2026-11-20T11:41:51.407Z",
+    "updated_at": "2026-11-20T11:41:51.407Z",
+    "curriculum_id": "95c7a321-a20d-4ffe-9f9d-95a3793070c7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "16465c7b-9331-4773-a982-6d73e4433843",
+    "created_at": "2026-11-20T11:42:40.817Z",
+    "updated_at": "2026-11-20T11:42:40.817Z",
+    "curriculum_id": "c63246ce-0c83-4091-83ed-7c210cafc890",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "68bf5096-ecb9-4167-841a-05343511b02a",
+    "created_at": "2026-11-20T11:42:41.030Z",
+    "updated_at": "2026-11-20T11:42:41.030Z",
+    "curriculum_id": "c63246ce-0c83-4091-83ed-7c210cafc890",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "4fc200d3-c569-4830-9599-e85cfd70f30e",
+    "created_at": "2026-11-20T11:42:41.250Z",
+    "updated_at": "2026-11-20T11:42:41.250Z",
+    "curriculum_id": "c63246ce-0c83-4091-83ed-7c210cafc890",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "79109f64-e6ad-4392-bd78-35f2c7719c6b",
+    "created_at": "2026-11-20T11:42:41.458Z",
+    "updated_at": "2026-11-20T11:42:41.458Z",
+    "curriculum_id": "c63246ce-0c83-4091-83ed-7c210cafc890",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "1611e7ef-6b1c-47a8-b03d-0a59ae79a3d3",
+    "created_at": "2026-11-20T11:43:46.935Z",
+    "updated_at": "2026-11-20T11:43:46.935Z",
+    "curriculum_id": "a8c764f0-5a24-4a03-92fb-d3e23f71d9ac",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "14f58940-9df9-490b-9b21-5b54d57e71ff",
+    "created_at": "2026-11-20T11:43:47.285Z",
+    "updated_at": "2026-11-20T11:43:47.285Z",
+    "curriculum_id": "a8c764f0-5a24-4a03-92fb-d3e23f71d9ac",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7f887567-a178-4629-a66b-7879af9fd16c",
+    "created_at": "2026-11-20T11:43:47.822Z",
+    "updated_at": "2026-11-20T11:43:47.822Z",
+    "curriculum_id": "a8c764f0-5a24-4a03-92fb-d3e23f71d9ac",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "4325368e-ad20-460e-a22c-ffa271f654f2",
+    "created_at": "2026-11-20T11:43:48.407Z",
+    "updated_at": "2026-11-20T11:43:48.407Z",
+    "curriculum_id": "a8c764f0-5a24-4a03-92fb-d3e23f71d9ac",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "edda0e7d-b5cc-4bcd-865f-a269a8a406f7",
+    "created_at": "2026-11-20T11:44:48.391Z",
+    "updated_at": "2026-11-20T11:44:48.391Z",
+    "curriculum_id": "b7fc3323-53ba-4c4e-9fbd-4c3f89ca8bc6",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a5f7a7d8-9bd5-430d-9b93-a80f86b08476",
+    "created_at": "2026-11-20T11:44:48.656Z",
+    "updated_at": "2026-11-20T11:44:48.656Z",
+    "curriculum_id": "b7fc3323-53ba-4c4e-9fbd-4c3f89ca8bc6",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "96b481ae-1608-434b-b7e7-ee0bba74be5d",
+    "created_at": "2026-11-20T11:44:48.918Z",
+    "updated_at": "2026-11-20T11:44:48.918Z",
+    "curriculum_id": "b7fc3323-53ba-4c4e-9fbd-4c3f89ca8bc6",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "60dbb7f7-917b-4d75-b9fe-ca0e43bcfb29",
+    "created_at": "2026-11-20T11:44:49.186Z",
+    "updated_at": "2026-11-20T11:44:49.186Z",
+    "curriculum_id": "b7fc3323-53ba-4c4e-9fbd-4c3f89ca8bc6",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "350626af-8694-4999-9794-e317083ba33e",
+    "created_at": "2026-11-20T11:45:36.370Z",
+    "updated_at": "2026-11-20T11:45:36.370Z",
+    "curriculum_id": "41c7294e-318d-4b77-99dc-5c1f208c0569",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "b1e863fb-446c-4e75-8abd-0620bfa882e0",
+    "created_at": "2026-11-20T11:45:36.571Z",
+    "updated_at": "2026-11-20T11:45:36.571Z",
+    "curriculum_id": "41c7294e-318d-4b77-99dc-5c1f208c0569",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "31d05bf4-5549-4885-8ebb-7c69b286e7f4",
+    "created_at": "2026-11-20T11:45:36.774Z",
+    "updated_at": "2026-11-20T11:45:36.774Z",
+    "curriculum_id": "41c7294e-318d-4b77-99dc-5c1f208c0569",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "2615de80-570e-434e-9574-c59ab618a3c2",
+    "created_at": "2026-11-20T11:45:36.991Z",
+    "updated_at": "2026-11-20T11:45:36.991Z",
+    "curriculum_id": "41c7294e-318d-4b77-99dc-5c1f208c0569",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "80a93742-c649-48bc-854d-693e082d6feb",
+    "created_at": "2026-11-20T11:46:56.320Z",
+    "updated_at": "2026-11-20T11:46:56.320Z",
+    "curriculum_id": "309fe062-a163-48da-8d9a-d6432e848f3c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "dc2b258d-08f9-4ed7-9976-1f0c2722f1eb",
+    "created_at": "2026-11-20T11:46:56.586Z",
+    "updated_at": "2026-11-20T11:46:56.586Z",
+    "curriculum_id": "309fe062-a163-48da-8d9a-d6432e848f3c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "eaeea6e1-9f63-4d7c-bd7e-6e8bc2e449cb",
+    "created_at": "2026-11-20T11:46:56.828Z",
+    "updated_at": "2026-11-20T11:46:56.828Z",
+    "curriculum_id": "309fe062-a163-48da-8d9a-d6432e848f3c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "83778619-2668-44c3-a73c-eb0cf52c5441",
+    "created_at": "2026-11-20T11:46:57.076Z",
+    "updated_at": "2026-11-20T11:46:57.076Z",
+    "curriculum_id": "309fe062-a163-48da-8d9a-d6432e848f3c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "e4217f7b-4da4-423d-a14c-17045780f46f",
+    "created_at": "2026-11-20T11:48:07.070Z",
+    "updated_at": "2026-11-20T11:48:07.070Z",
+    "curriculum_id": "799dc93f-0923-4c3c-8d00-457352a4429c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "e34a14ea-a73f-4610-bc15-efff544c47b0",
+    "created_at": "2026-11-20T11:48:07.307Z",
+    "updated_at": "2026-11-20T11:48:07.307Z",
+    "curriculum_id": "799dc93f-0923-4c3c-8d00-457352a4429c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "85889ee0-cb9f-4dd8-8b74-21321afed5cf",
+    "created_at": "2026-11-20T11:48:07.546Z",
+    "updated_at": "2026-11-20T11:48:07.546Z",
+    "curriculum_id": "799dc93f-0923-4c3c-8d00-457352a4429c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "57749bcd-9029-4a0f-b956-db994701b7bb",
+    "created_at": "2026-11-20T11:48:07.789Z",
+    "updated_at": "2026-11-20T11:48:07.789Z",
+    "curriculum_id": "799dc93f-0923-4c3c-8d00-457352a4429c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "e8e5a6eb-a38e-4cef-b746-6dc39a07e43e",
+    "created_at": "2026-11-20T11:49:33.088Z",
+    "updated_at": "2026-11-20T11:49:33.088Z",
+    "curriculum_id": "37a5b7d5-4029-4323-80b3-6da9df7aa5d5",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "13c1dbc8-22ad-40fb-8690-2b9762fc55a1",
+    "created_at": "2026-11-20T11:49:33.714Z",
+    "updated_at": "2026-11-20T11:49:33.714Z",
+    "curriculum_id": "37a5b7d5-4029-4323-80b3-6da9df7aa5d5",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "2dc5c906-a801-4a81-94eb-b515923691d5",
+    "created_at": "2026-11-20T11:49:34.088Z",
+    "updated_at": "2026-11-20T11:49:34.088Z",
+    "curriculum_id": "37a5b7d5-4029-4323-80b3-6da9df7aa5d5",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "05e76cb4-3cd7-41f1-b449-6f0646ca375a",
+    "created_at": "2026-11-20T11:49:34.383Z",
+    "updated_at": "2026-11-20T11:49:34.383Z",
+    "curriculum_id": "37a5b7d5-4029-4323-80b3-6da9df7aa5d5",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "f1222574-4340-457a-a649-4e0eafd2ee1f",
+    "created_at": "2026-11-20T11:51:40.022Z",
+    "updated_at": "2026-11-20T11:51:40.022Z",
+    "curriculum_id": "3b52d0f2-8151-4dc2-ba7b-70d6dc84d7d2",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "f4731fa3-8142-470b-9a6d-a39ec172e0a7",
+    "created_at": "2026-11-20T11:51:40.239Z",
+    "updated_at": "2026-11-20T11:51:40.239Z",
+    "curriculum_id": "3b52d0f2-8151-4dc2-ba7b-70d6dc84d7d2",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "44fea6cd-96e6-4beb-89e3-6f27fc4d4a97",
+    "created_at": "2026-11-20T11:51:40.445Z",
+    "updated_at": "2026-11-20T11:51:40.445Z",
+    "curriculum_id": "3b52d0f2-8151-4dc2-ba7b-70d6dc84d7d2",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "4e0371e3-91cf-4597-99d5-270bc1d053a9",
+    "created_at": "2026-11-20T11:51:40.680Z",
+    "updated_at": "2026-11-20T11:51:40.680Z",
+    "curriculum_id": "3b52d0f2-8151-4dc2-ba7b-70d6dc84d7d2",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "2101308a-f5bf-449f-ab98-f30733b541eb",
+    "created_at": "2026-11-20T11:51:47.600Z",
+    "updated_at": "2026-11-20T11:51:47.600Z",
+    "curriculum_id": "89f42e30-822c-42de-8d5c-f7e9ce389c99",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c5ac8536-b0a7-4cf8-a1b0-f8d37b816f97",
+    "created_at": "2026-11-20T11:51:47.887Z",
+    "updated_at": "2026-11-20T11:51:47.887Z",
+    "curriculum_id": "89f42e30-822c-42de-8d5c-f7e9ce389c99",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "eb49c145-d6a8-4011-98cf-ac74f6a56e5f",
+    "created_at": "2026-11-20T11:51:48.175Z",
+    "updated_at": "2026-11-20T11:51:48.175Z",
+    "curriculum_id": "89f42e30-822c-42de-8d5c-f7e9ce389c99",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "ed964b1e-af68-48bf-bb7e-d73e99341f3a",
+    "created_at": "2026-11-20T11:51:48.500Z",
+    "updated_at": "2026-11-20T11:51:48.500Z",
+    "curriculum_id": "89f42e30-822c-42de-8d5c-f7e9ce389c99",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "49a66772-5889-4689-9c4c-5c0d9711511c",
+    "created_at": "2026-11-20T11:51:52.516Z",
+    "updated_at": "2026-11-20T11:51:52.516Z",
+    "curriculum_id": "5ace06b2-e6fd-4ccf-8f4c-106462d08c54",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "e8fab4a4-8ae9-4272-b110-0dffe6ee9ec8",
+    "created_at": "2026-11-20T11:51:52.777Z",
+    "updated_at": "2026-11-20T11:51:52.777Z",
+    "curriculum_id": "5ace06b2-e6fd-4ccf-8f4c-106462d08c54",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "c3c689ef-9d16-4b4a-a59f-047afa01dc64",
+    "created_at": "2026-11-20T11:51:53.025Z",
+    "updated_at": "2026-11-20T11:51:53.025Z",
+    "curriculum_id": "5ace06b2-e6fd-4ccf-8f4c-106462d08c54",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "64d2be32-d432-4ffb-8642-1db116272747",
+    "created_at": "2026-11-20T11:51:53.260Z",
+    "updated_at": "2026-11-20T11:51:53.260Z",
+    "curriculum_id": "5ace06b2-e6fd-4ccf-8f4c-106462d08c54",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1019, PE1021, PE1023, PE1025…."
+  },
+  {
+    "id": "a2691a8c-0111-4dac-8662-f9d8de236385",
+    "created_at": "2026-11-20T11:51:57.148Z",
+    "updated_at": "2026-11-20T11:51:57.148Z",
+    "curriculum_id": "3067315c-45f9-4564-ad79-4c11bde90c4c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "099c38c7-7bf0-43b3-8273-930355c26226",
+    "created_at": "2026-11-20T11:51:57.353Z",
+    "updated_at": "2026-11-20T11:51:57.353Z",
+    "curriculum_id": "3067315c-45f9-4564-ad79-4c11bde90c4c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "cea2438d-93d8-4a7a-a917-5671953e6e7d",
+    "created_at": "2026-11-20T11:51:57.559Z",
+    "updated_at": "2026-11-20T11:51:57.559Z",
+    "curriculum_id": "3067315c-45f9-4564-ad79-4c11bde90c4c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "590c9a41-dbd5-4cdf-9f3d-d93f8f40d692",
+    "created_at": "2026-11-20T11:51:57.764Z",
+    "updated_at": "2026-11-20T11:51:57.764Z",
+    "curriculum_id": "3067315c-45f9-4564-ad79-4c11bde90c4c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "9e52ac5a-dbea-4042-b3ab-64c8150be2b3",
+    "created_at": "2026-11-20T11:52:48.816Z",
+    "updated_at": "2026-11-20T11:52:48.816Z",
+    "curriculum_id": "07f2b8dd-7ce1-42dc-acca-477311203846",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "739d14a2-93e3-40bb-8af2-3e7440d73436",
+    "created_at": "2026-11-20T11:52:49.084Z",
+    "updated_at": "2026-11-20T11:52:49.084Z",
+    "curriculum_id": "07f2b8dd-7ce1-42dc-acca-477311203846",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "013c85c7-6092-4d9d-af9e-6ecacc42496a",
+    "created_at": "2026-11-20T11:52:49.340Z",
+    "updated_at": "2026-11-20T11:52:49.340Z",
+    "curriculum_id": "07f2b8dd-7ce1-42dc-acca-477311203846",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "eb2aca57-6bad-411c-9031-eb5146152dde",
+    "created_at": "2026-11-20T11:52:49.596Z",
+    "updated_at": "2026-11-20T11:52:49.596Z",
+    "curriculum_id": "07f2b8dd-7ce1-42dc-acca-477311203846",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "729472c0-7cc1-4de4-99d8-ad3db4c6b421",
+    "created_at": "2026-11-20T11:52:53.172Z",
+    "updated_at": "2026-11-20T11:52:53.172Z",
+    "curriculum_id": "da81da48-6cde-4c2a-ae5a-89e2cd9f758d",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3e2ef621-e783-4e6d-aae2-6d878adff32a",
+    "created_at": "2026-11-20T11:52:53.410Z",
+    "updated_at": "2026-11-20T11:52:53.410Z",
+    "curriculum_id": "da81da48-6cde-4c2a-ae5a-89e2cd9f758d",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "4205fcf8-0295-47b1-9c26-cae413445864",
+    "created_at": "2026-11-20T11:52:53.619Z",
+    "updated_at": "2026-11-20T11:52:53.619Z",
+    "curriculum_id": "da81da48-6cde-4c2a-ae5a-89e2cd9f758d",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "c3dec39e-d014-416b-87c2-7241f94d7ada",
+    "created_at": "2026-11-20T11:52:53.816Z",
+    "updated_at": "2026-11-20T11:52:53.816Z",
+    "curriculum_id": "da81da48-6cde-4c2a-ae5a-89e2cd9f758d",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "4563bda9-ed1e-4d52-a278-bdb47a0eb580",
+    "created_at": "2026-11-20T11:52:55.612Z",
+    "updated_at": "2026-11-20T11:52:55.612Z",
+    "curriculum_id": "f6827d35-8dc5-4378-87cf-1982887a1f3b",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "48d8f348-bef7-468e-acaf-bbf134cee194",
+    "created_at": "2026-11-20T11:52:55.825Z",
+    "updated_at": "2026-11-20T11:52:55.825Z",
+    "curriculum_id": "f6827d35-8dc5-4378-87cf-1982887a1f3b",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "9d3cc07d-d1b2-4df3-924d-076ba1a3ed6d",
+    "created_at": "2026-11-20T11:52:56.025Z",
+    "updated_at": "2026-11-20T11:52:56.025Z",
+    "curriculum_id": "f6827d35-8dc5-4378-87cf-1982887a1f3b",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3d86bf8b-534f-4ff4-9d31-590af079b14c",
+    "created_at": "2026-11-20T11:52:56.229Z",
+    "updated_at": "2026-11-20T11:52:56.229Z",
+    "curriculum_id": "f6827d35-8dc5-4378-87cf-1982887a1f3b",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "6ec3d4d5-d9f4-4a8d-bf8c-fd4e260fca73",
+    "created_at": "2026-11-20T11:52:57.266Z",
+    "updated_at": "2026-11-20T11:52:57.266Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "d393e513-2175-439f-9830-bbeb635e0429",
+    "created_at": "2026-11-20T11:52:57.513Z",
+    "updated_at": "2026-11-20T11:52:57.513Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "bec6c2b5-702e-4d1d-8d12-e46246489962",
+    "created_at": "2026-11-20T11:52:57.732Z",
+    "updated_at": "2026-11-20T11:52:57.732Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "e1bf3779-6fad-487f-bea3-f9602f00254c",
+    "created_at": "2026-11-20T11:52:57.936Z",
+    "updated_at": "2026-11-20T11:52:57.936Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "0a720173-84a6-4cc0-b302-372ae2cf4dce",
+    "created_at": "2026-11-20T11:53:41.331Z",
+    "updated_at": "2026-11-20T11:53:41.331Z",
+    "curriculum_id": "70e364e7-413a-4083-9456-fdc06e852013",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "ac8e1ae1-fc06-435f-9df3-c677c65bce35",
+    "created_at": "2026-11-20T11:53:41.537Z",
+    "updated_at": "2026-11-20T11:53:41.537Z",
+    "curriculum_id": "70e364e7-413a-4083-9456-fdc06e852013",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "fa084e08-12c2-4dbc-bb97-e1310e36c597",
+    "created_at": "2026-11-20T11:53:41.737Z",
+    "updated_at": "2026-11-20T11:53:41.737Z",
+    "curriculum_id": "70e364e7-413a-4083-9456-fdc06e852013",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8f6545f3-6a73-45e8-9a47-f98ad6d1432a",
+    "created_at": "2026-11-20T11:53:41.988Z",
+    "updated_at": "2026-11-20T11:53:41.988Z",
+    "curriculum_id": "70e364e7-413a-4083-9456-fdc06e852013",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "c55b892f-90ba-44ed-8c01-c7183713404d",
+    "created_at": "2026-11-20T11:53:53.771Z",
+    "updated_at": "2026-11-20T11:53:53.771Z",
+    "curriculum_id": "5bc769de-2fe6-4747-b27b-8156075bf220",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "f9277419-13ff-4fdc-9172-315be6d1f64c",
+    "created_at": "2026-11-20T11:53:54.320Z",
+    "updated_at": "2026-11-20T11:53:54.320Z",
+    "curriculum_id": "5bc769de-2fe6-4747-b27b-8156075bf220",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "c0860247-d68d-4920-83ff-ea739f5c0b88",
+    "created_at": "2026-11-20T11:53:55.006Z",
+    "updated_at": "2026-11-20T11:53:55.006Z",
+    "curriculum_id": "5bc769de-2fe6-4747-b27b-8156075bf220",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a60b3c37-ea25-4bf4-809e-12cb389581ce",
+    "created_at": "2026-11-20T11:53:55.645Z",
+    "updated_at": "2026-11-20T11:53:55.645Z",
+    "curriculum_id": "5bc769de-2fe6-4747-b27b-8156075bf220",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "25831fa6-6bab-46b8-a5ef-6ad78be169ac",
+    "created_at": "2026-11-20T11:55:52.830Z",
+    "updated_at": "2026-11-20T11:55:52.830Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "ce1ec1be-8751-48ed-9c67-7b120c8e9e5a",
+    "created_at": "2026-11-20T11:55:53.037Z",
+    "updated_at": "2026-11-20T11:55:53.037Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "5ab45547-ea48-49db-9601-0a93aa62102c",
+    "created_at": "2026-11-20T11:54:10.622Z",
+    "updated_at": "2026-11-20T11:54:10.622Z",
+    "curriculum_id": "a3624c45-5642-4974-b636-79d524a530c7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "2b22bc14-afe8-4fd7-bcae-0de36e4e0c10",
+    "created_at": "2026-11-20T11:54:10.893Z",
+    "updated_at": "2026-11-20T11:54:10.893Z",
+    "curriculum_id": "a3624c45-5642-4974-b636-79d524a530c7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "1c328fc7-a3cf-4b38-ba10-b104a310648e",
+    "created_at": "2026-11-20T11:54:11.161Z",
+    "updated_at": "2026-11-20T11:54:11.161Z",
+    "curriculum_id": "a3624c45-5642-4974-b636-79d524a530c7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "8286328e-4660-46e0-918a-eb49ae65a6f1",
+    "created_at": "2026-11-20T11:54:11.411Z",
+    "updated_at": "2026-11-20T11:54:11.411Z",
+    "curriculum_id": "a3624c45-5642-4974-b636-79d524a530c7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "e8f65b0a-b384-4536-a6d5-9cc943026f3e",
+    "created_at": "2026-11-20T11:54:18.766Z",
+    "updated_at": "2026-11-20T11:54:18.766Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "b074f7c4-d50f-47f5-8014-63b8066fa429",
+    "created_at": "2026-11-20T11:54:50.853Z",
+    "updated_at": "2026-11-20T11:54:50.853Z",
+    "curriculum_id": "1097bbdc-4b4f-43f3-a2a6-526245d16aac",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "d8983322-4047-44a7-964f-0ba68ac7751a",
+    "created_at": "2026-11-20T11:54:51.063Z",
+    "updated_at": "2026-11-20T11:54:51.063Z",
+    "curriculum_id": "1097bbdc-4b4f-43f3-a2a6-526245d16aac",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "ed39f517-5528-4a63-b664-f68cde81b6d5",
+    "created_at": "2026-11-20T11:54:51.351Z",
+    "updated_at": "2026-11-20T11:54:51.351Z",
+    "curriculum_id": "1097bbdc-4b4f-43f3-a2a6-526245d16aac",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "20d25171-79f0-4a3e-b91a-f8ea83f5224f",
+    "created_at": "2026-11-20T11:54:51.578Z",
+    "updated_at": "2026-11-20T11:54:51.578Z",
+    "curriculum_id": "1097bbdc-4b4f-43f3-a2a6-526245d16aac",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "e40cd620-b450-4be5-b4d0-a273f9ea97fa",
+    "created_at": "2026-11-20T11:55:43.777Z",
+    "updated_at": "2026-11-20T11:55:43.777Z",
+    "curriculum_id": "2255eba9-393b-4e40-8c51-27a576a330c7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "5957576a-832d-4aeb-8999-24061527aaed",
+    "created_at": "2026-11-20T11:55:44.067Z",
+    "updated_at": "2026-11-20T11:55:44.067Z",
+    "curriculum_id": "2255eba9-393b-4e40-8c51-27a576a330c7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "8e44a091-1868-47b6-a5d7-fd07871030b9",
+    "created_at": "2026-11-20T11:55:44.368Z",
+    "updated_at": "2026-11-20T11:55:44.368Z",
+    "curriculum_id": "2255eba9-393b-4e40-8c51-27a576a330c7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "45f72407-f24a-41d8-be99-93966c41151b",
+    "created_at": "2026-11-20T11:55:44.670Z",
+    "updated_at": "2026-11-20T11:55:44.670Z",
+    "curriculum_id": "2255eba9-393b-4e40-8c51-27a576a330c7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "b4a4d6c3-c577-42e4-a3cf-f1a8fddaf5d7",
+    "created_at": "2026-11-20T11:55:52.383Z",
+    "updated_at": "2026-11-20T11:55:52.383Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "ad6ebd72-6540-4995-a4e7-430962425d53",
+    "created_at": "2026-11-20T11:55:52.617Z",
+    "updated_at": "2026-11-20T11:55:52.617Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "04ec5af2-b104-415f-a400-e2d9162af7eb",
+    "created_at": "2026-11-20T11:56:20.729Z",
+    "updated_at": "2026-11-20T11:56:20.729Z",
+    "curriculum_id": "ae0857e3-4993-4974-a78d-b9f619f35bf2",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "b921c083-0f78-41b6-a1d5-7ca982ff4def",
+    "created_at": "2026-11-20T11:56:20.960Z",
+    "updated_at": "2026-11-20T11:56:20.960Z",
+    "curriculum_id": "ae0857e3-4993-4974-a78d-b9f619f35bf2",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "6f5b6238-4391-475e-a78a-92cebd912aeb",
+    "created_at": "2026-11-20T11:56:21.191Z",
+    "updated_at": "2026-11-20T11:56:21.191Z",
+    "curriculum_id": "ae0857e3-4993-4974-a78d-b9f619f35bf2",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "629fb82c-4ecf-4b72-8dc1-0002b0ccf05e",
+    "created_at": "2026-11-20T11:56:21.423Z",
+    "updated_at": "2026-11-20T11:56:21.423Z",
+    "curriculum_id": "ae0857e3-4993-4974-a78d-b9f619f35bf2",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "ab553d28-2a56-4eb5-b1e1-95cb355cfeed",
+    "created_at": "2026-11-20T11:54:18.310Z",
+    "updated_at": "2026-11-20T11:54:18.310Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "52d3ff1f-621f-4b14-b2e5-87e76644444d",
+    "created_at": "2026-11-20T11:54:18.515Z",
+    "updated_at": "2026-11-20T11:54:18.515Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "73b419a0-c030-489c-a626-3eaea1523f47",
+    "created_at": "2026-11-20T11:54:19.022Z",
+    "updated_at": "2026-11-20T11:54:19.022Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "976877ca-7e6d-491c-b0f7-938f69baf57e",
+    "created_at": "2026-11-20T11:55:07.227Z",
+    "updated_at": "2026-11-20T11:55:07.227Z",
+    "curriculum_id": "5bfe2cf4-0964-48a4-8993-180758471cc8",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "5f339adb-ebf8-41ab-801c-e3c5f17a4570",
+    "created_at": "2026-11-20T11:55:07.504Z",
+    "updated_at": "2026-11-20T11:55:07.504Z",
+    "curriculum_id": "5bfe2cf4-0964-48a4-8993-180758471cc8",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "149e7282-7795-4d71-9400-c387bb47ffe8",
+    "created_at": "2026-11-20T11:55:07.993Z",
+    "updated_at": "2026-11-20T11:55:07.993Z",
+    "curriculum_id": "5bfe2cf4-0964-48a4-8993-180758471cc8",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "cb6f71b4-5664-4725-826d-32f20091b5ea",
+    "created_at": "2026-11-20T11:55:08.578Z",
+    "updated_at": "2026-11-20T11:55:08.578Z",
+    "curriculum_id": "5bfe2cf4-0964-48a4-8993-180758471cc8",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "382025c8-4c64-4617-9af0-fb3b79b45808",
+    "created_at": "2026-11-20T11:55:30.555Z",
+    "updated_at": "2026-11-20T11:55:30.555Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "974ae83b-8820-480f-835b-2522634ab7f3",
+    "created_at": "2026-11-20T11:55:30.866Z",
+    "updated_at": "2026-11-20T11:55:30.866Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "c48a0806-a5fd-427f-8cc2-1c755fc8375e",
+    "created_at": "2026-11-20T11:55:31.381Z",
+    "updated_at": "2026-11-20T11:55:31.381Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3c7f0f57-65ae-4468-8c91-d48ef377425d",
+    "created_at": "2026-11-20T11:55:31.671Z",
+    "updated_at": "2026-11-20T11:55:31.671Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "9583a028-30d5-4e35-b38a-0a7992d70ebb",
+    "created_at": "2026-11-20T11:56:08.341Z",
+    "updated_at": "2026-11-20T11:56:08.341Z",
+    "curriculum_id": "2fce97bf-08ce-4811-b4b6-458c3b23a76a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "fca4cb52-e087-44a3-84ea-0df547f82ead",
+    "created_at": "2026-11-20T11:56:08.619Z",
+    "updated_at": "2026-11-20T11:56:08.619Z",
+    "curriculum_id": "2fce97bf-08ce-4811-b4b6-458c3b23a76a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "fd6a5d57-4b7a-4438-b8d0-54a797f34e68",
+    "created_at": "2026-11-20T11:56:08.878Z",
+    "updated_at": "2026-11-20T11:56:08.878Z",
+    "curriculum_id": "2fce97bf-08ce-4811-b4b6-458c3b23a76a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "dc21e9d2-37cf-4dca-b82d-93ed118e6429",
+    "created_at": "2026-11-20T11:56:09.134Z",
+    "updated_at": "2026-11-20T11:56:09.134Z",
+    "curriculum_id": "2fce97bf-08ce-4811-b4b6-458c3b23a76a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "29a7b330-2fab-4548-8231-ad9dc4cdc530",
+    "created_at": "2026-11-20T11:56:47.124Z",
+    "updated_at": "2026-11-20T11:56:47.124Z",
+    "curriculum_id": "3b5cd3f4-9a2b-40ea-bb32-d66d28e04561",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "205c0ec6-9557-4b19-9dde-57fff15dd741",
+    "created_at": "2026-11-20T11:56:47.327Z",
+    "updated_at": "2026-11-20T11:56:47.327Z",
+    "curriculum_id": "3b5cd3f4-9a2b-40ea-bb32-d66d28e04561",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "f51e9fa7-88b7-4814-b7b6-235f1ee72c3c",
+    "created_at": "2026-11-20T11:56:47.534Z",
+    "updated_at": "2026-11-20T11:56:47.534Z",
+    "curriculum_id": "3b5cd3f4-9a2b-40ea-bb32-d66d28e04561",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "6433c9f2-03fb-4dec-bb81-b33809b43611",
+    "created_at": "2026-11-20T11:56:47.742Z",
+    "updated_at": "2026-11-20T11:56:47.742Z",
+    "curriculum_id": "3b5cd3f4-9a2b-40ea-bb32-d66d28e04561",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "79331b32-2d20-4a4f-be7f-ed9199685d83",
+    "created_at": "2026-11-20T11:57:03.051Z",
+    "updated_at": "2026-11-20T11:57:03.051Z",
+    "curriculum_id": "4e73f655-cf82-4e9c-b606-38f3d057e9aa",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "66435d5a-50bb-41b2-bb99-bb2e6f81c933",
+    "created_at": "2026-11-20T11:57:03.257Z",
+    "updated_at": "2026-11-20T11:57:03.257Z",
+    "curriculum_id": "4e73f655-cf82-4e9c-b606-38f3d057e9aa",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "188889ce-44e8-42e3-b9fd-45ba1996c264",
+    "created_at": "2026-11-20T11:57:03.464Z",
+    "updated_at": "2026-11-20T11:57:03.464Z",
+    "curriculum_id": "4e73f655-cf82-4e9c-b606-38f3d057e9aa",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "ff9890ba-e670-487c-88fb-bc2ef6dbd211",
+    "created_at": "2026-11-20T11:57:03.699Z",
+    "updated_at": "2026-11-20T11:57:03.699Z",
+    "curriculum_id": "4e73f655-cf82-4e9c-b606-38f3d057e9aa",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c6ea6061-5428-4509-8ef9-54c3740fa808",
+    "created_at": "2026-11-20T11:57:18.865Z",
+    "updated_at": "2026-11-20T11:57:18.865Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "430e2115-2f7f-4ad4-acb8-91fc70cbe0fd",
+    "created_at": "2026-11-20T11:57:19.151Z",
+    "updated_at": "2026-11-20T11:57:19.151Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "2d398e04-c3d5-4681-a080-e71a845ce464",
+    "created_at": "2026-11-20T11:57:19.392Z",
+    "updated_at": "2026-11-20T11:57:19.392Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "aa138029-2ac6-4b3b-ab75-f41d7ff2e591",
+    "created_at": "2026-11-20T11:57:19.621Z",
+    "updated_at": "2026-11-20T11:57:19.621Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "11f9f4ee-c0ed-4496-b945-d920b7d9a7e5",
+    "created_at": "2026-11-20T11:57:51.853Z",
+    "updated_at": "2026-11-20T11:57:51.853Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "98cee137-e7e4-4011-b0d5-9b59ea59cb72",
+    "created_at": "2026-11-20T11:57:52.103Z",
+    "updated_at": "2026-11-20T11:57:52.103Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "858c19c0-3ebf-4422-a3f6-4d0500eb18a7",
+    "created_at": "2026-11-20T11:57:52.322Z",
+    "updated_at": "2026-11-20T11:57:52.322Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "43671a8e-7c4c-4880-87b2-36f08fddcacb",
+    "created_at": "2026-11-20T11:57:52.546Z",
+    "updated_at": "2026-11-20T11:57:52.546Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "3b50bc4c-0b42-4004-b0d3-6ffb9e761a4b",
+    "created_at": "2026-11-20T11:58:26.932Z",
+    "updated_at": "2026-11-20T11:58:26.932Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "9ab0a986-715c-4b4a-b67c-fdaa8b5c5eee",
+    "created_at": "2026-11-20T11:58:27.211Z",
+    "updated_at": "2026-11-20T11:58:27.211Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "1254ab19-d2ac-4ddd-9639-0e1bf1f40fff",
+    "created_at": "2026-11-20T11:58:27.514Z",
+    "updated_at": "2026-11-20T11:58:27.514Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "a6808268-a591-493f-9764-ad01044ff942",
+    "created_at": "2026-11-20T11:58:27.776Z",
+    "updated_at": "2026-11-20T11:58:27.776Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "67f1994a-931d-4589-87c7-25d989b8a89a",
+    "created_at": "2026-11-20T11:58:48.368Z",
+    "updated_at": "2026-11-20T11:58:48.368Z",
+    "curriculum_id": "7b34034c-12d3-43e1-913a-bf0797212d2e",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "36104c5a-113d-487a-bd5b-d2ff5b50c0ac",
+    "created_at": "2026-11-20T11:58:48.817Z",
+    "updated_at": "2026-11-20T11:58:48.817Z",
+    "curriculum_id": "7b34034c-12d3-43e1-913a-bf0797212d2e",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "bf99a09b-a74f-4028-9511-2d78bdef105d",
+    "created_at": "2026-11-20T11:58:49.104Z",
+    "updated_at": "2026-11-20T11:58:49.104Z",
+    "curriculum_id": "7b34034c-12d3-43e1-913a-bf0797212d2e",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "35a8a55e-4953-4722-b507-9fa7af063794",
+    "created_at": "2026-11-20T11:58:49.368Z",
+    "updated_at": "2026-11-20T11:58:49.368Z",
+    "curriculum_id": "7b34034c-12d3-43e1-913a-bf0797212d2e",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "cc4d8baf-17b3-477f-b554-d361a231a21a",
+    "created_at": "2026-11-20T11:59:04.421Z",
+    "updated_at": "2026-11-20T11:59:04.421Z",
+    "curriculum_id": "0bfdd8fe-b196-49b4-86f8-e3764e9c2e73",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "05721495-e669-4417-a4c2-0f5ba70befe7",
+    "created_at": "2026-11-20T11:59:04.686Z",
+    "updated_at": "2026-11-20T11:59:04.686Z",
+    "curriculum_id": "0bfdd8fe-b196-49b4-86f8-e3764e9c2e73",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "856fc0c3-35fa-45d2-b7f4-0a53338b8d96",
+    "created_at": "2026-11-20T11:59:05.043Z",
+    "updated_at": "2026-11-20T11:59:05.043Z",
+    "curriculum_id": "0bfdd8fe-b196-49b4-86f8-e3764e9c2e73",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "07f9cb9a-68c5-4bcc-bca8-2694186b757f",
+    "created_at": "2026-11-20T11:59:05.308Z",
+    "updated_at": "2026-11-20T11:59:05.308Z",
+    "curriculum_id": "0bfdd8fe-b196-49b4-86f8-e3764e9c2e73",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "62a248f4-8a71-40d2-9470-26c51b20d84c",
+    "created_at": "2026-11-20T11:59:10.327Z",
+    "updated_at": "2026-11-20T11:59:10.327Z",
+    "curriculum_id": "17830832-5018-4b85-aaca-ff223ccfa15e",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8cde3abd-4ce8-4f1a-a9a8-cd0e0e0c1b00",
+    "created_at": "2026-11-20T11:59:11.185Z",
+    "updated_at": "2026-11-20T11:59:11.185Z",
+    "curriculum_id": "17830832-5018-4b85-aaca-ff223ccfa15e",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "47b8bafb-35a1-4f2e-8ac6-8dfe0ba5453b",
+    "created_at": "2026-11-20T11:59:12.556Z",
+    "updated_at": "2026-11-20T11:59:12.556Z",
+    "curriculum_id": "17830832-5018-4b85-aaca-ff223ccfa15e",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "340b7fc6-c2a3-424e-80cb-eab358ff3bce",
+    "created_at": "2026-11-20T11:59:13.991Z",
+    "updated_at": "2026-11-20T11:59:13.991Z",
+    "curriculum_id": "17830832-5018-4b85-aaca-ff223ccfa15e",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "01ed6a29-e6c4-4755-952d-1d178b07afde",
+    "created_at": "2026-11-20T12:01:05.036Z",
+    "updated_at": "2026-11-20T12:01:05.036Z",
+    "curriculum_id": "a208e7bd-df5b-4919-b969-0d5e9c8bab10",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "faec58fd-9b94-4c59-b499-d709d34b39ad",
+    "created_at": "2026-11-20T11:59:33.116Z",
+    "updated_at": "2026-11-20T11:59:33.116Z",
+    "curriculum_id": "a6efa072-4a7a-4bb4-8123-85cc5f559808",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "bb73c2ce-cc65-42de-9c08-8c4b478699cc",
+    "created_at": "2026-11-20T11:59:33.433Z",
+    "updated_at": "2026-11-20T11:59:33.433Z",
+    "curriculum_id": "a6efa072-4a7a-4bb4-8123-85cc5f559808",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "f477f241-e00c-4cd5-b88a-3f30d040c673",
+    "created_at": "2026-11-20T11:59:33.717Z",
+    "updated_at": "2026-11-20T11:59:33.717Z",
+    "curriculum_id": "a6efa072-4a7a-4bb4-8123-85cc5f559808",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "39e40360-09be-4f0e-9407-f4b1e2edc5bb",
+    "created_at": "2026-11-20T11:59:34.010Z",
+    "updated_at": "2026-11-20T11:59:34.010Z",
+    "curriculum_id": "a6efa072-4a7a-4bb4-8123-85cc5f559808",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "f4dce970-59bf-49bd-9892-732c4c80c778",
+    "created_at": "2026-11-20T12:00:33.770Z",
+    "updated_at": "2026-11-20T12:00:33.770Z",
+    "curriculum_id": "dd679626-31a2-4290-a525-33e3a55ceb3a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8c59c4eb-75bf-48e0-9cf8-42d6edbb0587",
+    "created_at": "2026-11-20T12:00:59.215Z",
+    "updated_at": "2026-11-20T12:00:59.215Z",
+    "curriculum_id": "4b1247a3-5323-4e18-a907-2f6f377ef792",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "4bc2f36d-4f72-4624-8eb9-52e4ec05c59e",
+    "created_at": "2026-11-20T12:00:59.534Z",
+    "updated_at": "2026-11-20T12:00:59.534Z",
+    "curriculum_id": "4b1247a3-5323-4e18-a907-2f6f377ef792",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "653a091c-0691-45bd-8652-13efa629be57",
+    "created_at": "2026-11-20T12:00:59.830Z",
+    "updated_at": "2026-11-20T12:00:59.830Z",
+    "curriculum_id": "4b1247a3-5323-4e18-a907-2f6f377ef792",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "ab43a82a-3736-44e7-baa2-fd43da349409",
+    "created_at": "2026-11-20T12:01:00.116Z",
+    "updated_at": "2026-11-20T12:01:00.116Z",
+    "curriculum_id": "4b1247a3-5323-4e18-a907-2f6f377ef792",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "7bc8f224-1284-482d-a9f9-9b5136bfb7b2",
+    "created_at": "2026-11-20T12:01:04.312Z",
+    "updated_at": "2026-11-20T12:01:04.312Z",
+    "curriculum_id": "a208e7bd-df5b-4919-b969-0d5e9c8bab10",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "5006786e-4cec-4a59-ad01-17c4bb094a2b",
+    "created_at": "2026-11-20T12:03:00.826Z",
+    "updated_at": "2026-11-20T12:03:00.826Z",
+    "curriculum_id": "0a47901d-3a9d-4d00-9c5f-fb2570808fd8",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "dad97271-350e-4a01-86eb-3003b1ccb61c",
+    "created_at": "2026-11-20T12:00:34.080Z",
+    "updated_at": "2026-11-20T12:00:34.080Z",
+    "curriculum_id": "dd679626-31a2-4290-a525-33e3a55ceb3a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "46f30803-e447-4ad3-8ad2-d6d19580feb2",
+    "created_at": "2026-11-20T12:00:34.353Z",
+    "updated_at": "2026-11-20T12:00:34.353Z",
+    "curriculum_id": "dd679626-31a2-4290-a525-33e3a55ceb3a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "9072f340-790b-49c9-ba64-9ca024e8bd07",
+    "created_at": "2026-11-20T12:00:34.615Z",
+    "updated_at": "2026-11-20T12:00:34.615Z",
+    "curriculum_id": "dd679626-31a2-4290-a525-33e3a55ceb3a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "30e95f4c-06ff-49ad-bf9a-52ece33c1a9a",
+    "created_at": "2026-11-20T12:01:42.918Z",
+    "updated_at": "2026-11-20T12:01:42.918Z",
+    "curriculum_id": "28f06239-a560-40c9-aac5-133c2a45ae56",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "72e775ff-26e0-4399-83a1-b0e45cf19d2d",
+    "created_at": "2026-11-20T12:01:43.147Z",
+    "updated_at": "2026-11-20T12:01:43.147Z",
+    "curriculum_id": "28f06239-a560-40c9-aac5-133c2a45ae56",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "27195527-b7e4-44a4-806c-5bf7d34bea6c",
+    "created_at": "2026-11-20T12:01:43.369Z",
+    "updated_at": "2026-11-20T12:01:43.369Z",
+    "curriculum_id": "28f06239-a560-40c9-aac5-133c2a45ae56",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "98f860db-9f58-4ff4-a717-9f1faf1a4a6d",
+    "created_at": "2026-11-20T12:01:43.596Z",
+    "updated_at": "2026-11-20T12:01:43.596Z",
+    "curriculum_id": "28f06239-a560-40c9-aac5-133c2a45ae56",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "f7e3ca8f-d7ab-40e2-817d-5c9659abe354",
+    "created_at": "2026-11-20T12:02:11.003Z",
+    "updated_at": "2026-11-20T12:02:11.003Z",
+    "curriculum_id": "63a57909-4e8e-47cf-b4f7-20d8b3bc188f",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "75048749-f72c-43cb-b249-822fd6d51ade",
+    "created_at": "2026-11-20T12:02:11.222Z",
+    "updated_at": "2026-11-20T12:02:11.222Z",
+    "curriculum_id": "63a57909-4e8e-47cf-b4f7-20d8b3bc188f",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "1560b9fb-7be2-4022-a19a-7e7dcac1bc3c",
+    "created_at": "2026-11-20T12:02:11.432Z",
+    "updated_at": "2026-11-20T12:02:11.432Z",
+    "curriculum_id": "63a57909-4e8e-47cf-b4f7-20d8b3bc188f",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "2cdb327b-dfc2-4e8b-a8c1-41c0d0e9ae6d",
+    "created_at": "2026-11-20T12:02:11.659Z",
+    "updated_at": "2026-11-20T12:02:11.659Z",
+    "curriculum_id": "63a57909-4e8e-47cf-b4f7-20d8b3bc188f",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "938e65c4-cde7-45a6-91f7-332a2fbdeb62",
+    "created_at": "2026-11-20T12:02:35.199Z",
+    "updated_at": "2026-11-20T12:02:35.199Z",
+    "curriculum_id": "f1dd98ee-f963-4696-bab9-ea0886eb3d86",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "568fb9a3-7029-460f-8343-9798373f5e37",
+    "created_at": "2026-11-20T12:01:03.742Z",
+    "updated_at": "2026-11-20T12:01:03.742Z",
+    "curriculum_id": "a208e7bd-df5b-4919-b969-0d5e9c8bab10",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "95c86192-c869-44f2-aa2c-174495dfc6de",
+    "created_at": "2026-11-20T12:01:03.972Z",
+    "updated_at": "2026-11-20T12:01:03.972Z",
+    "curriculum_id": "a208e7bd-df5b-4919-b969-0d5e9c8bab10",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "18f15c63-920f-4a5e-9626-ae896f524a7b",
+    "created_at": "2026-11-20T12:01:27.944Z",
+    "updated_at": "2026-11-20T12:01:27.944Z",
+    "curriculum_id": "4d59c1c8-ff92-4080-bee5-397076f9663c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "259d47e3-93dc-4140-af97-f9fbf0348fda",
+    "created_at": "2026-11-20T12:01:28.232Z",
+    "updated_at": "2026-11-20T12:01:28.232Z",
+    "curriculum_id": "4d59c1c8-ff92-4080-bee5-397076f9663c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "549c9067-cfb6-4947-ac55-2ef434173785",
+    "created_at": "2026-11-20T12:01:28.506Z",
+    "updated_at": "2026-11-20T12:01:28.506Z",
+    "curriculum_id": "4d59c1c8-ff92-4080-bee5-397076f9663c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "8ac69cf9-cdc2-4adb-bff7-8ba17c79e337",
+    "created_at": "2026-11-20T12:01:28.957Z",
+    "updated_at": "2026-11-20T12:01:28.957Z",
+    "curriculum_id": "4d59c1c8-ff92-4080-bee5-397076f9663c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "69d3db95-305c-4657-93b0-b221ea5c9298",
+    "created_at": "2026-11-20T12:02:57.535Z",
+    "updated_at": "2026-11-20T12:02:57.535Z",
+    "curriculum_id": "d84c51cd-cb4b-42e1-ab90-5793304bcb15",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "18f0b418-0aa2-41e7-a230-6334e6f5d583",
+    "created_at": "2026-11-20T12:02:57.855Z",
+    "updated_at": "2026-11-20T12:02:57.855Z",
+    "curriculum_id": "d84c51cd-cb4b-42e1-ab90-5793304bcb15",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "cd059924-3681-46d7-8ee2-0f13b9f24f20",
+    "created_at": "2026-11-20T12:02:58.129Z",
+    "updated_at": "2026-11-20T12:02:58.129Z",
+    "curriculum_id": "d84c51cd-cb4b-42e1-ab90-5793304bcb15",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "f27a5127-06dd-4fea-b218-ef0b7eb9ba88",
+    "created_at": "2026-11-20T12:02:58.404Z",
+    "updated_at": "2026-11-20T12:02:58.404Z",
+    "curriculum_id": "d84c51cd-cb4b-42e1-ab90-5793304bcb15",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "8e6677c0-0b3b-4ccd-9408-d7a17da3ec89",
+    "created_at": "2026-11-20T12:02:35.529Z",
+    "updated_at": "2026-11-20T12:02:35.529Z",
+    "curriculum_id": "f1dd98ee-f963-4696-bab9-ea0886eb3d86",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC."
+  },
+  {
+    "id": "e6362393-4b46-4579-9104-181e0714834f",
+    "created_at": "2026-11-20T12:02:35.775Z",
+    "updated_at": "2026-11-20T12:02:35.775Z",
+    "curriculum_id": "f1dd98ee-f963-4696-bab9-ea0886eb3d86",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1021…."
+  },
+  {
+    "id": "8fcb4eae-d997-404a-8b13-290602815818",
+    "created_at": "2026-11-20T12:03:01.189Z",
+    "updated_at": "2026-11-20T12:03:01.189Z",
+    "curriculum_id": "0a47901d-3a9d-4d00-9c5f-fb2570808fd8",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "296912c0-fdaa-44cd-963b-f773319ac35a",
+    "created_at": "2026-11-20T12:03:01.518Z",
+    "updated_at": "2026-11-20T12:03:01.518Z",
+    "curriculum_id": "0a47901d-3a9d-4d00-9c5f-fb2570808fd8",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "f4f70aed-1ad2-4efc-bc51-7174596ffd84",
+    "created_at": "2026-11-20T12:03:01.767Z",
+    "updated_at": "2026-11-20T12:03:01.767Z",
+    "curriculum_id": "0a47901d-3a9d-4d00-9c5f-fb2570808fd8",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "85363a6f-a083-42b0-9d12-9d0f951e6441",
+    "created_at": "2026-11-20T12:03:51.811Z",
+    "updated_at": "2026-11-20T12:03:51.811Z",
+    "curriculum_id": "5f6033e8-af64-4175-8222-1a7532762cb7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "da91ff37-6820-4e93-a7a5-58ca9329faa7",
+    "created_at": "2026-11-20T12:03:52.304Z",
+    "updated_at": "2026-11-20T12:03:52.304Z",
+    "curriculum_id": "5f6033e8-af64-4175-8222-1a7532762cb7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "5a75ab7c-a926-4ffb-890a-acfb788fa47a",
+    "created_at": "2026-11-20T12:03:52.797Z",
+    "updated_at": "2026-11-20T12:03:52.797Z",
+    "curriculum_id": "5f6033e8-af64-4175-8222-1a7532762cb7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3054c95b-c0d9-4914-a2f0-d4cb6a95ae8b",
+    "created_at": "2026-11-20T12:03:53.165Z",
+    "updated_at": "2026-11-20T12:03:53.165Z",
+    "curriculum_id": "5f6033e8-af64-4175-8222-1a7532762cb7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1061, PE1001, PE1009, PE1011…."
+  },
+  {
+    "id": "fb832e59-ac18-4440-bdf7-d82c35e49469",
+    "created_at": "2026-11-20T12:04:15.185Z",
+    "updated_at": "2026-11-20T12:04:15.185Z",
+    "curriculum_id": "836afd7c-157b-42d6-a6b7-af6d2c3d2def",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "9373d403-153d-4299-8c9b-ebf5cf216537",
+    "created_at": "2026-11-20T12:04:15.453Z",
+    "updated_at": "2026-11-20T12:04:15.453Z",
+    "curriculum_id": "836afd7c-157b-42d6-a6b7-af6d2c3d2def",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "e1983cf1-d9b5-4eef-a806-3b5b25c684f0",
+    "created_at": "2026-11-20T12:04:15.704Z",
+    "updated_at": "2026-11-20T12:04:15.704Z",
+    "curriculum_id": "836afd7c-157b-42d6-a6b7-af6d2c3d2def",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "79fb39e4-19c5-4545-95c4-e4b35ce8029b",
+    "created_at": "2026-11-20T12:04:15.945Z",
+    "updated_at": "2026-11-20T12:04:15.945Z",
+    "curriculum_id": "836afd7c-157b-42d6-a6b7-af6d2c3d2def",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "6b2a49d8-ed8c-407d-8e9f-4cd7b8a56303",
+    "created_at": "2026-11-20T12:04:25.156Z",
+    "updated_at": "2026-11-20T12:04:25.156Z",
+    "curriculum_id": "6749ab0d-fea9-43b3-a41b-0219f8ebec1a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "118eaa3b-addc-4d08-9cee-5dd02dc58323",
+    "created_at": "2026-11-20T12:04:25.367Z",
+    "updated_at": "2026-11-20T12:04:25.367Z",
+    "curriculum_id": "6749ab0d-fea9-43b3-a41b-0219f8ebec1a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "106054c5-40c1-432b-9103-ed8090e966f1",
+    "created_at": "2026-11-20T12:04:25.578Z",
+    "updated_at": "2026-11-20T12:04:25.578Z",
+    "curriculum_id": "6749ab0d-fea9-43b3-a41b-0219f8ebec1a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "89a58d6e-2571-408b-9416-8823a08166b7",
+    "created_at": "2026-11-20T12:04:25.787Z",
+    "updated_at": "2026-11-20T12:04:25.787Z",
+    "curriculum_id": "6749ab0d-fea9-43b3-a41b-0219f8ebec1a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "d57301f9-7da1-4374-9082-b9c2d6ac2ba2",
+    "created_at": "2026-11-20T12:04:34.221Z",
+    "updated_at": "2026-11-20T12:04:34.221Z",
+    "curriculum_id": "d1a48323-8e1c-407a-95f1-4b756281cd0e",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a40bc8cd-dd9a-46c3-813a-e5d56879f360",
+    "created_at": "2026-11-20T12:04:34.455Z",
+    "updated_at": "2026-11-20T12:04:34.455Z",
+    "curriculum_id": "d1a48323-8e1c-407a-95f1-4b756281cd0e",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "0e8cdc84-7351-44df-b884-591c241fdad8",
+    "created_at": "2026-11-20T12:04:34.731Z",
+    "updated_at": "2026-11-20T12:04:34.731Z",
+    "curriculum_id": "d1a48323-8e1c-407a-95f1-4b756281cd0e",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "30b02948-59ee-42ed-87c6-50e2c9473422",
+    "created_at": "2026-11-20T12:04:34.983Z",
+    "updated_at": "2026-11-20T12:04:34.983Z",
+    "curriculum_id": "d1a48323-8e1c-407a-95f1-4b756281cd0e",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "cf8f7e27-b83f-4fdd-8084-c4c4f63a75e0",
+    "created_at": "2026-11-20T12:05:05.160Z",
+    "updated_at": "2026-11-20T12:05:05.160Z",
+    "curriculum_id": "a118d3db-e99a-4480-9399-ac810b0f3390",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "e51401cc-1aaa-4483-ab1c-42399265b452",
+    "created_at": "2026-11-20T12:05:05.732Z",
+    "updated_at": "2026-11-20T12:05:05.732Z",
+    "curriculum_id": "a118d3db-e99a-4480-9399-ac810b0f3390",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a4fad3cb-6ecd-4a67-8b60-96cdb1652c51",
+    "created_at": "2026-11-20T12:05:06.056Z",
+    "updated_at": "2026-11-20T12:05:06.056Z",
+    "curriculum_id": "a118d3db-e99a-4480-9399-ac810b0f3390",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "03e098de-0a8d-4337-86a4-445ed6204d35",
+    "created_at": "2026-11-20T12:05:06.390Z",
+    "updated_at": "2026-11-20T12:05:06.390Z",
+    "curriculum_id": "a118d3db-e99a-4480-9399-ac810b0f3390",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "91020187-dff7-49cb-89f3-13acd86c9273",
+    "created_at": "2026-11-20T12:05:41.069Z",
+    "updated_at": "2026-11-20T12:05:41.069Z",
+    "curriculum_id": "e2d1a764-7ca3-48b1-9b53-acff1c1be7a5",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c92d8148-e143-4f16-81d8-579eae2fa1b4",
+    "created_at": "2026-11-20T12:05:41.469Z",
+    "updated_at": "2026-11-20T12:05:41.469Z",
+    "curriculum_id": "e2d1a764-7ca3-48b1-9b53-acff1c1be7a5",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "2c60678d-a465-4a67-9ecf-e205bcfca653",
+    "created_at": "2026-11-20T12:05:41.982Z",
+    "updated_at": "2026-11-20T12:05:41.982Z",
+    "curriculum_id": "e2d1a764-7ca3-48b1-9b53-acff1c1be7a5",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "82fcbf5d-708e-4958-8c8f-6bb9fde67795",
+    "created_at": "2026-11-20T12:05:42.349Z",
+    "updated_at": "2026-11-20T12:05:42.349Z",
+    "curriculum_id": "e2d1a764-7ca3-48b1-9b53-acff1c1be7a5",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "fb74567f-a413-4edc-bc3d-fc73276edef2",
+    "created_at": "2026-11-20T12:06:14.759Z",
+    "updated_at": "2026-11-20T12:06:14.759Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c57581a5-bcf9-439c-a325-22c4000ce71d",
+    "created_at": "2026-11-20T12:06:15.204Z",
+    "updated_at": "2026-11-20T12:06:15.204Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "77a3d730-881f-4b6b-a873-2f98391e2b55",
+    "created_at": "2026-11-20T12:06:15.803Z",
+    "updated_at": "2026-11-20T12:06:15.803Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "2d7fabd1-f06b-48fa-a2a3-f2005d630cc1",
+    "created_at": "2026-11-20T12:06:16.346Z",
+    "updated_at": "2026-11-20T12:06:16.346Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1057, PE1061, PE1001, PE1009…."
+  },
+  {
+    "id": "a0b77b1b-5489-48f7-8211-ff74eb7c8cf8",
+    "created_at": "2026-11-20T12:06:18.065Z",
+    "updated_at": "2026-11-20T12:06:18.065Z",
+    "curriculum_id": "65826e43-1019-4168-a585-2903ab3b52f5",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "83b2cbbc-6044-474e-9a7e-43459c41f381",
+    "created_at": "2026-11-20T12:06:18.457Z",
+    "updated_at": "2026-11-20T12:06:18.457Z",
+    "curriculum_id": "65826e43-1019-4168-a585-2903ab3b52f5",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "ff59fc3f-f8e4-4acf-8c7a-d8378e0cc834",
+    "created_at": "2026-11-20T12:06:18.855Z",
+    "updated_at": "2026-11-20T12:06:18.855Z",
+    "curriculum_id": "65826e43-1019-4168-a585-2903ab3b52f5",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "ae7d18ce-0ef6-4114-9b46-6320cdc5afa6",
+    "created_at": "2026-11-20T12:06:19.180Z",
+    "updated_at": "2026-11-20T12:06:19.180Z",
+    "curriculum_id": "65826e43-1019-4168-a585-2903ab3b52f5",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "ac46318c-9416-44d2-8389-9f6f921efd91",
+    "created_at": "2026-11-20T12:06:59.557Z",
+    "updated_at": "2026-11-20T12:06:59.557Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "d96c7898-7d27-4443-8189-be3feecc9d11",
+    "created_at": "2026-11-20T12:06:59.931Z",
+    "updated_at": "2026-11-20T12:06:59.931Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "73eac88f-84d8-4ad2-9b8f-ff6b67222299",
+    "created_at": "2026-11-20T12:07:00.191Z",
+    "updated_at": "2026-11-20T12:07:00.191Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8096ac9d-1a17-45ee-b18f-fe87e0dbef2b",
+    "created_at": "2026-11-20T12:07:00.442Z",
+    "updated_at": "2026-11-20T12:07:00.442Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "e1d4b880-835e-44a0-adac-01a9101be6ff",
+    "created_at": "2026-11-20T12:07:42.436Z",
+    "updated_at": "2026-11-20T12:07:42.436Z",
+    "curriculum_id": "3ee33f6b-43f6-400e-8a1a-af2a19eda5a3",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "9e1c9f56-a9ba-44ee-b580-de280b18a2db",
+    "created_at": "2026-11-20T12:07:42.693Z",
+    "updated_at": "2026-11-20T12:07:42.693Z",
+    "curriculum_id": "3ee33f6b-43f6-400e-8a1a-af2a19eda5a3",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "58e685ad-1de7-422b-8041-3549a297eb7e",
+    "created_at": "2026-11-20T12:07:42.971Z",
+    "updated_at": "2026-11-20T12:07:42.971Z",
+    "curriculum_id": "3ee33f6b-43f6-400e-8a1a-af2a19eda5a3",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "f75af9ab-8237-4f5d-b962-16f08c7cf382",
+    "created_at": "2026-11-20T12:07:43.263Z",
+    "updated_at": "2026-11-20T12:07:43.263Z",
+    "curriculum_id": "3ee33f6b-43f6-400e-8a1a-af2a19eda5a3",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "964dc424-66a5-4618-858f-bdff1df5f54c",
+    "created_at": "2026-11-20T12:07:45.678Z",
+    "updated_at": "2026-11-20T12:07:45.678Z",
+    "curriculum_id": "f73854cf-135d-4c5f-807f-be6ce0399070",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "cf2c7b12-d65f-450b-b94c-451a582fb9ff",
+    "created_at": "2026-11-20T12:07:46.735Z",
+    "updated_at": "2026-11-20T12:07:46.735Z",
+    "curriculum_id": "f73854cf-135d-4c5f-807f-be6ce0399070",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "4953634c-be14-484a-902c-49f206375021",
+    "created_at": "2026-11-20T12:08:07.343Z",
+    "updated_at": "2026-11-20T12:08:07.343Z",
+    "curriculum_id": "ce8797c2-85cb-40d1-a641-e8b187b05af4",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "2ce96cd5-c179-4218-86f9-32a637178187",
+    "created_at": "2026-11-20T12:08:55.476Z",
+    "updated_at": "2026-11-20T12:08:55.476Z",
+    "curriculum_id": "4ecde4ba-f10b-47e3-9b7c-2dd5d5328254",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "d168c97d-7d61-436a-8d58-b3d0a0462933",
+    "created_at": "2026-11-20T12:08:55.697Z",
+    "updated_at": "2026-11-20T12:08:55.697Z",
+    "curriculum_id": "4ecde4ba-f10b-47e3-9b7c-2dd5d5328254",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "68031fa1-ba36-47a6-94a5-5188a4be91f4",
+    "created_at": "2026-11-20T12:08:55.979Z",
+    "updated_at": "2026-11-20T12:08:55.979Z",
+    "curriculum_id": "4ecde4ba-f10b-47e3-9b7c-2dd5d5328254",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "c6567ea6-2733-4862-a993-c794d41ff35a",
+    "created_at": "2026-11-20T12:08:56.253Z",
+    "updated_at": "2026-11-20T12:08:56.253Z",
+    "curriculum_id": "4ecde4ba-f10b-47e3-9b7c-2dd5d5328254",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "6da122ad-b05f-4193-a953-b630ac16b238",
+    "created_at": "2026-11-20T12:09:22.661Z",
+    "updated_at": "2026-11-20T12:09:22.661Z",
+    "curriculum_id": "189d3cc3-7000-4eb9-b123-24b35c5c31d4",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "d64f678e-b304-45a9-935d-3b646bfe59ba",
+    "created_at": "2026-11-20T12:09:22.868Z",
+    "updated_at": "2026-11-20T12:09:22.868Z",
+    "curriculum_id": "189d3cc3-7000-4eb9-b123-24b35c5c31d4",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "d680e844-ef06-46cc-a734-8099665fb03f",
+    "created_at": "2026-11-20T12:07:45.335Z",
+    "updated_at": "2026-11-20T12:07:45.335Z",
+    "curriculum_id": "f73854cf-135d-4c5f-807f-be6ce0399070",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "f68d26dd-616f-4ad5-9ece-200bcd0fab48",
+    "created_at": "2026-11-20T12:09:08.577Z",
+    "updated_at": "2026-11-20T12:09:08.577Z",
+    "curriculum_id": "297b10d1-afb8-499c-ac20-4b99ef73fde0",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "ba2c9038-2177-441c-8e68-6875e50ed3b3",
+    "created_at": "2026-11-20T12:07:46.232Z",
+    "updated_at": "2026-11-20T12:07:46.232Z",
+    "curriculum_id": "f73854cf-135d-4c5f-807f-be6ce0399070",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "15920182-a9b4-406a-8aee-98ff2e8db98f",
+    "created_at": "2026-11-20T12:09:22.209Z",
+    "updated_at": "2026-11-20T12:09:22.209Z",
+    "curriculum_id": "189d3cc3-7000-4eb9-b123-24b35c5c31d4",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "30019e34-3f64-4038-84f6-7448cb2da345",
+    "created_at": "2026-11-20T12:09:22.440Z",
+    "updated_at": "2026-11-20T12:09:22.440Z",
+    "curriculum_id": "189d3cc3-7000-4eb9-b123-24b35c5c31d4",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "92552fa5-8f36-4490-8b95-901d622439a7",
+    "created_at": "2026-11-20T12:09:44.961Z",
+    "updated_at": "2026-11-20T12:09:44.961Z",
+    "curriculum_id": "4d14e7bf-588d-4d84-895a-3617207715a7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "bda06063-aebf-436d-b1ef-b64b595ea677",
+    "created_at": "2026-11-20T12:09:45.204Z",
+    "updated_at": "2026-11-20T12:09:45.204Z",
+    "curriculum_id": "4d14e7bf-588d-4d84-895a-3617207715a7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "454f076f-cb33-40c7-8cf4-0486bed3d760",
+    "created_at": "2026-11-20T12:09:45.442Z",
+    "updated_at": "2026-11-20T12:09:45.442Z",
+    "curriculum_id": "4d14e7bf-588d-4d84-895a-3617207715a7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "0f9bee6f-1415-4e06-9976-894c9a81b269",
+    "created_at": "2026-11-20T12:09:45.697Z",
+    "updated_at": "2026-11-20T12:09:45.697Z",
+    "curriculum_id": "4d14e7bf-588d-4d84-895a-3617207715a7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "af8afe9d-ee3f-4afb-a078-e8cc97f136df",
+    "created_at": "2026-11-20T12:10:18.201Z",
+    "updated_at": "2026-11-20T12:10:18.201Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3269ffa6-28bc-471d-b17e-dad5a65401c6",
+    "created_at": "2026-11-20T12:10:18.443Z",
+    "updated_at": "2026-11-20T12:10:18.443Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "30d8128b-8601-4a6c-8df3-dd67bc49f714",
+    "created_at": "2026-11-20T12:10:18.688Z",
+    "updated_at": "2026-11-20T12:10:18.688Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "70cb2ca1-c4ae-48a1-a898-45cdb4e33bfc",
+    "created_at": "2026-11-20T12:10:18.958Z",
+    "updated_at": "2026-11-20T12:10:18.958Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "e7cb14aa-a012-4557-8a22-f7341972b809",
+    "created_at": "2026-11-20T12:08:07.740Z",
+    "updated_at": "2026-11-20T12:08:07.740Z",
+    "curriculum_id": "ce8797c2-85cb-40d1-a641-e8b187b05af4",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "6f308260-1986-492d-bd14-6c7a258a5f67",
+    "created_at": "2026-11-20T12:08:08.154Z",
+    "updated_at": "2026-11-20T12:08:08.154Z",
+    "curriculum_id": "ce8797c2-85cb-40d1-a641-e8b187b05af4",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "dfa75521-73e9-44ff-b668-749a2cb2c66e",
+    "created_at": "2026-11-20T12:08:08.578Z",
+    "updated_at": "2026-11-20T12:08:08.578Z",
+    "curriculum_id": "ce8797c2-85cb-40d1-a641-e8b187b05af4",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "28fcd425-cec7-4aa4-b973-ee0943e4ba05",
+    "created_at": "2026-11-20T12:09:08.302Z",
+    "updated_at": "2026-11-20T12:09:08.302Z",
+    "curriculum_id": "297b10d1-afb8-499c-ac20-4b99ef73fde0",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "bfaf05a1-d17a-400b-9b45-b2c3673c564a",
+    "created_at": "2026-11-20T12:09:08.870Z",
+    "updated_at": "2026-11-20T12:09:08.870Z",
+    "curriculum_id": "297b10d1-afb8-499c-ac20-4b99ef73fde0",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "29530a9a-d5e3-4fc9-80b8-c4c7fb07f1fe",
+    "created_at": "2026-11-20T12:09:09.118Z",
+    "updated_at": "2026-11-20T12:09:09.118Z",
+    "curriculum_id": "297b10d1-afb8-499c-ac20-4b99ef73fde0",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "f69a26be-eba6-487d-a303-b2b7234459ba",
+    "created_at": "2026-11-20T12:10:12.430Z",
+    "updated_at": "2026-11-20T12:10:12.430Z",
+    "curriculum_id": "c6e09f24-acfd-481a-9d11-c490e4dc8402",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "334a47f1-fe05-48c9-9914-ef570248ed45",
+    "created_at": "2026-11-20T12:10:12.706Z",
+    "updated_at": "2026-11-20T12:10:12.706Z",
+    "curriculum_id": "c6e09f24-acfd-481a-9d11-c490e4dc8402",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "be3bb4cd-7348-4f87-8be0-e866e68c0343",
+    "created_at": "2026-11-20T12:10:12.945Z",
+    "updated_at": "2026-11-20T12:10:12.945Z",
+    "curriculum_id": "c6e09f24-acfd-481a-9d11-c490e4dc8402",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "aa9d1992-d0b1-4b6d-ac0a-935f76648832",
+    "created_at": "2026-11-20T12:10:13.202Z",
+    "updated_at": "2026-11-20T12:10:13.202Z",
+    "curriculum_id": "c6e09f24-acfd-481a-9d11-c490e4dc8402",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1061, PE1001, PE1009, PE1011…."
+  },
+  {
+    "id": "b75586e2-4f89-4a75-ad65-a862b08f1497",
+    "created_at": "2026-11-20T12:10:30.667Z",
+    "updated_at": "2026-11-20T12:10:30.667Z",
+    "curriculum_id": "b7eff74f-f312-4bb8-954e-b4fbb6e3e00f",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "cf1fd26b-7927-4e08-b9d2-fda1580323a6",
+    "created_at": "2026-11-20T12:10:30.912Z",
+    "updated_at": "2026-11-20T12:10:30.912Z",
+    "curriculum_id": "b7eff74f-f312-4bb8-954e-b4fbb6e3e00f",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a621e556-1363-4554-bbe9-c8aa20267548",
+    "created_at": "2026-11-20T12:10:31.127Z",
+    "updated_at": "2026-11-20T12:10:31.127Z",
+    "curriculum_id": "b7eff74f-f312-4bb8-954e-b4fbb6e3e00f",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "85b51997-abad-4947-827d-c7653eb28739",
+    "created_at": "2026-11-20T12:10:31.347Z",
+    "updated_at": "2026-11-20T12:10:31.347Z",
+    "curriculum_id": "b7eff74f-f312-4bb8-954e-b4fbb6e3e00f",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "88011dda-e4e2-4f54-a849-6c301a110dbb",
+    "created_at": "2026-11-20T12:10:44.036Z",
+    "updated_at": "2026-11-20T12:10:44.036Z",
+    "curriculum_id": "dffeed23-424d-432c-a0cd-7040b0a25884",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "49e6f7c9-26e1-4ad9-9a83-e5d4c03bae7f",
+    "created_at": "2026-11-20T12:10:44.288Z",
+    "updated_at": "2026-11-20T12:10:44.288Z",
+    "curriculum_id": "dffeed23-424d-432c-a0cd-7040b0a25884",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "afcf2577-f9c3-41f8-970d-fc41d74d9d84",
+    "created_at": "2026-11-20T12:10:44.528Z",
+    "updated_at": "2026-11-20T12:10:44.528Z",
+    "curriculum_id": "dffeed23-424d-432c-a0cd-7040b0a25884",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "d2ce4b49-0a58-40bc-96a1-8b4e6731088c",
+    "created_at": "2026-11-20T12:10:44.772Z",
+    "updated_at": "2026-11-20T12:10:44.772Z",
+    "curriculum_id": "dffeed23-424d-432c-a0cd-7040b0a25884",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "3e514bec-c40b-4f59-84fa-0a0d87ad5d7e",
+    "created_at": "2026-11-20T12:11:07.580Z",
+    "updated_at": "2026-11-20T12:11:07.580Z",
+    "curriculum_id": "c5b8a841-d511-4cb4-857a-a2d8d47034c8",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "3ba871b9-4570-460f-ad71-58bc12263161",
+    "created_at": "2026-11-20T12:11:07.810Z",
+    "updated_at": "2026-11-20T12:11:07.810Z",
+    "curriculum_id": "c5b8a841-d511-4cb4-857a-a2d8d47034c8",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "0dde8b87-cca7-4073-bd87-276318925602",
+    "created_at": "2026-11-20T12:11:08.041Z",
+    "updated_at": "2026-11-20T12:11:08.041Z",
+    "curriculum_id": "c5b8a841-d511-4cb4-857a-a2d8d47034c8",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1bcf875e-8b4a-478c-b571-b7330bc45858",
+    "created_at": "2026-11-20T12:11:08.278Z",
+    "updated_at": "2026-11-20T12:11:08.278Z",
+    "curriculum_id": "c5b8a841-d511-4cb4-857a-a2d8d47034c8",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "23f3609d-1728-4fc9-9f83-f364eaae1cde",
+    "created_at": "2026-11-20T12:11:12.199Z",
+    "updated_at": "2026-11-20T12:11:12.199Z",
+    "curriculum_id": "265d8f36-083f-4059-b8c3-85485b97b258",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1a1392fb-a7b0-4594-9e58-0721096c055d",
+    "created_at": "2026-11-20T12:11:12.411Z",
+    "updated_at": "2026-11-20T12:11:12.411Z",
+    "curriculum_id": "265d8f36-083f-4059-b8c3-85485b97b258",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "4c651e0b-0065-437f-86a8-777ccd2bd90b",
+    "created_at": "2026-11-20T12:11:12.614Z",
+    "updated_at": "2026-11-20T12:11:12.614Z",
+    "curriculum_id": "265d8f36-083f-4059-b8c3-85485b97b258",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "7a95b0df-06f3-4714-bb00-44ee93d71ed2",
+    "created_at": "2026-11-20T12:11:12.823Z",
+    "updated_at": "2026-11-20T12:11:12.823Z",
+    "curriculum_id": "265d8f36-083f-4059-b8c3-85485b97b258",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "930b5dce-0cd1-45da-ba8a-31ab5a5afc64",
+    "created_at": "2026-11-20T12:11:18.446Z",
+    "updated_at": "2026-11-20T12:11:18.446Z",
+    "curriculum_id": "300e9c04-fd0d-49fd-9f60-f299ff953e07",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "750d5ecc-f0e6-4614-87b1-9c85affb49c0",
+    "created_at": "2026-11-20T12:11:18.668Z",
+    "updated_at": "2026-11-20T12:11:18.668Z",
+    "curriculum_id": "300e9c04-fd0d-49fd-9f60-f299ff953e07",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1fd30789-6292-401b-97a1-99a56d6a5cf1",
+    "created_at": "2026-11-20T12:11:18.880Z",
+    "updated_at": "2026-11-20T12:11:18.880Z",
+    "curriculum_id": "300e9c04-fd0d-49fd-9f60-f299ff953e07",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "6a11deda-c80f-4bd2-8bc5-857d32564e61",
+    "created_at": "2026-11-20T12:11:19.086Z",
+    "updated_at": "2026-11-20T12:11:19.086Z",
+    "curriculum_id": "300e9c04-fd0d-49fd-9f60-f299ff953e07",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1011, PE1013, PE1015, PE1017…."
+  },
+  {
+    "id": "e3e58adb-b97e-42f7-82e6-aa5f432c0635",
+    "created_at": "2026-11-20T12:11:46.448Z",
+    "updated_at": "2026-11-20T12:11:46.448Z",
+    "curriculum_id": "593513ba-b3e8-4de0-8e11-37a20b8436fe",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "95000878-1413-498d-831c-515ff44affa9",
+    "created_at": "2026-11-20T12:11:46.799Z",
+    "updated_at": "2026-11-20T12:11:46.799Z",
+    "curriculum_id": "593513ba-b3e8-4de0-8e11-37a20b8436fe",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "eb3463fe-2fbb-44c4-9d93-6bffbd23cce1",
+    "created_at": "2026-11-20T12:11:47.102Z",
+    "updated_at": "2026-11-20T12:11:47.102Z",
+    "curriculum_id": "593513ba-b3e8-4de0-8e11-37a20b8436fe",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1c7b90fb-462b-49fc-a0e2-4449a730cdfb",
+    "created_at": "2026-11-20T12:11:47.381Z",
+    "updated_at": "2026-11-20T12:11:47.381Z",
+    "curriculum_id": "593513ba-b3e8-4de0-8e11-37a20b8436fe",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1013, PE1001, PE1015, PE1017…."
+  },
+  {
+    "id": "46ca8a55-e722-4d59-85f2-caaec86d2baf",
+    "created_at": "2026-11-20T12:13:59.726Z",
+    "updated_at": "2026-11-20T12:13:59.726Z",
+    "curriculum_id": "cb95b3cf-5bd6-4799-ad3e-0b43d800ca76",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "47673f8f-7290-4318-8aa1-00009ad94cef",
+    "created_at": "2026-11-20T12:13:59.964Z",
+    "updated_at": "2026-11-20T12:13:59.964Z",
+    "curriculum_id": "cb95b3cf-5bd6-4799-ad3e-0b43d800ca76",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "627d33c5-ca92-4288-b738-bc050953a4e8",
+    "created_at": "2026-11-20T12:14:00.195Z",
+    "updated_at": "2026-11-20T12:14:00.195Z",
+    "curriculum_id": "cb95b3cf-5bd6-4799-ad3e-0b43d800ca76",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "ea7dcc4c-dc5a-4fb2-9563-0de3b9f74583",
+    "created_at": "2026-11-20T12:14:00.431Z",
+    "updated_at": "2026-11-20T12:14:00.431Z",
+    "curriculum_id": "cb95b3cf-5bd6-4799-ad3e-0b43d800ca76",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "c3d0001a-df7c-4572-8a57-6f6aa01a03c7",
+    "created_at": "2026-11-20T12:14:04.201Z",
+    "updated_at": "2026-11-20T12:14:04.201Z",
+    "curriculum_id": "3240e3af-1d8a-4f3b-a3aa-60539cd00f4a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "cb5af1dd-3500-4575-88e7-05f8355e5e01",
+    "created_at": "2026-11-20T12:14:04.443Z",
+    "updated_at": "2026-11-20T12:14:04.443Z",
+    "curriculum_id": "3240e3af-1d8a-4f3b-a3aa-60539cd00f4a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "61f24d0f-20ac-420e-a5e1-fb1fabf3e72f",
+    "created_at": "2026-11-20T12:14:04.671Z",
+    "updated_at": "2026-11-20T12:14:04.671Z",
+    "curriculum_id": "3240e3af-1d8a-4f3b-a3aa-60539cd00f4a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "47ba45e0-4009-48c7-b513-88040bd3e70a",
+    "created_at": "2026-11-20T12:14:04.901Z",
+    "updated_at": "2026-11-20T12:14:04.901Z",
+    "curriculum_id": "3240e3af-1d8a-4f3b-a3aa-60539cd00f4a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "c953ceb9-a2c1-456c-b2cf-e956e0894a49",
+    "created_at": "2026-11-20T12:14:52.745Z",
+    "updated_at": "2026-11-20T12:14:52.745Z",
+    "curriculum_id": "c887b5ae-1a8d-4423-8d26-95ccd230281e",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8f0acc7d-2099-4634-bbaa-4786dbf11cf5",
+    "created_at": "2026-11-20T12:14:53.105Z",
+    "updated_at": "2026-11-20T12:14:53.105Z",
+    "curriculum_id": "c887b5ae-1a8d-4423-8d26-95ccd230281e",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "91a32c8e-01a3-4c7f-85cf-f3b92e06f6f3",
+    "created_at": "2026-11-20T12:14:53.493Z",
+    "updated_at": "2026-11-20T12:14:53.493Z",
+    "curriculum_id": "c887b5ae-1a8d-4423-8d26-95ccd230281e",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "2a22d97d-3d7e-4217-88c7-5071c211ea49",
+    "created_at": "2026-11-20T12:14:53.747Z",
+    "updated_at": "2026-11-20T12:14:53.747Z",
+    "curriculum_id": "c887b5ae-1a8d-4423-8d26-95ccd230281e",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "7636bb9c-d8d7-4a93-aed0-e1dcf92fa774",
+    "created_at": "2026-11-20T12:16:50.324Z",
+    "updated_at": "2026-11-20T12:16:50.324Z",
+    "curriculum_id": "6dfc9328-a912-43d4-a08c-fe7f4b1812c8",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a8185830-3676-40e3-b453-19b4237639bf",
+    "created_at": "2026-11-20T12:16:50.556Z",
+    "updated_at": "2026-11-20T12:16:50.556Z",
+    "curriculum_id": "6dfc9328-a912-43d4-a08c-fe7f4b1812c8",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "b49dc45f-f06a-4d65-9d95-57620433faf8",
+    "created_at": "2026-11-20T12:17:48.096Z",
+    "updated_at": "2026-11-20T12:17:48.096Z",
+    "curriculum_id": "0eccb8ca-f30c-4752-9920-acf61f4ef792",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "1cc0e743-e55c-4c9c-9534-c8c1fd2e4115",
+    "created_at": "2026-11-20T12:17:48.373Z",
+    "updated_at": "2026-11-20T12:17:48.373Z",
+    "curriculum_id": "0eccb8ca-f30c-4752-9920-acf61f4ef792",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "9a6ad7ef-4af0-4a16-8ad1-a4bc7371fafa",
+    "created_at": "2026-11-20T12:17:48.648Z",
+    "updated_at": "2026-11-20T12:17:48.648Z",
+    "curriculum_id": "0eccb8ca-f30c-4752-9920-acf61f4ef792",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "50eafae8-9592-41e1-90dc-8fae25c88c7c",
+    "created_at": "2026-11-20T12:15:08.342Z",
+    "updated_at": "2026-11-20T12:15:08.342Z",
+    "curriculum_id": "dded7f7e-a4c2-4307-848a-a921da1dd885",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "3497746b-021d-4bb2-9e0e-828ae911b361",
+    "created_at": "2026-11-20T12:15:08.556Z",
+    "updated_at": "2026-11-20T12:15:08.556Z",
+    "curriculum_id": "dded7f7e-a4c2-4307-848a-a921da1dd885",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "653a08b4-24ef-42a6-88c9-09cc4df63ff3",
+    "created_at": "2026-11-20T12:15:08.786Z",
+    "updated_at": "2026-11-20T12:15:08.786Z",
+    "curriculum_id": "dded7f7e-a4c2-4307-848a-a921da1dd885",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "cad8c467-4239-4f7f-a06e-aa5ce1c2ff70",
+    "created_at": "2026-11-20T12:15:08.999Z",
+    "updated_at": "2026-11-20T12:15:08.999Z",
+    "curriculum_id": "dded7f7e-a4c2-4307-848a-a921da1dd885",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "f3357d32-846f-4eb2-8b03-c76b27cd5720",
+    "created_at": "2026-11-20T12:17:45.221Z",
+    "updated_at": "2026-11-20T12:17:45.221Z",
+    "curriculum_id": "a6c5c21c-ea6b-4a1c-a9df-768e8a01115c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "08f7483f-6bc7-4d49-91ac-b3663d716bab",
+    "created_at": "2026-11-20T12:17:45.619Z",
+    "updated_at": "2026-11-20T12:17:45.619Z",
+    "curriculum_id": "a6c5c21c-ea6b-4a1c-a9df-768e8a01115c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "07891aa0-510f-4739-aa59-44a87120f98c",
+    "created_at": "2026-11-20T12:19:42.020Z",
+    "updated_at": "2026-11-20T12:19:42.020Z",
+    "curriculum_id": "47264406-474e-4e04-94d5-272c716f3e6d",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "bcde0bf0-5c50-451c-8621-4e5d415f495e",
+    "created_at": "2026-11-20T12:19:42.375Z",
+    "updated_at": "2026-11-20T12:19:42.375Z",
+    "curriculum_id": "47264406-474e-4e04-94d5-272c716f3e6d",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "cc37f73d-4f01-4bb1-8cf9-ba0033bd4c37",
+    "created_at": "2026-11-20T12:19:42.673Z",
+    "updated_at": "2026-11-20T12:19:42.673Z",
+    "curriculum_id": "47264406-474e-4e04-94d5-272c716f3e6d",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8dd46808-8c4b-4df0-ba71-2416f96200c8",
+    "created_at": "2026-11-20T12:19:42.997Z",
+    "updated_at": "2026-11-20T12:19:42.997Z",
+    "curriculum_id": "47264406-474e-4e04-94d5-272c716f3e6d",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "11f902fa-ab5c-4677-b88b-e373478e051d",
+    "created_at": "2026-11-20T12:20:51.251Z",
+    "updated_at": "2026-11-20T12:20:51.251Z",
+    "curriculum_id": "272ff346-f215-4853-b607-f34717fa6e35",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "ac94401a-7b97-487b-9ad1-141d951a59fb",
+    "created_at": "2026-11-20T12:20:51.521Z",
+    "updated_at": "2026-11-20T12:20:51.521Z",
+    "curriculum_id": "272ff346-f215-4853-b607-f34717fa6e35",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7609d320-847c-4798-9d26-b5a1bc491aab",
+    "created_at": "2026-11-20T12:16:47.918Z",
+    "updated_at": "2026-11-20T12:16:47.918Z",
+    "curriculum_id": "90e3b2aa-5320-41fc-b669-30c551f5f897",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "bc0a232d-e117-44cb-b039-80c3ad14b32d",
+    "created_at": "2026-11-20T12:16:48.389Z",
+    "updated_at": "2026-11-20T12:16:48.389Z",
+    "curriculum_id": "90e3b2aa-5320-41fc-b669-30c551f5f897",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a9feb519-ede8-4236-adca-eb37a90b669a",
+    "created_at": "2026-11-20T12:16:48.651Z",
+    "updated_at": "2026-11-20T12:16:48.651Z",
+    "curriculum_id": "90e3b2aa-5320-41fc-b669-30c551f5f897",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "7be5ecd1-c4df-49a5-bc20-e8f17b585268",
+    "created_at": "2026-11-20T12:16:49.003Z",
+    "updated_at": "2026-11-20T12:16:49.003Z",
+    "curriculum_id": "90e3b2aa-5320-41fc-b669-30c551f5f897",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "752d07aa-7335-4d8e-af1f-0aae64bb8684",
+    "created_at": "2026-11-20T12:16:49.808Z",
+    "updated_at": "2026-11-20T12:16:49.808Z",
+    "curriculum_id": "6dfc9328-a912-43d4-a08c-fe7f4b1812c8",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "3e58fff5-0e8e-484a-a8d9-fb398ccb3db3",
+    "created_at": "2026-11-20T12:16:50.056Z",
+    "updated_at": "2026-11-20T12:16:50.056Z",
+    "curriculum_id": "6dfc9328-a912-43d4-a08c-fe7f4b1812c8",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "e15454ac-f2f9-4a30-90ec-72e5960651cf",
+    "created_at": "2026-11-20T12:18:42.563Z",
+    "updated_at": "2026-11-20T12:18:42.563Z",
+    "curriculum_id": "1d852b00-9276-4a59-a4c7-90bd4cd23758",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "4043838e-f653-417b-8d1a-9e68aad1ed3a",
+    "created_at": "2026-11-20T12:18:42.859Z",
+    "updated_at": "2026-11-20T12:18:42.859Z",
+    "curriculum_id": "1d852b00-9276-4a59-a4c7-90bd4cd23758",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a701bc27-14bc-4da5-80af-eb233fd91c00",
+    "created_at": "2026-11-20T12:18:43.189Z",
+    "updated_at": "2026-11-20T12:18:43.189Z",
+    "curriculum_id": "1d852b00-9276-4a59-a4c7-90bd4cd23758",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "d22cb35b-a2fe-4daa-9e06-9b50a59c379e",
+    "created_at": "2026-11-20T12:18:43.465Z",
+    "updated_at": "2026-11-20T12:18:43.465Z",
+    "curriculum_id": "1d852b00-9276-4a59-a4c7-90bd4cd23758",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "a50e1397-4ef9-4db4-a9f8-ec574f8be429",
+    "created_at": "2026-11-20T12:20:48.834Z",
+    "updated_at": "2026-11-20T12:20:48.834Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "65b86600-acfa-468f-97ed-26b3b2be5eda",
+    "created_at": "2026-11-20T12:20:49.050Z",
+    "updated_at": "2026-11-20T12:20:49.050Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "befd27a0-5032-4580-95b2-cf13939215fa",
+    "created_at": "2026-11-20T12:20:49.268Z",
+    "updated_at": "2026-11-20T12:20:49.268Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "359bb355-9070-4bcf-9a5a-3d9c3c7cd6cd",
+    "created_at": "2026-11-20T12:20:49.491Z",
+    "updated_at": "2026-11-20T12:20:49.491Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "dcb73c5f-e138-4ac5-877e-2ed2782df6f8",
+    "created_at": "2026-11-20T12:20:51.762Z",
+    "updated_at": "2026-11-20T12:20:51.762Z",
+    "curriculum_id": "272ff346-f215-4853-b607-f34717fa6e35",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "bd616642-8c59-4d8c-bb65-7c5bf5a9e0fe",
+    "created_at": "2026-11-20T12:20:51.975Z",
+    "updated_at": "2026-11-20T12:20:51.975Z",
+    "curriculum_id": "272ff346-f215-4853-b607-f34717fa6e35",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "d7691d5d-b15d-4ce7-b494-361ae303287c",
+    "created_at": "2026-11-20T12:17:45.950Z",
+    "updated_at": "2026-11-20T12:17:45.950Z",
+    "curriculum_id": "a6c5c21c-ea6b-4a1c-a9df-768e8a01115c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC."
+  },
+  {
+    "id": "6384abdb-5a32-4d06-b6ba-59e4fecd8909",
+    "created_at": "2026-11-20T12:17:46.254Z",
+    "updated_at": "2026-11-20T12:17:46.254Z",
+    "curriculum_id": "a6c5c21c-ea6b-4a1c-a9df-768e8a01115c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "9c2357a3-7ee7-419c-be59-5b099b1cb542",
+    "created_at": "2026-11-20T12:17:47.806Z",
+    "updated_at": "2026-11-20T12:17:47.806Z",
+    "curriculum_id": "0eccb8ca-f30c-4752-9920-acf61f4ef792",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c1cbb355-e7b6-4b4a-990e-ffbc4789f1af",
+    "created_at": "2026-11-20T12:18:33.920Z",
+    "updated_at": "2026-11-20T12:18:33.920Z",
+    "curriculum_id": "71fa1594-9f24-4457-9775-5595f41d9fc0",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "27792976-e3ff-4385-841b-deefcbc8c39f",
+    "created_at": "2026-11-20T12:18:34.317Z",
+    "updated_at": "2026-11-20T12:18:34.317Z",
+    "curriculum_id": "71fa1594-9f24-4457-9775-5595f41d9fc0",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "10d0bd7c-cfb8-46e9-9358-317506331c01",
+    "created_at": "2026-11-20T12:18:34.669Z",
+    "updated_at": "2026-11-20T12:18:34.669Z",
+    "curriculum_id": "71fa1594-9f24-4457-9775-5595f41d9fc0",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "bc680723-bb20-42b7-8b29-c6c730b3666e",
+    "created_at": "2026-11-20T12:18:35.005Z",
+    "updated_at": "2026-11-20T12:18:35.005Z",
+    "curriculum_id": "71fa1594-9f24-4457-9775-5595f41d9fc0",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "15898cdc-7034-4a7b-ac11-42c0c747ce71",
+    "created_at": "2026-11-20T12:19:41.476Z",
+    "updated_at": "2026-11-20T12:19:41.476Z",
+    "curriculum_id": "ed35ade6-e001-4266-9007-8d505341c783",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "9c7420ef-3b9f-48db-9c3e-520a37c4e2e4",
+    "created_at": "2026-11-20T12:19:41.725Z",
+    "updated_at": "2026-11-20T12:19:41.725Z",
+    "curriculum_id": "ed35ade6-e001-4266-9007-8d505341c783",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "eb0872a6-72ff-40b5-ac8e-cc1ca76197ee",
+    "created_at": "2026-11-20T12:19:42.088Z",
+    "updated_at": "2026-11-20T12:19:42.088Z",
+    "curriculum_id": "ed35ade6-e001-4266-9007-8d505341c783",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1b0f8e65-ae4b-43b5-a078-249b2cb66b64",
+    "created_at": "2026-11-20T12:19:42.463Z",
+    "updated_at": "2026-11-20T12:19:42.463Z",
+    "curriculum_id": "ed35ade6-e001-4266-9007-8d505341c783",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "411f610c-3fb2-4741-ba36-363bcf6ae075",
+    "created_at": "2026-11-20T12:21:28.471Z",
+    "updated_at": "2026-11-20T12:21:28.471Z",
+    "curriculum_id": "5949d001-82bb-4c54-ba5b-aa23aaa27391",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "53e1ead6-9230-4e04-95c9-2cd102e100bc",
+    "created_at": "2026-11-20T12:21:28.812Z",
+    "updated_at": "2026-11-20T12:21:28.812Z",
+    "curriculum_id": "5949d001-82bb-4c54-ba5b-aa23aaa27391",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a84d0519-f04d-4419-b18d-e61107b9cb40",
+    "created_at": "2026-11-20T12:21:29.155Z",
+    "updated_at": "2026-11-20T12:21:29.155Z",
+    "curriculum_id": "5949d001-82bb-4c54-ba5b-aa23aaa27391",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "ec58d608-943c-4060-a90b-d4700c65cec0",
+    "created_at": "2026-11-20T12:21:29.510Z",
+    "updated_at": "2026-11-20T12:21:29.510Z",
+    "curriculum_id": "5949d001-82bb-4c54-ba5b-aa23aaa27391",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "fc2158e6-8d65-4b91-8730-03bb7eea44c2",
+    "created_at": "2026-11-20T12:22:08.455Z",
+    "updated_at": "2026-11-20T12:22:08.455Z",
+    "curriculum_id": "aabd6c19-c4d5-45d6-a077-93fbc496ce4f",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "ed350257-1084-4f26-9d14-39ca829cb46c",
+    "created_at": "2026-11-20T12:22:08.723Z",
+    "updated_at": "2026-11-20T12:22:08.723Z",
+    "curriculum_id": "aabd6c19-c4d5-45d6-a077-93fbc496ce4f",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7b6f2ea6-8b67-4fb8-9e3a-71c7c91f2bd4",
+    "created_at": "2026-11-20T12:22:08.992Z",
+    "updated_at": "2026-11-20T12:22:08.992Z",
+    "curriculum_id": "aabd6c19-c4d5-45d6-a077-93fbc496ce4f",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "73748107-58ac-4a1f-99c6-7f1738a59d53",
+    "created_at": "2026-11-20T12:22:09.327Z",
+    "updated_at": "2026-11-20T12:22:09.327Z",
+    "curriculum_id": "aabd6c19-c4d5-45d6-a077-93fbc496ce4f",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "d5824c75-114c-4b7a-870a-5ad1a1ffec97",
+    "created_at": "2026-11-20T12:22:21.914Z",
+    "updated_at": "2026-11-20T12:22:21.914Z",
+    "curriculum_id": "ec9599a7-087c-4758-bdba-9ba1913b956c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "becdacb5-0c83-419f-bc54-30d3ec503241",
+    "created_at": "2026-11-20T12:22:22.215Z",
+    "updated_at": "2026-11-20T12:22:22.215Z",
+    "curriculum_id": "ec9599a7-087c-4758-bdba-9ba1913b956c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "54b096a7-8bea-4bac-b74a-55dafbf55285",
+    "created_at": "2026-11-20T12:22:22.544Z",
+    "updated_at": "2026-11-20T12:22:22.544Z",
+    "curriculum_id": "ec9599a7-087c-4758-bdba-9ba1913b956c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "041ec87e-3b27-4782-a51f-8000b02d15cf",
+    "created_at": "2026-11-20T12:22:23.000Z",
+    "updated_at": "2026-11-20T12:22:23.000Z",
+    "curriculum_id": "ec9599a7-087c-4758-bdba-9ba1913b956c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "d4f0c3d0-7928-4f9a-a2a8-302804ea0388",
+    "created_at": "2026-11-20T12:22:52.072Z",
+    "updated_at": "2026-11-20T12:22:52.072Z",
+    "curriculum_id": "6cc28b95-8927-43bb-a554-4f9acc81b567",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "4882e2bb-1474-40ed-beae-18b2062c8720",
+    "created_at": "2026-11-20T12:22:52.322Z",
+    "updated_at": "2026-11-20T12:22:52.322Z",
+    "curriculum_id": "6cc28b95-8927-43bb-a554-4f9acc81b567",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "0b63c721-6d46-4d36-9baf-b7ebb48d5633",
+    "created_at": "2026-11-20T12:22:52.572Z",
+    "updated_at": "2026-11-20T12:22:52.572Z",
+    "curriculum_id": "6cc28b95-8927-43bb-a554-4f9acc81b567",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1151600b-bbfb-4491-a2f7-469e5db185f8",
+    "created_at": "2026-11-20T12:22:52.818Z",
+    "updated_at": "2026-11-20T12:22:52.818Z",
+    "curriculum_id": "6cc28b95-8927-43bb-a554-4f9acc81b567",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1001, PE1011, PE1013…."
+  },
+  {
+    "id": "bfc19964-829f-4ef4-b18a-73f75073dde1",
+    "created_at": "2026-11-20T12:23:08.378Z",
+    "updated_at": "2026-11-20T12:23:08.378Z",
+    "curriculum_id": "a96a7100-72ea-44a7-9f5e-887f16ffcb37",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "093b38b6-b6a9-4e67-9732-050bc0017b92",
+    "created_at": "2026-11-20T12:23:08.715Z",
+    "updated_at": "2026-11-20T12:23:08.715Z",
+    "curriculum_id": "a96a7100-72ea-44a7-9f5e-887f16ffcb37",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7a497183-dec8-4941-ab5d-eebce45e4f45",
+    "created_at": "2026-11-20T12:23:09.015Z",
+    "updated_at": "2026-11-20T12:23:09.015Z",
+    "curriculum_id": "a96a7100-72ea-44a7-9f5e-887f16ffcb37",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a8afd630-5c8d-44a4-99e5-af8d70753ed6",
+    "created_at": "2026-11-20T12:23:09.614Z",
+    "updated_at": "2026-11-20T12:23:09.614Z",
+    "curriculum_id": "a96a7100-72ea-44a7-9f5e-887f16ffcb37",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "04949c88-27f1-4a1c-96c8-ef7322974379",
+    "created_at": "2026-11-20T12:23:42.398Z",
+    "updated_at": "2026-11-20T12:23:42.398Z",
+    "curriculum_id": "9f150774-f2fd-4f9e-a754-603bc2dcf19d",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "b592d0cd-f6ae-49ad-a686-777efcd43918",
+    "created_at": "2026-11-20T12:23:42.701Z",
+    "updated_at": "2026-11-20T12:23:42.701Z",
+    "curriculum_id": "9f150774-f2fd-4f9e-a754-603bc2dcf19d",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "d6d7bbce-a8b7-4502-8c4e-6481d2a20a24",
+    "created_at": "2026-11-20T12:23:43.031Z",
+    "updated_at": "2026-11-20T12:23:43.031Z",
+    "curriculum_id": "9f150774-f2fd-4f9e-a754-603bc2dcf19d",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "a2c352f6-caf1-49a1-bfdf-5bb9fba56f36",
+    "created_at": "2026-11-20T12:23:43.279Z",
+    "updated_at": "2026-11-20T12:23:43.279Z",
+    "curriculum_id": "9f150774-f2fd-4f9e-a754-603bc2dcf19d",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "83c283c1-9740-40e1-9dc5-bbd1d076eeed",
+    "created_at": "2026-11-20T12:23:54.511Z",
+    "updated_at": "2026-11-20T12:23:54.511Z",
+    "curriculum_id": "7d2174a7-df92-4a0a-9e7a-63c05fb1add6",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "937f07f3-8a8e-49d8-97d9-c9c4a409735a",
+    "created_at": "2026-11-20T12:23:54.753Z",
+    "updated_at": "2026-11-20T12:23:54.753Z",
+    "curriculum_id": "7d2174a7-df92-4a0a-9e7a-63c05fb1add6",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "8b4f70bb-a96c-4251-8422-9e83869323ac",
+    "created_at": "2026-11-20T12:23:54.998Z",
+    "updated_at": "2026-11-20T12:23:54.998Z",
+    "curriculum_id": "7d2174a7-df92-4a0a-9e7a-63c05fb1add6",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "d8681657-5ace-474b-94fd-a62d4952dd2c",
+    "created_at": "2026-11-20T12:23:55.335Z",
+    "updated_at": "2026-11-20T12:23:55.335Z",
+    "curriculum_id": "7d2174a7-df92-4a0a-9e7a-63c05fb1add6",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "73c03ad3-634b-4921-9ab9-aa0f00c6ffed",
+    "created_at": "2026-11-20T12:24:25.357Z",
+    "updated_at": "2026-11-20T12:24:25.357Z",
+    "curriculum_id": "df3c5256-92ab-4bf9-a5b2-f1652fc7e3aa",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "5b3555fa-0242-4e0c-b37e-849d1da45b6f",
+    "created_at": "2026-11-20T12:24:25.873Z",
+    "updated_at": "2026-11-20T12:24:25.873Z",
+    "curriculum_id": "df3c5256-92ab-4bf9-a5b2-f1652fc7e3aa",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "aa533b4f-0ea1-462c-b968-3282680b221f",
+    "created_at": "2026-11-20T12:24:26.540Z",
+    "updated_at": "2026-11-20T12:24:26.540Z",
+    "curriculum_id": "df3c5256-92ab-4bf9-a5b2-f1652fc7e3aa",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "b02cec29-80b9-481a-b21c-18197bdc7d36",
+    "created_at": "2026-11-20T12:24:27.111Z",
+    "updated_at": "2026-11-20T12:24:27.111Z",
+    "curriculum_id": "df3c5256-92ab-4bf9-a5b2-f1652fc7e3aa",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "1bcb9e9e-9e72-4677-b2ba-010aae667634",
+    "created_at": "2026-11-20T12:27:56.405Z",
+    "updated_at": "2026-11-20T12:27:56.405Z",
+    "curriculum_id": "90bce263-128b-4b68-a839-519368770d80",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "a25fcab5-fd32-4dd1-b90e-1491165b6859",
+    "created_at": "2026-11-20T12:27:56.720Z",
+    "updated_at": "2026-11-20T12:27:56.720Z",
+    "curriculum_id": "90bce263-128b-4b68-a839-519368770d80",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "07a52566-87bb-4fb1-a525-c88bb48bf5c6",
+    "created_at": "2026-11-20T12:27:57.082Z",
+    "updated_at": "2026-11-20T12:27:57.082Z",
+    "curriculum_id": "90bce263-128b-4b68-a839-519368770d80",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "34087d8a-0b9e-4c4e-80fc-4e53eb1b03d1",
+    "created_at": "2026-11-20T12:27:57.464Z",
+    "updated_at": "2026-11-20T12:27:57.464Z",
+    "curriculum_id": "90bce263-128b-4b68-a839-519368770d80",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1015, PE1017, PE1019, PE1023…."
+  },
+  {
+    "id": "7b194d28-4015-403b-b193-aae1afca1139",
+    "created_at": "2026-11-20T12:28:29.173Z",
+    "updated_at": "2026-11-20T12:28:29.173Z",
+    "curriculum_id": "938f554d-d393-4dce-8dcf-44ca2405951b",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "88018a69-428c-4962-bda6-f1270ec7b1d8",
+    "created_at": "2026-11-20T12:28:29.488Z",
+    "updated_at": "2026-11-20T12:28:29.488Z",
+    "curriculum_id": "938f554d-d393-4dce-8dcf-44ca2405951b",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "b0463fef-1140-445c-843a-626a05cc2fdb",
+    "created_at": "2026-11-20T12:28:56.591Z",
+    "updated_at": "2026-11-20T12:28:56.591Z",
+    "curriculum_id": "53b65cee-4099-4a95-8096-6d4809672e25",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "85281d2c-cd74-4d5c-b223-1a63b2334a91",
+    "created_at": "2026-11-20T12:28:56.859Z",
+    "updated_at": "2026-11-20T12:28:56.859Z",
+    "curriculum_id": "53b65cee-4099-4a95-8096-6d4809672e25",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "cc7be271-d536-49ec-a9c0-7161d7a921e7",
+    "created_at": "2026-11-20T12:29:22.875Z",
+    "updated_at": "2026-11-20T12:29:22.875Z",
+    "curriculum_id": "37eff625-14bd-4eef-bc8a-697c78fdd656",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "22ef03a0-4feb-43da-b19c-7e8c3f735340",
+    "created_at": "2026-11-20T12:29:23.166Z",
+    "updated_at": "2026-11-20T12:29:23.166Z",
+    "curriculum_id": "37eff625-14bd-4eef-bc8a-697c78fdd656",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "2b0ae2c9-c26c-4ccd-bd48-78fcb4c8385d",
+    "created_at": "2026-11-20T12:29:23.709Z",
+    "updated_at": "2026-11-20T12:29:23.709Z",
+    "curriculum_id": "37eff625-14bd-4eef-bc8a-697c78fdd656",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "11e4fabc-29c1-416e-b879-2d6890ae28b3",
+    "created_at": "2026-11-20T12:29:23.990Z",
+    "updated_at": "2026-11-20T12:29:23.990Z",
+    "curriculum_id": "37eff625-14bd-4eef-bc8a-697c78fdd656",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "657dd54a-9387-43a5-9382-6182c4c6b8ad",
+    "created_at": "2026-11-20T12:30:10.880Z",
+    "updated_at": "2026-11-20T12:30:10.880Z",
+    "curriculum_id": "e2a17048-b782-4961-8e39-fa4122d7e451",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "e494e906-5291-41b3-a4e7-c95abab06ab7",
+    "created_at": "2026-11-20T12:30:11.217Z",
+    "updated_at": "2026-11-20T12:30:11.217Z",
+    "curriculum_id": "e2a17048-b782-4961-8e39-fa4122d7e451",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "2870026d-bd9c-49f4-80fa-fdb403f3d872",
+    "created_at": "2026-11-20T12:30:11.494Z",
+    "updated_at": "2026-11-20T12:30:11.494Z",
+    "curriculum_id": "e2a17048-b782-4961-8e39-fa4122d7e451",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "684ca2df-e689-4e9d-b490-cfa28f06d6f6",
+    "created_at": "2026-11-20T12:30:11.736Z",
+    "updated_at": "2026-11-20T12:30:11.736Z",
+    "curriculum_id": "e2a17048-b782-4961-8e39-fa4122d7e451",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "a6a235e6-eafd-49c0-9a5c-7c9baf0941ba",
+    "created_at": "2026-11-20T12:31:44.382Z",
+    "updated_at": "2026-11-20T12:31:44.382Z",
+    "curriculum_id": "5dc2315f-1f19-4c8f-9a33-54185f7eb5f0",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "61211fb1-9ce3-40d8-8c1c-a46a626caa13",
+    "created_at": "2026-11-20T12:31:44.625Z",
+    "updated_at": "2026-11-20T12:31:44.625Z",
+    "curriculum_id": "5dc2315f-1f19-4c8f-9a33-54185f7eb5f0",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "50bd4db4-bd51-49e5-bb98-6f40abdc3985",
+    "created_at": "2026-11-20T12:31:44.876Z",
+    "updated_at": "2026-11-20T12:31:44.876Z",
+    "curriculum_id": "5dc2315f-1f19-4c8f-9a33-54185f7eb5f0",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "c3df005d-744a-460a-a9c2-9bf62193423b",
+    "created_at": "2026-11-20T12:31:45.121Z",
+    "updated_at": "2026-11-20T12:31:45.121Z",
+    "curriculum_id": "5dc2315f-1f19-4c8f-9a33-54185f7eb5f0",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "1fa14465-adb3-4638-8f68-f04e28005afb",
+    "created_at": "2026-11-20T12:24:49.322Z",
+    "updated_at": "2026-11-20T12:24:49.322Z",
+    "curriculum_id": "a17974a4-cefc-409b-9c99-21104607bd0f",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "ba35e626-f694-4e5a-8560-0392e884104f",
+    "created_at": "2026-11-20T12:24:49.713Z",
+    "updated_at": "2026-11-20T12:24:49.713Z",
+    "curriculum_id": "a17974a4-cefc-409b-9c99-21104607bd0f",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "f4f03df8-454d-48e9-be4a-18315e151165",
+    "created_at": "2026-11-20T12:24:50.057Z",
+    "updated_at": "2026-11-20T12:24:50.057Z",
+    "curriculum_id": "a17974a4-cefc-409b-9c99-21104607bd0f",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8f89e331-4d4a-400c-b578-453635ce1c29",
+    "created_at": "2026-11-20T12:24:50.330Z",
+    "updated_at": "2026-11-20T12:24:50.330Z",
+    "curriculum_id": "a17974a4-cefc-409b-9c99-21104607bd0f",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1023, PE1025, PE1027, PE1053…."
+  },
+  {
+    "id": "dbf94e74-abda-4f15-b8ef-2dbd65db9859",
+    "created_at": "2026-11-20T12:26:16.502Z",
+    "updated_at": "2026-11-20T12:26:16.502Z",
+    "curriculum_id": "a45e6b44-aecf-403b-a524-24e074d38a40",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "594911d8-55eb-4b3b-9f3d-29c005bbdaaf",
+    "created_at": "2026-11-20T12:26:16.787Z",
+    "updated_at": "2026-11-20T12:26:16.787Z",
+    "curriculum_id": "a45e6b44-aecf-403b-a524-24e074d38a40",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "295ab4fb-198c-42cd-915e-cf9bd52e5c44",
+    "created_at": "2026-11-20T12:26:17.086Z",
+    "updated_at": "2026-11-20T12:26:17.086Z",
+    "curriculum_id": "a45e6b44-aecf-403b-a524-24e074d38a40",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "70ddbbb3-16cf-4264-a491-69d195c9ff8a",
+    "created_at": "2026-11-20T12:26:17.674Z",
+    "updated_at": "2026-11-20T12:26:17.674Z",
+    "curriculum_id": "a45e6b44-aecf-403b-a524-24e074d38a40",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "1e3c7865-8803-4d2e-a545-7116f8ae70e1",
+    "created_at": "2026-11-20T12:28:57.088Z",
+    "updated_at": "2026-11-20T12:28:57.088Z",
+    "curriculum_id": "53b65cee-4099-4a95-8096-6d4809672e25",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3d88f968-e901-4d48-a6a4-6223f419faa1",
+    "created_at": "2026-11-20T12:28:57.296Z",
+    "updated_at": "2026-11-20T12:28:57.296Z",
+    "curriculum_id": "53b65cee-4099-4a95-8096-6d4809672e25",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1001, PE1011, PE1013…."
+  },
+  {
+    "id": "4776229a-95db-4fa8-b9b0-f558be39d9c1",
+    "created_at": "2026-11-20T12:32:15.110Z",
+    "updated_at": "2026-11-20T12:32:15.110Z",
+    "curriculum_id": "c265c2ea-72b9-4ef4-83f3-c9f50c9c4604",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "f960c0bd-7de0-450a-9b7e-46a83ec16a2f",
+    "created_at": "2026-11-20T12:32:15.453Z",
+    "updated_at": "2026-11-20T12:32:15.453Z",
+    "curriculum_id": "c265c2ea-72b9-4ef4-83f3-c9f50c9c4604",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "150caa4d-33af-42ad-9376-4f81449411cc",
+    "created_at": "2026-11-20T12:32:15.780Z",
+    "updated_at": "2026-11-20T12:32:15.780Z",
+    "curriculum_id": "c265c2ea-72b9-4ef4-83f3-c9f50c9c4604",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "971f3d54-d105-4488-b12e-ca100767820d",
+    "created_at": "2026-11-20T12:32:16.112Z",
+    "updated_at": "2026-11-20T12:32:16.112Z",
+    "curriculum_id": "c265c2ea-72b9-4ef4-83f3-c9f50c9c4604",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "a19a5d3d-bf75-4032-aecf-693e3fa93d8c",
+    "created_at": "2026-11-20T12:25:01.602Z",
+    "updated_at": "2026-11-20T12:25:01.602Z",
+    "curriculum_id": "d78569d2-f121-4650-ad6d-2d772a37deb9",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "354d111f-e245-4808-9fc4-fe9816c2adb2",
+    "created_at": "2026-11-20T12:25:01.816Z",
+    "updated_at": "2026-11-20T12:25:01.816Z",
+    "curriculum_id": "d78569d2-f121-4650-ad6d-2d772a37deb9",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7aea7cfd-92a1-44da-9469-dc3791f691b5",
+    "created_at": "2026-11-20T12:25:02.036Z",
+    "updated_at": "2026-11-20T12:25:02.036Z",
+    "curriculum_id": "d78569d2-f121-4650-ad6d-2d772a37deb9",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "0974983f-0fd2-4d09-bd2e-6a845bc81399",
+    "created_at": "2026-11-20T12:25:02.255Z",
+    "updated_at": "2026-11-20T12:25:02.255Z",
+    "curriculum_id": "d78569d2-f121-4650-ad6d-2d772a37deb9",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "aae88cc3-fa1f-4be5-88d7-341d4c48b024",
+    "created_at": "2026-11-20T12:26:15.168Z",
+    "updated_at": "2026-11-20T12:26:15.168Z",
+    "curriculum_id": "12581664-dd40-4e0f-bbc9-09cd9fa5757d",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "f94d8763-e4b7-4154-8537-9671c5284b6e",
+    "created_at": "2026-11-20T12:26:15.911Z",
+    "updated_at": "2026-11-20T12:26:15.911Z",
+    "curriculum_id": "12581664-dd40-4e0f-bbc9-09cd9fa5757d",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "04b31e48-3b6a-4264-affa-14b277e31f8b",
+    "created_at": "2026-11-20T12:26:16.272Z",
+    "updated_at": "2026-11-20T12:26:16.272Z",
+    "curriculum_id": "12581664-dd40-4e0f-bbc9-09cd9fa5757d",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "55b2cc85-b734-44b9-b7d0-bc97bf2ba72d",
+    "created_at": "2026-11-20T12:26:16.610Z",
+    "updated_at": "2026-11-20T12:26:16.610Z",
+    "curriculum_id": "12581664-dd40-4e0f-bbc9-09cd9fa5757d",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "62cdb61a-69a2-4eb2-bdcc-075ca2fe7179",
+    "created_at": "2026-11-20T12:27:21.743Z",
+    "updated_at": "2026-11-20T12:27:21.743Z",
+    "curriculum_id": "2f8c724d-d8a6-464d-9fdc-6cda6627bf57",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "59d9640c-5e38-406d-8c83-22f03af1f814",
+    "created_at": "2026-11-20T12:27:22.191Z",
+    "updated_at": "2026-11-20T12:27:22.191Z",
+    "curriculum_id": "2f8c724d-d8a6-464d-9fdc-6cda6627bf57",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "ae84f433-98ce-4ecc-af5c-795f12221291",
+    "created_at": "2026-11-20T12:27:22.729Z",
+    "updated_at": "2026-11-20T12:27:22.729Z",
+    "curriculum_id": "2f8c724d-d8a6-464d-9fdc-6cda6627bf57",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "96e48bff-7c43-455e-90e6-715fa2be5f5b",
+    "created_at": "2026-11-20T12:27:23.193Z",
+    "updated_at": "2026-11-20T12:27:23.193Z",
+    "curriculum_id": "2f8c724d-d8a6-464d-9fdc-6cda6627bf57",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "829b854b-8445-4479-a1f9-55cfe90f3142",
+    "created_at": "2026-11-20T12:28:29.944Z",
+    "updated_at": "2026-11-20T12:28:29.944Z",
+    "curriculum_id": "938f554d-d393-4dce-8dcf-44ca2405951b",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "4fb78889-4d26-4d4a-8edc-a92a2fbae8a6",
+    "created_at": "2026-11-20T12:28:30.686Z",
+    "updated_at": "2026-11-20T12:28:30.686Z",
+    "curriculum_id": "938f554d-d393-4dce-8dcf-44ca2405951b",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "cb6f564e-977c-42e8-bd23-c3434add1abc",
+    "created_at": "2026-11-20T12:29:44.270Z",
+    "updated_at": "2026-11-20T12:29:44.270Z",
+    "curriculum_id": "4610b2a3-3e74-431c-b7d2-5601cf85065a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "88b5b023-dd1e-41c2-9448-7167f8ed0dbd",
+    "created_at": "2026-11-20T12:29:44.577Z",
+    "updated_at": "2026-11-20T12:29:44.577Z",
+    "curriculum_id": "4610b2a3-3e74-431c-b7d2-5601cf85065a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "4e437ad1-9c30-452e-ab40-db6a6f2aa37c",
+    "created_at": "2026-11-20T12:29:45.068Z",
+    "updated_at": "2026-11-20T12:29:45.068Z",
+    "curriculum_id": "4610b2a3-3e74-431c-b7d2-5601cf85065a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "2fae64cf-51d3-4582-a91f-86411f79d3a5",
+    "created_at": "2026-11-20T12:29:45.321Z",
+    "updated_at": "2026-11-20T12:29:45.321Z",
+    "curriculum_id": "4610b2a3-3e74-431c-b7d2-5601cf85065a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "76ef9c95-79fa-4ad0-a815-f457dc35f9e9",
+    "created_at": "2026-11-20T12:30:27.204Z",
+    "updated_at": "2026-11-20T12:30:27.204Z",
+    "curriculum_id": "c083e901-7118-410f-b0b7-793368c32fcd",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a90cf33e-550d-417e-9855-fa7f22d07d56",
+    "created_at": "2026-11-20T12:30:27.416Z",
+    "updated_at": "2026-11-20T12:30:27.416Z",
+    "curriculum_id": "c083e901-7118-410f-b0b7-793368c32fcd",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "566d13db-b063-4fb3-990b-9d01fa830105",
+    "created_at": "2026-11-20T12:30:27.637Z",
+    "updated_at": "2026-11-20T12:30:27.637Z",
+    "curriculum_id": "c083e901-7118-410f-b0b7-793368c32fcd",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "55529e6c-61f5-49a1-a135-924328dc818c",
+    "created_at": "2026-11-20T12:30:27.856Z",
+    "updated_at": "2026-11-20T12:30:27.856Z",
+    "curriculum_id": "c083e901-7118-410f-b0b7-793368c32fcd",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "feeb6da3-886f-4e5c-9d2f-a50d7d71ec90",
+    "created_at": "2026-11-20T12:31:31.539Z",
+    "updated_at": "2026-11-20T12:31:31.539Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "1fe8a7a0-258a-44a3-b05a-bfd2fa9345f6",
+    "created_at": "2026-11-20T12:31:31.750Z",
+    "updated_at": "2026-11-20T12:31:31.750Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "b470c0c2-c243-411c-b309-d890e8f7e9a8",
+    "created_at": "2026-11-20T12:31:31.955Z",
+    "updated_at": "2026-11-20T12:31:31.955Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "e208a81c-a782-4292-92b3-f244b63abcd8",
+    "created_at": "2026-11-20T12:31:32.174Z",
+    "updated_at": "2026-11-20T12:31:32.174Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "05ec8c43-7c70-451e-af5f-07b2e9e54598",
+    "created_at": "2026-11-20T12:33:01.321Z",
+    "updated_at": "2026-11-20T12:33:01.321Z",
+    "curriculum_id": "8ccf2310-faa1-4392-a46c-aa6cd5aa0eb8",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "8c47fd70-8248-4620-a24f-fdcc22977aca",
+    "created_at": "2026-11-20T12:33:01.601Z",
+    "updated_at": "2026-11-20T12:33:01.601Z",
+    "curriculum_id": "8ccf2310-faa1-4392-a46c-aa6cd5aa0eb8",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "5d7444e8-7dc5-45c1-8882-a7cda2b48b23",
+    "created_at": "2026-11-20T12:33:01.760Z",
+    "updated_at": "2026-11-20T12:33:01.760Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "1a97d5e0-9f63-4733-ad0c-fdadc04f1983",
+    "created_at": "2026-11-20T12:33:01.880Z",
+    "updated_at": "2026-11-20T12:33:01.880Z",
+    "curriculum_id": "8ccf2310-faa1-4392-a46c-aa6cd5aa0eb8",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "a3f03087-d35e-451d-96d4-904a5bf1002d",
+    "created_at": "2026-11-20T12:33:02.030Z",
+    "updated_at": "2026-11-20T12:33:02.030Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "9fbcaf4e-0e8e-42c7-8540-649403068de6",
+    "created_at": "2026-11-20T12:33:02.159Z",
+    "updated_at": "2026-11-20T12:33:02.159Z",
+    "curriculum_id": "8ccf2310-faa1-4392-a46c-aa6cd5aa0eb8",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "e1650cbc-3d56-4c8c-8c84-d695705d211a",
+    "created_at": "2026-11-20T12:33:03.076Z",
+    "updated_at": "2026-11-20T12:33:03.076Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "caf55f0d-e96f-4552-b7fd-a43234c91589",
+    "created_at": "2026-11-20T12:33:03.515Z",
+    "updated_at": "2026-11-20T12:33:03.515Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1053, PE1057, PE1061, PE1001…."
+  },
+  {
+    "id": "e866e234-6a11-4cd8-9544-337117ef9185",
+    "created_at": "2026-11-20T12:33:51.631Z",
+    "updated_at": "2026-11-20T12:33:51.631Z",
+    "curriculum_id": "934a35ed-b786-4139-883f-8e8aadf0a3b0",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "22fc8105-3cc7-4fe9-9b21-b71d7514b702",
+    "created_at": "2026-11-20T12:33:51.914Z",
+    "updated_at": "2026-11-20T12:33:51.914Z",
+    "curriculum_id": "934a35ed-b786-4139-883f-8e8aadf0a3b0",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "d0885a7d-01bc-4db1-83e1-a190edf9becb",
+    "created_at": "2026-11-20T12:33:52.209Z",
+    "updated_at": "2026-11-20T12:33:52.209Z",
+    "curriculum_id": "934a35ed-b786-4139-883f-8e8aadf0a3b0",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "51e20900-a188-4c55-bdf6-38f88b43394c",
+    "created_at": "2026-11-20T12:33:52.507Z",
+    "updated_at": "2026-11-20T12:33:52.507Z",
+    "curriculum_id": "934a35ed-b786-4139-883f-8e8aadf0a3b0",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "e08c2d56-a0bd-4d3e-9b64-5f48bceff35c",
+    "created_at": "2026-11-20T12:33:59.198Z",
+    "updated_at": "2026-11-20T12:33:59.198Z",
+    "curriculum_id": "dfeb998f-cd27-4bb9-9b73-2bb5120bfbaa",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "73ec2790-1a3c-4920-85a7-e12f28800d3a",
+    "created_at": "2026-11-20T12:33:59.609Z",
+    "updated_at": "2026-11-20T12:33:59.609Z",
+    "curriculum_id": "dfeb998f-cd27-4bb9-9b73-2bb5120bfbaa",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "d76739d9-7bbb-45ae-82b9-db050090f4bc",
+    "created_at": "2026-11-20T12:34:00.011Z",
+    "updated_at": "2026-11-20T12:34:00.011Z",
+    "curriculum_id": "dfeb998f-cd27-4bb9-9b73-2bb5120bfbaa",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "5e5ab73a-2620-460c-b7b9-5ae0c5a23dcf",
+    "created_at": "2026-11-20T12:34:00.369Z",
+    "updated_at": "2026-11-20T12:34:00.369Z",
+    "curriculum_id": "dfeb998f-cd27-4bb9-9b73-2bb5120bfbaa",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "b46d0817-acd1-4ee4-b530-aef58888726c",
+    "created_at": "2026-11-20T12:34:48.736Z",
+    "updated_at": "2026-11-20T12:34:48.736Z",
+    "curriculum_id": "0774fd2c-1089-4dc3-8a18-92fb63f28238",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "693225fd-8220-4090-a6c4-55fdc8d8494a",
+    "created_at": "2026-11-20T12:34:49.046Z",
+    "updated_at": "2026-11-20T12:34:49.046Z",
+    "curriculum_id": "0774fd2c-1089-4dc3-8a18-92fb63f28238",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "4aa77fa3-36b7-4be9-9390-a3ee5d88f9b8",
+    "created_at": "2026-11-20T12:34:49.340Z",
+    "updated_at": "2026-11-20T12:34:49.340Z",
+    "curriculum_id": "0774fd2c-1089-4dc3-8a18-92fb63f28238",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "9f132518-02bf-4240-91ca-e0b2d5842ba7",
+    "created_at": "2026-11-20T12:34:49.620Z",
+    "updated_at": "2026-11-20T12:34:49.620Z",
+    "curriculum_id": "0774fd2c-1089-4dc3-8a18-92fb63f28238",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "d6e75744-6d5c-4514-ba71-ccf78c1025cb",
+    "created_at": "2026-11-20T12:35:17.850Z",
+    "updated_at": "2026-11-20T12:35:17.850Z",
+    "curriculum_id": "3301d105-0ef4-4c0d-b434-afc6318cdac5",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "cf083436-3dde-4471-9c56-0c26245c5c7a",
+    "created_at": "2026-11-20T12:35:18.191Z",
+    "updated_at": "2026-11-20T12:35:18.191Z",
+    "curriculum_id": "3301d105-0ef4-4c0d-b434-afc6318cdac5",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "3d2d47f3-a85d-41a2-b671-98ed595a4584",
+    "created_at": "2026-11-20T12:35:18.481Z",
+    "updated_at": "2026-11-20T12:35:18.481Z",
+    "curriculum_id": "3301d105-0ef4-4c0d-b434-afc6318cdac5",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "149ed893-e698-4983-a296-ce9eccccfea7",
+    "created_at": "2026-11-20T12:35:18.792Z",
+    "updated_at": "2026-11-20T12:35:18.792Z",
+    "curriculum_id": "3301d105-0ef4-4c0d-b434-afc6318cdac5",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "496a1d3d-0214-4d46-8a18-f65d92e4df5a",
+    "created_at": "2026-11-20T12:35:47.457Z",
+    "updated_at": "2026-11-20T12:35:47.457Z",
+    "curriculum_id": "d7c6bd8f-74d6-42bd-b244-19674f06731c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "64c6315c-528c-4037-8aec-1483deb4b92c",
+    "created_at": "2026-11-20T12:35:47.736Z",
+    "updated_at": "2026-11-20T12:35:47.736Z",
+    "curriculum_id": "d7c6bd8f-74d6-42bd-b244-19674f06731c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "a67a128b-220e-495e-a2bb-26357cc238e5",
+    "created_at": "2026-11-20T12:35:48.004Z",
+    "updated_at": "2026-11-20T12:35:48.004Z",
+    "curriculum_id": "d7c6bd8f-74d6-42bd-b244-19674f06731c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "83053b07-f02a-4cd9-807f-b18f745c1533",
+    "created_at": "2026-11-20T12:35:48.275Z",
+    "updated_at": "2026-11-20T12:35:48.275Z",
+    "curriculum_id": "d7c6bd8f-74d6-42bd-b244-19674f06731c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1025, PE1027, PE1053, PE1057…."
+  },
+  {
+    "id": "4aace59d-998d-4ca3-9057-e6688272c15f",
+    "created_at": "2026-11-20T12:37:28.780Z",
+    "updated_at": "2026-11-20T12:37:28.780Z",
+    "curriculum_id": "db019254-27ca-4114-941b-bfc42953d901",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c89d1bd1-42ef-4ac2-9071-77a718b19738",
+    "created_at": "2026-11-20T12:37:29.123Z",
+    "updated_at": "2026-11-20T12:37:29.123Z",
+    "curriculum_id": "db019254-27ca-4114-941b-bfc42953d901",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "d00b8869-218c-4aa0-b302-4a99ea7d707b",
+    "created_at": "2026-11-20T12:37:29.385Z",
+    "updated_at": "2026-11-20T12:37:29.385Z",
+    "curriculum_id": "db019254-27ca-4114-941b-bfc42953d901",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "8ca11e5b-811e-40c8-8df3-fa87ffd9303b",
+    "created_at": "2026-11-20T12:37:29.673Z",
+    "updated_at": "2026-11-20T12:37:29.673Z",
+    "curriculum_id": "db019254-27ca-4114-941b-bfc42953d901",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "baa6263f-fc72-487b-99ad-bf99a5486b8a",
+    "created_at": "2026-11-20T12:37:39.349Z",
+    "updated_at": "2026-11-20T12:37:39.349Z",
+    "curriculum_id": "1a87dc18-0efc-4573-a118-9e6fb1bd138c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "faf99a72-d401-41c6-932a-0e3e38ee3ba2",
+    "created_at": "2026-11-20T12:37:39.803Z",
+    "updated_at": "2026-11-20T12:37:39.803Z",
+    "curriculum_id": "1a87dc18-0efc-4573-a118-9e6fb1bd138c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7a178272-0fe7-46e0-bad4-bbb85e78c7b8",
+    "created_at": "2026-11-20T12:37:40.235Z",
+    "updated_at": "2026-11-20T12:37:40.235Z",
+    "curriculum_id": "1a87dc18-0efc-4573-a118-9e6fb1bd138c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "5a651654-937b-4984-b28b-2b95b59d0b93",
+    "created_at": "2026-11-20T12:38:40.269Z",
+    "updated_at": "2026-11-20T12:38:40.269Z",
+    "curriculum_id": "f76c12d5-ee07-4394-b4cd-10505986438c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "07aaf8f4-233f-4a21-a7f5-e91e007cba66",
+    "created_at": "2026-11-20T12:39:21.129Z",
+    "updated_at": "2026-11-20T12:39:21.129Z",
+    "curriculum_id": "17668969-aa45-4eec-bf6c-5f1db61c6668",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "128b421b-1d27-4f2a-8fbb-ea31ccf3a387",
+    "created_at": "2026-11-20T12:39:21.373Z",
+    "updated_at": "2026-11-20T12:39:21.373Z",
+    "curriculum_id": "17668969-aa45-4eec-bf6c-5f1db61c6668",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "f27d2cbb-f27e-4514-ab5f-78edb628d4cf",
+    "created_at": "2026-11-20T12:39:21.648Z",
+    "updated_at": "2026-11-20T12:39:21.648Z",
+    "curriculum_id": "17668969-aa45-4eec-bf6c-5f1db61c6668",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "c9cd9361-b8fa-43ee-aba3-1bd814b9a6b2",
+    "created_at": "2026-11-20T12:39:21.905Z",
+    "updated_at": "2026-11-20T12:39:21.905Z",
+    "curriculum_id": "17668969-aa45-4eec-bf6c-5f1db61c6668",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "076d3a93-6631-4f8e-869c-50275d7ebcda",
+    "created_at": "2026-11-20T12:39:36.512Z",
+    "updated_at": "2026-11-20T12:39:36.512Z",
+    "curriculum_id": "825d46cc-df3c-4def-a58e-e13c882d8ab5",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "7340691f-b0a3-46d2-bd46-a7f72587c77a",
+    "created_at": "2026-11-20T12:39:36.789Z",
+    "updated_at": "2026-11-20T12:39:36.789Z",
+    "curriculum_id": "825d46cc-df3c-4def-a58e-e13c882d8ab5",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "808a98e8-13aa-49e4-9459-84368093a1cd",
+    "created_at": "2026-11-20T12:39:37.059Z",
+    "updated_at": "2026-11-20T12:39:37.059Z",
+    "curriculum_id": "825d46cc-df3c-4def-a58e-e13c882d8ab5",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "150d8612-27d0-4ab7-9e1d-137fd5cb2940",
+    "created_at": "2026-11-20T12:39:37.302Z",
+    "updated_at": "2026-11-20T12:39:37.302Z",
+    "curriculum_id": "825d46cc-df3c-4def-a58e-e13c882d8ab5",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "8d6e674b-a65e-4132-8ad0-de071a502a24",
+    "created_at": "2026-11-20T12:40:08.105Z",
+    "updated_at": "2026-11-20T12:40:08.105Z",
+    "curriculum_id": "073dd9d9-8eb1-45a2-bc12-d4d18988416a",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "4a6aef10-c03f-4620-b638-bdfa2cb1e026",
+    "created_at": "2026-11-20T12:40:08.362Z",
+    "updated_at": "2026-11-20T12:40:08.362Z",
+    "curriculum_id": "073dd9d9-8eb1-45a2-bc12-d4d18988416a",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "ec66b926-c078-4f34-938b-772248b5eb75",
+    "created_at": "2026-11-20T12:40:08.615Z",
+    "updated_at": "2026-11-20T12:40:08.615Z",
+    "curriculum_id": "073dd9d9-8eb1-45a2-bc12-d4d18988416a",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "1aac8379-a247-4510-ad00-7e8587c4316e",
+    "created_at": "2026-11-20T12:40:08.859Z",
+    "updated_at": "2026-11-20T12:40:08.859Z",
+    "curriculum_id": "073dd9d9-8eb1-45a2-bc12-d4d18988416a",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "a896a6a9-9851-4d5b-9e4d-cc200c9b1990",
+    "created_at": "2026-11-20T12:40:50.433Z",
+    "updated_at": "2026-11-20T12:40:50.433Z",
+    "curriculum_id": "f8e9d11b-3d60-4079-b076-417f0bcd8ee7",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "d6e62f65-de3d-46cc-81cf-d8157ef67dce",
+    "created_at": "2026-11-20T12:40:50.650Z",
+    "updated_at": "2026-11-20T12:40:50.650Z",
+    "curriculum_id": "f8e9d11b-3d60-4079-b076-417f0bcd8ee7",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "9ab5ba45-c277-463c-afb1-30d2322c8375",
+    "created_at": "2026-11-20T12:40:50.883Z",
+    "updated_at": "2026-11-20T12:40:50.883Z",
+    "curriculum_id": "f8e9d11b-3d60-4079-b076-417f0bcd8ee7",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "2c2053e5-d31c-406b-8c89-81c6a25115c4",
+    "created_at": "2026-11-20T12:40:51.132Z",
+    "updated_at": "2026-11-20T12:40:51.132Z",
+    "curriculum_id": "f8e9d11b-3d60-4079-b076-417f0bcd8ee7",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "181cfda4-63f1-4c52-b85f-5152aa11e239",
+    "created_at": "2026-11-20T12:41:38.269Z",
+    "updated_at": "2026-11-20T12:41:38.269Z",
+    "curriculum_id": "8fe40280-2bc3-413b-8feb-9c4f0c32140e",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "01963565-30fd-42c2-bb1b-1cfeb8de96af",
+    "created_at": "2026-11-20T12:41:38.491Z",
+    "updated_at": "2026-11-20T12:41:38.491Z",
+    "curriculum_id": "8fe40280-2bc3-413b-8feb-9c4f0c32140e",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "56a2da75-e7a0-4a3c-8d20-af214c8e253e",
+    "created_at": "2026-11-20T12:41:38.469Z",
+    "updated_at": "2026-11-20T12:41:38.469Z",
+    "curriculum_id": "86740d6c-15c1-4072-bfdd-66c4e54b5678",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "caa736d1-04f2-4407-86c8-bc96a2f6791d",
+    "created_at": "2026-11-20T12:41:38.706Z",
+    "updated_at": "2026-11-20T12:41:38.706Z",
+    "curriculum_id": "8fe40280-2bc3-413b-8feb-9c4f0c32140e",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "e4dcc53f-d431-4caf-bb98-c8664c43fad1",
+    "created_at": "2026-11-20T12:36:24.475Z",
+    "updated_at": "2026-11-20T12:36:24.475Z",
+    "curriculum_id": "4579dc5a-4cad-489c-847a-d2597f13cd1b",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "f5182e56-f3c8-4a58-bf4b-9fcb087b8873",
+    "created_at": "2026-11-20T12:36:24.764Z",
+    "updated_at": "2026-11-20T12:36:24.764Z",
+    "curriculum_id": "4579dc5a-4cad-489c-847a-d2597f13cd1b",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "da55a035-4817-4b2d-8950-435dd0786ac5",
+    "created_at": "2026-11-20T12:36:25.044Z",
+    "updated_at": "2026-11-20T12:36:25.044Z",
+    "curriculum_id": "4579dc5a-4cad-489c-847a-d2597f13cd1b",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "af916d9c-4bc1-45e6-8da4-c6513555f64a",
+    "created_at": "2026-11-20T12:36:25.292Z",
+    "updated_at": "2026-11-20T12:36:25.292Z",
+    "curriculum_id": "4579dc5a-4cad-489c-847a-d2597f13cd1b",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "86d9af58-0ce0-4d02-91ad-05edc0f904a7",
+    "created_at": "2026-11-20T12:36:40.762Z",
+    "updated_at": "2026-11-20T12:36:40.762Z",
+    "curriculum_id": "982e95d0-48ef-4c10-a3d3-6dc9e6b81a84",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "804fcf72-2381-4ba0-8884-1bbe59283ada",
+    "created_at": "2026-11-20T12:36:41.017Z",
+    "updated_at": "2026-11-20T12:36:41.017Z",
+    "curriculum_id": "982e95d0-48ef-4c10-a3d3-6dc9e6b81a84",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "5f4c401a-fd41-4cbe-8a51-b76ac05a65cc",
+    "created_at": "2026-11-20T12:36:41.269Z",
+    "updated_at": "2026-11-20T12:36:41.269Z",
+    "curriculum_id": "982e95d0-48ef-4c10-a3d3-6dc9e6b81a84",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "5c12c59f-0071-4b65-98b9-fc08d02d7b51",
+    "created_at": "2026-11-20T12:36:41.515Z",
+    "updated_at": "2026-11-20T12:36:41.515Z",
+    "curriculum_id": "982e95d0-48ef-4c10-a3d3-6dc9e6b81a84",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1017, PE1019, PE1021, PE1023…."
+  },
+  {
+    "id": "8ec130a4-feee-431e-a7a2-da05105355f1",
+    "created_at": "2026-11-20T12:37:40.536Z",
+    "updated_at": "2026-11-20T12:37:40.536Z",
+    "curriculum_id": "1a87dc18-0efc-4573-a118-9e6fb1bd138c",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "c85ec734-9c99-45a3-9236-e8322c10b90c",
+    "created_at": "2026-11-20T12:38:37.329Z",
+    "updated_at": "2026-11-20T12:38:37.329Z",
+    "curriculum_id": "1c5d37e7-8a84-44fb-96cb-eb07533b0953",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "9284761b-4cbf-4a45-8e7a-5269f11fd673",
+    "created_at": "2026-11-20T12:38:37.576Z",
+    "updated_at": "2026-11-20T12:38:37.576Z",
+    "curriculum_id": "1c5d37e7-8a84-44fb-96cb-eb07533b0953",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "de85e34d-b123-48e0-86bf-4ea06ef8bcae",
+    "created_at": "2026-11-20T12:38:37.829Z",
+    "updated_at": "2026-11-20T12:38:37.829Z",
+    "curriculum_id": "1c5d37e7-8a84-44fb-96cb-eb07533b0953",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "47c6d03f-a031-4be5-b3d3-d2823629c1f0",
+    "created_at": "2026-11-20T12:38:40.537Z",
+    "updated_at": "2026-11-20T12:38:40.537Z",
+    "curriculum_id": "f76c12d5-ee07-4394-b4cd-10505986438c",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "85e0272c-27ca-494d-8576-03010d295fbc",
+    "created_at": "2026-11-20T12:38:40.802Z",
+    "updated_at": "2026-11-20T12:38:40.802Z",
+    "curriculum_id": "f76c12d5-ee07-4394-b4cd-10505986438c",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "58d0e509-8a47-4d0b-9d13-c47c0c17e739",
+    "created_at": "2026-11-20T12:38:41.048Z",
+    "updated_at": "2026-11-20T12:38:41.048Z",
+    "curriculum_id": "f76c12d5-ee07-4394-b4cd-10505986438c",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1027, PE1053, PE1057, PE1009…."
+  },
+  {
+    "id": "d4447b3f-b251-42c3-a885-b2fabb6cdef1",
+    "created_at": "2026-11-20T12:40:17.300Z",
+    "updated_at": "2026-11-20T12:40:17.300Z",
+    "curriculum_id": "07ba7f35-253d-4db7-a6ff-e570baa50371",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "64fe188d-a0d8-4949-ad74-b83c5f0f55a4",
+    "created_at": "2026-11-20T12:40:17.567Z",
+    "updated_at": "2026-11-20T12:40:17.567Z",
+    "curriculum_id": "07ba7f35-253d-4db7-a6ff-e570baa50371",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "cd17af48-5044-4ab4-a77f-02f968850b17",
+    "created_at": "2026-11-20T12:40:17.875Z",
+    "updated_at": "2026-11-20T12:40:17.875Z",
+    "curriculum_id": "07ba7f35-253d-4db7-a6ff-e570baa50371",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "3b1bc8cb-4b4b-409d-94c7-8241269b9a5b",
+    "created_at": "2026-11-20T12:40:18.186Z",
+    "updated_at": "2026-11-20T12:40:18.186Z",
+    "curriculum_id": "07ba7f35-253d-4db7-a6ff-e570baa50371",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "ac0d38bf-edbf-4a4d-96a1-782759b69f47",
+    "created_at": "2026-11-20T12:40:55.977Z",
+    "updated_at": "2026-11-20T12:40:55.977Z",
+    "curriculum_id": "732c09b4-c113-4fd9-9c93-6911ac5f6ac2",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "93e95608-8459-4584-84b3-ed06e3cfb281",
+    "created_at": "2026-11-20T12:40:56.200Z",
+    "updated_at": "2026-11-20T12:40:56.200Z",
+    "curriculum_id": "732c09b4-c113-4fd9-9c93-6911ac5f6ac2",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "7072356f-8ed5-419a-897a-b35d3e173986",
+    "created_at": "2026-11-20T12:40:56.428Z",
+    "updated_at": "2026-11-20T12:40:56.428Z",
+    "curriculum_id": "732c09b4-c113-4fd9-9c93-6911ac5f6ac2",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "e1e1f60b-ce78-4dee-b4b6-c869efdf04d7",
+    "created_at": "2026-11-20T12:40:56.655Z",
+    "updated_at": "2026-11-20T12:40:56.655Z",
+    "curriculum_id": "732c09b4-c113-4fd9-9c93-6911ac5f6ac2",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "e9eada15-f9f7-4396-a21f-fd9eef57fba7",
+    "created_at": "2026-11-20T12:41:38.815Z",
+    "updated_at": "2026-11-20T12:41:38.815Z",
+    "curriculum_id": "86740d6c-15c1-4072-bfdd-66c4e54b5678",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "880b3bb0-4708-4783-bf9f-ee2b6dd14082",
+    "created_at": "2026-11-20T12:41:39.150Z",
+    "updated_at": "2026-11-20T12:41:39.150Z",
+    "curriculum_id": "86740d6c-15c1-4072-bfdd-66c4e54b5678",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo CCGDTC."
+  },
+  {
+    "id": "2616877a-5ff5-405b-b453-b573c224e344",
+    "created_at": "2026-11-20T12:41:39.498Z",
+    "updated_at": "2026-11-20T12:41:39.498Z",
+    "curriculum_id": "86740d6c-15c1-4072-bfdd-66c4e54b5678",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "80c7f45d-ae0c-436e-b249-15c9b097f3f3",
+    "created_at": "2026-11-20T12:42:43.586Z",
+    "updated_at": "2026-11-20T12:42:43.586Z",
+    "curriculum_id": "1825e53a-9643-4279-8a25-aea79d651bdb",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "f94412bc-0dad-42ce-9fe0-94e2d1537920",
+    "created_at": "2026-11-20T12:42:43.943Z",
+    "updated_at": "2026-11-20T12:42:43.943Z",
+    "curriculum_id": "1825e53a-9643-4279-8a25-aea79d651bdb",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "4a4a4b80-3d8e-45d4-b1e4-4b7412b25d77",
+    "created_at": "2026-11-20T12:42:44.247Z",
+    "updated_at": "2026-11-20T12:42:44.247Z",
+    "curriculum_id": "1825e53a-9643-4279-8a25-aea79d651bdb",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "47b5846b-17d5-4f8b-a652-47d22c5112db",
+    "created_at": "2026-11-20T12:42:44.501Z",
+    "updated_at": "2026-11-20T12:42:44.501Z",
+    "curriculum_id": "1825e53a-9643-4279-8a25-aea79d651bdb",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "a2362b81-213d-4a30-b05d-b00d278e7b1b",
+    "created_at": "2026-11-20T12:41:38.933Z",
+    "updated_at": "2026-11-20T12:41:38.933Z",
+    "curriculum_id": "8fe40280-2bc3-413b-8feb-9c4f0c32140e",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1009, PE1011, PE1013, PE1015…."
+  },
+  {
+    "id": "973bdc80-7eb2-4021-8e87-43646f5f0fa6",
+    "created_at": "2026-11-20T12:42:27.725Z",
+    "updated_at": "2026-11-20T12:42:27.725Z",
+    "curriculum_id": "4c97a313-72b9-43ba-87a2-e79db042b694",
+    "name": "Chứng chỉ Giáo dục Quốc phòng",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo MI1003."
+  },
+  {
+    "id": "9332a94c-c749-4a7d-910c-95c63913457c",
+    "created_at": "2026-11-20T12:42:28.003Z",
+    "updated_at": "2026-11-20T12:42:28.003Z",
+    "curriculum_id": "4c97a313-72b9-43ba-87a2-e79db042b694",
+    "name": "Hoạt động sinh viên",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã SA4001."
+  },
+  {
+    "id": "e039c00b-c1b7-4e81-93e0-b00a780364db",
+    "created_at": "2026-11-20T12:42:28.275Z",
+    "updated_at": "2026-11-20T12:42:28.275Z",
+    "curriculum_id": "4c97a313-72b9-43ba-87a2-e79db042b694",
+    "name": "Đ/kiện tiếng Anh tốt nghiệp ĐH tiêu chuẩn, VLVH",
+    "detail": "Điều kiện tốt nghiệp. Trên myBK ghi mã ENG_GC_600."
+  },
+  {
+    "id": "b2f81ec2-dd14-4c60-9567-998dcf034bc0",
+    "created_at": "2026-11-20T12:42:28.649Z",
+    "updated_at": "2026-11-20T12:42:28.649Z",
+    "curriculum_id": "4c97a313-72b9-43ba-87a2-e79db042b694",
+    "name": "Chứng chỉ Giáo dục Thể chất",
+    "detail": "Điều kiện tốt nghiệp bắt buộc, 0 tín chỉ. Trên myBK ghi theo PE1017, PE1019, PE1021, PE1023…."
+  }
+]

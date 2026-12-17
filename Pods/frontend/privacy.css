@@ -1,0 +1,9 @@
+:root { --bg: #fbf8f4; --fg: #2b2733; --muted: #6f6a78; --link: #6b4fd8; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1d1b22; --fg: #ece8f3; --muted: #a7a1b3; --link: #b8a6ff; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 system-ui, "Segoe UI", sans-serif; }
+.policy { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 1.8rem; margin: .5rem 0 0; }
+h2 { font-size: 1.15rem; margin-top: 2rem; }
+.muted { color: var(--muted); margin-top: .25rem; }
+a { color: var(--link); }
+li { margin: .35rem 0; }

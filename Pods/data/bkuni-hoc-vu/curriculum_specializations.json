@@ -1,0 +1,713 @@
+[
+  {
+    "id": "bb9a69a2-e6d5-4b32-b116-d06c3c87619c",
+    "created_at": "2026-11-20T11:41:27.114Z",
+    "updated_at": "2026-11-20T11:41:27.114Z",
+    "curriculum_id": "95c7a321-a20d-4ffe-9f9d-95a3793070c7",
+    "code": "KCQ",
+    "name": "Kiến trúc cảnh quan",
+    "description": "Chuyên ngành Kiến trúc cảnh quan. Nguồn myBK DH_CQ_XD_KCQ_2023."
+  },
+  {
+    "id": "a655ccaf-2da9-4cab-affb-93cb5f82a214",
+    "created_at": "2026-11-20T11:42:24.712Z",
+    "updated_at": "2026-11-20T11:42:24.712Z",
+    "curriculum_id": "c63246ce-0c83-4091-83ed-7c210cafc890",
+    "code": "DH_CQ_XD_CN_7580101_KTCQ _2024",
+    "name": "Kiến trúc cảnh quan",
+    "description": "Chuyên ngành Kiến trúc cảnh quan. Nguồn myBK DH_CQ_XD_CN_7580101_KTCQ _2024."
+  },
+  {
+    "id": "dab272f7-d50c-4c91-8ba1-90c7a031e1e6",
+    "created_at": "2026-11-20T11:42:25.553Z",
+    "updated_at": "2026-11-20T11:42:25.553Z",
+    "curriculum_id": "c63246ce-0c83-4091-83ed-7c210cafc890",
+    "code": "KT",
+    "name": "Kiến trúc",
+    "description": "Chuyên ngành Kiến trúc. Nguồn myBK DH_CQ_XD_CN_7580101_KT_2024."
+  },
+  {
+    "id": "098d70d3-27ba-444e-a684-666fa917e1cc",
+    "created_at": "2026-11-20T11:43:23.632Z",
+    "updated_at": "2026-11-20T11:43:23.632Z",
+    "curriculum_id": "a8c764f0-5a24-4a03-92fb-d3e23f71d9ac",
+    "code": "DH_CQ_XD_CN_7580101_KTCQ _2026",
+    "name": "Kiến trúc cảnh quan",
+    "description": "Chuyên ngành Kiến trúc cảnh quan. Nguồn myBK DH_CQ_XD_CN_7580101_KTCQ _2026."
+  },
+  {
+    "id": "073fe2ef-22bb-454f-b811-d31ac8aed4ff",
+    "created_at": "2026-11-20T11:43:26.191Z",
+    "updated_at": "2026-11-20T11:43:26.191Z",
+    "curriculum_id": "a8c764f0-5a24-4a03-92fb-d3e23f71d9ac",
+    "code": "KT",
+    "name": "Kiến trúc",
+    "description": "Chuyên ngành Kiến trúc. Nguồn myBK DH_CQ_XD_CN_7580101_KT_2026."
+  },
+  {
+    "id": "c6a4fbb9-5144-4e16-bf70-8a88446004df",
+    "created_at": "2026-11-20T11:47:44.054Z",
+    "updated_at": "2026-11-20T11:47:44.054Z",
+    "curriculum_id": "799dc93f-0923-4c3c-8d00-457352a4429c",
+    "code": "KDS",
+    "name": "Kinh doanh số",
+    "description": "Chuyên ngành Kinh doanh số. Nguồn myBK DH_CQ_QL_CN_7340101_KDS_2025."
+  },
+  {
+    "id": "93b0ce9b-74fb-4464-86db-6fc2af3bb98c",
+    "created_at": "2026-11-20T11:47:45.871Z",
+    "updated_at": "2026-11-20T11:47:45.871Z",
+    "curriculum_id": "799dc93f-0923-4c3c-8d00-457352a4429c",
+    "code": "QTKD",
+    "name": "Quản trị kinh doanh - 2025",
+    "description": "Chuyên ngành Quản trị kinh doanh - 2025. Nguồn myBK DH_CQ_QL_CN_7340101_QTKD_2025."
+  },
+  {
+    "id": "5a0dd47c-0728-409d-bc9d-2a0f0481c7d4",
+    "created_at": "2026-11-20T11:49:10.009Z",
+    "updated_at": "2026-11-20T11:49:10.009Z",
+    "curriculum_id": "37a5b7d5-4029-4323-80b3-6da9df7aa5d5",
+    "code": "KDS",
+    "name": "Kinh doanh số - 2026",
+    "description": "Chuyên ngành Kinh doanh số - 2026. Nguồn myBK DH_CQ_QL_CN_7340101_KDS_2026."
+  },
+  {
+    "id": "c7254a09-90da-4bea-870c-e79e3832dcd2",
+    "created_at": "2026-11-20T11:49:11.572Z",
+    "updated_at": "2026-11-20T11:49:11.572Z",
+    "curriculum_id": "37a5b7d5-4029-4323-80b3-6da9df7aa5d5",
+    "code": "QTKD",
+    "name": "Quản trị kinh doanh - 2026",
+    "description": "Chuyên ngành Quản trị kinh doanh - 2026. Nguồn myBK DH_CQ_QL_CN_7340101_QTKD_2026."
+  },
+  {
+    "id": "d27a05aa-d6aa-44df-82d3-258e6f90ec6c",
+    "created_at": "2026-11-20T11:52:29.545Z",
+    "updated_at": "2026-11-20T11:52:29.545Z",
+    "curriculum_id": "da81da48-6cde-4c2a-ae5a-89e2cd9f758d",
+    "code": "HTH",
+    "name": "Hệ thống tính toán hiện đại",
+    "description": "Chuyên ngành Hệ thống tính toán hiện đại. Nguồn myBK DH_CQ_MT_CN_HTH_2023."
+  },
+  {
+    "id": "16d9e9f2-6360-4af5-b0a4-a0b52d7f408c",
+    "created_at": "2026-11-20T11:52:30.632Z",
+    "updated_at": "2026-11-20T11:52:30.632Z",
+    "curriculum_id": "da81da48-6cde-4c2a-ae5a-89e2cd9f758d",
+    "code": "IVV",
+    "name": "Internet vạn vật và An ninh mạng",
+    "description": "Chuyên ngành Internet vạn vật và An ninh mạng. Nguồn myBK DH_CQ_MT_CN_IVV_2023."
+  },
+  {
+    "id": "da852315-a08e-4ed3-9687-2f336b3a07ed",
+    "created_at": "2026-11-20T11:52:38.349Z",
+    "updated_at": "2026-11-20T11:52:38.349Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "code": "IVV",
+    "name": "Internet vạn vật",
+    "description": "Chuyên ngành Internet vạn vật. Nguồn myBK DH_CQ_MT_CN_7480106_IVV_2024."
+  },
+  {
+    "id": "e7e6cabd-1287-4f83-9c59-f1dc66499011",
+    "created_at": "2026-11-20T11:52:39.216Z",
+    "updated_at": "2026-11-20T11:52:39.216Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "code": "TKVMS",
+    "name": "Thiết kế vi mạch số",
+    "description": "Chuyên ngành Thiết kế vi mạch số. Nguồn myBK DH_CQ_MT_CN_7480106_TKVMS_2024."
+  },
+  {
+    "id": "a64010c5-d645-4e0f-88c2-280b37084c9f",
+    "created_at": "2026-11-20T11:52:40.156Z",
+    "updated_at": "2026-11-20T11:52:40.156Z",
+    "curriculum_id": "56651754-6eb9-4c9e-aa1d-61633c4a9dc7",
+    "code": "TTNC",
+    "name": "Hệ thống tính toán nâng cao",
+    "description": "Chuyên ngành Hệ thống tính toán nâng cao. Nguồn myBK DH_CQ_MT_CN_7480106_TTNC_2024."
+  },
+  {
+    "id": "560b55ef-e6d2-4dee-9d2f-881e07e9f1a9",
+    "created_at": "2026-11-20T11:53:34.399Z",
+    "updated_at": "2026-11-20T11:53:34.399Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "code": "IVV",
+    "name": "Internet vạn vật",
+    "description": "Chuyên ngành Internet vạn vật. Nguồn myBK DH_CQ_MT_CN_7480106_IVV_2026."
+  },
+  {
+    "id": "66cea201-eef8-4664-a54e-173f41fffcbe",
+    "created_at": "2026-11-20T11:53:35.431Z",
+    "updated_at": "2026-11-20T11:53:35.431Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "code": "TKVMS",
+    "name": "Thiết kế vi mạch số",
+    "description": "Chuyên ngành Thiết kế vi mạch số. Nguồn myBK DH_CQ_MT_CN_7480106_TKVMS_2026."
+  },
+  {
+    "id": "9874f71c-5096-4456-aa94-18137bae25b7",
+    "created_at": "2026-11-20T11:53:36.438Z",
+    "updated_at": "2026-11-20T11:53:36.438Z",
+    "curriculum_id": "277ffd90-68be-43f8-8408-e5a9f9ac8f06",
+    "code": "TTNC",
+    "name": "Hệ thống tính toán nâng cao",
+    "description": "Chuyên ngành Hệ thống tính toán nâng cao. Nguồn myBK DH_CQ_MT_CN_7480106_TTNC_2026."
+  },
+  {
+    "id": "2fa586b8-165c-492d-aafc-43268214d135",
+    "created_at": "2026-11-20T11:55:00.883Z",
+    "updated_at": "2026-11-20T11:55:00.883Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "code": "CNHD",
+    "name": "Công nghệ Hóa dược",
+    "description": "Chuyên ngành Công nghệ Hóa dược. Nguồn myBK DH_CQ_HC_CN_7520301_CNHD_2026."
+  },
+  {
+    "id": "7fcd6e34-d1f9-417a-a15a-633f97dd9278",
+    "created_at": "2026-11-20T11:55:01.786Z",
+    "updated_at": "2026-11-20T11:55:01.786Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "code": "CNMP",
+    "name": "Công nghệ Mỹ phẩm",
+    "description": "Chuyên ngành Công nghệ Mỹ phẩm. Nguồn myBK DH_CQ_HC_CN_7520301_CNMP_2026."
+  },
+  {
+    "id": "fe2eaf0e-f9ba-4b82-9816-e6c6c7365281",
+    "created_at": "2026-11-20T11:55:02.876Z",
+    "updated_at": "2026-11-20T11:55:02.876Z",
+    "curriculum_id": "2abf953e-59b4-4112-a1ab-7aafdeda5b5f",
+    "code": "KTHH",
+    "name": "Kỹ thuật Hóa học",
+    "description": "Chuyên ngành Kỹ thuật Hóa học. Nguồn myBK DH_CQ_HC_CN_7520301_KTHH_2026."
+  },
+  {
+    "id": "9e17dbb1-613e-487b-8b9f-1006a2d1884b",
+    "created_at": "2026-11-20T11:55:18.030Z",
+    "updated_at": "2026-11-20T11:55:18.030Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "code": "CNHD",
+    "name": "Công nghệ Hóa dược",
+    "description": "Chuyên ngành Công nghệ Hóa dược. Nguồn myBK DH_CQ_HC_CN_7520301_CNHD_2024."
+  },
+  {
+    "id": "10d7c87b-c449-494f-9b10-1a9c58f4e6ad",
+    "created_at": "2026-11-20T11:55:19.213Z",
+    "updated_at": "2026-11-20T11:55:19.213Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "code": "CNMP",
+    "name": "Công nghệ Mỹ phẩm",
+    "description": "Chuyên ngành Công nghệ Mỹ phẩm. Nguồn myBK DH_CQ_HC_CN_7520301_CNMP_2024."
+  },
+  {
+    "id": "c9398af7-4ac7-43a3-825d-7f5f951ea51f",
+    "created_at": "2026-11-20T11:55:20.311Z",
+    "updated_at": "2026-11-20T11:55:20.311Z",
+    "curriculum_id": "4aa691f3-8ce1-40e1-bf45-acfc5420e96a",
+    "code": "KTHH",
+    "name": "Kỹ thuật Hóa học",
+    "description": "Chuyên ngành Kỹ thuật Hóa học. Nguồn myBK DH_CQ_HC_CN_7520301_KTHH_2024."
+  },
+  {
+    "id": "40a1868d-4c11-4837-8007-7a1de3664626",
+    "created_at": "2026-11-20T11:56:51.964Z",
+    "updated_at": "2026-11-20T11:56:51.964Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "code": "AI",
+    "name": "Trí tuệ nhân tạo",
+    "description": "Chuyên ngành Trí tuệ nhân tạo. Nguồn myBK DH_CQ_MT_CN_7480101_AI_2026."
+  },
+  {
+    "id": "9f59a28a-3cfd-4f3b-9fa8-70ad8634fbce",
+    "created_at": "2026-11-20T11:56:52.891Z",
+    "updated_at": "2026-11-20T11:56:52.891Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "code": "ANM",
+    "name": "An ninh hệ thống và mạng",
+    "description": "Chuyên ngành An ninh hệ thống và mạng. Nguồn myBK DH_CQ_MT_CN_7480101_ANM_2026."
+  },
+  {
+    "id": "1417d4f4-f78a-424f-b6a3-f2de0f223780",
+    "created_at": "2026-11-20T11:56:54.070Z",
+    "updated_at": "2026-11-20T11:56:54.070Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "code": "CNPM",
+    "name": "Công nghệ Phần mềm",
+    "description": "Chuyên ngành Công nghệ Phần mềm. Nguồn myBK DH_CQ_MT_CN_7480101_CNPM_2026."
+  },
+  {
+    "id": "5457f658-8579-4c2e-a961-6344808a832c",
+    "created_at": "2026-11-20T11:56:55.259Z",
+    "updated_at": "2026-11-20T11:56:55.259Z",
+    "curriculum_id": "e7013e2a-10b5-4e66-9a69-6569f5fcb360",
+    "code": "KHDL",
+    "name": "Công nghệ Dữ liệu và Dữ liệu lớn",
+    "description": "Chuyên ngành Công nghệ Dữ liệu và Dữ liệu lớn. Nguồn myBK DH_CQ_MT_CN_7480101_KHDL_2026."
+  },
+  {
+    "id": "74e9cab2-ec1f-43df-bccb-d2bb9ebb9411",
+    "created_at": "2026-11-20T11:57:25.691Z",
+    "updated_at": "2026-11-20T11:57:25.691Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "code": "AI",
+    "name": "Trí tuệ nhân tạo",
+    "description": "Chuyên ngành Trí tuệ nhân tạo. Nguồn myBK DH_CQ_MT_CN_7480101_AI_2024."
+  },
+  {
+    "id": "e6d99ff1-4c22-4e85-b48a-82de45aa1e60",
+    "created_at": "2026-11-20T11:57:26.765Z",
+    "updated_at": "2026-11-20T11:57:26.765Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "code": "ANM",
+    "name": "An ninh mạng và Hệ thống",
+    "description": "Chuyên ngành An ninh mạng và Hệ thống. Nguồn myBK DH_CQ_MT_CN_7480101_ANM_2024."
+  },
+  {
+    "id": "f5c0baee-fc23-4440-ba20-be32436fad1f",
+    "created_at": "2026-11-20T11:57:28.037Z",
+    "updated_at": "2026-11-20T11:57:28.037Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "code": "CNPM",
+    "name": "Công nghệ Phần mềm",
+    "description": "Chuyên ngành Công nghệ Phần mềm. Nguồn myBK DH_CQ_MT_CN_7480101_CNPM_2024."
+  },
+  {
+    "id": "548274a8-b3d5-43a8-ad8d-b28b8a6e6d64",
+    "created_at": "2026-11-20T11:57:29.663Z",
+    "updated_at": "2026-11-20T11:57:29.663Z",
+    "curriculum_id": "4469888f-5ffd-4761-8856-4c3b0e4d39ff",
+    "code": "KHDL",
+    "name": "Công nghệ Dữ liệu và Dữ liệu lớn",
+    "description": "Chuyên ngành Công nghệ Dữ liệu và Dữ liệu lớn. Nguồn myBK DH_CQ_MT_CN_7480101_KHDL_2024."
+  },
+  {
+    "id": "495b2125-0120-41e8-ac7f-d754bbae20ca",
+    "created_at": "2026-11-20T11:57:53.284Z",
+    "updated_at": "2026-11-20T11:57:53.284Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "code": "CND",
+    "name": "Công nghệ Dữ liệu Bảo mật và Trí tuệ Kinh doanh",
+    "description": "Chuyên ngành Công nghệ Dữ liệu Bảo mật và Trí tuệ Kinh doanh. Nguồn myBK DH_CQ_MT_CN_CND_2023."
+  },
+  {
+    "id": "3f021ecb-a4f2-499b-b722-7f4dc056a6c6",
+    "created_at": "2026-11-20T11:57:54.732Z",
+    "updated_at": "2026-11-20T11:57:54.732Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "code": "CNP",
+    "name": "Công nghệ Phần mềm",
+    "description": "Chuyên ngành Công nghệ Phần mềm. Nguồn myBK DH_CQ_MT_CN_CNP_2023."
+  },
+  {
+    "id": "aa6a7735-dcd7-44a3-b67e-a6ab6a5a9679",
+    "created_at": "2026-11-20T11:57:56.125Z",
+    "updated_at": "2026-11-20T11:57:56.125Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "code": "MMA",
+    "name": "Mật mã và An ninh mạng",
+    "description": "Chuyên ngành Mật mã và An ninh mạng. Nguồn myBK DH_CQ_MT_CN_MMA_2023."
+  },
+  {
+    "id": "21cb2d43-6e45-49c3-89f7-761b6819b81e",
+    "created_at": "2026-11-20T11:57:57.261Z",
+    "updated_at": "2026-11-20T11:57:57.261Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "code": "TNT",
+    "name": "Trí tuệ nhân tạo ứng dụng",
+    "description": "Chuyên ngành Trí tuệ nhân tạo ứng dụng. Nguồn myBK DH_CQ_MT_CN_TNT_2023."
+  },
+  {
+    "id": "b0d7ff2e-39c5-4353-ab3b-33ee4da81837",
+    "created_at": "2026-11-20T11:57:58.452Z",
+    "updated_at": "2026-11-20T11:57:58.452Z",
+    "curriculum_id": "faa306b4-5cca-4722-985e-10143961473b",
+    "code": "XLA",
+    "name": "Xử lý ảnh và Thị giác máy tính",
+    "description": "Chuyên ngành Xử lý ảnh và Thị giác máy tính. Nguồn myBK DH_CQ_MT_CN_XLA_2023."
+  },
+  {
+    "id": "313de534-17cd-44c3-ae3a-fc5291cedb35",
+    "created_at": "2026-11-20T12:05:35.878Z",
+    "updated_at": "2026-11-20T12:05:35.878Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "code": "KTYS",
+    "name": "Kỹ thuật Y sinh",
+    "description": "Chuyên ngành Kỹ thuật Y sinh. Nguồn myBK DH_CQ_UD_CN_7520401_KTYS_2026."
+  },
+  {
+    "id": "e6bbfd68-2467-45b2-af78-f17ce0ce99de",
+    "created_at": "2026-11-20T12:05:39.399Z",
+    "updated_at": "2026-11-20T12:05:39.399Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "code": "VLKT",
+    "name": "Vật lý kỹ thuật",
+    "description": "Chuyên ngành Vật lý kỹ thuật. Nguồn myBK DH_CQ_UD_CN_7520401_VLKT_2026."
+  },
+  {
+    "id": "4aa7b071-770e-4b25-9ea9-21341e79651f",
+    "created_at": "2026-11-20T12:05:42.214Z",
+    "updated_at": "2026-11-20T12:05:42.214Z",
+    "curriculum_id": "7c42466a-7613-4eba-bb68-4cf03d6c556c",
+    "code": "VLTT",
+    "name": "Vật lý tính toán",
+    "description": "Chuyên ngành Vật lý tính toán. Nguồn myBK DH_CQ_UD_CN_7520401_VLTT_2026."
+  },
+  {
+    "id": "2a3416c5-fe66-4e02-a45c-888013499a82",
+    "created_at": "2026-11-20T12:06:23.968Z",
+    "updated_at": "2026-11-20T12:06:23.968Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "code": "KTYS",
+    "name": "Kỹ thuật Y sinh",
+    "description": "Chuyên ngành Kỹ thuật Y sinh. Nguồn myBK DH_CQ_UD_CN_7520401_KTYS_2024."
+  },
+  {
+    "id": "af0838d3-12be-4354-ad6b-9c776bb20415",
+    "created_at": "2026-11-20T12:06:25.780Z",
+    "updated_at": "2026-11-20T12:06:25.780Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "code": "VLKT",
+    "name": "Vật lý kỹ thuật",
+    "description": "Chuyên ngành Vật lý kỹ thuật. Nguồn myBK DH_CQ_UD_CN_7520401_VLKT_2024."
+  },
+  {
+    "id": "6c900031-511b-4ef7-a964-4f70d2167a2d",
+    "created_at": "2026-11-20T12:09:50.987Z",
+    "updated_at": "2026-11-20T12:09:50.987Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "code": "DCM",
+    "name": "Địa chất môi trường",
+    "description": "Chuyên ngành Địa chất môi trường. Nguồn myBK DH_CQ_DC_DCM_2023."
+  },
+  {
+    "id": "6079c0af-e848-44ce-a8a5-1a8f2208152e",
+    "created_at": "2026-11-20T12:09:56.149Z",
+    "updated_at": "2026-11-20T12:09:56.149Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "code": "QDK",
+    "name": "Quản lý Tài nguyên Đất và Khoáng sản",
+    "description": "Chuyên ngành Quản lý Tài nguyên Đất và Khoáng sản. Nguồn myBK DH_CQ_DC_QDK_2023."
+  },
+  {
+    "id": "9c3d991c-1c2a-41a5-95bd-6ce5135c0c5a",
+    "created_at": "2026-11-20T12:20:24.914Z",
+    "updated_at": "2026-11-20T12:20:24.914Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "code": "QLCN",
+    "name": "Quản lý Công nghiệp - 2024",
+    "description": "Chuyên ngành Quản lý Công nghiệp - 2024. Nguồn myBK DH_CQ_QL_CN_7510601_QLCN_2024."
+  },
+  {
+    "id": "3a78bff7-bb84-4e02-82af-89686dc19148",
+    "created_at": "2026-11-20T12:25:33.024Z",
+    "updated_at": "2026-11-20T12:25:33.024Z",
+    "curriculum_id": "12581664-dd40-4e0f-bbc9-09cd9fa5757d",
+    "code": "KTCDT",
+    "name": "Kỹ thuật Cơ điện tử",
+    "description": "Chuyên ngành Kỹ thuật Cơ điện tử. Nguồn myBK DH_CQ_CK_CN_7520114_KTCDT_2024."
+  },
+  {
+    "id": "fdc9783d-4dac-4745-8543-7d58ff072460",
+    "created_at": "2026-11-20T12:06:28.340Z",
+    "updated_at": "2026-11-20T12:06:28.340Z",
+    "curriculum_id": "81c5cc2a-10f2-4490-80d3-adddd2e7a157",
+    "code": "VLTT",
+    "name": "Vật lý tính toán",
+    "description": "Chuyên ngành Vật lý tính toán. Nguồn myBK DH_CQ_UD_CN_7520401_VLTT_2024."
+  },
+  {
+    "id": "529a5fc2-66a1-401e-a200-9da9602cff10",
+    "created_at": "2026-11-20T12:11:46.466Z",
+    "updated_at": "2026-11-20T12:11:46.466Z",
+    "curriculum_id": "dded7f7e-a4c2-4307-848a-a921da1dd885",
+    "code": "KTNL",
+    "name": "Kỹ thuật Nhiệt lạnh - 2024",
+    "description": "Chuyên ngành Kỹ thuật Nhiệt lạnh - 2024. Nguồn myBK DH_CQ_CK_CN_7520115_KTNL_2024."
+  },
+  {
+    "id": "d8a5ee6a-2be0-4faf-ac4f-1c0c7130c182",
+    "created_at": "2026-11-20T12:11:48.412Z",
+    "updated_at": "2026-11-20T12:11:48.412Z",
+    "curriculum_id": "dded7f7e-a4c2-4307-848a-a921da1dd885",
+    "code": "KTN",
+    "name": "Kỹ thuật Nhiệt - 2024",
+    "description": "Chuyên ngành Kỹ thuật Nhiệt - 2024. Nguồn myBK DH_CQ_CK_CN_7520115_KTN_2024."
+  },
+  {
+    "id": "ba861761-e05d-44da-a9c2-39f04cae1be2",
+    "created_at": "2026-11-20T12:07:11.359Z",
+    "updated_at": "2026-11-20T12:07:11.359Z",
+    "curriculum_id": "3ee33f6b-43f6-400e-8a1a-af2a19eda5a3",
+    "code": "KYS",
+    "name": "Kỹ thuật Y sinh",
+    "description": "Chuyên ngành Kỹ thuật Y sinh. Nguồn myBK DH_CQ_UD_KYS_2023."
+  },
+  {
+    "id": "94368acd-47ed-429c-9616-262cb479ffcb",
+    "created_at": "2026-11-20T12:09:53.585Z",
+    "updated_at": "2026-11-20T12:09:53.585Z",
+    "curriculum_id": "a9d019c2-578e-49fa-9f24-cbafd6e90237",
+    "code": "DKT",
+    "name": "Địa kỹ thuật",
+    "description": "Chuyên ngành Địa kỹ thuật. Nguồn myBK DH_CQ_DC_DKT_2023."
+  },
+  {
+    "id": "c9960500-3e81-49d2-9932-f30e63a6b69d",
+    "created_at": "2026-11-20T12:20:25.488Z",
+    "updated_at": "2026-11-20T12:20:25.488Z",
+    "curriculum_id": "272ff346-f215-4853-b607-f34717fa6e35",
+    "code": "QCV",
+    "name": "Quản lý Chuỗi cung ứng và vận hành",
+    "description": "Chuyên ngành Quản lý Chuỗi cung ứng và vận hành. Nguồn myBK DH_CQ_QL_QCV_2023."
+  },
+  {
+    "id": "4534b1a8-c781-4338-8787-1f46ff670f99",
+    "created_at": "2026-11-20T12:20:26.485Z",
+    "updated_at": "2026-11-20T12:20:26.485Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "code": "QLCUVH",
+    "name": "Quản lý Chuỗi cung ứng và Vận hành - 2024",
+    "description": "Chuyên ngành Quản lý Chuỗi cung ứng và Vận hành - 2024. Nguồn myBK DH_CQ_QL_CN_7510601_QLCUVH_2024."
+  },
+  {
+    "id": "173ea995-b8cc-4075-a007-3e9f2510633f",
+    "created_at": "2026-11-20T12:20:28.101Z",
+    "updated_at": "2026-11-20T12:20:28.101Z",
+    "curriculum_id": "790fff98-7ccc-4ae0-92d9-42430a85f62e",
+    "code": "QTKD",
+    "name": "Quản trị kinh doanh",
+    "description": "Chuyên ngành Quản trị kinh doanh. Nguồn myBK DH_CQ_QL_CN_7510601_QTKD_2024."
+  },
+  {
+    "id": "68e5058a-95e7-4469-b655-e0dc14a914ac",
+    "created_at": "2026-11-20T12:21:41.470Z",
+    "updated_at": "2026-11-20T12:21:41.470Z",
+    "curriculum_id": "aabd6c19-c4d5-45d6-a077-93fbc496ce4f",
+    "code": "QLCUVH",
+    "name": "Quản lý chuỗi cung ứng và vận hành - 2026",
+    "description": "Chuyên ngành Quản lý chuỗi cung ứng và vận hành - 2026. Nguồn myBK DH_CQ_QL_CN_7510601_QLCUVH_2026."
+  },
+  {
+    "id": "99531174-13cf-4748-bf8e-95a48867af7b",
+    "created_at": "2026-11-20T12:24:30.546Z",
+    "updated_at": "2026-11-20T12:24:30.546Z",
+    "curriculum_id": "a17974a4-cefc-409b-9c99-21104607bd0f",
+    "code": "DH_CQ_QL_CN_7510605_DL&CCU_2026",
+    "name": "Drone Logistics và Chuỗi cung ứng",
+    "description": "Chuyên ngành Drone Logistics và Chuỗi cung ứng. Nguồn myBK DH_CQ_QL_CN_7510605_DL&CCU_2026."
+  },
+  {
+    "id": "e5955028-0171-47df-a648-66a22f7c8f36",
+    "created_at": "2026-11-20T12:24:31.764Z",
+    "updated_at": "2026-11-20T12:24:31.764Z",
+    "curriculum_id": "a17974a4-cefc-409b-9c99-21104607bd0f",
+    "code": "QLCCU",
+    "name": "Logistics và Quản lý Chuỗi Cung ứng",
+    "description": "Chuyên ngành Logistics và Quản lý Chuỗi Cung ứng. Nguồn myBK DH_CQ_QL_CN_7510605_QLCCU_2026."
+  },
+  {
+    "id": "dd1bde65-a027-468a-b530-222924c74283",
+    "created_at": "2026-11-20T12:25:36.171Z",
+    "updated_at": "2026-11-20T12:25:36.171Z",
+    "curriculum_id": "12581664-dd40-4e0f-bbc9-09cd9fa5757d",
+    "code": "ROBOT",
+    "name": "Kỹ thuật Robot",
+    "description": "Chuyên ngành Kỹ thuật Robot. Nguồn myBK DH_CQ_CK_CN_7520114_ROBOT_2024."
+  },
+  {
+    "id": "8660f45f-7bc2-4ca1-bfbd-1de97e085325",
+    "created_at": "2026-11-20T12:20:27.287Z",
+    "updated_at": "2026-11-20T12:20:27.287Z",
+    "curriculum_id": "272ff346-f215-4853-b607-f34717fa6e35",
+    "code": "QKD",
+    "name": "Quản trị Kinh doanh",
+    "description": "Chuyên ngành Quản trị Kinh doanh. Nguồn myBK DH_CQ_QL_QKD_2023."
+  },
+  {
+    "id": "e1f504cb-56e3-4811-be84-e52bb5d8be63",
+    "created_at": "2026-11-20T12:25:39.541Z",
+    "updated_at": "2026-11-20T12:25:39.541Z",
+    "curriculum_id": "a45e6b44-aecf-403b-a524-24e074d38a40",
+    "code": "ROB",
+    "name": "Kỹ thuật Robot",
+    "description": "Chuyên ngành Kỹ thuật Robot. Nguồn myBK DH_CQ_CK_ROB_2023."
+  },
+  {
+    "id": "3296a458-131d-4281-95bf-f5c408b43968",
+    "created_at": "2026-11-20T12:27:20.643Z",
+    "updated_at": "2026-11-20T12:27:20.643Z",
+    "curriculum_id": "90bce263-128b-4b68-a839-519368770d80",
+    "code": "KTCDT",
+    "name": "Kỹ thuật Cơ điện tử",
+    "description": "Chuyên ngành Kỹ thuật Cơ điện tử. Nguồn myBK DH_CQ_CK_CN_7520114_KTCDT_2026."
+  },
+  {
+    "id": "d193881f-e65f-4454-a1f9-b14f8b8e2807",
+    "created_at": "2026-11-20T12:27:23.417Z",
+    "updated_at": "2026-11-20T12:27:23.417Z",
+    "curriculum_id": "90bce263-128b-4b68-a839-519368770d80",
+    "code": "ROBOT",
+    "name": "Kỹ thuật Robot",
+    "description": "Chuyên ngành Kỹ thuật Robot. Nguồn myBK DH_CQ_CK_CN_7520114_ROBOT_2026."
+  },
+  {
+    "id": "61d1c683-cceb-4863-896a-3c4e04d1885a",
+    "created_at": "2026-11-20T12:30:59.730Z",
+    "updated_at": "2026-11-20T12:30:59.730Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "code": "KTVL",
+    "name": "Kỹ thuật Vật liệu",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu. Nguồn myBK DH_CQ_VL_CN_7520309_KTVL_2024."
+  },
+  {
+    "id": "32e1898a-c416-4bda-9546-f6fc51c63b84",
+    "created_at": "2026-11-20T12:31:01.155Z",
+    "updated_at": "2026-11-20T12:31:01.155Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "code": "POLYME",
+    "name": "Kỹ thuật Vật liệu Polyme",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Polyme. Nguồn myBK DH_CQ_VL_CN_7520309_POLYME_2024."
+  },
+  {
+    "id": "44389edf-2cba-4201-891f-5fcf49bb98e0",
+    "created_at": "2026-11-20T12:31:02.815Z",
+    "updated_at": "2026-11-20T12:31:02.815Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "code": "SLCAT",
+    "name": "Kỹ thuật Vật liệu Silicat",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Silicat. Nguồn myBK DH_CQ_VL_CN_7520309_SLCAT_2024."
+  },
+  {
+    "id": "5c39f6af-43bb-4aba-bd97-431e20c88826",
+    "created_at": "2026-11-20T12:31:04.271Z",
+    "updated_at": "2026-11-20T12:31:04.271Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "code": "VLKL",
+    "name": "Kỹ thuật Vật liệu Kim loại",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Kim loại. Nguồn myBK DH_CQ_VL_CN_7520309_VLKL_2024."
+  },
+  {
+    "id": "4f7d8657-a092-460a-9ba0-98aa3edb9ffd",
+    "created_at": "2026-11-20T12:31:05.840Z",
+    "updated_at": "2026-11-20T12:31:05.840Z",
+    "curriculum_id": "6cc0b8a5-d6b3-4b0e-816f-aa48180af6e6",
+    "code": "VLNL",
+    "name": "Kỹ thuật Vật liệu Năng lượng",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Năng lượng. Nguồn myBK DH_CQ_VL_CN_7520309_VLNL_2024."
+  },
+  {
+    "id": "9502d18f-2910-408d-9aeb-8e8e3a8382d3",
+    "created_at": "2026-11-20T12:32:29.871Z",
+    "updated_at": "2026-11-20T12:32:29.871Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "code": "KTVL",
+    "name": "Kỹ thuật Vật liệu",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu. Nguồn myBK DH_CQ_VL_CN_7520309_KTVL_2026."
+  },
+  {
+    "id": "4e8b9d73-afe8-47b2-8491-1ae558a0eff7",
+    "created_at": "2026-11-20T12:32:30.962Z",
+    "updated_at": "2026-11-20T12:32:30.962Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "code": "POLYME",
+    "name": "Kỹ thuật Vật liệu Polyme",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Polyme. Nguồn myBK DH_CQ_VL_CN_7520309_POLYME_2026."
+  },
+  {
+    "id": "abf6aec5-35b7-488c-ae9d-7991bf616122",
+    "created_at": "2026-11-20T12:32:31.927Z",
+    "updated_at": "2026-11-20T12:32:31.927Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "code": "SLCAT",
+    "name": "Kỹ thuật Vật liệu Silicat",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Silicat. Nguồn myBK DH_CQ_VL_CN_7520309_SLCAT_2026."
+  },
+  {
+    "id": "b8b25335-5dd0-44f6-abf7-cd93ed048b92",
+    "created_at": "2026-11-20T12:32:33.042Z",
+    "updated_at": "2026-11-20T12:32:33.042Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "code": "VLKL",
+    "name": "Kỹ thuật Vật liệu Kim loại",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Kim loại. Nguồn myBK DH_CQ_VL_CN_7520309_VLKL_2026."
+  },
+  {
+    "id": "bdbbad90-d637-4b72-9955-c2a4327d5db4",
+    "created_at": "2026-11-20T12:32:33.976Z",
+    "updated_at": "2026-11-20T12:32:33.976Z",
+    "curriculum_id": "392b707e-f685-4284-9453-457d7931bd95",
+    "code": "VLNL",
+    "name": "Kỹ thuật Vật liệu Năng lượng",
+    "description": "Chuyên ngành Kỹ thuật Vật liệu Năng lượng. Nguồn myBK DH_CQ_VL_CN_7520309_VLNL_2026."
+  },
+  {
+    "id": "a312cc9e-2c49-4b4e-9c30-2ba9965be244",
+    "created_at": "2026-11-20T12:34:50.236Z",
+    "updated_at": "2026-11-20T12:34:50.236Z",
+    "curriculum_id": "3301d105-0ef4-4c0d-b434-afc6318cdac5",
+    "code": "MTATSK",
+    "name": "Môi trường, An toàn và Sức khỏe",
+    "description": "Chuyên ngành Môi trường, An toàn và Sức khỏe. Nguồn myBK DH_CQ_MO_CN_7850101_MTATSK_2026."
+  },
+  {
+    "id": "3eddcaa4-6fae-439e-92ba-3ca2a5c1e660",
+    "created_at": "2026-11-20T12:34:51.932Z",
+    "updated_at": "2026-11-20T12:34:51.932Z",
+    "curriculum_id": "3301d105-0ef4-4c0d-b434-afc6318cdac5",
+    "code": "TNMT",
+    "name": "Quản lý Tài nguyên và Môi trường",
+    "description": "Chuyên ngành Quản lý Tài nguyên và Môi trường. Nguồn myBK DH_CQ_MO_CN_7850101_TNMT_2026."
+  },
+  {
+    "id": "c4d408d0-2d44-43ea-b413-8dc870ab6dd3",
+    "created_at": "2026-11-20T12:36:07.844Z",
+    "updated_at": "2026-11-20T12:36:07.844Z",
+    "curriculum_id": "4579dc5a-4cad-489c-847a-d2597f13cd1b",
+    "code": "KTTH",
+    "name": "Kinh tế tuần hoàn",
+    "description": "Chuyên ngành Kinh tế tuần hoàn. Nguồn myBK DH_CQ_MO_CN_7850102_KTTH_2026."
+  },
+  {
+    "id": "faac5899-5a0b-473c-bcb0-7ede382b61ba",
+    "created_at": "2026-11-20T12:36:09.085Z",
+    "updated_at": "2026-11-20T12:36:09.085Z",
+    "curriculum_id": "4579dc5a-4cad-489c-847a-d2597f13cd1b",
+    "code": "TNTN",
+    "name": "Kinh tế tài nguyên thiên nhiên",
+    "description": "Chuyên ngành Kinh tế tài nguyên thiên nhiên. Nguồn myBK DH_CQ_MO_CN_7850102_TNTN_2026."
+  },
+  {
+    "id": "75289642-e864-4585-9c4d-495702d240b9",
+    "created_at": "2026-11-20T12:36:26.246Z",
+    "updated_at": "2026-11-20T12:36:26.246Z",
+    "curriculum_id": "982e95d0-48ef-4c10-a3d3-6dc9e6b81a84",
+    "code": "KTTH",
+    "name": "Kinh tế tuần hoàn",
+    "description": "Chuyên ngành Kinh tế tuần hoàn. Nguồn myBK DH_CQ_MO_CN_7850102_KTTH_2025."
+  },
+  {
+    "id": "31ee7cef-74db-4770-8c8d-4b56e58ad8bd",
+    "created_at": "2026-11-20T12:36:27.234Z",
+    "updated_at": "2026-11-20T12:36:27.234Z",
+    "curriculum_id": "982e95d0-48ef-4c10-a3d3-6dc9e6b81a84",
+    "code": "TNTN",
+    "name": "Kinh tế tài nguyên thiên nhiên",
+    "description": "Chuyên ngành Kinh tế tài nguyên thiên nhiên. Nguồn myBK DH_CQ_MO_CN_7850102_TNTN_2025."
+  },
+  {
+    "id": "6df17997-ebaa-4099-99c8-b6d7f12819a1",
+    "created_at": "2026-11-20T12:42:19.620Z",
+    "updated_at": "2026-11-20T12:42:19.620Z",
+    "curriculum_id": "1825e53a-9643-4279-8a25-aea79d651bdb",
+    "code": "CTGT",
+    "name": "CTDT Ngành Kỹ thuật Xây dựng Công trình Giao thông - Năm 2026 - chuyên ngành KTXD Công trình giao thông",
+    "description": "Chuyên ngành CTDT Ngành Kỹ thuật Xây dựng Công trình Giao thông - Năm 2026 - chuyên ngành KTXD Công trình giao thông. Nguồn myBK DH_CQ_XD_CN_7580205_CTGT_2026."
+  },
+  {
+    "id": "f2b8fe1b-841a-44dd-b014-245c1cb4c78e",
+    "created_at": "2026-11-20T12:42:21.452Z",
+    "updated_at": "2026-11-20T12:42:21.452Z",
+    "curriculum_id": "1825e53a-9643-4279-8a25-aea79d651bdb",
+    "code": "DSCT",
+    "name": "CTDT Ngành Kỹ thuật Xây dựng Công trình Giao thông - Năm 2026 - chuyên ngành Đường sắt tốc độ cao và đường sắt đô thị",
+    "description": "Chuyên ngành CTDT Ngành Kỹ thuật Xây dựng Công trình Giao thông - Năm 2026 - chuyên ngành Đường sắt tốc độ cao và đường sắt đô thị. Nguồn myBK DH_CQ_XD_CN_7580205_DSCT_2026."
+  }
+]

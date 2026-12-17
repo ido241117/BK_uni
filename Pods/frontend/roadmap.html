@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+  <title>Pods · Lộ trình học tập</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css"><script src="/assets/account.js" defer></script><script src="/assets/roadmap.js" defer></script>
+</head>
+<body>
+  <div class="local-banner">Pods · bản dùng thử <span>✦</span> Gợi ý chỉ để tham khảo, không thay đăng ký môn chính thức</div>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Điều hướng">
+      <a class="brand" href="/" aria-label="Pods trang chủ"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 18C4 12 8 5 15 6c7 0 11 5 10 12-1 6-7 10-13 8-2 0-4 0-6 2l1-5C6 21 6 19 6 18Z"/><path d="M11 15h.1m8 0h.1m-6 4c2 2 4 2 6 0"/></svg></span>pods</a>
+      <div class="side-caption">KHÔNG GIAN CỦA BẠN</div>
+      <a class="side-link" href="/"><span class="side-icon">✧</span> Tổng quan</a>
+      <a class="side-link active" href="/roadmap" aria-current="page"><span class="side-icon">♡</span> Lộ trình học tập</a>
+      <div class="side-note"><span>✿</span><p>Từng bước một,<br>mình sẽ tới đích.</p></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><a class="mobile-brand" href="/">pods <span>✿</span></a><div class="top-label">Không gian học tập <span>/</span> Lộ trình học tập</div><div class="header-actions"><a class="quiet-button header-back" href="/">Tổng quan</a><button id="theme" class="icon-button" type="button" aria-label="Đổi chế độ sáng tối">☾</button><div id="account" class="account"></div></div></header>
+      <main class="content roadmap-content">
+        <div id="roadmap-loading" class="roadmap-loading" role="status">Đang chuẩn bị không gian của bạn…</div>
+        <section id="roadmap-disconnected" class="roadmap-start" hidden>
+          <div class="roadmap-start-icon" aria-hidden="true">✿</div><p class="eyebrow">BẮT ĐẦU TỪ DỮ LIỆU CỦA BẠN</p><h2>Mình cùng bắt đầu nhé?</h2><p>Dán trang Tiến độ myBK hoặc tải file PDF trước để Pods biết bạn đang ở đâu.</p><a class="roadmap-primary" href="/">Đưa tiến độ lên <span>✦</span></a>
+        </section>
+        <section id="roadmap-connected" class="plan-main" hidden>
+          <div class="plan-head">
+            <div><h1>Lộ trình gợi ý</h1><p id="roadmap-source" class="plan-source"></p><p id="current-plan" class="current-plan" role="status" aria-live="polite" hidden></p></div>
+            <div class="plan-tools">
+              <button id="open-start" class="tool-button" type="button" hidden>Môn đang học <span id="start-count" class="tool-count"></span></button>
+              <button id="open-scenario" class="tool-button" type="button">Mục tiêu &amp; ưu tiên <span id="scenario-count" class="tool-count"></span></button>
+              <button id="open-details" class="tool-button" type="button" hidden>Chi tiết kết quả</button>
+              <button id="open-compare" class="tool-button" type="button" hidden>So sánh</button>
+              <button id="open-plans" class="tool-button" type="button" hidden>Phương án đã lưu</button>
+            </div>
+          </div>
+          <div class="run-bar">
+            <button id="run-plan" class="roadmap-primary" type="button">Giải lại ✦</button>
+            <button id="pending-button" class="tool-button pending-changes" type="button" hidden></button>
+            <span id="last-change" class="last-change" role="status" aria-live="polite"></span>
+          </div>
+          <p id="plan-message" class="plan-message" role="status" aria-live="polite"></p>
+          <div id="plan-result" class="plan-result-main"></div>
+          <div id="plan-kpi" class="plan-kpi"></div>
+          <div id="plan-board" class="plan-board"></div>
+          <div id="plan-save" class="plan-save" hidden><input id="plan-name" maxlength="80" placeholder="Tên phương án, vd: Học hè 263"><button id="save-plan" class="quiet-button" type="button">Lưu phương án</button><span id="save-message" role="status"></span></div>
+          <p class="planning-note">Lộ trình do lõi gợi ý BK_uni (CP-SAT) tính từ dữ liệu chương trình chụp ngày 24/11/2026. Kỳ mở môn thật do trường quyết định; đây chỉ là gợi ý để tham khảo.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+  <dialog id="start-dialog" class="roadmap-dialog" aria-labelledby="start-title">
+    <div class="dialog-head"><h2 id="start-title">Môn đang học</h2><label id="sem-inline" class="sem-inline" hidden>kỳ <input id="current-semester" class="mini-input" inputmode="numeric" pattern="[0-9]{2}[123]" maxlength="3" aria-label="Kỳ hiện tại, vd 261"></label><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <div id="doing-results" class="doing-list"></div>
+    <section id="start-point" hidden>
+      <label class="search-box add-box"><span aria-hidden="true">＋</span><span class="sr-only">Thêm môn đang học</span><input id="remaining-search" type="search" placeholder="Thêm môn đang học: gõ mã hoặc tên"></label>
+      <div id="remaining-list" class="remaining-list"></div>
+    </section>
+    <p class="dialog-foot"><button id="save-start" class="roadmap-primary" type="button">Lưu và giải lại ✦</button> <span id="start-message" role="status"></span></p>
+  </dialog>
+  <dialog id="pin-dialog" class="roadmap-dialog" aria-labelledby="pin-title">
+    <div class="dialog-head"><h2 id="pin-title">Thêm môn</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <p id="pin-where" class="section-description"></p>
+    <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm môn</span><input id="pin-search" type="search" placeholder="Mã hoặc tên môn, vd CO3001 hoặc quản trị"></label>
+    <div id="pin-hits" class="remaining-list"></div>
+    <p id="pin-message" class="table-footnote" role="status"></p>
+  </dialog>
+  <dialog id="course-menu" class="roadmap-dialog menu-dialog" aria-labelledby="menu-title">
+    <div class="dialog-head"><h2 id="menu-title"></h2><button id="menu-close" class="icon-button" type="button" aria-label="Đóng">✕</button></div>
+    <p id="menu-detail" class="section-description"></p>
+    <div id="menu-actions" class="menu-actions"></div>
+  </dialog>
+  <dialog id="scenario-dialog" class="roadmap-dialog" aria-labelledby="scenario-title">
+    <div class="dialog-head"><h2 id="scenario-title">Mục tiêu &amp; ưu tiên</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <div id="result-options"></div>
+    <p class="table-footnote">Học hè, nghỉ kỳ, số TC muốn, khóa kỳ: bấm "Cài kỳ" cạnh tên kỳ trên bảng. Sửa xong bấm "Giải lại".</p>
+    <div><h3>Môn bạn muốn học</h3><div id="wanted-options" class="chip-row"></div>
+      <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Tìm môn muốn học</span><input id="wanted-search" type="search" placeholder="Mã hoặc tên môn"></label>
+      <div id="wanted-hits" class="free-hits"></div></div>
+    <div class="scenario-grid">
+      <div><h3>Muốn tốt nghiệp trước hoặc trong kỳ</h3><select id="graduate-by"><option value="">Không đặt</option></select></div>
+      <div><h3>Trần TC cho mọi kỳ chính</h3><input id="max-credits" class="mini-input" type="number" min="11" max="40" placeholder="25"></div>
+    </div>
+    <div id="pin-list"></div>
+  </dialog>
+  <dialog id="pending-dialog" class="roadmap-dialog" aria-labelledby="pending-title">
+    <div class="dialog-head"><h2 id="pending-title">Thay đổi chưa giải</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <div id="pending-list" class="remaining-list"></div>
+    <p><button id="pending-clear" class="quiet-button" type="button">Bỏ hết, về lần giải trước</button></p>
+  </dialog>
+  <dialog id="compare-dialog" class="roadmap-dialog wide-dialog" aria-labelledby="compare-title">
+    <div class="dialog-head"><h2 id="compare-title">So sánh lộ trình</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <p class="compare-pick"><select id="compare-left" aria-label="Bản thứ nhất"></select> <span class="muted">so với</span> <select id="compare-right" aria-label="Bản thứ hai"></select></p>
+    <div id="compare-content"></div>
+  </dialog>
+  <dialog id="sem-dialog" class="roadmap-dialog menu-dialog" aria-labelledby="sem-title">
+    <div class="dialog-head"><h2 id="sem-title">Kỳ</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <p><label><input id="sem-off" type="checkbox"> <span id="sem-off-label">Nghỉ kỳ này</span></label></p>
+    <p><label for="sem-target">TC muốn cho riêng kỳ này</label> <input id="sem-target" class="mini-input" type="number" min="1" max="30" placeholder="để trống"></p>
+    <p id="sem-freeze-row"><label><input id="sem-freeze" type="checkbox"> Khóa kỳ: giữ nguyên các môn đang xếp</label></p>
+  </dialog>
+  <dialog id="details-dialog" class="roadmap-dialog" aria-labelledby="details-title">
+    <div class="dialog-head"><h2 id="details-title">Chi tiết kết quả</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <div id="details-content"></div>
+  </dialog>
+  <dialog id="plans-dialog" class="roadmap-dialog" aria-labelledby="plans-title">
+    <div class="dialog-head"><h2 id="plans-title">Phương án đã lưu</h2><button class="icon-button dialog-close" type="button" aria-label="Đóng">✕</button></div>
+    <div id="saved-plans" class="saved-plans" hidden></div>
+  </dialog>
+</body>
+</html>

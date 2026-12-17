@@ -1,0 +1,4 @@
+-r requirements.txt
+-r ../solver/requirements.txt
+pytest>=8,<10
+playwright>=1.48,<2

@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!planner/
+!instances/
+!evaluation/
+!main.py
+!worker.py
+!greedy.py
+**/__pycache__/
