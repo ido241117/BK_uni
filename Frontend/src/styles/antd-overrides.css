@@ -108,3 +108,42 @@ h4.ant-typography,
 .ant-form-vertical .ant-form-item-label > label {
     font-weight: 900;
 }
+
+/* ---------- Bảng trong khối đóng/mở: phẳng, không bo góc, hàng đang sửa tô vàng nhạt ---------- */
+.course-group .group-table .ant-table {
+    border-radius: 0;
+    background: transparent;
+}
+
+.course-group .group-table .ant-table-tbody > tr > td {
+    padding-block: 10px;
+}
+
+.course-group .group-table .ant-table-tbody > tr:last-child > td {
+    border-bottom: 0;
+}
+
+.course-group .group-table .ant-table-tbody > tr.is-draft > td {
+    background: color-mix(in srgb, var(--bg-warning) 55%, var(--bg-surface));
+}
+
+/* Mã môn tím đậm, tên môn màu chữ (Pods .course-code / .course-name); thắng màu link của antd. */
+a.course-code {
+    color: #8067ae;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+[data-theme='dark'] a.course-code {
+    color: #d8c2ff;
+}
+
+a.course-name {
+    color: var(--text-primary);
+    font-weight: 800;
+}
+
+a.course-code:hover,
+a.course-name:hover {
+    color: var(--brand);
+}

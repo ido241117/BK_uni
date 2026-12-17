@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Input, Modal, Popover, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Card, Input, Modal, Select, Skeleton, Space, Table, Tag, type TableColumnsType } from 'antd';
+import { LuSearch } from 'react-icons/lu';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { getCurriculum, listCourseGroups, listCurriculumCategories, listCurriculumCourses } from '@/apis/curriculum';
@@ -143,6 +144,7 @@ export const MybkProgressCard = () => {
         enabled: keyword.length >= 2,
     });
     const [draft, setDraft] = useState<Record<string, StudentCourseStatus>>({});
+    const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set());
     const save = useApiMutation<Awaited<ReturnType<typeof bulkUpsertMyCourses>>, boolean>({
         mutationFn: () =>
             bulkUpsertMyCourses(Object.entries(draft).map(([course_id, status]) => ({ course_id, status }))),
@@ -156,9 +158,9 @@ export const MybkProgressCard = () => {
     });
     if (!curriculumId) return null;
     if (assignments.isError || results.isError) return <Alert type="error" title="Không tải được tiến độ học tập." />;
+    const loading = assignments.isLoading || results.isLoading || groups.isLoading || blocks.isLoading;
     const state = new Map(results.data?.map(item => [item.course_id, item]));
     const courses = new Map<string, CourseSummary>();
-    const blockNames = new Map<string, string[]>();
     const assigned = new Set(assignments.data?.map(row => row.course_id));
     const plan = new Map(assignments.data?.map(row => [row.course_id, row]));
     const elective = new Set((groups.data ?? [])
@@ -172,21 +174,35 @@ export const MybkProgressCard = () => {
         if (!elective.has(course.id)) return 0;
         return assignment.recommended_year !== null && assignment.recommended_term !== null ? 1 : 2;
     };
-    for (const block of blocks.data ?? []) {
-        for (const member of block.members) {
-            blockNames.set(member.course_id, [...(blockNames.get(member.course_id) ?? []), block.name]);
-        }
-    }
+    const compare = (a: CourseSummary, b: CourseSummary) => progressOrder(a) - progressOrder(b)
+        || (plan.get(a.id)?.recommended_year ?? Number.MAX_SAFE_INTEGER) - (plan.get(b.id)?.recommended_year ?? Number.MAX_SAFE_INTEGER)
+        || (plan.get(a.id)?.recommended_term ?? Number.MAX_SAFE_INTEGER) - (plan.get(b.id)?.recommended_term ?? Number.MAX_SAFE_INTEGER)
+        || a.code.localeCompare(b.code);
     for (const row of assignments.data ?? []) courses.set(row.course_id, row.course);
     for (const row of results.data ?? []) courses.set(row.course_id, row.course);
     for (const course of addedCourses) courses.set(course.id, course);
     const available = keyword.length >= 2 ? (catalog.data?.items ?? []).filter(course => !courses.has(course.id)) : [];
     const term = search.trim().toLocaleLowerCase('vi');
-    const data = [...courses.values()].filter(course => (course.code + ' ' + course.name).toLocaleLowerCase('vi').includes(term))
-        .sort((a, b) => progressOrder(a) - progressOrder(b)
-            || (plan.get(a.id)?.recommended_year ?? Number.MAX_SAFE_INTEGER) - (plan.get(b.id)?.recommended_year ?? Number.MAX_SAFE_INTEGER)
-            || (plan.get(a.id)?.recommended_term ?? Number.MAX_SAFE_INTEGER) - (plan.get(b.id)?.recommended_term ?? Number.MAX_SAFE_INTEGER)
-            || a.code.localeCompare(b.code));
+    const matches = (course: CourseSummary) => (course.code + ' ' + course.name).toLocaleLowerCase('vi').includes(term);
+    const statusOf = (course: CourseSummary) => draft[course.id] ?? state.get(course.id)?.status ?? STUDENT_COURSE_STATUS.NOT_STARTED;
+
+    // Khối như tab "Môn & khối" của Pods: mỗi khối kiến thức một nhóm đóng/mở; một môn có thể nằm ở nhiều khối.
+    const sections: { key: string; name: string; all: CourseSummary[] }[] = [];
+    const inBlock = new Set<string>();
+    for (const block of blocks.data ?? []) {
+        const members = block.members.map(member => courses.get(member.course_id) ?? member.course);
+        members.forEach(course => inBlock.add(course.id));
+        if (members.length) sections.push({ key: block.id, name: block.name, all: members });
+    }
+    const unblocked = [...courses.values()].filter(course => !inBlock.has(course.id));
+    const unblockedInPlan = unblocked.filter(course => assigned.has(course.id));
+    const outside = unblocked.filter(course => !assigned.has(course.id));
+    if (unblockedInPlan.length) sections.push({ key: '__no-block', name: 'Chưa xếp khối', all: unblockedInPlan });
+    if (outside.length) sections.push({ key: '__outside', name: 'Ngoài chương trình đào tạo', all: outside });
+    const visible = sections
+        .map(section => ({ ...section, shown: section.all.filter(matches).sort(compare) }))
+        .filter(section => section.shown.length > 0);
+
     const hasDraft = Object.keys(draft).length > 0;
     const fillTeachingPlan = () => {
         if (!curriculum.data) return;
@@ -202,27 +218,74 @@ export const MybkProgressCard = () => {
         }
         setDraft(planned);
     };
+    const toggleGroup = (key: string, open: boolean) => {
+        if (term) return; // đang tìm thì khối tự mở, không ghi nhớ
+        setOpenGroups(previous => {
+            if (previous.has(key) === open) return previous;
+            const next = new Set(previous);
+            if (open) next.add(key); else next.delete(key);
+            return next;
+        });
+    };
+
+    const columns: TableColumnsType<CourseSummary> = [
+        { key: 'code', width: 110, render: (_value, course) => (
+            <Link className="course-code" to={'/courses/' + course.code}>{course.code}</Link>
+        ) },
+        { key: 'name', render: (_value, course) => (
+            <Link className="course-name progress-course-title" to={'/courses/' + course.code} title={course.name}>{course.name}</Link>
+        ) },
+        { key: 'credits', width: 70, render: (_value, course) => <span className="course-state">{course.credits} TC</span> },
+        { key: 'score', width: 86, render: (_value, course) => {
+            const score = state.get(course.id)?.score;
+            return score === null || score === undefined ? null : <span className="course-state">Điểm {score}</span>;
+        } },
+        { key: 'status', width: 172, render: (_value, course) => {
+            const current = state.get(course.id)?.status ?? STUDENT_COURSE_STATUS.NOT_STARTED;
+            return <Select<StudentCourseStatus>
+                aria-label={'Trạng thái ' + course.code}
+                value={draft[course.id] ?? current}
+                disabled={save.isPending}
+                style={{ width: '100%' }}
+                options={statusOptions}
+                labelRender={({ value, label }) => <Tag color={STUDENT_COURSE_STATUS_COLOR[value as StudentCourseStatus]}>{label}</Tag>}
+                onChange={value => setDraft(previous => {
+                    const next = { ...previous };
+                    if (value === current) delete next[course.id];
+                    else next[course.id] = value;
+                    return next;
+                })}
+            />;
+        } },
+    ];
 
     return (
-        <Card title="Tiến độ học tập" extra={(
-            <Space wrap>
-                {results.data?.length === 0 && (
-                    <Button disabled={!curriculum.data || save.isPending} onClick={fillTeachingPlan}>Điền theo kế hoạch giảng dạy</Button>
-                )}
-                <Button disabled={!Object.keys(draft).length || save.isPending} onClick={() => { setDraft({}); setAddedCourses([]); }}>Bỏ bản nháp</Button>
-                <Button disabled={!hasDraft || save.isPending} onClick={() => save.mutate(false)}>Lưu thay đổi</Button>
-                <ISolidBtn loading={save.isPending}
-                    onClick={() => hasDraft ? save.mutate(true) : navigate('/recommendations')}>
-                    {hasDraft ? 'Lưu và xem gợi ý học phần' : 'Xem gợi ý học phần'}
-                </ISolidBtn>
-            </Space>
-        )}>
-            <Space orientation="vertical" style={{ width: '100%' }}>
-                <Input.Search value={search} onChange={event => setSearch(event.target.value)} placeholder="Tìm theo mã hoặc tên môn" />
+        <Card
+            title={<>Môn học &amp; khối {!loading && <span className="heading-count">{sections.length} khối</span>}</>}
+            extra={(
+                <Space wrap>
+                    {results.data?.length === 0 && (
+                        <Button disabled={!curriculum.data || save.isPending} onClick={fillTeachingPlan}>Điền theo kế hoạch giảng dạy</Button>
+                    )}
+                    <Button disabled={!hasDraft || save.isPending} onClick={() => { setDraft({}); setAddedCourses([]); }}>Bỏ bản nháp</Button>
+                    <Button disabled={!hasDraft || save.isPending} onClick={() => save.mutate(false)}>Lưu thay đổi</Button>
+                    <ISolidBtn loading={save.isPending}
+                        onClick={() => hasDraft ? save.mutate(true) : navigate('/recommendations')}>
+                        {hasDraft ? 'Lưu và xem gợi ý học phần' : 'Xem gợi ý học phần'}
+                    </ISolidBtn>
+                </Space>
+            )}
+        >
+            <p className="section-description">Chọn một khối để xem các môn bên trong; bấm tên môn để xem đề cương.</p>
+            <div className="table-toolbar">
+                <Input allowClear prefix={<LuSearch aria-hidden="true" />} value={search}
+                    onChange={event => setSearch(event.target.value)} placeholder="Tìm môn theo mã hoặc tên..."
+                    aria-label="Tìm môn trong các khối" className="table-toolbar-search" />
                 <Select<string>
+                    className="table-toolbar-search"
                     value={undefined}
                     aria-label="Thêm môn ngoài chương trình"
-                    placeholder="Tìm môn ngoài chương trình để khai tiến độ"
+                    placeholder="Thêm môn ngoài chương trình..."
                     showSearch={{ filterOption: false, onSearch: setCatalogSearch }}
                     loading={catalog.isFetching}
                     options={available.map(course => ({ value: course.id, label: course.code + ' · ' + course.name }))}
@@ -233,58 +296,50 @@ export const MybkProgressCard = () => {
                         setDraft(previous => ({ ...previous, [id]: STUDENT_COURSE_STATUS.IN_PROGRESS }));
                         setCatalogSearch('');
                         setSearch('');
+                        setOpenGroups(previous => new Set(previous).add('__outside'));
                     }}
                 />
-                <Table
-                    rowKey="id"
-                    dataSource={assignments.isLoading || results.isLoading || groups.isLoading ? [] : data}
-                    loading={assignments.isLoading || results.isLoading || groups.isLoading}
-                    tableLayout="fixed"
-                    scroll={{ x: 680 }}
-                    columns={[
-                        { title: 'Môn học', width: '38%', render: (_value, course) => {
-                            const title = `${course.code} · ${course.name}`;
-                            return <Link className="progress-course-title" to={'/courses/' + course.code} title={title}>{title}</Link>;
-                        } },
-                        { title: 'Khối kiến thức', render: (_value, course) => {
-                            const names = blockNames.get(course.id) ?? [];
-                            if (!names.length) return assigned.has(course.id) ? '—' : 'Ngoài CTĐT';
-                            return (
-                                <div className="progress-course-blocks">
-                                    <span title={names[0]}>{names[0]}</span>
-                                    {names.length > 1 && (
-                                        <Popover trigger="click" title="Khối kiến thức"
-                                            content={<ul className="progress-course-block-list">{names.map((name, index) => <li key={index}>{name}</li>)}</ul>}>
-                                            <Button size="small" aria-label={`Xem tất cả ${names.length} khối kiến thức của ${course.code}`}>
-                                                +{names.length - 1}
-                                            </Button>
-                                        </Popover>
-                                    )}
-                                </div>
-                            );
-                        } },
-                        { title: 'Tín chỉ', width: 78, dataIndex: 'credits' },
-                        { title: 'Điểm', width: 72, render: (_value, course) => state.get(course.id)?.score ?? '—' },
-                        { title: 'Trạng thái', width: 178, render: (_value, course) => {
-                            const current = state.get(course.id)?.status ?? STUDENT_COURSE_STATUS.NOT_STARTED;
-                            return <Select<StudentCourseStatus>
-                                aria-label={'Trạng thái ' + course.code}
-                                value={draft[course.id] ?? current}
-                                disabled={save.isPending}
-                                style={{ minWidth: 145 }}
-                                options={statusOptions}
-                                labelRender={({ value, label }) => <Tag color={STUDENT_COURSE_STATUS_COLOR[value as StudentCourseStatus]}>{label}</Tag>}
-                                onChange={value => setDraft(previous => {
-                                    const next = { ...previous };
-                                    if (value === current) delete next[course.id];
-                                    else next[course.id] = value;
-                                    return next;
-                                })}
-                            />;
-                        } },
-                    ]}
-                />
-            </Space>
+            </div>
+
+            {loading ? <Skeleton active paragraph={{ rows: 6 }} /> : (
+                <div className="course-groups">
+                    {visible.map(section => {
+                        const doneCredits = section.all
+                            .filter(course => statusOf(course) === STUDENT_COURSE_STATUS.COMPLETED)
+                            .reduce((sum, course) => sum + course.credits, 0);
+                        const changed = section.all.filter(course => draft[course.id] !== undefined).length;
+                        return (
+                            <details key={section.key} className="course-group"
+                                open={term ? true : openGroups.has(section.key)}
+                                onToggle={event => toggleGroup(section.key, event.currentTarget.open)}>
+                                <summary className="course-group-summary">
+                                    <span className="group-title">{section.name}</span>
+                                    {changed > 0 && <span className="group-draft">{changed} thay đổi</span>}
+                                    <span className="group-summary-meta">
+                                        Đạt {doneCredits} TC · {term ? `${section.shown.length}/` : ''}{section.all.length} môn
+                                    </span>
+                                    <span className="group-chevron" aria-hidden="true">⌄</span>
+                                </summary>
+                                <Table<CourseSummary>
+                                    className="group-table"
+                                    rowKey="id"
+                                    showHeader={false}
+                                    pagination={false}
+                                    tableLayout="fixed"
+                                    scroll={{ x: 600 }}
+                                    dataSource={section.shown}
+                                    rowClassName={course => (draft[course.id] !== undefined ? 'is-draft' : '')}
+                                    columns={columns}
+                                />
+                            </details>
+                        );
+                    })}
+                    {!visible.length && (
+                        <p className="table-empty">{term ? 'Không có môn nào khớp. Thử thêm môn ngoài chương trình ở ô bên cạnh.' : 'Chương trình chưa có môn nào.'}</p>
+                    )}
+                </div>
+            )}
+            <p className="table-footnote">Một môn có thể xuất hiện trong nhiều khối của chương trình.</p>
         </Card>
     );
 };
