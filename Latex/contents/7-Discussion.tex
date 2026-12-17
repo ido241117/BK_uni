@@ -1,33 +1,36 @@
 \section{Discussion}
 \label{sec:modeling-discussion}
+This section discusses how far the results of Section~\ref{sec:evaluation} meet the goals set in Section~\ref{subsec:objectives}. It begins with the two common goals, which concern the plans and explanations that students receive, and then turns to the research goals and the system goals behind them.
 
-The evaluation answers its questions one by one. This section steps back and asks what the answers mean together and where they stop. It concerns the research side of the project; Section~\ref{sec:pods-evaluation} states what has and has not been verified for the software.
-
-\subsection{What the Results Mean}
-\label{subsec:discussion-results}
-
-\paragraph{Explanations need two methods.}
-Neither method for infeasible requests dominates. The heuristic is fast and answers with a change that the student can make, but it fails when two causes meet. The formal method separates such causes and names the rules, but it runs out of time on load limits. The evaluation therefore suggests a combination: first try single changes, and call the formal method when none of them helps.
-
-\paragraph{An optimal plan is optimal only for its objectives.}
-The cohort evaluation and the real student show the same effect at two scales. Without a limit on the load, the planner graduates students very early with very heavy semesters, because the objectives ask for exactly that. The order of the objectives is thus not a technical setting but a statement about what the student wants, and it has to be visible to the student.
-
-\subsection{Limitations}
-\label{subsubsec:modeling-limitations}
-
-Some limitations lie in the model itself and others in the evidence.
-
-\paragraph{Limitations of the model.}
 \begin{itemize}
-  \item \textbf{Assumed outcomes.} Every planned course is treated as passed. This assumption is necessary to construct a plan, but it means that a feasible plan does not guarantee graduation.
-  \item \textbf{A failed corequisite in the same semester.} A course and its corequisite may be taken together, and then the corequisite may be failed while the course is passed. In the target curriculum, this concerns the specialized project \texttt{CO4029} and the internship \texttt{CO3335}. The regulation recognizes a course only once its corequisite is passed~\cite{HCMUT285}, but it is not settled for this project whether the result is suspended until then or counts as a failure. The same question arises when a failed course supplied the credits for a milestone in its own semester. The planner therefore warns whenever a plan places a course in the same semester as its corequisite, and does not model the consequence. As a result, a plan can be too optimistic if the record already contains such a failure, and the planner finds no plan if the student assumes that both courses fail together.
-  \item \textbf{Uncertain offerings.} Future offerings are derived from the past and from what the student reports. A course without a history is treated as open, so availability must remain a warning and not a fact.
-  \item \textbf{Scope.} Requirements without credits can block graduation but are not planning variables. Academic standing, seat limits, and timetables are outside the model.
-  \item \textbf{One plan among many.} Several plans can be equally good. The planner returns one of them, which should not be presented as the only reasonable plan.
-  \item \textbf{Limited time for explanations.} The number of minimal conflicts can grow exponentially, so only the first few are computed, and the list may be incomplete.
+\item \textbf{Common goals:}
+\begin{itemize}
+  \item \textbf{CG1 -- Compliant degree plans.} This goal is met for the encoded rules. The ASP planner passes every constraint case, and both solvers return a valid plan in every run of the plan-generation benchmark. How well a plan follows the student's preferences, however, depends on how these are stated. The cohort evaluation and the real student show the same effect at two scales: without a limit on the load, the planner graduates students very early with very heavy semesters, because the objectives ask for exactly that. The order of the objectives is thus not a technical setting but a statement about what the student wants, and it has to be visible to the student.
+  \item \textbf{CG2 -- Rule-grounded explanations.} This goal is partly met. On small cases, both methods for infeasible requests are right in everything they claim, but at full size neither of them dominates. The heuristic is fast and answers with a change that the student can make, but it fails when two causes meet. The formal method separates such causes and names the rules, but it runs out of time on load limits. The evaluation therefore suggests a combination: first try single changes, and call the formal method when none of them helps. The reasons given for placing a course in a semester have not been evaluated.
 \end{itemize}
 
-\paragraph{Limitations of the evidence.}
+\item \textbf{Research goals:}
+\begin{itemize}
+  \item \textbf{RG1 -- Representation.} The extended representation has been instantiated for the HCMUT Computer Science curriculum, and the solvers plan on this instance at full size. Its adaptability, the common aim of the research goals, is supported by its design but not yet by a test on a second program.
+  \item \textbf{RG2 -- Formulation.} This goal is met for the target curriculum. One set of linear 0--1 constraints serves all four modes, and two different kinds of solver implement it. When both prove an optimum in the benchmark, their values are always equal, which supports the claim that the formulation does not depend on the solver.
+  \item \textbf{RG3 -- Solvers.} Both solvers are implemented and compared on the same data, and the comparison shows that they complement each other: the ASP planner finds good plans quickly, whereas CP-SAT proves optimality more often. The goal is not fully met, because CP-SAT still lacks part of the rules for free electives and surplus courses.
+\end{itemize}
+
+\item \textbf{System goals:} The evidence for \textbf{SG1} (a correct and complete rule base) and \textbf{SG2} (the actual progress of each student) comes from the automated tests of the Backend, which cover the import of curricula and of myBK results. For SG1, the check of the database constraints on a running PostgreSQL instance is still missing (Section~\ref{sec:pods-evaluation}).
+\end{itemize}
+
+On the other hand, some limitations lie in the model itself and others in the evidence.
+\begin{itemize}
+\item \textbf{Limitations of the model:}
+\begin{itemize}
+  \item \textbf{Assumed outcomes.} Every planned course is treated as passed. This assumption is necessary to construct a plan, but it means that a feasible plan does not guarantee graduation. It can also lead to some tricky cases such as a failed corequisite in the same semester. A course and its corequisite may be taken together, and then the corequisite may be failed while the course is passed. In the target curriculum, this concerns the specialized project \texttt{CO4029} and the internship \texttt{CO3335}. The regulation recognizes a course only once its corequisite is passed~\cite{HCMUT285}, but it is not settled for this project whether the result is suspended until then or counts as a failure. The same question arises when a failed course supplied the credits for a milestone in its own semester. The planner therefore warns whenever a plan places a course in the same semester as its corequisite, and does not model the consequence. As a result, a plan can be too optimistic if the record already contains such a failure, and the planner finds no plan if the student assumes that both courses fail together.
+  \item \textbf{Uncertain offerings and GPA.} Future course offerings and GPA requirements call for some form of prediction model to improve planning quality. However, the current implementation excludes GPA from the solvers and leaves students to adjust course offerings themselves.
+  \item \textbf{Scope.} Requirements without credits can block graduation but are not planning variables. Academic standing, seat limits, and timetables are outside the model.
+  \item \textbf{One plan among many.} The search space contains many equally good plans under the defined objectives. The planner returns only one of them, which should not be presented as the only reasonable plan.
+  \item \textbf{Limited time and representation for explanations.} The number of minimal conflicts can grow exponentially, so only the first few are computed, and the list may be incomplete. Furthermore, the planners return explanations in a structured form, which does not support flexible, semantically rich explanations. This make the current web interface rely on predefined interactions, such as drag-and-drop operations and toggling preferences on or off. While these controls support basic customization, they limit how students can express more nuanced or complex requests.
+\end{itemize}
+
+\item \textbf{Limitations of the evidence:}
 \begin{itemize}
   \item \textbf{One curriculum.} All results concern the 2023 Computer Science curriculum of HCMUT. Whether the representation carries over to another program without changes to the planner has not been tested.
   \item \textbf{Small cases with known answers.} Only small cases have an answer that is known for certain. Rules that interact only in a full curriculum are checked by the agreement of the solvers. Likewise, the broken encodings show that the tests catch 23 chosen errors, not every possible one.
@@ -36,6 +39,7 @@ Some limitations lie in the model itself and others in the evidence.
   \item \textbf{A short LLM test.} The comparison covers one small model, one prompt that was ambiguous in two places (Appendix~\ref{app:llm-prompt-example}), and 29 of 60 cases, which were built before a correction of the elective rule. A larger model with a better prompt may do better.
   \item \textbf{One real student.} The real case illustrates the planner but cannot show how often its answers differ from those of a greedy planner. Its input also has no record of when courses are offered, so every course is assumed to be open in both regular semesters.
   \item \textbf{No real users.} Whether students find the plans useful and the explanations clear has not been measured.
+\end{itemize}
 \end{itemize}
 
 \newpage

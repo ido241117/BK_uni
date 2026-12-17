@@ -1,0 +1,38 @@
+\babel@toc {vietnamese}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Use case overview of PODS}}{42}{figure.caption.6}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Recommended roadmap use cases}}{43}{figure.caption.7}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Personal plan use cases}}{43}{figure.caption.8}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Activity diagram of the Student}}{47}{figure.caption.9}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Activity diagram of the Admin}}{48}{figure.caption.10}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Sequence diagram: import progress from myBK}}{50}{figure.caption.11}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Sequence diagram: generate recommended roadmap}}{52}{figure.caption.12}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Overall architecture of PODS}}{54}{figure.caption.13}%
+\contentsline {figure}{\numberline {9}{\ignorespaces ERD of PODS}}{56}{figure.caption.14}%
+\contentsline {figure}{\numberline {10}{\ignorespaces Class diagram of the reference data}}{61}{figure.caption.15}%
+\contentsline {figure}{\numberline {11}{\ignorespaces Class diagram of the student data}}{62}{figure.caption.16}%
+\contentsline {figure}{\numberline {12}{\ignorespaces Shared layout of the student pages}}{63}{figure.caption.17}%
+\contentsline {figure}{\numberline {13}{\ignorespaces Student navigation from sign-in to plan selection}}{64}{figure.caption.18}%
+\contentsline {figure}{\numberline {14}{\ignorespaces Course list with editable statuses and controls for saving or discarding changes}}{65}{figure.caption.19}%
+\contentsline {figure}{\numberline {15}{\ignorespaces Preview of incoming grades and curriculum discrepancies before confirmation}}{66}{figure.caption.20}%
+\contentsline {figure}{\numberline {16}{\ignorespaces Grade distribution, credit totals and progress towards graduation milestones}}{67}{figure.caption.21}%
+\contentsline {figure}{\numberline {17}{\ignorespaces Dependencies of CO2013 in the Computer Science curriculum}}{68}{figure.caption.22}%
+\contentsline {figure}{\numberline {18}{\ignorespaces Semester roadmap and planning preferences for the demonstration account}}{69}{figure.caption.23}%
+\contentsline {figure}{\numberline {19}{\ignorespaces Satisfied and unmet preferences in the proposed roadmap}}{70}{figure.caption.24}%
+\contentsline {figure}{\numberline {20}{\ignorespaces Current roadmap compared with the faculty's teaching plan}}{71}{figure.caption.25}%
+\contentsline {figure}{\numberline {21}{\ignorespaces CPN of \texttt {CS-2023-KHMT}. The 11 connected components are placed side by side; columns are dependency levels, not semesters. Credits are in parentheses, specialized electives are shaded, and the 56 courses without a relation are listed below.}}{91}{figure.caption.28}%
+\contentsline {figure}{\numberline {22}{\ignorespaces Planner architecture. Inputs, encoded regulation, CSP, operating mode, and outputs are separated so that the same CSP can generate, check, repair, or explain a plan.}}{110}{figure.caption.40}%
+\contentsline {figure}{\numberline {23}{\ignorespaces Rows failed by each of the 23 broken encodings, coloured by the kind of rule broken. Every broken encoding fails at least one row.}}{129}{figure.caption.50}%
+\contentsline {figure}{\numberline {24}{\ignorespaces Runs of the ASP planner and of CP-SAT proven optimal within a given time (dotted line: all runs).}}{133}{figure.caption.56}%
+\contentsline {figure}{\numberline {25}{\ignorespaces Planner minus official plan, mean over 200 synthetic students with 95\% bootstrap intervals, in conditions A--C.}}{136}{figure.caption.60}%
+\contentsline {figure}{\numberline {26}{\ignorespaces Account and access use cases}}{156}{figure.caption.66}%
+\contentsline {figure}{\numberline {27}{\ignorespaces Academic profile and progress use cases}}{158}{figure.caption.67}%
+\contentsline {figure}{\numberline {28}{\ignorespaces Progress viewing and browsing use cases}}{162}{figure.caption.68}%
+\contentsline {figure}{\numberline {29}{\ignorespaces Reference data administration use cases}}{167}{figure.caption.69}%
+\contentsline {figure}{\numberline {30}{\ignorespaces Sequence diagram: set up academic profile}}{171}{figure.caption.70}%
+\contentsline {figure}{\numberline {31}{\ignorespaces Sequence diagram: adjust academic progress}}{172}{figure.caption.71}%
+\contentsline {figure}{\numberline {32}{\ignorespaces Sequence diagram: view academic progress}}{173}{figure.caption.72}%
+\contentsline {figure}{\numberline {33}{\ignorespaces Sequence diagram: manage personal plans}}{174}{figure.caption.73}%
+\contentsline {figure}{\numberline {34}{\ignorespaces Sequence diagram: import curriculum}}{175}{figure.caption.74}%
+\contentsline {figure}{\numberline {35}{\ignorespaces Sequence diagram: edit reference data}}{176}{figure.caption.75}%
+\contentsline {figure}{\numberline {36}{\ignorespaces Sequence diagram: import course outlines}}{177}{figure.caption.76}%
+\contentsline {figure}{\numberline {37}{\ignorespaces Synthetic pool against the five real records: main-semester loads and first-attempt score distribution.}}{211}{figure.caption.90}%

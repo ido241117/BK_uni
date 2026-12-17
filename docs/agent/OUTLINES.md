@@ -91,6 +91,8 @@ Second, compare two methods, including what it best at and when we should use ea
 ### Discussion & Extension
 Move onto a seperate section later on (after the Evaluation part) instead of just a subsection
 
+The discussion must refer back to the objectives in the Introduction (common goals CG, research goals RG, system goals SG) and state how far each one is met.
+
 
 
 

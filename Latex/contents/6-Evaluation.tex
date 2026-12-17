@@ -271,11 +271,8 @@ Q1 shows that the answers are right on small inputs. Q2 moves to the full curric
 
 \subsubsection{Synthetic Student Records}
 \label{subsubsec:synthetic-records}
+As access to actual student records was restricted, we constructed a synthetic dataset to support the study. The inputs therefore come from a generator. It simulates students one at a time with an agent-based model. Appendix~\ref{app:synthetic-students} describes the agent, the score model, and the validation of the records. The records test the solvers; they do not describe the real student population.
 
-\paragraph{Why synthetic.}
-A comparison needs many students in many situations, but only five real records are available. The inputs therefore come from a generator. It simulates students one at a time with an agent-based model: in each semester, a student with a given ability, specialization, and preferred load registers for legal courses, and a score model decides which of them are passed. The regulations apply throughout, so failed courses are repeated and milestones are respected. Appendix~\ref{app:synthetic-students} describes the agent, the score model, and the validation of the records. The records test the solvers; they do not describe the real student population.
-
-\paragraph{An example.}
 Table~\ref{tab:syn-example} shows one generated record. This student has a below-average ability, specializes in software engineering, prefers 15--18 credits, and studies about five credits in summer. Four courses fail and are repeated, one of them in a summer. The student graduates after eight regular semesters and four summers with 128 credits and a final CPA of 2.02.
 
 \begin{table}[htbp]
@@ -304,7 +301,6 @@ Table~\ref{tab:syn-example} shows one generated record. This student has a below
 \label{tab:syn-example}
 \end{table}
 
-\paragraph{From a record to an input.}
 A complete record leaves nothing to plan. Each record is therefore cut after some regular semesters, and the planner receives only the part before the cut. Cutting the example after semester 241, for instance, gives a student in the second year who still has to repeat the failed course \texttt{CO2017}. The benchmark consists of 127 such inputs in five families (Table~\ref{tab:instance-families}). They were fixed before any solver was run, and no result has changed them. Appendix~\ref{app:benchmark-instances} describes their construction.
 
 \begin{table}[htbp]
@@ -658,7 +654,6 @@ For a student who wants the free semester, the summer is the mildest change. Tab
 
 To see what the search of an exact solver adds, one needs a planner that does not search. The software side of the project contains such a \emph{greedy} planner, which is still under development. It serves as the \textbf{baseline for this real student only}; the tests of Q1 to Q3 do not include it. It received the same input without any change to its code, and the same validator judged its plans.
 
-\paragraph{In which respect is it greedy?}
 A greedy method builds a solution step by step, takes what looks best at each step, and never reconsiders it. This planner does so in two respects:
 \begin{itemize}
   \item \textbf{The semester.} It fills the semesters in order of time. Each one receives courses until it reaches the lower end of the preferred load, and is then closed. Whether another distribution would help a later semester is not examined.
@@ -666,8 +661,7 @@ A greedy method builds a solution step by step, takes what looks best at each st
 \end{itemize}
 The ranking is thus a guess about what is good for the whole plan. The planner does not compute the objectives of Table~\ref{tab:csp-objectives} for complete plans, and it does not compare plans with each other. There is one exception: if the deadline is missed, it builds a second plan with heavier semesters and keeps the one that finishes earlier.
 
-\paragraph{Why is it easier to implement?}
-The planner is an ordinary Python program that needs no solver. Three things make it simpler than the encodings of Section~\ref{sec:solver-encoding}:
+The greedy planner is an ordinary Python program that needs no solver. Three things make it simpler than the encodings of Section~\ref{sec:solver-encoding}:
 \begin{itemize}
   \item \textbf{Rules are checks and not constraints.} When a semester is filled, all earlier ones are already fixed. The passed courses are a known set, and the accumulated credits are a known number. A prerequisite or a milestone therefore becomes a yes-or-no test on one course, whereas an encoding has to state it for every semester in which the course \emph{could} be taken.
   \item \textbf{Preferences are a sorting order.} The exact solvers need an objective function with priorities or weights. The greedy planner needs only the ranking and a target load.
@@ -675,7 +669,6 @@ The planner is an ordinary Python program that needs no solver. Three things mak
 \end{itemize}
 Simpler does not mean shorter, because the program still contains every rule that it checks. The simplicity also has a price. A requirement on the whole plan, such as a deadline, does not fit into a step-by-step method and needs a special case, and the result carries no guarantee. The real student shows what this means in practice.
 
-\paragraph{Results.}
 \begin{table}[htbp]
 \centering
 \footnotesize
