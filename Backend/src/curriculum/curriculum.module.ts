@@ -5,6 +5,7 @@ import { CourseController } from '../course/course.controller';
 import { CourseService } from '../course/course.service';
 import { Course } from '../course/entities/course.entity';
 import { CourseOpenedSemester } from '../course/entities/course-opened-semester.entity';
+import { CoursePlanningRule } from '../planner/graduation-policy';
 import { CurriculumContentController } from './curriculum-content.controller';
 import { CurriculumContentService } from './curriculum-content.service';
 import { CurriculumImportController } from './curriculum-import.controller';
@@ -24,7 +25,7 @@ import { Curriculum } from './entities/curriculum.entity';
   imports: [
     TypeOrmModule.forFeature([
       Curriculum, CurriculumCourse, CourseGroup, CourseGroupMember, CourseCategory, CourseCategoryMember,
-      CourseRelation, CurriculumSpecialization, Course, CourseOpenedSemester,
+      CourseRelation, CurriculumSpecialization, Course, CourseOpenedSemester, CoursePlanningRule,
     ]),
     AuthModule,
   ],

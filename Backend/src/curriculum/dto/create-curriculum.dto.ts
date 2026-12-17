@@ -14,15 +14,18 @@ export class CreateCurriculumDto {
   @MaxLength(255)
   name!: string;
 
-  @ApiProperty({ example: 'Công nghệ thông tin', maxLength: 255 })
+  /** Bảng `curricula` không còn cột ngành/khoa: vẫn nhận để không vỡ client cũ nhưng không lưu. */
+  @ApiPropertyOptional({ example: 'Công nghệ thông tin', maxLength: 255, deprecated: true, description: 'Không lưu' })
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  major!: string;
+  major?: string;
 
-  @ApiProperty({ example: 'Công nghệ thông tin', maxLength: 255 })
+  @ApiPropertyOptional({ example: 'Công nghệ thông tin', maxLength: 255, deprecated: true, description: 'Không lưu' })
+  @IsOptional()
   @IsString()
   @MaxLength(255)
-  faculty!: string;
+  faculty?: string;
 
   @ApiProperty({ example: 2023, description: 'Khóa tuyển sinh' })
   @Type(() => Number)

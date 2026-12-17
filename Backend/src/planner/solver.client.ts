@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { buildPlannerInput } from './planner-input';
 
 const responseSchema = z.looseObject({
-  status: z.enum(['OPTIMAL', 'SAT_NOT_PROVEN_OPTIMAL', 'UNSAT', 'TIMEOUT', 'INPUT_ERROR']),
+  // Pods trả FEASIBLE thay cho OPTIMAL khi bộ giải greedy xếp đủ môn (greedy không chứng minh tối ưu).
+  status: z.enum(['OPTIMAL', 'FEASIBLE', 'SAT_NOT_PROVEN_OPTIMAL', 'UNSAT', 'TIMEOUT', 'INPUT_ERROR']),
   solver: z.enum(['cpsat', 'clingo', 'greedy']),
   semesters: z.array(z.looseObject({ courses: z.array(z.looseObject({ code: z.string() })).optional() })),
 });
@@ -16,7 +17,7 @@ export class SolverClient {
       // The deploy-pods service selects the solver in the path.
       const pods = process.env.SOLVER_API_STYLE === 'pods';
       const path = pods ? `/api/v1/solve/${solver}` : '/v1/solve';
-      const time_limit = pods ? { greedy: 5, cpsat: 20, clingo: 30 }[solver] : solver === 'clingo' ? 30 : 20;
+      const time_limit = pods ? { greedy: 5, cpsat: 40, clingo: 30 }[solver] : solver === 'clingo' ? 30 : 40;
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (pods) headers['X-API-Key'] = String(process.env.SOLVER_TOKEN);
       else headers.Authorization = 'Bearer ' + process.env.SOLVER_TOKEN;

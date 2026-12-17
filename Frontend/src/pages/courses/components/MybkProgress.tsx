@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Card, Input, Modal, Select, Skeleton, Space, Table, Tag, type TableColumnsType } from 'antd';
-import { LuSearch } from 'react-icons/lu';
+import { LuChevronDown, LuDownload, LuMenu, LuSearch } from 'react-icons/lu';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router';
 import { getCurriculum, listCourseGroups, listCurriculumCategories, listCurriculumCourses } from '@/apis/curriculum';
@@ -87,8 +87,39 @@ export const MybkUploadButton = ({ focusOnMount }: { focusOnMount?: boolean }) =
                         description="Bạn có thể kiểm tra lại bảng tiến độ hoặc sang Gợi ý học phần để lên kế hoạch cho kỳ tiếp theo." />
                 ) : !pending ? (
                     <div className="mybk-guide">
-                        <figure><div>Ảnh hướng dẫn 1</div><figcaption>Mở phần kết quả học tập trên myBK.</figcaption></figure>
-                        <figure><div>Ảnh hướng dẫn 2</div><figcaption>Xuất kết quả dạng Excel (.xlsx), rồi chọn tệp vừa tải.</figcaption></figure>
+                        <figure>
+                            <div className="mybk-example" aria-hidden="true">
+                                <div className="mybk-sidebar">
+                                    <strong><LuMenu /> Kết quả học tập <LuChevronDown /></strong>
+                                    <span>Bảng điểm học kỳ</span>
+                                    <b>Tiến độ học tập</b>
+                                </div>
+                                <b className="mybk-download"><LuDownload size={22} />Tải về</b>
+                            </div>
+                            <figcaption>
+                                <strong>1. Tải tiến độ học tập</strong>
+                                Trên <a href="https://mybk.hcmut.edu.vn/app/sinh-vien/ket-qua-hoc-tap/chuong-trinh-dao-tao"
+                                    target="_blank" rel="noopener noreferrer">myBK ↗</a>, mở <b>Kết quả học tập → Tiến độ học tập</b> ở thanh bên,
+                                rồi bấm <b>Tải về</b> ở góc trên bên phải.
+                            </figcaption>
+                        </figure>
+                        <figure>
+                            <div className="mybk-example" aria-hidden="true">
+                                <div className="mybk-options">
+                                    <strong>Tùy chọn tải về</strong>
+                                    <span>Tất cả (bao gồm môn đạt &amp; không đạt) <LuChevronDown /></span>
+                                    <b>Xác nhận</b>
+                                </div>
+                            </div>
+                            <figcaption>
+                                <strong>2. Xuất tệp Excel</strong>
+                                Chọn <b>Tất cả (bao gồm môn đạt &amp; không đạt)</b>, rồi bấm <b>Xác nhận</b> để tải tệp <b>.xlsx</b>.
+                            </figcaption>
+                        </figure>
+                        <div className="mybk-guide-import">
+                            <strong>3. Nhập kết quả vào ứng dụng</strong>
+                            Bấm <b>Chọn tệp Excel</b> bên dưới, chọn tệp vừa tải, kiểm tra bản xem trước rồi bấm <b>Xác nhận và lưu</b>.
+                        </div>
                     </div>
                 ) : (
                     <div className="stack">

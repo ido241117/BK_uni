@@ -1,5 +1,5 @@
 import { queryMethod } from '@/config/query-method';
-import type { Course, CourseOpenedSemester, CoursePayload, CourseQueryParams } from '@/types';
+import type { Course, CourseOpenedSemester, CoursePayload, CoursePlanningRule, CourseQueryParams } from '@/types';
 
 export const listCourses = (params: CourseQueryParams = {}) =>
     queryMethod.getPage<Course>('/courses', { params });
@@ -49,3 +49,13 @@ export const replaceOpenedSemesters = (courseId: string, semesterCodes: string[]
 
 export const deleteOpenedSemester = (courseId: string, semesterCode: string) =>
     queryMethod.delete(`/courses/${courseId}/opened-semesters/${encodeURIComponent(semesterCode)}`);
+
+export const getPlanningRule = (courseId: string) =>
+    queryMethod.get<CoursePlanningRule>(`/courses/${courseId}/planning-rule`);
+
+export const savePlanningRule = (courseId: string, payload: Omit<CoursePlanningRule, 'course_code'>) =>
+    queryMethod.put<CoursePlanningRule>(`/courses/${courseId}/planning-rule`, payload);
+
+/** Chỉ trả môn đã khai báo quy tắc. */
+export const listPlanningRules = (codes: string[]) =>
+    queryMethod.get<CoursePlanningRule[]>('/courses/planning-rules', { params: { codes: codes.join(',') } });

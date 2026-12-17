@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { Dropdown, Empty, Input, Modal, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useQueryClient } from '@tanstack/react-query';
@@ -26,6 +26,9 @@ interface PickerRow extends SchoolProgramRow {
 
 const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
+/** Chuỗi tìm kiếm (khoa + ngành, bỏ dấu) của từng dòng, tính một lần. */
+const SEARCH_KEYS = SCHOOL_PROGRAMS.map(row => normalize(`${row.faculty} ${row.major}`));
+
 interface ChipProps {
     label: string;
     matches: Curriculum[];
@@ -34,7 +37,7 @@ interface ChipProps {
 }
 
 /** Một khóa trong bảng: có dữ liệu thì bấm chọn được (nhiều bản thì mở danh sách), chưa có thì xám. */
-const ProgramChip = ({ label, matches, selectedId, onPick }: ChipProps) => {
+const ProgramChip = memo(({ label, matches, selectedId, onPick }: ChipProps) => {
     if (!matches.length) {
         return (
             <Tooltip title="Sẽ hỗ trợ sau">
@@ -70,7 +73,11 @@ const ProgramChip = ({ label, matches, selectedId, onPick }: ChipProps) => {
             </button>
         </Dropdown>
     );
-};
+});
+ProgramChip.displayName = 'ProgramChip';
+
+/** Danh sách rỗng dùng chung, để chip "chưa có dữ liệu" nhận cùng một tham chiếu (memo không render lại). */
+const NO_MATCHES: Curriculum[] = [];
 
 interface CurriculumPickerProps {
     /** Chương trình đang lưu trong hồ sơ. */
@@ -123,11 +130,20 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
         return map;
     }, [curricula]);
 
-    const matchesOf = (row: SchoolProgramRow, label: string): Curriculum[] => {
-        if (!row.program) return [];
-        const cohorts = cohortsOfLabel(label);
-        return (byProgram.get(row.program) ?? []).filter(item => cohorts.includes(item.cohortYear));
-    };
+    /** Chương trình khớp từng ô khóa (`dòng|nhãn`), tính sẵn một lần để mảng giữ nguyên tham chiếu giữa các lần render. */
+    const matchesByCell = useMemo(() => {
+        const map = new Map<string, Curriculum[]>();
+        SCHOOL_PROGRAMS.forEach((row, index) => {
+            if (!row.program) return;
+            const list = byProgram.get(row.program) ?? [];
+            for (const label of [...row.latest, ...row.previous]) {
+                const cohorts = cohortsOfLabel(label);
+                const found = list.filter(item => cohorts.includes(item.cohortYear));
+                if (found.length) map.set(`${index}|${label}`, found);
+            }
+        });
+        return map;
+    }, [byProgram]);
 
     /** Chương trình có trong database nhưng bảng của trường không trỏ tới (vd khóa bảng không liệt kê). */
     const others = useMemo(() => {
@@ -140,11 +156,17 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
         return curricula.filter(item => !reachable.has(item.id)).sort((a, b) => a.code.localeCompare(b.code));
     }, [curricula, byProgram]);
 
+    /**
+     * Lọc bảng theo giá trị trì hoãn: ô input cập nhật ngay từng phím, còn việc render lại bảng
+     * (hàng trăm chip) chạy ở độ ưu tiên thấp và bị bỏ dở nếu người dùng gõ tiếp, nên không còn giật.
+     */
+    const deferredSearch = useDeferredValue(search);
+
     const rows = useMemo<PickerRow[]>(() => {
-        const needle = normalize(search.trim());
+        const needle = normalize(deferredSearch.trim());
         const filtered = SCHOOL_PROGRAMS
             .map((row, index) => ({ ...row, index }))
-            .filter(row => !needle || normalize(`${row.faculty} ${row.major}`).includes(needle));
+            .filter(row => !needle || SEARCH_KEYS[row.index].includes(needle));
         return filtered.map((row, position) => {
             const firstOfFaculty = position === 0 || filtered[position - 1].faculty !== row.faculty;
             let span = 0;
@@ -154,39 +176,76 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
             }
             return { ...row, facultySpan: span };
         });
-    }, [search]);
+    }, [deferredSearch]);
 
-    const pick = (curriculum: Curriculum) => setPending(curriculum.id);
+    const pick = useCallback((curriculum: Curriculum) => setPending(curriculum.id), []);
 
-    const chips = (row: SchoolProgramRow, labels: string[]) => (labels.length ? (
-        <div className="program-chip-list">
-            {labels.map(label => (
-                <ProgramChip key={label} label={label} matches={matchesOf(row, label)} selectedId={pending} onPick={pick} />
-            ))}
-        </div>
-    ) : <Text type="secondary">—</Text>);
+    // Cột chỉ tạo lại khi dữ liệu hoặc lựa chọn đổi, không phải mỗi phím gõ.
+    const columns = useMemo<ColumnsType<PickerRow>>(() => {
+        const chips = (row: PickerRow, labels: string[]) => (labels.length ? (
+            <div className="program-chip-list">
+                {labels.map(label => (
+                    <ProgramChip
+                        key={label}
+                        label={label}
+                        matches={matchesByCell.get(`${row.index}|${label}`) ?? NO_MATCHES}
+                        selectedId={pending}
+                        onPick={pick}
+                    />
+                ))}
+            </div>
+        ) : <Text type="secondary">—</Text>);
+        return [
+            {
+                title: 'Khoa',
+                dataIndex: 'faculty',
+                width: '16%',
+                // Ô gộp nhiều dòng: tên khoa bám đầu ô và dính theo khi cuộn, để không lọt khỏi khung nhìn khi ô cao hơn màn hình.
+                onCell: row => ({ rowSpan: row.facultySpan, className: 'program-faculty-cell' }),
+                render: (faculty: string) => <Text strong className="program-faculty-label">{faculty}</Text>,
+            },
+            { title: 'Ngành', dataIndex: 'major', width: '24%' },
+            {
+                title: 'CTĐT/Kế hoạch giảng dạy mới nhất',
+                key: 'latest',
+                width: '17%',
+                render: (_value, row) => chips(row, row.latest),
+            },
+            {
+                title: 'Chương trình đào tạo các khóa',
+                key: 'previous',
+                render: (_value, row) => chips(row, row.previous),
+            },
+        ];
+    }, [matchesByCell, pending, pick]);
 
-    const columns: ColumnsType<PickerRow> = [
-        {
-            title: 'Khoa',
-            dataIndex: 'faculty',
-            width: '20%',
-            onCell: row => ({ rowSpan: row.facultySpan }),
-            render: (faculty: string) => <Text strong>{faculty}</Text>,
-        },
-        { title: 'Ngành', dataIndex: 'major', width: '32%' },
-        {
-            title: 'CTĐT/Kế hoạch giảng dạy mới nhất',
-            key: 'latest',
-            width: '18%',
-            render: (_value, row) => chips(row, row.latest),
-        },
-        {
-            title: 'Chương trình đào tạo các khóa',
-            key: 'previous',
-            render: (_value, row) => chips(row, row.previous),
-        },
-    ];
+    // Bảng memo theo kết quả lọc (giá trị trì hoãn) + lựa chọn: gõ phím chỉ render lại ô input.
+    const table = useMemo(() => (
+        <Table<PickerRow>
+            rowKey="index"
+            size="small"
+            bordered
+            pagination={false}
+            columns={columns}
+            dataSource={rows}
+            className="table-wrap-text curriculum-picker-table"
+            // Khung nhìn trừ tiêu đề + chân modal + lề (~220px) và hàng tiêu đề bảng 2 dòng (~70px).
+            scroll={{ x: 820, y: 'calc(100dvh - 290px)' }}
+            locale={{ emptyText: <Empty description="Không có ngành nào khớp từ khoá." /> }}
+            summary={() => (others.length > 0 && !deferredSearch ? (
+                <Table.Summary.Row>
+                    <Table.Summary.Cell index={0} colSpan={columns.length}>
+                        <Text strong>Chương trình khác đã có dữ liệu</Text>
+                        <div className="program-chip-list" style={{ marginTop: 8 }}>
+                            {others.map(item => (
+                                <ProgramChip key={item.id} label={item.code} matches={[item]} selectedId={pending} onPick={pick} />
+                            ))}
+                        </div>
+                    </Table.Summary.Cell>
+                </Table.Summary.Row>
+            ) : null)}
+        />
+    ), [columns, rows, others, deferredSearch, pending, pick]);
 
     return (
         <>
@@ -235,15 +294,10 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
                     </div>
                 )}
                 width={1120}
-                title="Chọn chương trình đào tạo"
-                destroyOnHidden
-                // Luôn nằm gọn trong màn hình: căn giữa, thân modal cao tối đa bằng khung nhìn trừ tiêu đề + lề;
-                // bảng tự cuộn bên trong, phần dư (danh sách chương trình khác) cuộn trong thân modal.
-                centered
-                styles={{ body: { maxHeight: 'calc(100dvh - 210px)', overflowY: 'auto' } }}
-            >
-                <div className="stack" style={{ gap: 12 }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+                // Ô tìm kiếm + chú thích nằm chung hàng tiêu đề để dành chiều cao cho bảng (màn hình thấp / zoom lớn).
+                title={(
+                    <div className="curriculum-picker-title">
+                        <span>Chọn chương trình đào tạo</span>
                         <Input
                             allowClear
                             autoFocus
@@ -252,37 +306,20 @@ const CurriculumPicker = ({ value, curricula, loading }: CurriculumPickerProps) 
                             aria-label="Tìm khoa hoặc ngành"
                             value={search}
                             onChange={event => setSearch(event.target.value)}
-                            style={{ maxWidth: 360 }}
+                            style={{ flex: '1 1 240px', maxWidth: 360, fontWeight: 'normal' }}
                         />
-                        <span className="program-chip-legend">
+                        <span className="program-chip-legend" style={{ fontWeight: 'normal' }}>
                             <span className="program-chip" data-state="available">Khóa</span> đã có dữ liệu, bấm để chọn
                             <span className="program-chip" data-state="unavailable">Khóa</span> sẽ hỗ trợ sau
                         </span>
                     </div>
-
-                    <Table<PickerRow>
-                        rowKey="index"
-                        size="small"
-                        bordered
-                        pagination={false}
-                        columns={columns}
-                        dataSource={rows}
-                        className="table-wrap-text"
-                        scroll={{ x: 820, y: 'calc(100dvh - 430px)' }}
-                        locale={{ emptyText: <Empty description="Không có ngành nào khớp từ khoá." /> }}
-                    />
-
-                    {others.length > 0 && !search && (
-                        <div>
-                            <Text strong>Chương trình khác đã có dữ liệu</Text>
-                            <div className="program-chip-list" style={{ marginTop: 8 }}>
-                                {others.map(item => (
-                                    <ProgramChip key={item.id} label={`${item.code}`} matches={[item]} selectedId={pending} onPick={pick} />
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
+                )}
+                destroyOnHidden
+                // Luôn nằm gọn trong màn hình: căn giữa, chỉ thân bảng cuộn (một thanh cuộn duy nhất);
+                // danh sách "chương trình khác" là dòng cuối bảng nên cuộn cùng các dòng.
+                centered
+            >
+                {table}
             </Modal>
         </>
     );

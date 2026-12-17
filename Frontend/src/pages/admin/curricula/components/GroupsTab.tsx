@@ -339,6 +339,7 @@ const GroupsTab = ({ curriculumId }: CurriculumTabProps) => {
 
             {!isEmpty && !groupsQuery.isError && (
                 <ITable<CourseGroup>
+                    syncLocation={false}
                     showIndex={false}
                     columns={columns}
                     dataSource={groups}
@@ -402,7 +403,7 @@ const GroupsTab = ({ curriculumId }: CurriculumTabProps) => {
                         type="info"
                         showIcon
                         title="Chương trình chưa có môn học"
-                        description="Thêm môn ở tab “Môn học” trước khi gán môn cho nhóm."
+                        description="Thêm môn ở tab “Môn trong CTĐT” trước khi gán môn cho nhóm."
                         style={{ marginBottom: 16 }}
                     />
                 )}

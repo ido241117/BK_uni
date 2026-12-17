@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react';
 import {
     Alert,
     Card,
+    Checkbox,
     Form,
     Input,
     InputNumber,
     Modal,
+    Popconfirm,
     Select,
     Space,
     Tag,
@@ -21,6 +23,7 @@ import {
     LuPlus,
     LuRefreshCw,
     LuSearch,
+    LuTrash2,
 } from 'react-icons/lu';
 import {
     FormField,
@@ -34,13 +37,17 @@ import {
 } from '@/components';
 import {
     createCourse,
+    deleteCourse,
+    deleteOpenedSemester,
     getOpenedSemesters,
+    getPlanningRule,
     listCourses,
     replaceOpenedSemesters,
+    savePlanningRule,
     updateCourse,
 } from '@/apis/course';
 import { useApiMutation, useApiQuery, useDebounce, usePageLocation } from '@/hooks';
-import type { Course, CoursePayload } from '@/types';
+import { GRADUATION_KIND_LABEL, type Course, type CoursePayload, type GraduationKind } from '@/types';
 
 const { Text } = Typography;
 
@@ -51,8 +58,14 @@ const CREDITS_MAX = 30;
 /** Mã học kỳ dạng YYK: 2 số cuối năm học + kỳ 1..3 (ví dụ 251, 252, 253). */
 const SEMESTER_CODE_PATTERN = /^[1-9][0-9][123]$/;
 
-/** Giá trị form: thông tin môn + danh sách học kỳ đã mở (lưu bằng API riêng). */
-type CourseFormValues = CoursePayload & { opened_semesters: string[] };
+/** Giá trị form: thông tin môn + học kỳ đã mở + quy tắc xếp lịch (hai phần sau lưu bằng API riêng). */
+type CourseFormValues = CoursePayload & {
+    opened_semesters: string[];
+    graduation_kind: GraduationKind | null;
+    summer_excluded: boolean;
+};
+
+const GRADUATION_KIND_OPTIONS = Object.entries(GRADUATION_KIND_LABEL).map(([value, label]) => ({ value, label }));
 
 const sameCodes = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
 
@@ -75,8 +88,14 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
         () => getOpenedSemesters(courseId),
         { enabled: open && courseId !== '' },
     );
+    const ruleQuery = useApiQuery(
+        ['course', courseId, 'planning-rule'],
+        () => getPlanningRule(courseId),
+        { enabled: open && courseId !== '' },
+    );
     const savedCodes = (semestersQuery.data ?? []).map(semester => semester.semester_code);
-    const semestersReady = !isEditing || semestersQuery.isSuccess;
+    const savedRule = ruleQuery.data ?? { graduation_kind: null, summer_excluded: false };
+    const semestersReady = !isEditing || (semestersQuery.isSuccess && ruleQuery.isSuccess);
 
     // Học kỳ đã mở tải riêng: đổ vào form khi dữ liệu về, không ghi đè khi người dùng đã sửa.
     useEffect(() => {
@@ -85,6 +104,12 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
         }
     }, [form, open, semestersQuery.data]);
 
+    useEffect(() => {
+        if (open && ruleQuery.data && !form.isFieldsTouched(['graduation_kind', 'summer_excluded'])) {
+            form.setFieldsValue({ graduation_kind: ruleQuery.data.graduation_kind, summer_excluded: ruleQuery.data.summer_excluded });
+        }
+    }, [form, open, ruleQuery.data]);
+
     const refreshList = () => {
         void queryClient.invalidateQueries({ queryKey: ['courses'] });
         onClose();
@@ -92,15 +117,21 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
 
     /** Lưu môn rồi thay danh sách học kỳ đã mở nếu có thay đổi. */
     const save = useApiMutation<Course, CourseFormValues>({
-        mutationFn: async ({ opened_semesters: codes, ...payload }) => {
-            if (course) return updateCourse(course.id, { ...payload, ...(sameCodes(codes, savedCodes) ? {} : { semester_codes: codes }) });
-            const saved = await createCourse(payload);
-            if (codes.length) await replaceOpenedSemesters(saved.id, codes);
+        mutationFn: async ({ opened_semesters: codes, graduation_kind, summer_excluded, ...payload }) => {
+            const saved = course
+                ? await updateCourse(course.id, { ...payload, ...(sameCodes(codes, savedCodes) ? {} : { semester_codes: codes }) })
+                : await createCourse(payload);
+            if (!course && codes.length) await replaceOpenedSemesters(saved.id, codes);
+            const rule = { graduation_kind: graduation_kind ?? null, summer_excluded: !!summer_excluded };
+            if (rule.graduation_kind !== savedRule.graduation_kind || rule.summer_excluded !== savedRule.summer_excluded) {
+                await savePlanningRule(saved.id, rule);
+            }
             return saved;
         },
         successMessage: isEditing ? 'Đã cập nhật môn học.' : 'Đã tạo môn học.',
         onSuccess: (saved) => {
-            void queryClient.invalidateQueries({ queryKey: ['course', saved.id, 'opened-semesters'] });
+            void queryClient.invalidateQueries({ queryKey: ['course', saved.id] });
+            void queryClient.invalidateQueries({ queryKey: ['planning-rules'] });
             refreshList();
         },
         // Môn đã lưu nhưng học kỳ lỗi: vẫn tải lại để danh sách khớp dữ liệu thật.
@@ -115,6 +146,8 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
             name: values.name.trim(),
             credits: values.credits,
             opened_semesters: [...new Set((values.opened_semesters ?? []).map(code => code.trim()))],
+            graduation_kind: values.graduation_kind ?? null,
+            summer_excluded: !!values.summer_excluded,
         });
     };
 
@@ -143,7 +176,7 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
                         credits: course.credits,
                         opened_semesters: [],
                     }
-                    : { credits: 4, opened_semesters: [] }}
+                    : { credits: 4, opened_semesters: [], graduation_kind: null, summer_excluded: false }}
                 onFinish={handleFinish}
             >
                 <FormField
@@ -210,6 +243,34 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
                     />
                 </Form.Item>
 
+                <Form.Item
+                    name="graduation_kind"
+                    label="Loại học phần tốt nghiệp"
+                    extra="Bắt buộc với môn thuộc khối Tốt nghiệp của CTĐT: quyết định mốc tín chỉ (QĐ 285) mà bộ giải và trang Phân tích dùng."
+                >
+                    <Select<GraduationKind | null>
+                        allowClear
+                        placeholder="Không phải học phần tốt nghiệp"
+                        options={GRADUATION_KIND_OPTIONS}
+                        disabled={saving || !semestersReady}
+                        onClear={() => form.setFieldValue('graduation_kind', null)}
+                    />
+                </Form.Item>
+
+                <Form.Item name="summer_excluded" valuePropName="checked">
+                    <Checkbox disabled={saving || !semestersReady}>Không mở ở học kỳ hè (bộ giải không xếp môn vào kỳ hè)</Checkbox>
+                </Form.Item>
+
+                {ruleQuery.isError && (
+                    <Alert
+                        type="error"
+                        showIcon
+                        title="Không tải được quy tắc xếp lịch của môn"
+                        description={ruleQuery.error.message}
+                        action={<IOutLinedBtn onClick={() => void ruleQuery.refetch()}>Thử lại</IOutLinedBtn>}
+                    />
+                )}
+
                 {semestersQuery.isError && (
                     <Alert
                         type="error"
@@ -224,7 +285,48 @@ const CourseFormModal = ({ open, course, onClose }: CourseFormModalProps) => {
     );
 };
 
+/** Học kỳ đã mở của một môn (mở rộng dòng): bấm × để bỏ riêng một học kỳ. */
+const OpenedSemesterTags = ({ course }: { course: Course }) => {
+    const queryClient = useQueryClient();
+    const query = useApiQuery(['course', course.id, 'opened-semesters'], () => getOpenedSemesters(course.id));
+    const remove = useApiMutation<unknown, string>({
+        mutationFn: code => deleteOpenedSemester(course.id, code),
+        successMessage: 'Đã bỏ học kỳ đã mở.',
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['course', course.id, 'opened-semesters'] }),
+    });
+    if (query.isLoading) return <Text type="secondary">Đang tải học kỳ đã mở…</Text>;
+    if (query.isError) return <Alert type="error" showIcon title={query.error.message} />;
+    const semesters = query.data ?? [];
+    if (!semesters.length) return <Text type="secondary">Môn chưa mở học kỳ nào.</Text>;
+    return (
+        <Space size={[4, 4]} wrap>
+            <Text type="secondary">Học kỳ đã mở:</Text>
+            {semesters.map(({ semester_code: code }) => (
+                <Popconfirm
+                    key={code}
+                    title={`Bỏ học kỳ ${code} khỏi môn ${course.code}?`}
+                    okText="Bỏ"
+                    cancelText="Huỷ"
+                    okButtonProps={{ danger: true }}
+                    onConfirm={() => remove.mutateAsync(code)}
+                >
+                    <Tag closable onClose={event => event.preventDefault()} style={{ cursor: 'pointer' }}
+                        aria-label={`Bỏ học kỳ ${code}`}>
+                        {code}
+                    </Tag>
+                </Popconfirm>
+            ))}
+        </Space>
+    );
+};
+
 const AdminCoursesPage = () => {
+    const queryClient = useQueryClient();
+    const removeCourse = useApiMutation<unknown, Course>({
+        mutationFn: course => deleteCourse(course.id),
+        successMessage: 'Đã xoá môn học.',
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['courses'] }),
+    });
     const { page, pageSize, filters } = usePageLocation<{ search?: string }>();
 
     const [search, setSearch] = useState(filters?.search ?? '');
@@ -306,7 +408,7 @@ const AdminCoursesPage = () => {
         {
             title: 'Thao tác',
             key: 'actions',
-            width: 140,
+            width: 170,
             align: 'right',
             render: (_value: unknown, record: Course) => (
                 <Space size={2}>
@@ -318,6 +420,21 @@ const AdminCoursesPage = () => {
                         label={`Sửa môn ${record.code}`}
                         onClick={() => openEditForm(record)}
                     />
+                    <Popconfirm
+                        title={`Xoá môn ${record.code}?`}
+                        description="Xoá môn khỏi danh mục cùng toàn bộ dữ liệu con (đề cương, học kỳ đã mở…). Không hoàn tác được."
+                        okText="Xoá"
+                        cancelText="Huỷ"
+                        okButtonProps={{ danger: true }}
+                        onConfirm={() => removeCourse.mutateAsync(record)}
+                    >
+                        <IconBtn
+                            danger
+                            icon={<LuTrash2 />}
+                            label={`Xoá môn ${record.code}`}
+                            loading={removeCourse.isPending && removeCourse.variables?.id === record.id}
+                        />
+                    </Popconfirm>
                 </Space>
             ),
         },
@@ -385,6 +502,7 @@ const AdminCoursesPage = () => {
                         pageSize,
                     }}
                     emptyText={keyword ? `Không có môn học nào khớp "${keyword}"` : 'Chưa có môn học nào'}
+                    expandable={{ expandedRowRender: record => <OpenedSemesterTags course={record} /> }}
                 />
             </Card>
 

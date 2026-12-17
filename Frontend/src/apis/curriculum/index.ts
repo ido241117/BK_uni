@@ -16,6 +16,9 @@ import type {
     CurriculumQueryParams,
     CurriculumRegulation,
     CurriculumSpecialization,
+    CurriculumSpecializationPayload,
+    OutlineDiscrepancyReport,
+    SpecializationGroupPayload,
 } from '@/types';
 
 /* ------------------------------- Chương trình ------------------------------ */
@@ -116,6 +119,23 @@ export const replaceCourseCategories = (curriculumId: string, courseId: string, 
 export const listSpecializations = (curriculumId: string, includeGroups = true) =>
     queryMethod.get<CurriculumSpecialization[]>(`/curricula/${curriculumId}/specializations?include_groups=${includeGroups}`);
 
+export const createSpecialization = (curriculumId: string, payload: CurriculumSpecializationPayload) =>
+    queryMethod.post<CurriculumSpecialization>(`/curricula/${curriculumId}/specializations`, payload);
+
+export const updateSpecialization = (
+    curriculumId: string,
+    specializationId: string,
+    payload: Partial<CurriculumSpecializationPayload>,
+) => queryMethod.patch<CurriculumSpecialization>(`/curricula/${curriculumId}/specializations/${specializationId}`, payload);
+
+/** Xóa chuyên ngành kèm các khối chuyên ngành của nó. */
+export const removeSpecialization = (curriculumId: string, specializationId: string) =>
+    queryMethod.delete(`/curricula/${curriculumId}/specializations/${specializationId}`);
+
+/** Tạo khối chuyên ngành (thu hẹp một khối gốc) qua `POST /groups`. */
+export const createSpecializationGroup = (curriculumId: string, payload: SpecializationGroupPayload) =>
+    queryMethod.post<CourseGroup>(`/curricula/${curriculumId}/groups`, payload);
+
 /* ------------------------------- Học kỳ mở lớp ----------------------------- */
 
 /** Học kỳ đã mở lớp của mọi môn trong chương trình (một lần gọi). */
@@ -147,4 +167,12 @@ export const replaceCourseRelations = (
 
 export const listRegulations = (curriculumId: string) =>
     queryMethod.get<CurriculumRegulation[]>(`/curricula/${curriculumId}/regulations`);
+
+/* --------------------------- Đối chiếu với đề cương ------------------------- */
+
+/** Chỉ admin; `semester` bỏ trống = học kỳ hiện tại. */
+export const getOutlineDiscrepancies = (curriculumId: string, semester?: string) =>
+    queryMethod.get<OutlineDiscrepancyReport>('/course-outlines/discrepancies', {
+        params: { curriculum_id: curriculumId, ...(semester ? { semester } : {}) },
+    });
 

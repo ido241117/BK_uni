@@ -26,13 +26,13 @@ Web ở http://127.0.0.1:8765 và Swagger ở http://127.0.0.1:8766/docs. Khi ch
 - GET /api/v1/health kiểm tra tiến trình web, không yêu cầu khóa.
 - GET /api/v1/solvers và POST /api/v1/solve/{solver} yêu cầu header X-API-Key.
 - Gửi JSON với input là toàn bộ object do buildPlannerInput tạo ra. Các trường student, courses, curriculum_courses, semesters, scenario ở ngay trong input. Không bọc thêm fixture. Giữ các trường còn lại của chương trình học.
-- time_limit tùy chọn, tính bằng giây, lớn hơn 0 và tối đa 30. Service giới hạn Greedy 5 giây, CP-SAT 20 giây, Clingo 30 giây. Tiến trình con bị dừng sau giới hạn cộng 5 giây cho khởi động và xử lý kết quả.
+- time_limit tùy chọn, tính bằng giây, lớn hơn 0 và tối đa 40. Service giới hạn Greedy 5 giây, CP-SAT 40 giây, Clingo 30 giây. Tiến trình con bị dừng sau giới hạn cộng 5 giây cho khởi động và xử lý kết quả.
 
 ```typescript
 const response = await fetch(`${solverUrl}/api/v1/solve/cpsat`, {
   method: "POST",
   headers: { "Content-Type": "application/json", "X-API-Key": apiKey },
-  body: JSON.stringify({ input: buildPlannerInput(source, dto), time_limit: 20 }),
+  body: JSON.stringify({ input: buildPlannerInput(source, dto), time_limit: 40 }),
   signal: AbortSignal.timeout(60000),
 })
 if (!response.ok) throw new Error(`Solver HTTP ${response.status}`)

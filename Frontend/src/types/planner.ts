@@ -2,7 +2,8 @@
 import type { StudentCourseStatus } from './student';
 
 export type PlanSolver = 'cpsat' | 'clingo' | 'greedy';
-export type PlanStatus = 'OPTIMAL' | 'SAT_NOT_PROVEN_OPTIMAL' | 'UNSAT' | 'TIMEOUT' | 'INPUT_ERROR';
+/** `FEASIBLE`: bộ giải greedy xếp đủ môn nhưng không chứng minh được là tốt nhất. */
+export type PlanStatus = 'OPTIMAL' | 'FEASIBLE' | 'SAT_NOT_PROVEN_OPTIMAL' | 'UNSAT' | 'TIMEOUT' | 'INPUT_ERROR';
 export type PlanCourseReason = 'required' | 'elective' | 'wanted' | 'retake' | 'free_elective';
 
 export interface CourseAtSemester {

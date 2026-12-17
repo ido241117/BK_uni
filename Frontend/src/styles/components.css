@@ -456,18 +456,30 @@
     .mybk-import-next { outline: 3px solid var(--brand-soft-strong); outline-offset: 3px; }
     .mybk-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
     .mybk-guide figure { margin: 0; }
-    .mybk-guide figure > div, .mybk-guide img {
-        display: grid;
-        place-items: center;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        border: 1px dashed var(--border-strong);
+    .mybk-example {
+        display: flex;
+        align-items: center;
+        min-height: 155px;
+        overflow: hidden;
         border-radius: var(--radius-md);
-        background: var(--bg-subtle);
-        color: var(--text-secondary);
-        object-fit: contain;
+        background: #ecf0f5;
+        color: #283640;
+        font: 13px/1.4 Arial, sans-serif;
     }
+    .mybk-sidebar { align-self: stretch; display: grid; align-content: center; background: #222d32; color: #fff; }
+    .mybk-sidebar > * { padding: 10px; }
+    .mybk-sidebar strong, .mybk-options span { display: flex; align-items: center; gap: 6px; }
+    .mybk-sidebar span { background: #2c3b41; color: #b8c7ce; }
+    .mybk-sidebar b { background: #344951; border-left: 4px solid #ffbb42; }
+    .mybk-download { display: grid; justify-items: center; gap: 4px; margin: auto; padding: 9px; background: #fff; }
+    .mybk-options { flex: 1; margin: 10px; padding: 12px; background: #fff; }
+    .mybk-options span { justify-content: space-between; margin: 10px 0; padding: 6px; border: 1px solid #ccd4de; }
+    .mybk-options svg { flex-shrink: 0; }
+    .mybk-options b { display: block; width: fit-content; margin-left: auto; padding: 6px 10px; background: #327da6; color: white; }
+    .mybk-download, .mybk-options b { border: 2px solid #ffbb42; border-radius: 5px; }
     .mybk-guide figcaption { margin-top: 8px; }
+    .mybk-guide strong:not(.mybk-example *) { display: block; margin-bottom: 4px; }
+    .mybk-guide-import { grid-column: 1 / -1; padding: 12px; background: var(--bg-subtle); border-radius: var(--radius-md); }
 
     /* Hàng tiêu đề modal: chừa chỗ cho nút đóng (X) của antd ở góc phải. */
     .curriculum-picker-title {

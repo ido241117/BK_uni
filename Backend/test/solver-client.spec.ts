@@ -38,6 +38,13 @@ describe('SolverClient', () => {
     expect(JSON.parse(String(options?.body))).toEqual({ input, time_limit: 5 });
   });
 
+  it('accepts the FEASIBLE status that deploy-pods reports for a complete greedy schedule', async () => {
+    process.env.SOLVER_API_STYLE = 'pods';
+    const result = { status: 'FEASIBLE', solver: 'greedy', semesters: [{ courses: [{ code: 'CO1001' }] }] };
+    jest.spyOn(global, 'fetch').mockResolvedValue(Response.json(result));
+    await expect(new SolverClient().run(input, 'greedy')).resolves.toEqual(result);
+  });
+
   it('maps busy and unavailable workers to E5, and rejects invalid results', async () => {
     jest.spyOn(global, 'fetch').mockResolvedValueOnce(new Response(null, { status: 503 }))
       .mockRejectedValueOnce(new Error('disconnected')).mockResolvedValueOnce(Response.json({}));

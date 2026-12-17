@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Security
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, ConfigDict, Field
 
-LIMITS = {"greedy": 5, "cpsat": 20, "clingo": 30}
+LIMITS = {"greedy": 5, "cpsat": 40, "clingo": 30}
 slot = threading.BoundedSemaphore(1)
 app = FastAPI(title="Pods Solver", version="1.0.0")
 header = APIKeyHeader(name="X-API-Key", auto_error=False)
@@ -38,7 +38,7 @@ class PlannerInput(BaseModel):
 class SolveRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     input: PlannerInput
-    time_limit: float | None = Field(default=None, gt=0, le=30)
+    time_limit: float | None = Field(default=None, gt=0, le=40)
 
 
 @app.get("/api/v1/health")

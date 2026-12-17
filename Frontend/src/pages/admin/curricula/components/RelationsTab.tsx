@@ -142,6 +142,8 @@ const RelationEditor = ({ options, relations, saving, onSave }: RelationEditorPr
                         allowClear
                         showSearch
                         optionFilterProp="label"
+                        aria-label={`Môn ${COURSE_RELATION_TYPE_LABEL[field.type].toLowerCase()}`}
+                        style={{ width: '100%' }}
                         placeholder={field.placeholder}
                         options={options}
                         value={selected[field.type]}
@@ -301,6 +303,8 @@ const RelationsTab = ({ curriculumId }: CurriculumTabProps) => {
                             showSearch
                             optionFilterProp="label"
                             placeholder="Chọn môn trong chương trình"
+                            aria-label="Môn cần khai báo quan hệ"
+                            style={{ width: '100%' }}
                             options={courseOptions}
                             value={courseId}
                             onChange={value => setCourseId(value)}

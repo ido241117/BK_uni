@@ -97,17 +97,14 @@ export interface CurriculumProfile {
     en?: CurriculumProfileText;
 }
 
+/** Trường backend thực sự lưu khi tạo/sửa CTĐT. */
 export interface CurriculumPayload {
     code: string;
     name: string;
-    major: string;
-    faculty: string;
     cohort: number;
     duration_years: number;
     min_semester_credits: number;
     max_semester_credits: number;
-    description?: string | null;
-    total_credits?: number | null;
     specialization_required?: boolean;
 }
 
@@ -201,6 +198,38 @@ export interface CurriculumSpecialization extends BaseRecord {
     name: string;
     description: string | null;
     groups: CourseGroup[];
+}
+
+export interface CurriculumSpecializationPayload {
+    code: string;
+    name: string;
+    description?: string | null;
+}
+
+/** Khối chuyên ngành: thu hẹp một khối gốc `listed`; liên kết không đổi được sau khi tạo. */
+export interface SpecializationGroupPayload extends CourseGroupPayload {
+    specialization_id: string;
+    parent_group_id: string;
+}
+
+export interface OutlineRelationDiff {
+    related_course_code: string;
+    outline_type: string | null;
+    curriculum_type: string | null;
+}
+
+/** Kết quả đối chiếu điều kiện môn giữa CTĐT và đề cương (`GET /course-outlines/discrepancies`). */
+export interface OutlineDiscrepancyReport {
+    curriculum: { id: string; code: string };
+    semester: string;
+    summary: { courses: number; with_outline: number; matching: number; different: number };
+    items: {
+        course_code: string;
+        outline: { id: string; version: string; applies_from: string | null };
+        only_in_outline: OutlineRelationDiff[];
+        only_in_curriculum: OutlineRelationDiff[];
+        type_mismatch: OutlineRelationDiff[];
+    }[];
 }
 
 /** Một lần mở lớp của một môn trong chương trình. */

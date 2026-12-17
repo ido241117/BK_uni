@@ -4,6 +4,7 @@ import { AdminOnly } from '../auth/decorators/access.decorator';
 import { CourseService } from './course.service';
 import { CourseQueryDto } from './dto/course-query.dto';
 import { CreateCourseDto } from './dto/create-course.dto';
+import { PlanningRuleQueryDto, UpdatePlanningRuleDto } from './dto/planning-rule.dto';
 import { ReplaceOpenedSemestersDto } from './dto/replace-opened-semesters.dto';
 import { UpdateCourseDto } from './dto/update-course.dto';
 
@@ -22,6 +23,25 @@ export class CourseController {
   @ApiOperation({ summary: 'Lấy môn học theo mã' })
   byCode(@Param('code') code: string) {
     return this.courses.findByCode(code);
+  }
+
+  @Get('planning-rules')
+  @ApiOperation({ summary: 'Quy tắc xếp lịch (loại học phần tốt nghiệp, không học kỳ hè) của nhiều môn theo mã' })
+  planningRules(@Query() query: PlanningRuleQueryDto) {
+    return this.courses.planningRulesByCodes(query.codes);
+  }
+
+  @Get(':id/planning-rule')
+  @ApiOperation({ summary: 'Quy tắc xếp lịch của một môn' })
+  planningRule(@Param('id', ParseUUIDPipe) id: string) {
+    return this.courses.planningRule(id);
+  }
+
+  @Put(':id/planning-rule')
+  @AdminOnly()
+  @ApiOperation({ summary: 'Khai báo loại học phần tốt nghiệp và môn không học kỳ hè (Admin)' })
+  savePlanningRule(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePlanningRuleDto) {
+    return this.courses.savePlanningRule(id, dto);
   }
 
   @Get(':id/opened-semesters')

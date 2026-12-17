@@ -23,6 +23,7 @@ const PREFERENCE_LABEL: Record<string, string> = {
 
 const STATUS_ALERT: Record<string, { type: 'success' | 'info' | 'warning' | 'error'; title: string }> = {
     OPTIMAL: { type: 'success', title: 'Đã tìm được lộ trình tốt nhất theo các lựa chọn của bạn' },
+    FEASIBLE: { type: 'info', title: 'Đã có lộ trình hợp lệ (bộ giải nhanh không kiểm chứng đây là lộ trình tốt nhất)' },
     SAT_NOT_PROVEN_OPTIMAL: { type: 'info', title: 'Đã có lộ trình hợp lệ, nhưng có thể còn lộ trình tốt hơn (hết thời gian trước khi chứng minh)' },
     UNSAT: { type: 'error', title: 'Không có lộ trình với các lựa chọn hiện tại' },
     TIMEOUT: { type: 'warning', title: 'Hết thời gian mà chưa tìm được lộ trình. Thử lại hoặc chọn bộ giải CP-SAT' },

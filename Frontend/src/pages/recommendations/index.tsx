@@ -79,6 +79,7 @@ const CHANGE_ICON: Record<keyof Scenario, ReactNode> = {
 
 const STATUS_TAG: Record<string, { color: string; label: string }> = {
     OPTIMAL: { color: 'success', label: 'Đã giải · tốt nhất' },
+    FEASIBLE: { color: 'processing', label: 'Đã giải · lộ trình hợp lệ' },
     SAT_NOT_PROVEN_OPTIMAL: { color: 'processing', label: 'Đã giải · có thể còn tốt hơn' },
     UNSAT: { color: 'error', label: 'Không giải được' },
     TIMEOUT: { color: 'warning', label: 'Hết thời gian' },
@@ -554,7 +555,7 @@ const RecommendationsPage = () => {
                     </Card>
                 )}
                 {!(usable && result.semesters.length > 0) && currentRowCard}
-                {result.status === 'OPTIMAL' && result.semesters.length === 0 && (
+                {(result.status === 'OPTIMAL' || result.status === 'FEASIBLE') && result.semesters.length === 0 && (
                     <Card><Empty description="Bạn không còn môn nào phải học trong chương trình." /></Card>
                 )}
             </div>

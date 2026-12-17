@@ -1054,7 +1054,7 @@ async function runPlan() {
   syncPreferences();
   running = true;
   $("run-plan").disabled = true;
-  $("plan-message").textContent = "Lõi đang tính, có thể mất tới 20 giây…";
+  $("plan-message").textContent = "Lõi đang tính, có thể mất tới 40 giây…";
   const body = {};
   for (const [key, value] of Object.entries(scenario)) {
     if (value === null || (Array.isArray(value) && !value.length) || (typeof value === "object" && !Array.isArray(value) && !Object.keys(value).length)) continue;

@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
+import { CoursePlanningRule } from '../planner/graduation-policy';
+import { UpdatePlanningRuleDto } from './dto/planning-rule.dto';
 import { isPostgresError, UNIQUE_VIOLATION } from '../common/database/postgres-error';
 import { PageMetaDto } from '../common/dto/page-meta.dto';
 import { PageDto } from '../common/dto/page.dto';
@@ -19,6 +21,7 @@ export class CourseService {
   constructor(
     @InjectRepository(Course) private readonly courses: Repository<Course>,
     @InjectRepository(CourseOpenedSemester) private readonly openedSemesterRows: Repository<CourseOpenedSemester>,
+    @InjectRepository(CoursePlanningRule) private readonly planningRules: Repository<CoursePlanningRule>,
   ) {}
 
   async findPage(query: CourseQueryDto): Promise<PageDto<Course>> {
@@ -143,6 +146,34 @@ export class CourseService {
     if (codes.length) await manager.insert(CourseOpenedSemester, codes.map(semester_code => ({
       course_id: courseId, semester_code,
     })));
+  }
+
+  /** Quy tắc xếp lịch của một môn; môn chưa khai báo trả giá trị mặc định (không phải học phần tốt nghiệp). */
+  async planningRule(courseId: string): Promise<CoursePlanningRule> {
+    const course = await this.findOne(courseId);
+    return await this.planningRules.findOne({ where: { course_code: course.code } })
+      ?? { course_code: course.code, graduation_kind: null, summer_excluded: false };
+  }
+
+  /** Quy tắc của nhiều môn theo mã (chỉ trả môn đã khai báo). */
+  async planningRulesByCodes(codes: string | undefined): Promise<CoursePlanningRule[]> {
+    const list = [...new Set((codes ?? '').split(',').map(code => code.trim()).filter(Boolean))];
+    if (list.length > 500) throw new BadRequestException('Tối đa 500 mã môn mỗi lần.');
+    if (!list.length) return [];
+    return this.planningRules.find({ where: { course_code: In(list) }, order: { course_code: 'ASC' } });
+  }
+
+  /** Ghi quy tắc; giá trị mặc định (không loại tốt nghiệp, học được kỳ hè) thì xóa dòng. */
+  async savePlanningRule(courseId: string, dto: UpdatePlanningRuleDto): Promise<CoursePlanningRule> {
+    const course = await this.findOne(courseId);
+    if (dto.graduation_kind === null && !dto.summer_excluded) {
+      await this.planningRules.delete({ course_code: course.code });
+      return { course_code: course.code, graduation_kind: null, summer_excluded: false };
+    }
+    await this.planningRules.upsert({
+      course_code: course.code, graduation_kind: dto.graduation_kind, summer_excluded: dto.summer_excluded,
+    }, ['course_code']);
+    return this.planningRule(courseId);
   }
 
   async removeOpenedSemester(courseId: string, semesterCode: string): Promise<null> {

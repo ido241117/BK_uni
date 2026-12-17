@@ -12,6 +12,7 @@ import { CourseController } from '../src/course/course.controller';
 import { CourseService } from '../src/course/course.service';
 import { CourseOpenedSemester } from '../src/course/entities/course-opened-semester.entity';
 import { Course } from '../src/course/entities/course.entity';
+import { CoursePlanningRule, GraduationRule } from '../src/planner/graduation-policy';
 
 const origin = 'http://localhost:5173';
 
@@ -26,14 +27,14 @@ const origin = 'http://localhost:5173';
         db.public.registerFunction({ name: 'gen_random_uuid', returns: DataType.uuid, implementation: randomUUID, impure: true });
         return db.adapters.createTypeormDataSource({
           type: 'postgres',
-          entities: [Course, CourseOpenedSemester],
+          entities: [Course, CourseOpenedSemester, GraduationRule, CoursePlanningRule],
           synchronize: true,
           uuidExtension: 'pgcrypto',
           installExtensions: false,
         }).initialize();
       },
     }),
-    TypeOrmModule.forFeature([Course, CourseOpenedSemester]),
+    TypeOrmModule.forFeature([Course, CourseOpenedSemester, CoursePlanningRule]),
   ],
   controllers: [CourseController],
   providers: [CourseService],
@@ -193,5 +194,21 @@ describe('Course API', () => {
   it('rejects the category field that moved to the curriculum', async () => {
     // `course_categories` là dữ liệu theo chương trình; gửi lên course bị từ chối.
     await createCourse({ code: 'MOVED', name: 'Nhóm đã chuyển', credits: 3, category: 'general' }).expect(400);
+  });
+  it('declares the graduation kind and summer exclusion of a course', async () => {
+    const id = (await createCourse({ code: 'RAI4001', name: 'Đồ án tốt nghiệp Robot', credits: 4 }).expect(201)).body.data.id;
+    const rule = () => request(server()).get(`/api/courses/${id}/planning-rule`);
+    expect((await rule().expect(200)).body.data).toEqual({ course_code: 'RAI4001', graduation_kind: null, summer_excluded: false });
+
+    const save = (body: Record<string, unknown>) => request(server())
+      .put(`/api/courses/${id}/planning-rule`).set('Origin', origin).send(body);
+    expect((await save({ graduation_kind: 'thesis', summer_excluded: true }).expect(200)).body.data)
+      .toEqual({ course_code: 'RAI4001', graduation_kind: 'thesis', summer_excluded: true });
+    expect((await request(server()).get('/api/courses/planning-rules?codes=RAI4001,NONE').expect(200)).body.data)
+      .toEqual([{ course_code: 'RAI4001', graduation_kind: 'thesis', summer_excluded: true }]);
+
+    await save({ graduation_kind: 'final_exam', summer_excluded: false }).expect(400);
+    await save({ graduation_kind: null, summer_excluded: false }).expect(200);
+    expect((await request(server()).get('/api/courses/planning-rules?codes=RAI4001').expect(200)).body.data).toEqual([]);
   });
 });
