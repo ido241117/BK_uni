@@ -1,92 +1,135 @@
 /*
  * Design token của PODS — nguồn duy nhất cho màu/khoảng cách/bo góc.
+ * Bảng màu tím theo giao diện Pods (`Pods/frontend/styles.css`).
  * Giá trị phải khớp `config/theme` để antd và CSS không lệch nhau.
- * Đổi brand: chỉ sửa `--brand*` (+ BRAND trong config/theme).
  */
 :root {
     color-scheme: light;
 
+    /* Font */
+    --font-body: Nunito, system-ui, 'Segoe UI', sans-serif;
+    --font-display: 'Plus Jakarta Sans', Nunito, system-ui, sans-serif;
+
     /* Brand */
-    --brand: #0066cc;
-    --brand-hover: #0057ad;
-    --brand-active: #004a94;
-    --brand-soft: rgba(0, 102, 204, 0.1);
-    --brand-soft-strong: rgba(0, 102, 204, 0.2);
+    --brand: #6e55c5;
+    --brand-hover: #7c62d4;
+    --brand-active: #5a43a8;
+    --brand-soft: #f1ebff;
+    --brand-soft-strong: rgba(110, 85, 197, 0.22);
     --brand-contrast: #ffffff;
+    --brand-ink: #6650b3;
+    --brand-accent: #ae82ee;
+    --brand-gradient: linear-gradient(135deg, #876ce0, #674bbf);
+    --brand-gradient-hover: linear-gradient(135deg, #9479e6, #7155c9);
+    --brand-glow: 0 8px 18px rgba(126, 99, 206, 0.33);
+    --eyebrow: #886dc2;
+    --text-action: #795abc;
+    --sparkle: #e1c5fa;
+    --peach: #eda899;
 
     /* Trạng thái thẻ môn trang Gợi ý (viền + nền) */
-    --status-doing-border: #1f8a4c;
-    --status-doing-bg: rgba(31, 138, 76, 0.1);
+    --status-doing-border: #2f9e62;
+    --status-doing-bg: rgba(47, 158, 98, 0.1);
     --status-pinned-border: var(--brand);
     --status-pinned-bg: var(--brand-soft);
-    --status-failed-border: #cf1322;
-    --status-failed-bg: rgba(207, 19, 34, 0.08);
+    --status-failed-border: #bb4a68;
+    --status-failed-bg: rgba(187, 74, 104, 0.08);
 
     /* Surface */
-    --bg-page: #f5f5f7;
+    --bg-page: #f9f8fd;
     --bg-surface: #ffffff;
     --bg-elevated: #ffffff;
-    --bg-subtle: #f0f0f2;
-    --bg-inverse: #1d1d1f;
+    --bg-subtle: #faf8ff;
+    --bg-chrome: #ffffff;
+    --bg-inverse: #2c2643;
     --text-inverse: #ffffff;
+    --bg-banner: #eee8ff;
+    --text-banner: #66559b;
+    --bg-note: #f8f2ff;
+    --text-note: #827196;
+    --bg-warning: #fff2de;
+    --text-warning: #805e27;
+    --hero-gradient: linear-gradient(115deg, #ede5ff, #f6eafa 70%, #fff0e8);
+    --hero-border: #eadff8;
+    --hero-title: #413467;
+    --hero-text: #7c6a9b;
 
     /* Text */
-    --text-primary: #1d1d1f;
-    --text-secondary: #6e6e73;
-    --text-muted: #86868b;
+    --text-primary: #2c2643;
+    --text-secondary: #726b87;
+    --text-muted: #9d95ab;
 
     /* Border & shadow */
-    --border-soft: #e6e6e8;
-    --border-strong: #d2d2d7;
-    --shadow-soft: 0 8px 24px rgba(20, 20, 22, 0.06);
-    --shadow-raised: 0 16px 40px rgba(20, 20, 22, 0.12);
+    --border-soft: #e9e3f5;
+    --border-strong: #ded6ef;
+    --shadow-soft: 0 14px 38px rgba(91, 72, 151, 0.08);
+    --shadow-raised: 0 16px 42px rgba(91, 72, 151, 0.14);
     --focus-ring: 0 0 0 3px var(--brand-soft-strong);
-    --scrollbar-thumb: rgba(29, 29, 31, 0.2);
+    --scrollbar-thumb: rgba(110, 85, 197, 0.22);
 
     /* Radius */
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
+    --radius-sm: 12px;
+    --radius-md: 18px;
+    --radius-lg: 26px;
     --radius-pill: 999px;
 
     /* Layout */
-    --sidebar-width: 248px;
-    --sidebar-collapsed-width: 72px;
+    --banner-height: 38px;
+    --sidebar-width: 232px;
+    --sidebar-collapsed-width: 76px;
     --bottom-nav-height: 60px;
     --topbar-height: 64px;
     --content-max-width: 1440px;
-    --space-page: clamp(16px, 3vw, 32px);
+    --space-page: clamp(20px, 2.5vw, 38px);
 }
 
 [data-theme='dark'] {
     color-scheme: dark;
 
-    --brand: #4a9eff;
-    --brand-hover: #6fb1ff;
-    --brand-active: #2f86e0;
-    --brand-soft: rgba(74, 158, 255, 0.14);
-    --brand-soft-strong: rgba(74, 158, 255, 0.26);
-    --brand-contrast: #06121f;
+    --brand: #c1a8ff;
+    --brand-hover: #d2bfff;
+    --brand-active: #a98be8;
+    --brand-soft: #42345f;
+    --brand-soft-strong: rgba(193, 168, 255, 0.28);
+    --brand-contrast: #1d1630;
+    --brand-ink: #d8c2ff;
+    --brand-accent: #c7a5ff;
+    --brand-glow: 0 8px 18px rgba(0, 0, 0, 0.3);
+    --eyebrow: #d8c2ff;
+    --text-action: #d8c2ff;
+    --sparkle: #6b5590;
+    --peach: #eda899;
 
-    --status-doing-border: #4cc38a;
-    --status-doing-bg: rgba(76, 195, 138, 0.14);
-    --status-failed-border: #ff6b6b;
-    --status-failed-bg: rgba(255, 107, 107, 0.14);
+    --status-doing-border: #6fcf97;
+    --status-doing-bg: rgba(111, 207, 151, 0.14);
+    --status-failed-border: #ff8fa3;
+    --status-failed-bg: rgba(255, 143, 163, 0.14);
 
-    --bg-page: #0e1116;
-    --bg-surface: #161a20;
-    --bg-elevated: #1b2028;
-    --bg-subtle: #1f242c;
-    --bg-inverse: #f5f5f7;
-    --text-inverse: #0e1116;
+    --bg-page: #181422;
+    --bg-surface: #242033;
+    --bg-elevated: #292239;
+    --bg-subtle: #292239;
+    --bg-chrome: #201a2d;
+    --bg-inverse: #f4edff;
+    --text-inverse: #181422;
+    --bg-banner: #3e2d59;
+    --text-banner: #e8ddfa;
+    --bg-note: #30263e;
+    --text-note: #d0bedf;
+    --bg-warning: #513e29;
+    --text-warning: #ffe2aa;
+    --hero-gradient: linear-gradient(115deg, #4e3c6c, #3b304e 70%, #453339);
+    --hero-border: #59476d;
+    --hero-title: #f6edff;
+    --hero-text: #dcc9ed;
 
-    --text-primary: #f5f5f7;
-    --text-secondary: rgba(245, 245, 247, 0.72);
-    --text-muted: rgba(245, 245, 247, 0.54);
+    --text-primary: #f4edff;
+    --text-secondary: #c1b6d6;
+    --text-muted: #9f93b5;
 
-    --border-soft: rgba(255, 255, 255, 0.14);
-    --border-strong: rgba(255, 255, 255, 0.22);
-    --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
-    --shadow-raised: 0 16px 40px rgba(0, 0, 0, 0.45);
-    --scrollbar-thumb: rgba(245, 245, 247, 0.24);
+    --border-soft: #453a5f;
+    --border-strong: #59436e;
+    --shadow-soft: 0 16px 42px rgba(0, 0, 0, 0.18);
+    --shadow-raised: 0 16px 42px rgba(0, 0, 0, 0.35);
+    --scrollbar-thumb: rgba(193, 168, 255, 0.24);
 }

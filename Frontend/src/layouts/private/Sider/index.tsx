@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import { Menu, Tooltip, type MenuProps } from 'antd';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { LuPanelLeftClose, LuPanelLeftOpen } from 'react-icons/lu';
+import { Logo } from '@/components';
 import type { NavItem } from '@/types';
 import { useNavItems } from '../nav';
 
 /**
- * Sidebar trên desktop, thu gọn được còn cột icon (nút ở cuối sidebar). Mobile dùng `AppBottomNav`.
+ * Sidebar trên desktop theo kiểu Pods (logo, nhóm chữ in hoa, mục bo tròn, lời nhắn cuối cột),
+ * thu gọn được còn cột icon. Mobile dùng `AppBottomNav`.
  * Khi thu gọn bỏ tiêu đề nhóm (không đủ chỗ); tên mục hiện bằng tooltip của Menu.
  */
 export const AppSider = ({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) => {
@@ -35,15 +37,7 @@ export const AppSider = ({ collapsed, onToggle }: { collapsed: boolean; onToggle
 
     return (
         <>
-            <Link to="/" className="app-brand" aria-label="PODS - trang chủ">
-                <span className="app-brand-mark">bk</span>
-                {!collapsed && (
-                    <span className="app-brand-text">
-                        <strong>PODS</strong>
-                        <small>Hành trình học tập</small>
-                    </span>
-                )}
-            </Link>
+            <Logo compact={collapsed} />
 
             <nav className="app-sidebar-menu" aria-label="Điều hướng chính">
                 <Menu
@@ -55,6 +49,13 @@ export const AppSider = ({ collapsed, onToggle }: { collapsed: boolean; onToggle
                     style={{ width: '100%', background: 'transparent', borderInlineEnd: 'none' }}
                 />
             </nav>
+
+            {!collapsed && (
+                <div className="side-note">
+                    <span aria-hidden="true">✿</span>
+                    <p>Từng bước một,<br />mình sẽ tới đích.</p>
+                </div>
+            )}
 
             <Tooltip title={collapsed ? toggleLabel : undefined} placement="right">
                 <button type="button" className="app-sidebar-toggle" onClick={onToggle} aria-label={toggleLabel}

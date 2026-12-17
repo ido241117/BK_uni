@@ -20,7 +20,15 @@ export const sidebarMenu: NavItem[] = [
         label: 'Môn học & kế hoạch',
         path: '/courses',
         icon: <LuBookOpen />,
-        group: 'HỌC TẬP',
+        group: 'KHÔNG GIAN CỦA BẠN',
+        roles: [ROLE.STUDENT],
+    },
+    {
+        key: 'student.recommendations',
+        label: 'Gợi ý học phần',
+        path: '/recommendations',
+        icon: <LuSparkles />,
+        group: 'KHÔNG GIAN CỦA BẠN',
         roles: [ROLE.STUDENT],
     },
     {
@@ -29,15 +37,7 @@ export const sidebarMenu: NavItem[] = [
         label: 'Chương trình đào tạo',
         path: '/curriculum',
         icon: <LuScrollText />,
-        group: 'HỌC TẬP',
-        roles: [ROLE.STUDENT],
-    },
-    {
-        key: 'student.recommendations',
-        label: 'Gợi ý học phần',
-        path: '/recommendations',
-        icon: <LuSparkles />,
-        group: 'HỌC TẬP',
+        group: 'TÌM HIỂU THÊM',
         roles: [ROLE.STUDENT],
     },
     {
@@ -46,7 +46,7 @@ export const sidebarMenu: NavItem[] = [
         label: 'Phân tích học tập',
         path: '/analytics',
         icon: <LuChartColumn />,
-        group: 'HỌC TẬP',
+        group: 'TÌM HIỂU THÊM',
         roles: [ROLE.STUDENT],
     },
     {
@@ -55,7 +55,7 @@ export const sidebarMenu: NavItem[] = [
         label: 'Cây môn học',
         path: '/skill-tree',
         icon: <LuNetwork />,
-        group: 'HỌC TẬP',
+        group: 'TÌM HIỂU THÊM',
         roles: [ROLE.STUDENT],
     },
     {

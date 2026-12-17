@@ -6,4 +6,5 @@ export { TablePageSkeleton } from './Skeletons';
 export { PageHeader } from './PageHeader';
 export { EmptyState } from './EmptyState';
 export { ComingSoon } from './ComingSoon';
+export { Logo, LogoMark } from './Logo';
 export { default as ErrorBoundary } from './ErrorBoundary';

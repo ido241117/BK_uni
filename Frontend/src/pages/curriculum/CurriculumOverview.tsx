@@ -500,7 +500,7 @@ const CurriculumOverview = ({ curriculumId }: { curriculumId: string }) => {
                 <Descriptions.Item label="Khóa">{curriculum.cohort}</Descriptions.Item>
                 <Descriptions.Item label="Thời gian đào tạo">{`${curriculum.duration_years} năm`}</Descriptions.Item>
                 <Descriptions.Item label="Tổng tín chỉ tốt nghiệp">
-                    {curriculum.total_credits !== null
+                    {curriculum.total_credits != null
                         ? `${curriculum.total_credits} TC`
                         : loadingContent ? '…' : `${credits.totalCredits} TC (tính từ các khối)`}
                 </Descriptions.Item>

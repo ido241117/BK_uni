@@ -23,9 +23,9 @@ const LoginPage = () => {
 
     return (
         <>
-            <span className="auth-eyebrow">Tài khoản sinh viên</span>
-            <h2>Đăng nhập</h2>
-            <p>Nhập email và mật khẩu để tiếp tục sử dụng PODS.</p>
+            <p className="eyebrow">TÀI KHOẢN SINH VIÊN ✧</p>
+            <h1>Đăng nhập Pods</h1>
+            <p>Nhập email và mật khẩu để tiếp tục sử dụng Pods.</p>
 
             {state?.registered && (
                 <Alert
@@ -47,7 +47,7 @@ const LoginPage = () => {
                     label="Email"
                     placeholder="you@example.com"
                     rules={emailRules}
-                    hint="Dùng email đã đăng ký tài khoản PODS."
+                    hint="Dùng email đã đăng ký tài khoản Pods."
                     inputProps={{ type: 'email', autoComplete: 'email' }}
                 />
 

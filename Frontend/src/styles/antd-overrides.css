@@ -1,0 +1,110 @@
+/*
+ * Ghi đè antd theo giao diện Pods. Đặt NGOÀI @layer vì style của antd không nằm trong layer nào,
+ * rule trong layer luôn thua. Chỉ chứa những gì token antd (config/theme) không làm được:
+ * gradient nút chính, font tiêu đề, độ đậm chữ của menu/tab/bảng.
+ */
+
+/* ---------- Nút chính: gradient tím + bóng (Pods .primary-button) ---------- */
+.ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled):not(.ant-btn-disabled) {
+    background: var(--brand-gradient);
+    box-shadow: var(--brand-glow);
+    color: #fff;
+    font-weight: 900;
+}
+
+.ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled):not(.ant-btn-disabled):hover {
+    background: var(--brand-gradient-hover);
+    color: #fff;
+}
+
+.ant-btn.ant-btn-variant-solid.ant-btn-color-primary:not(:disabled):not(.ant-btn-disabled):active {
+    background: linear-gradient(135deg, #7458cf, #5b40ad);
+}
+
+.ant-btn-variant-outlined.ant-btn-color-primary:not(:disabled) {
+    border-color: var(--border-strong);
+}
+
+/* ---------- Menu sidebar (Pods .side-caption / .side-link) ---------- */
+.app-sidebar-menu .ant-menu-item-group-title {
+    padding: 14px 10px 10px;
+    font-weight: 900;
+    letter-spacing: 0.11em;
+}
+
+.app-sidebar-menu .ant-menu-item {
+    font-weight: 800;
+    font-size: 0.86rem;
+}
+
+.app-sidebar-menu .ant-menu-inline > .ant-menu-item-group > .ant-menu-item-group-list > .ant-menu-item {
+    padding-inline: 13px !important;
+}
+
+/* ---------- Tiêu đề trong thẻ, modal, drawer: font hiển thị của Pods ---------- */
+.ant-card-head-title,
+.ant-modal-title,
+.ant-drawer-title,
+.ant-typography h1,
+.ant-typography h2,
+.ant-typography h3,
+h1.ant-typography,
+h2.ant-typography,
+h3.ant-typography,
+h4.ant-typography,
+.ant-result-title,
+.ant-statistic-content {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+}
+
+.ant-card-head-title,
+.ant-modal-title,
+.ant-drawer-title {
+    font-weight: 800;
+}
+
+/* ---------- Thẻ: viền tím nhạt + bóng mềm (Pods .connect-card / .stat) ---------- */
+.ant-card.ant-card-bordered {
+    border-color: var(--border-soft);
+    box-shadow: var(--shadow-soft);
+}
+
+.ant-card .ant-card-head {
+    border-bottom-color: var(--border-soft);
+}
+
+/* ---------- Tabs (Pods .dashboard-tab) ---------- */
+.ant-tabs .ant-tabs-tab {
+    font-weight: 900;
+}
+
+.ant-tabs .ant-tabs-ink-bar {
+    height: 3px !important;
+}
+
+.ant-tabs-top > .ant-tabs-nav::before {
+    border-bottom-color: var(--border-soft);
+}
+
+/* ---------- Bảng (Pods .data-table) ---------- */
+.ant-table-wrapper .ant-table-thead > tr > th {
+    font-size: 0.75rem;
+    font-weight: 900;
+    letter-spacing: 0.025em;
+}
+
+.ant-table-wrapper .ant-table-tbody > tr > td {
+    font-size: 0.86rem;
+}
+
+/* ---------- Tag và nhãn trạng thái: viên thuốc bo tròn (Pods .status-pill) ---------- */
+.ant-tag {
+    border-radius: 20px;
+    font-weight: 800;
+}
+
+/* ---------- Form: nhãn đậm như Pods ---------- */
+.ant-form-vertical .ant-form-item-label > label {
+    font-weight: 900;
+}

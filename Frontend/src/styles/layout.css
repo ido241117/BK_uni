@@ -1,9 +1,71 @@
 @layer components {
+    /* ---------- Dải "bản dùng thử" (Pods .local-banner) ---------- */
+    .local-banner {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: var(--banner-height);
+        padding: 0 16px;
+        background: var(--bg-banner);
+        color: var(--text-banner);
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        text-align: center;
+    }
+
+    .local-banner span {
+        color: #a87ada;
+    }
+
+    /* ---------- Logo ---------- */
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 4px;
+        color: var(--brand-ink);
+        font: 800 1.9rem/1 var(--font-display);
+        letter-spacing: -0.09em;
+        white-space: nowrap;
+    }
+
+    .brand:hover {
+        color: var(--brand-ink);
+    }
+
+    .brand-mark,
+    .login-logo {
+        display: grid;
+        flex: 0 0 34px;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+    }
+
+    .brand-mark svg,
+    .login-logo svg {
+        width: 100%;
+        height: 100%;
+        fill: #eee6ff;
+        stroke: #815ccb;
+        stroke-width: 2.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    [data-theme='dark'] .brand-mark svg,
+    [data-theme='dark'] .login-logo svg {
+        fill: #42345f;
+        stroke: #d8c2ff;
+    }
+
     /* ---------- App shell ---------- */
     .app-shell {
         display: grid;
         grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-        min-height: 100vh;
+        min-height: calc(100vh - var(--banner-height));
         background: var(--bg-page);
     }
 
@@ -12,60 +74,63 @@
         top: 0;
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        height: 100vh;
-        padding: 16px 12px;
-        overflow-y: auto;
-        background: var(--bg-surface);
-        border-right: 1px solid var(--border-soft);
-    }
-
-    .app-brand {
-        display: flex;
-        align-items: center;
         gap: 10px;
-        padding: 2px 6px;
-        color: var(--text-primary);
-    }
-
-    .app-brand:hover {
-        color: var(--text-primary);
-    }
-
-    .app-brand-mark {
-        display: grid;
-        flex: 0 0 36px;
-        place-items: center;
-        width: 36px;
-        height: 36px;
-        border-radius: var(--radius-md);
-        background: var(--brand);
-        color: var(--brand-contrast);
-        font-weight: 700;
-        letter-spacing: -0.04em;
-    }
-
-    .app-brand-text {
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        line-height: 1.2;
-        white-space: nowrap;
-    }
-
-    .app-brand-text strong {
-        font-size: 14px;
-        font-weight: 700;
-    }
-
-    .app-brand-text small {
-        color: var(--text-muted);
-        font-size: 11px;
+        height: 100vh;
+        padding: 25px 14px 14px;
+        overflow-y: auto;
+        background: var(--bg-chrome);
+        border-right: 1px solid var(--border-soft);
     }
 
     .app-sidebar-menu {
         flex: 1;
         min-height: 0;
+        margin-top: 26px;
+    }
+
+    .side-note {
+        margin-top: auto;
+        padding: 16px;
+        border-radius: var(--radius-md);
+        background: var(--bg-note);
+        color: var(--text-note);
+        font-size: 0.83rem;
+        line-height: 1.45;
+    }
+
+    .side-note span {
+        color: #b085df;
+        font-size: 1.5rem;
+    }
+
+    .side-note p {
+        margin: 5px 0 0;
+    }
+
+    .app-sidebar-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 13px;
+        border: 0;
+        border-radius: 13px;
+        background: transparent;
+        color: var(--text-muted);
+        font: inherit;
+        font-size: 0.82rem;
+        font-weight: 800;
+        cursor: pointer;
+    }
+
+    .app-sidebar-toggle:hover {
+        background: var(--bg-subtle);
+        color: var(--brand);
+    }
+
+    .app-sidebar-toggle > svg {
+        flex: 0 0 auto;
+        font-size: 18px;
     }
 
     /* ---------- Sidebar thu gọn (chỉ icon) ---------- */
@@ -74,41 +139,12 @@
     }
 
     .app-shell[data-sider-collapsed='true'] .app-sidebar {
-        padding-inline: 8px;
+        padding-inline: 10px;
     }
 
-    .app-shell[data-sider-collapsed='true'] .app-brand {
+    .app-shell[data-sider-collapsed='true'] .brand {
         justify-content: center;
         padding-inline: 0;
-    }
-
-    .app-sidebar-toggle {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        width: 100%;
-        padding: 8px 12px;
-        border: 0;
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text-muted);
-        font: inherit;
-        cursor: pointer;
-    }
-
-    .app-sidebar-toggle:hover {
-        background: var(--brand-soft);
-        color: var(--text-primary);
-    }
-
-    .app-sidebar-toggle:focus-visible {
-        outline: 2px solid var(--brand);
-        outline-offset: 2px;
-    }
-
-    .app-sidebar-toggle > svg {
-        flex: 0 0 auto;
-        font-size: 18px;
     }
 
     .app-shell[data-sider-collapsed='true'] .app-sidebar-toggle {
@@ -124,7 +160,7 @@
         display: flex;
         height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom));
         padding-bottom: env(safe-area-inset-bottom);
-        background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+        background: color-mix(in srgb, var(--bg-chrome) 94%, transparent);
         border-top: 1px solid var(--border-soft);
         backdrop-filter: blur(10px);
     }
@@ -138,17 +174,17 @@
     }
 
     .app-bottom-nav-item:hover {
-        color: var(--text-primary);
+        color: var(--brand);
     }
 
     .app-bottom-nav-item[data-active='true'] {
-        color: var(--brand);
+        color: var(--brand-ink);
     }
 
     .app-bottom-nav-item > svg {
         box-sizing: content-box;
         padding: 6px 16px;
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
     }
 
     .app-bottom-nav-item[data-active='true'] > svg {
@@ -163,11 +199,11 @@
         box-shadow: var(--focus-ring);
     }
 
+    /* ---------- Topbar (Pods .topbar) ---------- */
     .app-main {
         display: flex;
         flex-direction: column;
         min-width: 0;
-        min-height: 100vh;
     }
 
     .app-topbar {
@@ -176,147 +212,196 @@
         z-index: 20;
         display: flex;
         align-items: center;
-        gap: 10px;
+        justify-content: space-between;
+        gap: 12px;
         min-height: var(--topbar-height);
         padding: 0 var(--space-page);
-        background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+        background: var(--bg-chrome);
         border-bottom: 1px solid var(--border-soft);
-        backdrop-filter: blur(10px);
     }
 
-    .app-topbar-grow {
-        flex: 1;
-    }
-
-    .app-topbar-user {
-        display: none;
-        line-height: 1.2;
-        text-align: right;
-    }
-
-    .app-topbar-user strong {
-        display: block;
-        max-width: 220px;
+    .top-label {
         overflow: hidden;
-        font-size: 13px;
+        color: var(--text-secondary);
+        font-size: 0.86rem;
+        font-weight: 700;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    .app-topbar-user small {
-        color: var(--text-muted);
-        font-size: 11px;
+    .top-label span {
+        padding: 0 10px;
+        color: #c8bfd6;
+    }
+
+    [data-theme='dark'] .top-label span {
+        color: #6b5d84;
+    }
+
+    .mobile-brand {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        color: #7054bf;
+        font: 800 1.55rem/1 var(--font-display);
+        letter-spacing: -0.08em;
+    }
+
+    .mobile-brand:hover {
+        color: #7054bf;
+    }
+
+    .mobile-brand .brand-mark {
+        flex-basis: 28px;
+        width: 28px;
+        height: 28px;
+    }
+
+    [data-theme='dark'] .mobile-brand,
+    [data-theme='dark'] .mobile-brand:hover {
+        color: var(--brand-ink);
+    }
+
+    .header-actions {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .icon-button,
+    .quiet-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border: 1px solid var(--border-soft);
+        border-radius: var(--radius-sm);
+        background: var(--bg-surface);
+        color: var(--text-primary);
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .icon-button {
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        font-size: 1.15rem;
+    }
+
+    .quiet-button {
+        min-height: 36px;
+        font-size: 0.8rem;
+    }
+
+    .icon-button:hover,
+    .quiet-button:hover:not(:disabled) {
+        border-color: var(--border-strong);
+        background: var(--bg-subtle);
+        color: var(--brand);
+    }
+
+    .quiet-button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .account-email {
+        display: none;
+        max-width: 220px;
+        overflow: hidden;
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .app-content {
         width: 100%;
         max-width: var(--content-max-width);
-        padding: var(--space-page);
+        padding: 32px var(--space-page) 64px;
     }
 
-    /* ---------- Auth ---------- */
-    .auth-page {
-        display: grid;
-        grid-template-columns: minmax(320px, 0.95fr) 1.05fr;
-        min-height: 100vh;
-    }
-
-    .auth-intro {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 28px;
-        padding: 30px clamp(22px, 4vw, 56px);
-        overflow: hidden;
-        background: var(--bg-inverse);
-        color: var(--text-inverse);
-    }
-
-    .auth-intro .app-brand,
-    .auth-intro .app-brand:hover {
-        color: var(--text-inverse);
-    }
-
-    .auth-intro .app-brand-mark {
-        background: var(--text-inverse);
-        color: var(--bg-inverse);
-    }
-
-    .auth-intro .app-brand-text small {
-        color: color-mix(in srgb, var(--text-inverse) 62%, transparent);
-    }
-
-    .auth-intro h1 {
-        margin: 12px 0 12px;
-        font-size: clamp(28px, 3.2vw, 44px);
-        line-height: 1.1;
-        letter-spacing: -0.03em;
-        color: var(--text-inverse);
-    }
-
-    .auth-intro p {
-        max-width: 420px;
-        margin: 0;
-        color: color-mix(in srgb, var(--text-inverse) 70%, transparent);
-    }
-
-    .auth-copy {
-        margin-block: auto;
-    }
-
-    .auth-eyebrow {
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        color: var(--brand);
-    }
-
-    .auth-intro .auth-eyebrow {
-        color: color-mix(in srgb, var(--text-inverse) 76%, transparent);
-    }
-
-    .auth-form-side {
+    /* ---------- Đăng nhập / đăng ký (Pods .login-gate / .login-card) ---------- */
+    .login-gate {
         display: grid;
         place-items: center;
-        padding: clamp(24px, 5vw, 56px) 20px;
+        min-height: calc(100vh - var(--banner-height));
+        padding: 40px 16px;
+        background: var(--bg-page);
+    }
+
+    .login-card {
+        width: min(420px, 100%);
+        padding: 40px 32px 32px;
+        border: 1px solid var(--border-soft);
+        border-radius: 22px;
         background: var(--bg-surface);
+        box-shadow: var(--shadow-soft);
     }
 
-    .auth-form-wrap {
-        width: min(100%, 400px);
+    .login-card .login-logo {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto;
     }
 
-    .auth-form-wrap h2 {
+    .login-card .login-logo svg {
+        stroke-width: 2;
+    }
+
+    .login-card > .eyebrow {
+        margin: 16px 0 0;
+        text-align: center;
+    }
+
+    .login-card h1 {
         margin: 10px 0 6px;
-        font-size: 30px;
-        letter-spacing: -0.03em;
+        font: 800 1.6rem/1.2 var(--font-display);
+        letter-spacing: -0.04em;
+        text-align: center;
     }
 
-    .auth-form-wrap > p {
-        margin: 0 0 4px;
+    .login-card > p:not(.eyebrow):not(.login-note):not(.auth-footer) {
+        margin: 0 0 8px;
         color: var(--text-secondary);
-        font-size: 13px;
-    }
-
-    .auth-form-wrap .ant-form {
-        margin-top: 22px;
+        line-height: 1.5;
+        text-align: center;
     }
 
     .auth-button {
-        min-height: 46px;
-        border-radius: var(--radius-md);
+        min-height: 48px;
+        margin-top: 4px;
     }
 
     .auth-footer {
-        margin-top: 18px;
+        margin: 18px 0 0;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        text-align: center;
+    }
+
+    .auth-footer a {
+        font-weight: 900;
+    }
+
+    .login-note {
+        margin: 18px 0 0;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-soft);
         color: var(--text-muted);
-        font-size: 12px;
+        font-size: 0.78rem;
+        line-height: 1.5;
         text-align: center;
     }
 
     @media (min-width: 1200px) {
-        .app-topbar-user {
+        .account-email {
             display: block;
         }
     }
@@ -331,32 +416,26 @@
         }
 
         .app-content {
-            padding: 16px;
+            padding: 24px 16px;
             /* Chừa chỗ cho bottom nav cố định để nội dung cuối trang không bị che. */
-            padding-bottom: calc(16px + var(--bottom-nav-height) + env(safe-area-inset-bottom));
+            padding-bottom: calc(24px + var(--bottom-nav-height) + env(safe-area-inset-bottom));
         }
     }
 
-    @media (max-width: 860px) {
-        .auth-page {
-            display: block;
+    @media (max-width: 720px) {
+        .local-banner {
+            flex-wrap: wrap;
+            gap: 3px 7px;
+            padding: 8px 12px;
+            font-size: 0.72rem;
         }
 
-        .auth-intro {
-            min-height: auto;
-            padding: 22px 20px;
+        .app-topbar {
+            padding: 0 16px;
         }
 
-        .auth-copy {
-            margin: 22px 0;
-        }
-
-        .auth-intro h1 {
-            font-size: 26px;
-        }
-
-        .auth-form-side {
-            padding: 26px 16px 40px;
+        .header-actions {
+            gap: 7px;
         }
     }
 }

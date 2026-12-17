@@ -1,48 +1,63 @@
 import { theme as antdTheme, type ThemeConfig } from 'antd';
 
-/** Nguồn màu duy nhất cho cả antd token và CSS variable (`styles/tokens.css`). */
+/**
+ * Nguồn màu duy nhất cho cả antd token và CSS variable (`styles/tokens.css`).
+ * Bảng màu tím lấy từ giao diện Pods (`Pods/frontend/styles.css`).
+ */
 export const BRAND = {
-    primary: '#0066cc',
-    primaryDark: '#4a9eff',
-    hover: '#0057ad',
-    hoverDark: '#6fb1ff',
-    active: '#004a94',
-    activeDark: '#2f86e0',
-    soft: 'rgba(0, 102, 204, 0.10)',
-    softStrong: 'rgba(0, 102, 204, 0.20)',
+    primary: '#6e55c5',
+    primaryDark: '#c1a8ff',
+    hover: '#7c62d4',
+    hoverDark: '#d2bfff',
+    active: '#5a43a8',
+    activeDark: '#a98be8',
+    soft: '#f1ebff',
+    softDark: '#42345f',
+    softStrong: 'rgba(110, 85, 197, 0.22)',
+    softStrongDark: 'rgba(193, 168, 255, 0.28)',
     contrast: '#ffffff',
+    contrastDark: '#1d1630',
 } as const;
 
 export const SURFACE = {
     light: {
-        page: '#f5f5f7',
+        page: '#f9f8fd',
         surface: '#ffffff',
         elevated: '#ffffff',
-        subtle: '#f0f0f2',
-        text: '#1d1d1f',
-        textSecondary: '#6e6e73',
-        textMuted: '#86868b',
-        border: '#e6e6e8',
-        borderStrong: '#d2d2d7',
-        inverse: '#1d1d1f',
+        subtle: '#faf8ff',
+        chrome: '#ffffff',
+        text: '#2c2643',
+        textSecondary: '#726b87',
+        textMuted: '#9d95ab',
+        border: '#e9e3f5',
+        borderStrong: '#ded6ef',
+        rowHover: '#faf8ff',
+        inverse: '#2c2643',
         inverseText: '#ffffff',
     },
     dark: {
-        page: '#0e1116',
-        surface: '#161a20',
-        elevated: '#1b2028',
-        subtle: '#1f242c',
-        text: '#f5f5f7',
-        textSecondary: 'rgba(245, 245, 247, 0.72)',
-        textMuted: 'rgba(245, 245, 247, 0.54)',
-        border: 'rgba(255, 255, 255, 0.14)',
-        borderStrong: 'rgba(255, 255, 255, 0.22)',
-        inverse: '#f5f5f7',
-        inverseText: '#0e1116',
+        page: '#181422',
+        surface: '#242033',
+        elevated: '#292239',
+        subtle: '#292239',
+        chrome: '#201a2d',
+        text: '#f4edff',
+        textSecondary: '#c1b6d6',
+        textMuted: '#9f93b5',
+        border: '#453a5f',
+        borderStrong: '#59436e',
+        rowHover: '#2d2640',
+        inverse: '#f4edff',
+        inverseText: '#181422',
     },
 } as const;
 
-export const RADIUS = { sm: 8, md: 12, lg: 16 } as const;
+export const RADIUS = { sm: 12, md: 18, lg: 26 } as const;
+
+export const FONT = {
+    body: 'Nunito, system-ui, "Segoe UI", sans-serif',
+    display: '"Plus Jakarta Sans", Nunito, system-ui, sans-serif',
+} as const;
 
 /**
  * Dựng theme antd từ token. Mọi trạng thái (default / hover / active / disabled)
@@ -53,89 +68,164 @@ export const buildAntdTheme = (isDark: boolean): ThemeConfig => {
     const primary = isDark ? BRAND.primaryDark : BRAND.primary;
     const primaryHover = isDark ? BRAND.hoverDark : BRAND.hover;
     const primaryActive = isDark ? BRAND.activeDark : BRAND.active;
+    const soft = isDark ? BRAND.softDark : BRAND.soft;
+    const softStrong = isDark ? BRAND.softStrongDark : BRAND.softStrong;
 
     return {
         algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
         token: {
             colorPrimary: primary,
             colorInfo: primary,
-            colorLink: primary,
+            colorLink: isDark ? BRAND.primaryDark : '#795abc',
             colorLinkHover: primaryHover,
             colorLinkActive: primaryActive,
-            colorSuccess: '#1a9e5c',
-            colorWarning: '#d98300',
-            colorError: '#d92d20',
+            // Màu preset "blue"/"geekblue" (Tag, Badge…) đổi sang tím để không lệch tông Pods.
+            blue: '#7a5fd0',
+            geekblue: '#5b4bc4',
+            colorSuccess: isDark ? '#6fcf97' : '#2f9e62',
+            colorWarning: isDark ? '#f2b45a' : '#d98300',
+            colorError: isDark ? '#ff8fa3' : '#bb4a68',
             borderRadius: RADIUS.sm,
-            borderRadiusLG: RADIUS.md,
-            borderRadiusSM: 6,
-            controlHeight: 40,
-            controlHeightLG: 46,
-            fontFamily: '"Inter", "Segoe UI Variable", "Segoe UI", sans-serif',
+            borderRadiusLG: 16,
+            borderRadiusSM: 8,
+            controlHeight: 42,
+            controlHeightLG: 48,
+            fontFamily: FONT.body,
+            fontSize: 14,
             colorBgBase: palette.page,
             colorBgLayout: palette.page,
             colorBgContainer: palette.surface,
             colorBgElevated: palette.elevated,
             colorText: palette.text,
+            colorTextHeading: palette.text,
             colorTextSecondary: palette.textSecondary,
             colorTextTertiary: palette.textMuted,
+            colorTextPlaceholder: isDark ? '#8b7fa3' : '#aaa1b9',
             colorBorder: palette.borderStrong,
             colorBorderSecondary: palette.border,
+            colorFillAlter: palette.subtle,
+            controlItemBgActive: soft,
+            controlItemBgHover: palette.subtle,
             boxShadowSecondary: isDark
-                ? '0 16px 40px rgba(0, 0, 0, 0.45)'
-                : '0 16px 40px rgba(20, 20, 22, 0.12)',
+                ? '0 16px 42px rgba(0, 0, 0, 0.35)'
+                : '0 14px 38px rgba(91, 72, 151, 0.12)',
         },
         components: {
             Button: {
-                fontWeight: 600,
+                fontWeight: 800,
                 primaryShadow: 'none',
                 defaultShadow: 'none',
                 dangerShadow: 'none',
                 defaultBg: palette.surface,
-                defaultBorderColor: palette.borderStrong,
+                defaultBorderColor: palette.border,
                 defaultColor: palette.text,
+                defaultHoverBg: palette.subtle,
+                defaultHoverColor: primary,
+                defaultHoverBorderColor: palette.borderStrong,
             },
             Input: {
                 activeBorderColor: primary,
-                hoverBorderColor: primary,
-                activeShadow: `0 0 0 3px ${isDark ? 'rgba(74, 158, 255, 0.24)' : BRAND.softStrong}`,
-                paddingBlock: 8,
+                hoverBorderColor: palette.borderStrong,
+                activeShadow: `0 0 0 3px ${softStrong}`,
+                colorBgContainer: palette.subtle,
+                paddingBlock: 9,
+            },
+            InputNumber: {
+                activeBorderColor: primary,
+                hoverBorderColor: palette.borderStrong,
+                activeShadow: `0 0 0 3px ${softStrong}`,
+                colorBgContainer: palette.subtle,
             },
             Select: {
-                optionSelectedBg: isDark ? 'rgba(74, 158, 255, 0.20)' : BRAND.soft,
-                optionActiveBg: isDark ? 'rgba(74, 158, 255, 0.14)' : BRAND.softStrong,
+                optionSelectedBg: soft,
+                optionActiveBg: palette.subtle,
+                optionSelectedFontWeight: 800,
+                activeBorderColor: primary,
+                hoverBorderColor: palette.borderStrong,
+                activeOutlineColor: softStrong,
+                colorBgContainer: palette.subtle,
             },
             Card: {
                 colorBgContainer: palette.surface,
+                colorBorderSecondary: palette.border,
+                borderRadiusLG: RADIUS.md,
                 paddingLG: 24,
+                headerFontSize: 16,
             },
             Table: {
                 headerBg: palette.subtle,
-                headerColor: palette.text,
-                headerSplitColor: palette.border,
-                // Màu đặc (đã trộn sẵn brand lên nền surface: 12% tối / 10% sáng), không dùng rgba:
-                // cột `fixed` cần nền đục, nếu không chữ của cột cuộn bên dưới sẽ lộ qua khi hover.
-                rowHoverBg: isDark ? '#1c2a3b' : '#e6f0fa',
+                headerColor: palette.textSecondary,
+                headerSplitColor: 'transparent',
+                // Màu đặc, không dùng rgba: cột `fixed` cần nền đục, nếu không chữ của cột cuộn bên dưới sẽ lộ qua khi hover.
+                rowHoverBg: palette.rowHover,
                 borderColor: palette.border,
+                headerBorderRadius: 16,
+                cellPaddingBlock: 12,
+                cellPaddingInline: 16,
+            },
+            Tabs: {
+                inkBarColor: isDark ? '#c7a5ff' : '#9170e4',
+                itemColor: isDark ? '#d6c6eb' : '#654f86',
+                itemSelectedColor: isDark ? '#ecdfff' : '#6d46bb',
+                itemHoverColor: isDark ? '#ecdfff' : '#744cbd',
+                itemActiveColor: isDark ? '#ecdfff' : '#6d46bb',
+                titleFontSize: 14,
+                horizontalItemPadding: '10px 15px',
+                horizontalItemGutter: 6,
+                cardBg: palette.subtle,
+            },
+            Segmented: {
+                itemSelectedBg: palette.surface,
+                itemSelectedColor: primary,
+                trackBg: isDark ? '#1d1829' : '#f1ebff',
+            },
+            Tag: {
+                defaultBg: soft,
+                defaultColor: isDark ? '#e5d1ff' : '#866bb8',
             },
             Menu: {
-                itemBorderRadius: RADIUS.sm,
-                itemSelectedBg: isDark ? 'rgba(74, 158, 255, 0.18)' : BRAND.soft,
-                itemSelectedColor: primary,
-                itemHoverBg: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 15, 15, 0.04)',
+                itemBorderRadius: 13,
+                itemHeight: 44,
+                itemMarginInline: 0,
+                itemSelectedBg: soft,
+                itemSelectedColor: isDark ? '#e1cfff' : '#7154bd',
+                itemColor: palette.textSecondary,
+                itemHoverColor: primary,
+                itemHoverBg: palette.subtle,
+                itemActiveBg: soft,
+                groupTitleColor: isDark ? '#a99cc2' : '#a196b8',
+                groupTitleFontSize: 11,
                 subMenuItemBg: 'transparent',
+                iconSize: 17,
+                collapsedIconSize: 18,
             },
             Layout: {
                 bodyBg: palette.page,
-                headerBg: palette.surface,
-                siderBg: palette.surface,
+                headerBg: palette.chrome,
+                siderBg: palette.chrome,
             },
             Modal: {
                 contentBg: palette.elevated,
                 headerBg: palette.elevated,
+                borderRadiusLG: 22,
+            },
+            Drawer: {
+                colorBgElevated: palette.elevated,
             },
             Form: {
                 labelColor: palette.text,
-                verticalLabelPadding: '0 0 6px',
+                labelFontSize: 14,
+                verticalLabelPadding: '0 0 7px',
+            },
+            Switch: {
+                colorPrimary: primary,
+                colorPrimaryHover: primaryHover,
+            },
+            Pagination: {
+                itemActiveBg: soft,
+            },
+            Alert: {
+                borderRadiusLG: 14,
             },
         },
     };

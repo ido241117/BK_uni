@@ -8,14 +8,14 @@ import { useAppTheme } from '@/contexts';
  */
 
 const SERIES_COLOR = {
-    done: { light: '#2a78d6', dark: '#3987e5' },
-    remaining: { light: '#e8e8ea', dark: '#2a2f37' },
+    done: { light: '#7a5fd0', dark: '#a98be8' },
+    remaining: { light: '#eee9f8', dark: '#342b47' },
 } as const;
 
 /** Bảng màu phân loại 8 màu theo thứ tự cố định, cho dữ liệu không phải trạng thái (vd thành phần điểm). */
 const CATEGORICAL = {
-    light: ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'],
-    dark: ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'],
+    light: ['#7a5fd0', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#2a78d6', '#e34948'],
+    dark: ['#a98be8', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#3987e5', '#e66767'],
 };
 
 export const useChartTheme = () => {

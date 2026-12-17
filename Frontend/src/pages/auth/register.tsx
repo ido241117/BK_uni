@@ -24,9 +24,9 @@ const RegisterPage = () => {
 
     return (
         <>
-            <span className="auth-eyebrow">Tài khoản sinh viên</span>
-            <h2>Tạo tài khoản</h2>
-            <p>Đăng ký bằng email và mật khẩu để bắt đầu sử dụng PODS.</p>
+            <p className="eyebrow">TÀI KHOẢN SINH VIÊN ✧</p>
+            <h1>Tạo tài khoản Pods</h1>
+            <p>Đăng ký bằng email và mật khẩu để bắt đầu sử dụng Pods.</p>
 
             <Form<RegisterForm>
                 layout="vertical"
