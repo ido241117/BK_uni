@@ -14,13 +14,7 @@ Requirements and design decisions in this section are traced to the goals CG1--C
 
 This subsection describes the system as a whole, before the stakeholders, actors and requirements. Its functional areas are the origin of the functional requirement groups FR-1 to FR-5 (Section~\ref{subsec:fr}).
 
-\textbf{What the system is.} PODS is a web application that helps HCMUT Students plan their studies from the next semester to graduation, based on the rules of their curriculum, and explains every result. The system keeps a \emph{rule base} for every curriculum: courses, knowledge blocks, elective groups, course relations, credit limits per semester, graduation conditions and offering history. From this rule base and the \emph{academic progress} of a Student, it generates a roadmap semester by semester that:
-\begin{itemize}
-    \item satisfies every rule of the curriculum;
-    \item follows the Student's preferences as far as possible;
-    \item comes with a reason for every placed course and for every preference that could not be met.
-\end{itemize}
-A roadmap is only a recommendation. Official course registration still takes place in myBK.
+\textbf{What the system is.} PODS is an explainable, rule-based web application that helps HCMUT Students plan their studies from the next semester to graduation (Section~\ref{subsec:context-and-motivation}).
 
 \textbf{Two main flows.} Table~\ref{tab:main-flows} summarizes the two flows of the system.
 
@@ -299,7 +293,7 @@ FR-3.2 & Admin & An Admin searches and edits the course catalogue, and manages t
 \hline
 FR-3.3 & Admin & An Admin manages elective groups, their member courses and their completion requirements. & Must \\
 \hline
-FR-3.4 & Admin & An Admin manages the relations between courses of a curriculum. There are four kinds: prerequisite (the other course must be passed), prior (the other course must have been taken, even if failed), corequisite (the other course is taken earlier or in the same semester) and recommended (advisory only). Mandatory relations must not form a cycle. & Must \\
+FR-3.4 & Admin & An Admin manages the relations between courses of a curriculum: the four kinds (prerequisite, prior, corequisite and recommended) and their meanings are defined by the planning model in Section~\ref{sec:degree-planning-model}. Mandatory relations must not form a cycle. & Must \\
 \hline
 FR-3.5 & Admin & An Admin manages the graduation conditions of a curriculum. & Must \\
 \hline
@@ -631,7 +625,7 @@ Each sequence diagram details one step of the activity diagrams: how the Fronten
     \label{fig:seq-mybk}
 \end{figure}
 
-\textbf{Why Excel instead of PDF?} A PDF is a presentation format: extracting data requires a custom parser, which breaks whenever myBK changes the layout. The Excel file is already structured by columns, so checking the headers is enough, and reading it fits inside the Backend without a separate component. The file also carries \textbf{structured block codes}, for example \texttt{TOTNGHIEP}, \texttt{DIEUKIEN\_TOTNGHIEP}, \texttt{CC\_GDTC} and \texttt{NGOAICTDT}. They match the block codes stored with the curriculum, so the preview compares by code rather than by name (NFR-1.2). The blocks of the file are not stored: the block a course counts toward is always derived from the curriculum (FR-2.9), so importing a file and declaring by hand give the same result.
+\textbf{Why Excel instead of PDF?} A PDF is a presentation format: extracting data requires a custom parser, which breaks whenever myBK changes the layout. The Excel file is already structured by columns, so checking the headers is enough, and reading it fits inside the Backend without a separate component. The file also carries \textbf{structured block codes}, for example \texttt{TOTNGHIEP}, \texttt{DIEUKIEN\_TOTNGHIEP}, \texttt{CC\_GDTC} and \texttt{NGOAICTDT}. They match the block codes stored with the curriculum, so the preview compares by code rather than by name (NFR-1.2). The blocks of the file are not stored: the block a course counts toward is always derived from the curriculum (FR-2.4), so importing a file and declaring by hand give the same result.
 
 \textbf{Why take the curriculum from the profile?} The Excel file has no curriculum code, only a class code and total credits. The Student must therefore select the curriculum first (UC02); the preview shows whether the file matches it.
 

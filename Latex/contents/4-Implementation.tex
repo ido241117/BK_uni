@@ -469,7 +469,7 @@ The import is compared with the stored curriculum to find what is added, changed
 \paragraph{Building the input}
 The Backend reads the curriculum, the course results, the offering history, the scenario and the baseline plan, and converts them into JSON according to the solver contract.
 \begin{itemize}
-    \item The knowledge block toward which each passed course counts is \textbf{derived at this step} from the curriculum and the specialization (FR-2.9), so the solver input stays the same although the database does not store it.
+    \item The knowledge block toward which each passed course counts is \textbf{derived at this step} from the curriculum and the specialization (FR-2.4), so the solver input stays the same although the database does not store it.
     \item The input \textbf{contains no personal data} (name, email, student number). The solver only needs course codes, statuses and settings.
 \end{itemize}
 
@@ -564,7 +564,7 @@ Progress adjustment & An unknown course code means no change is written & UC04, 
 \hline
 Curriculum import & All errors are returned at once; a cycle of mandatory relations is rejected; nothing is written on error; importing curriculum A leaves curriculum B unchanged & UC10, NFR-1.4 \\
 \hline
-Solver input & Contains no personal data; the counted block is derived correctly from curriculum and specialization; a solver name outside the allow list is rejected & FR-2.9, NFR-3.6 \\
+Solver input & Contains no personal data; the counted block is derived correctly from curriculum and specialization; a solver name outside the allow list is rejected & FR-2.4, NFR-3.6 \\
 \hline
 Roadmap solving & Data before and after a solving run are identical & NFR-4.2 \\
 \hline
