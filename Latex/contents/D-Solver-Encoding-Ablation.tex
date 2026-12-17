@@ -6,7 +6,7 @@ This appendix expands the representative constraint encodings of Section~\ref{se
 \subsection{Complete Constraint Mapping}
 \label{app:full-encoding-map}
 
-All three encodings consume the same normalized curriculum, student record, and scenario. The set-based ASP separates element membership \texttt{in} from attribute mappings \texttt{map}. The ASP planner instead groups diagnosis by named violation families. CP-SAT expresses the same rules as linear arithmetic, with Python helpers such as \texttt{before}, \texttt{attempt}, and \texttt{done}. Table~\ref{tab:full-encoding-map} makes those differences explicit rule by rule.
+All three encodings consume the same normalized curriculum, student record, and scenario. The set-based ASP separates element membership \texttt{in} from attribute mappings \texttt{map}. The ASP planner instead groups diagnoses by named violation families. CP-SAT expresses the same rules as linear arithmetic, with Python helpers such as \texttt{before}, \texttt{attempt}, and \texttt{done}. Table~\ref{tab:full-encoding-map} makes those differences explicit rule by rule.
 
 Table~\ref{tab:solver-encoding-map} first maps the elements of the CSP to the ASP planner and the CP-SAT model.
 

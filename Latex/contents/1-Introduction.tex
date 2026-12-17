@@ -120,7 +120,7 @@ These notions are rarely applied to course planning: Hahn et al.\ list explainab
 
 Another closely related problem from the CP literature is the Balanced Academic Curriculum Problem (BACP, CSPLib prob030)~\cite{Hnich2002BACP}. It assigns every course of a curriculum to a period so that prerequisites hold and the credit load and number of courses per period stay within bounds. Its original
 objective minimizes the maximum period load. Later work showed that this
-objective balances poorly and compared it with the maximum, the sum of absolute,
+objective balances poorly and compared it with the maximum, the sum of absolute deviations,
 and the sum of squared deviations from the mean load; the squared deviation
 gave the best balance overall~\cite{monette2007bacp}. A generalized version on
 real instances with several curricula that share courses adopts the quadratic
@@ -179,7 +179,7 @@ This project addresses four problems. Problems 1 and 2 concern the data that any
     \item \textbf{Curriculum rules are scattered and varied.} Course groups, specializations, course relations and graduation conditions are spread over several documents, and they change with every intake and every program. Students can hardly check by themselves whether they satisfy the rules, and a recommendation tool built on wrong data gives wrong advice that nobody notices. This leads to objective SG1.
     \item \textbf{The academic progress of a student lives in myBK.} Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. Yet any recommendation is only right if the system knows where the student actually stands. This leads to objective SG2.
     % TODO: agree on the wording of item 3 with the team (it describes the solver's problem).
-    \item \textbf{Planning to graduation is a combinatorial problem.} Finding a degree plan from the next semester to graduation that satisfies every rule and every preference requires exploring a very large number of combinations. Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. This leads to objective CG1.
+    \item \textbf{Planning towards graduation is a combinatorial problem.} Finding a degree plan from the next semester to graduation that satisfies every rule and every preference requires exploring a very large number of combinations. Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. This leads to objective CG1.
     \item \textbf{Existing tools provide limited explanations.} Registration portals and degree audits may identify why a particular action is disallowed, such as exceeding the credit limit or failing to satisfy course registration requirements. However, these explanations are often limited to reporting individual rule violations. They do not necessarily clarify how multiple constraints interact, which specific requirements prevent a student's preferred plan, or what alternatives are available to resolve the issue. Consequently, students may still need to seek additional guidance to understand the results and decide how to adjust their plans. This motivates objective CG2.
 \end{enumerate}
 

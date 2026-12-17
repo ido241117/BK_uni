@@ -81,11 +81,11 @@ Equal answer sets & Number of cases in which the reported violations, repairs, o
 \midrule
 \multicolumn{2}{@{}l}{\emph{Q2 Solver comparison}} \\*
 Proven runs & Number of runs in which the solver proves, within the time limit, that its plan is optimal or that no plan exists. A run is one input, solved with one order of objectives and one random seed. \\
-Time & Time from the input to the answer, given as the median over all runs. A run that is stopped counts with its full time. \\
+Time & Time from the input to the answer, given as the median over all runs. A run that is stopped is counted with its full time. \\
 Best known value & The best objective values that any solver found for an input. It shows how good a plan is when no proof exists. \\
 Causes named & Number of built-in causes of an infeasible input that appear in the answer. \\
 Valid-plan rate & Share of the answers of the language model that contain a valid plan, with a 95\% Wilson interval. This interval remains meaningful for few answers and for a rate of zero. \\
-False claim & An answer that no plan exists, although one does. \\
+False claim & An answer claiming that no plan exists, although one does. \\
 \midrule
 \multicolumn{2}{@{}l}{\emph{Q3 Cohort evaluation (computed for each student, then averaged)}} \\*
 Semesters to graduation & Regular semesters from enrolment to the last semester that contains a course. \\
@@ -134,12 +134,12 @@ An encoding that forgot either rule would answer 262 in the first run and fail. 
 
 \paragraph{What the cases cover.}
 \label{subsubsec:case-coverage}
-The 136 cases, half of them check cases and half solve cases, cover the degree requirements, the order and timing of courses, the loads, the student's requests, and the interactions between rules. Appendix~\ref{app:constraint-cases} lists them by the rule they test. The elective rules receive the most cases because they are the hardest to state: a course may belong to one group, overflow into another, replace a free elective, or count nowhere. Retakes and assumed failures also receive many, since both are exceptions to ``a course is taken once'' and must still obey every other rule.
+The 136 cases, half of them are check cases and half are solve cases, cover the degree requirements, the order and timing of courses, the loads, the student's requests, and the interactions between rules. Appendix~\ref{app:constraint-cases} lists them by the rule they test. The elective rules receive the most cases because they are the hardest to state: a course may belong to one group, overflow into another, replace a free elective, or count nowhere. Retakes and assumed failures also receive many, since both are exceptions to ``a course is taken once'' and must still obey every other rule.
 
 Three further cases illustrate the reasoning behind the expected answers:
 \begin{itemize}
   \item \emph{A milestone against a soft limit.} Course $T$ needs 6 accumulated credits and is followed by $Z$; courses $A$ and $B$ supply the credits, and the school's reference load is 6 credits. The expected plan takes $A$ and $B$ in 261, $T$ in 262, and $Z$ in 271. Without the milestone, or without the load limit, the answer is 262. The case shows that a soft limit still shapes the plan, because avoiding an overload ranks above graduating early.
-  \item \emph{A corequisite of a failed course.} Course $B$ needs $A$ in the same semester or earlier, and $B$ is assumed to fail in 261. The failed attempt must itself be legal, so $A$ belongs in 261 as well. It is passed there, and $B$ is retaken in 262. A solver that treated the corequisite as a prerequisite would find no plan.
+  \item \emph{A corequisite of a failed course.} Course $B$ needs $A$ in the same semester or earlier, and $B$ is assumed to be failed in 261. The failed attempt must itself be legal, so $A$ belongs in 261 as well. It is passed there, and $B$ is retaken in 262. A solver that treated the corequisite as a prerequisite would find no plan.
   \item \emph{A surplus elective.} A plan meets every requirement and contains a second course of a group that needs only one. The surplus cannot count anywhere else, and the student did not ask for the course. The plan must be rejected, because it adds work without a purpose.
 \end{itemize}
 
@@ -233,7 +233,7 @@ Q1 shows that the answers are right on small inputs. Q2 moves to the full curric
 \label{subsubsec:synthetic-records}
 As access to actual student records was restricted, we constructed a synthetic dataset to support the study. The inputs therefore come from a generator. It simulates students one at a time with an agent-based model. Appendix~\ref{app:synthetic-students} describes the agent, the score model, and the validation of the records. The records test the solvers; they do not describe the real student population.
 
-Table~\ref{tab:syn-example} shows one generated record. This student has a below-average ability, specializes in software engineering, prefers 15--18 credits, and studies about five credits in summer. Four courses fail and are repeated, one of them in a summer. The student graduates after eight regular semesters and four summers with 128 credits and a final CPA of 2.02.
+Table~\ref{tab:syn-example} shows one generated record. This student has a below-average ability, specializes in software engineering, prefers 15--18 credits, and studies about five credits in summer. Four courses are failed and repeated, one of them in a summer. The student graduates after eight regular semesters and four summers with 128 credits and a final CPA of 2.02.
 
 \begin{table}[htbp]
 \centering
@@ -271,7 +271,7 @@ A complete record leaves nothing to plan. Each record is therefore cut after som
 \textbf{Family} & \textbf{Inputs} & \textbf{Content} & \textbf{Used for} \\
 \midrule
 A & 47 & Records as they are, early to late in the program, with and without open failed courses & Plan generation \\
-B & 30 & Records with up to three or more requests, such as pins, deadlines, limits, and retakes & Plan generation \\
+B & 30 & Records with zero, one or two, or three or more requests, such as pins, deadlines, limits, and retakes & Plan generation \\
 C & 20 & Requests without a plan, with one or two known causes & Diagnosis \\
 D & 20 & Four students in five deliberately changed settings, such as a limit of 14 credits or twice as many electives & Plan generation \\
 F & 10 & Complete drafts with one to three known violations & Checking \\

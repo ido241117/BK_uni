@@ -19,7 +19,7 @@ The intended qualitative patterns are: every registration legal; main-semester l
 \label{app:syn-odd-model}
 
 \paragraph{Entities, traits, and time.}
-The entities are a student and the curriculum's courses. One time step is one main semester or summer, up to 12 main semesters. A course has credits, a difficulty draw, level, relations, and allowed offering terms. A student's traits are drawn independently once at entry:
+The entities are a student and the curriculum's courses. One time step is one main semester or summer, up to 12 main semesters. A course has credits, a difficulty draw, a level, relations, and allowed offering terms. A student's traits are drawn independently once at entry:
 \begin{itemize}
   \item Ability $\theta\sim N(0,1)$.
   \item One of the five specializations, or no declared major with probability $1/6$.
@@ -106,7 +106,7 @@ The solver benchmark uses \textbf{pool \texttt{main}: 200 students, seed 1}. Of 
 
 Before cases are selected, every registration in every record is validated against the regulations, and rerunning produces identical histories. Cases are chosen by named record factors or by documented requests and infeasibility causes, frozen before comparison, and rebuilt from the stored state before scoring. This checks the input pipeline without allowing solver performance to influence the examples.
 
-For a trajectory-level check, every record can be printed and read semester by semester. Table~\ref{tab:syn-example} shows one from a second pool (200 students, seed 2026), a student with ability $\theta=-0.64$. It contains transfer credits, retakes, a failed summer course, free electives, and the thesis before the graduation with 128 credits.
+For a trajectory-level check, every record can be printed and read semester by semester. Table~\ref{tab:syn-example} shows one from a second pool (200 students, seed 2026), a student with ability $\theta=-0.64$. It contains transfer credits, retakes, a failed summer course, free electives, and the thesis before graduation with 128 credits.
 
 \subsection{The Benchmark Inputs}
 \label{app:benchmark-instances}
