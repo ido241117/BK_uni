@@ -3,9 +3,11 @@
 
 \subsection{Context \& Motivation}
 \label{subsec:context-and-motivation}
-At Ho Chi Minh City University of Technology (HCMUT), students choose their courses each semester under a credit-based system. Consider a student who wants to reduce next semester's workload by postponing a prerequisite. The lighter schedule may satisfy the credit limit and every registration rule. If the dependent course runs only once a year, however, missing its next offering could delay graduation by a year.
+At Ho Chi Minh City University of Technology (HCMUT), students choose their courses each semester under a credit-based system. The university's teaching plan suggests when to take each course. Students may follow a different path for several reasons. They may need to retake a course, want a lighter semester or decide to study ahead.
 
-Before dropping the prerequisite, the student needs to answer a question that extends beyond registration day. \emph{Can I still graduate on time if I move this course?} The answer depends on the courses already completed, the remaining curriculum requirements and the semesters in which each course can be taken. If the change would delay graduation, the student also needs to know which other course could be moved instead.
+Once students depart from the teaching plan, they need to work out how the remaining courses fit together. Some courses must be completed before others, some are offered only once a year, and each semester has a credit limit. A change that seems small today can affect several semesters.
+
+For a student considering moving a course, the question is simple. \emph{Can I still graduate on time if I move this course?} If the change would delay graduation, the student also needs to know which other course could be moved instead.
 
 We call the task of assigning the remaining courses to semesters through graduation \emph{degree planning}. The first semester of a feasible \emph{degree plan} supplies a recommendation for the next registration. Throughout this report, \emph{course planning} and \emph{course recommendation} refer to this longer planning horizon unless stated otherwise.
 
@@ -14,16 +16,58 @@ The aim of this work is to help students compare such choices before they regist
 \subsection{Related Work and Existing Systems}
 \label{subsec:related}
 
-Two areas of work address different parts of the student's decision.
+\subsubsection{Academic Planning at HCMUT}
+\label{subsubsec:rw-mybk}
+At HCMUT, students can use the curriculum's \emph{teaching plan} to see the recommended year and semester for each course and how the programme distributes the workload across semesters.
+
+The \emph{curriculum completion progress} report in myBK complements this plan by showing which courses the student has passed and which knowledge blocks remain incomplete. Students can download the report as an Excel file. At registration, myBK checks eligibility under the rules outlined in Section~\ref{subsubsec:target-curriculum}.
+
+When students depart from the teaching plan, they need to check whether they can still graduate on time. The recommended semester for a course alone does not establish when it will next be offered. Students must consider expected offerings alongside their academic progress and the prerequisites for the courses they still need.
+
+A \emph{degree audit} checks a record or a proposed plan against programme requirements. To see how an audit can support decisions about future semesters, we examine systems that build planning tools around this check.
+
+\subsubsection{Existing Degree-Audit and Planning Systems}
+\label{subsec:rw-systems}
+
+\paragraph{International systems.}
+Commercial academic planning is built around \textbf{degree-audit engines} that check a student's record against encoded requirements, with planning tools on top. The descriptions below are based on vendor documentation, and no vendor publishes its planning algorithm.
 
 \begin{itemize}
-    \item \textbf{Academic advising} is the guidance that universities give students about their studies, in which selecting courses and planning towards graduation are central tasks. Much of the course-recommendation literature is framed as academic advising systems; in the systematic review by Iatrellis et al.~\cite{Iatrellis2017AAS}, selecting courses is the most frequently studied objective.
-    \item \textbf{Degree audit} checks a student's record, or a proposed plan, against the requirements of a program, without constructing a plan itself. It is the core of most commercial planning tools~\cite{OraclePSAA,DegreeWorksScribe}.
+    \item \textbf{Oracle PeopleSoft Campus Solutions (Academic Advisement):} the advising module of Oracle's student information system (SIS). Requirements are configured on setup pages as course lists, requirements and requirement groups, and an advisement engine evaluates each student's record against the groups that apply~\cite{OraclePSAA}. The HighPoint Degree Planner add-on uses this audit to generate and update student plans, for example at the University of Pittsburgh~\cite{HighPointPR2019,PittDegreePlanner}.
+    \item \textbf{uAchieve:} a degree audit and planning suite by CollegeSource, Inc. Its Planner \emph{validates} plans that students and staff build against audit data, and its Schedule Builder generates section combinations for a single term~\cite{CollegeSourceuAchieve}.
+    \item \textbf{Workday Student:} a cloud SIS with academic requirements, eligibility rules and real-time academic progress. Students build paths to graduation and see the effect of their choices; automatic plan generation is not mentioned in the public materials~\cite{WorkdayAdvising}.
+    \item \textbf{Ellucian Degree Works and Smart Plan:} Degree Works audits and validates plans against requirements written in the Scribe language by trained registrar staff~\cite{DegreeWorksScribe}. The separate Ellucian Smart Plan product automatically generates a draft plan from these requirements, course rotations and student preferences~\cite{EllucianSmartPlan}. At Virginia Commonwealth University it recommends courses rather than sections and does not judge whether one term's mix of courses is appropriate~\cite{VCUSmartPlan}.
 \end{itemize}
-We use the example of the postponed prerequisite to distinguish three capabilities. Can a method identify a suitable course, establish whether it fits into a complete plan, and explain what would have to change if it does not?
+
+Table~\ref{tab:rw-commercial} compares the main products. Automatic multi-term planning exists commercially, but its methods are not disclosed. The feedback these tools give is item-level, such as an audit's ``still needed'' list; their public documentation does not show explanations of which combination of rules makes a request impossible. All of them require each program to be encoded in a proprietary format tied to a particular SIS.
+
+\begin{table}[htbp]
+\centering
+\caption{Commercial academic-planning systems, based on public documentation (accessed December 2026).}
+\label{tab:rw-commercial}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{System} & \textbf{Generates multi-term plan} & \textbf{Validates plan} & \textbf{Rule encoding} \\
+\midrule
+PeopleSoft Academic Advisement~\cite{OraclePSAA} & Not documented (pre-defined program guides) & Yes (audit) & Setup pages: course lists, requirements, groups \\
+HighPoint Degree Planner~\cite{HighPointPR2019,PittDegreePlanner} & Yes (method not disclosed) & Via PeopleSoft & Inherited from PeopleSoft \\
+uAchieve~\cite{CollegeSourceuAchieve} & No (single-term schedules only) & Yes & uAchieve encodings \\
+Workday Student~\cite{WorkdayAdvising} & Not mentioned & Yes & Requirements and eligibility rules \\
+Ellucian Degree Works~\cite{DegreeWorksScribe} & Templates; plans built by users & Yes (audit) & Scribe language \\
+Ellucian Smart Plan~\cite{EllucianSmartPlan,VCUSmartPlan} & Yes, draft plan (method not disclosed) & Via Degree Works & From Degree Works, plus course rotations \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Systems in Vietnam.}
+In Vietnam, dedicated academic planning and advising platforms remain scarce. Most universities run training-management and registration portals, such as the Edusoft Web portal at International University (VNU-HCM)~\cite{HCMIUEdusoft}. These check registration requests but do not plan ahead. The \textbf{UEH Advisor Platform}, launched in August 2023 by the University of Economics Ho Chi Minh City~\cite{UEHAdvisor}, supports the advising process: advisor contacts, announcements, timetables, students' GPA and status, chat and evaluation of advising. It does not generate study plans, and it serves only UEH. Since 2024, AI chatbots have appeared. CMC University's AI Training Assistant answers questions about regulations, schedules and registration from the university's knowledge base and is reported to help students build study plans~\cite{CMCAssistant}. No formal checking of those plans against the regulations is described.
 
 \subsubsection{Academic Advising Systems and Course Recommendation}
 \label{subsec:rw-approaches}
+
+The systems above differ in how much of the planning students must do themselves. The academic advising literature offers several ways to automate the first decision, namely which courses to consider for the next semester. Course selection is the most frequently studied objective in the review by Iatrellis et al.~\cite{Iatrellis2017AAS}.
 
 Four systematic reviews cover academic advising and course recommendation systems from 2008 to 2025~\cite{Iatrellis2017AAS,daSilva2023ERS,Algarni2023CourseSel,Alloug2026Lifecycle}. In course recommendation the ``user'' is a student and the ``item'' is a course, and the approaches differ mainly in where the knowledge about a good recommendation comes from. Table~\ref{tab:rw-approaches} compares the six families found in the literature.
 
@@ -79,7 +123,22 @@ Graphs and search & \cite{Heileman2018CA,Stavrinides2023,Li2016CourseNavigator,A
 \end{table}
 % TODO: Wu2005 chapter was not read; check its details before relying on it.
 
-Because logical requirements and global constraints are native in CP, this project models degree planning as a CSP.
+For a planner that must accommodate changes across intakes, the representation of a rule matters as much as the choice of solver. Separating programme data from the search procedure lets us ask whether two solvers enforce the same requirements on the same student record.
+
+\paragraph{Choosing among feasible plans.}
+Several schedules may meet the graduation deadline. The student who wants a lighter next semester also needs to know whether the change would overload a later one.
+
+The Balanced Academic Curriculum Problem (BACP, CSPLib prob030)~\cite{Hnich2002BACP} assigns every course of a curriculum to a period so that prerequisites hold and the credit load and number of courses per period stay within bounds. Its original
+objective minimizes the maximum period load. Later work showed that this
+objective balances poorly and compared it with the maximum, the sum of absolute deviations,
+and the sum of squared deviations from the mean load; the squared deviation
+gave the best balance overall~\cite{monette2007bacp}. A generalized version on
+real instances with several curricula that share courses adopts the quadratic
+objective~\cite{Chiarandini2012BACP}. These objectives provide ways to compare the workload of feasible plans.
+
+% ---------------------------------------------------------------------
+
+\paragraph{Explaining an infeasible request.}
 
 When a student's requests leave no solution, the problem is \emph{over-constrained}, and the planner should say why. Table~\ref{tab:rw-explanation} summarizes the two standard notions from constraint programming~\cite{Rossi2006,Liffiton2008}.
 
@@ -99,129 +158,107 @@ Minimal correction set (MCS) & A minimal set of constraints whose removal restor
 \end{tabularx}
 \end{table}
 
-These notions are rarely applied to course planning: Hahn et al.\ list explainability as future work~\cite{Hahn2024}, and TRACE-cs answers contrastive ``why'' questions about course schedules~\cite{Vasileiou2025TRACEkr}. Both algorithms return \emph{subset}-minimal sets, so reporting the \emph{smallest number} of violated rules needs an additional cardinality-minimal search.
+These notions are rarely applied to course planning: Hahn et al.\ list explainability as future work~\cite{Hahn2024}, and TRACE-cs answers contrastive ``why'' questions about course schedules~\cite{Vasileiou2025TRACEkr}. QuickXplain and FastDiag return \emph{subset}-minimal sets, so reporting the \emph{smallest number} of violated rules needs an additional cardinality-minimal search.
 
 
-Another closely related problem from the CP literature is the Balanced Academic Curriculum Problem (BACP, CSPLib prob030)~\cite{Hnich2002BACP}. It assigns every course of a curriculum to a period so that prerequisites hold and the credit load and number of courses per period stay within bounds. Its original
-objective minimizes the maximum period load. Later work showed that this
-objective balances poorly and compared it with the maximum, the sum of absolute deviations,
-and the sum of squared deviations from the mean load; the squared deviation
-gave the best balance overall~\cite{monette2007bacp}. A generalized version on
-real instances with several curricula that share courses adopts the quadratic
-objective~\cite{Chiarandini2012BACP}. These objectives provide ways to compare the workload of feasible plans.
+\subsubsection{Summary and Research Gap}
+\label{subsubsec:research-gap}
 
-% ---------------------------------------------------------------------
-\subsubsection{Existing Degree-Audit and Planning Systems}
-\label{subsec:rw-systems}
+The myBK report identifies outstanding requirements. A course recommender can suggest suitable courses, and a multi-semester planner can check whether a proposed schedule meets a graduation deadline. If no schedule meets that deadline, students still need to know which choices they can revise.
 
-\paragraph{International systems.}
-Commercial academic planning is built around \textbf{degree-audit engines} that check a student's record against encoded requirements, with planning tools on top. The descriptions below are based on vendor documentation, and no vendor publishes its planning algorithm.
-
-\begin{itemize}
-    \item \textbf{Oracle PeopleSoft Campus Solutions (Academic Advisement):} the advising module of Oracle's student information system (SIS). Requirements are configured on setup pages as course lists, requirements and requirement groups, and an advisement engine evaluates each student's record against the groups that apply~\cite{OraclePSAA}. The HighPoint Degree Planner add-on uses this audit to generate and update student plans, for example at the University of Pittsburgh~\cite{HighPointPR2019,PittDegreePlanner}.
-    \item \textbf{uAchieve:} a degree audit and planning suite by CollegeSource, Inc. Its Planner \emph{validates} plans that students and staff build against audit data, and its Schedule Builder generates section combinations for a single term~\cite{CollegeSourceuAchieve}.
-    \item \textbf{Workday Student:} a cloud SIS with academic requirements, eligibility rules and real-time academic progress. Students build paths to graduation and see the effect of their choices; automatic plan generation is not mentioned in the public materials~\cite{WorkdayAdvising}.
-    \item \textbf{Ellucian Degree Works and Smart Plan:} Degree Works audits and validates plans against requirements written in the Scribe language by trained registrar staff~\cite{DegreeWorksScribe}. The separate Ellucian Smart Plan product automatically generates a draft plan from these requirements, course rotations and student preferences~\cite{EllucianSmartPlan}. At Virginia Commonwealth University it recommends courses rather than sections and does not judge whether one term's mix of courses is appropriate~\cite{VCUSmartPlan}.
-\end{itemize}
-
-Table~\ref{tab:rw-commercial} compares the main products. Automatic multi-term planning exists commercially, but its methods are not disclosed. The feedback these tools give is item-level, such as an audit's ``still needed'' list; their public documentation does not show explanations of which combination of rules makes a request impossible. All of them require each program to be encoded in a proprietary format tied to a particular SIS.
-
-\begin{table}[htbp]
-\centering
-\caption{Commercial academic-planning systems, based on public documentation (accessed December 2026).}
-\label{tab:rw-commercial}
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X@{}}
-\toprule
-\textbf{System} & \textbf{Generates multi-term plan} & \textbf{Validates plan} & \textbf{Rule encoding} \\
-\midrule
-PeopleSoft Academic Advisement~\cite{OraclePSAA} & Not documented (pre-defined program guides) & Yes (audit) & Setup pages: course lists, requirements, groups \\
-HighPoint Degree Planner~\cite{HighPointPR2019,PittDegreePlanner} & Yes (method not disclosed) & Via PeopleSoft & Inherited from PeopleSoft \\
-uAchieve~\cite{CollegeSourceuAchieve} & No (single-term schedules only) & Yes & uAchieve encodings \\
-Workday Student~\cite{WorkdayAdvising} & Not mentioned & Yes & Requirements and eligibility rules \\
-Ellucian Degree Works~\cite{DegreeWorksScribe} & Templates; plans built by users & Yes (audit) & Scribe language \\
-Ellucian Smart Plan~\cite{EllucianSmartPlan,VCUSmartPlan} & Yes, draft plan (method not disclosed) & Via Degree Works & From Degree Works, plus course rotations \\
-\bottomrule
-\end{tabularx}
-\end{table}
-
-\paragraph{Systems in Vietnam.}
-In Vietnam, dedicated academic planning and advising platforms remain scarce. Most universities run training-management and registration portals, such as the Edusoft Web portal at International University (VNU-HCM)~\cite{HCMIUEdusoft}. These check registration requests but do not plan ahead. The \textbf{UEH Advisor Platform}, launched in August 2023 by the University of Economics Ho Chi Minh City~\cite{UEHAdvisor}, supports the advising process: advisor contacts, announcements, timetables, students' GPA and status, chat and evaluation of advising. It does not generate study plans, and it serves only UEH. Since 2024, AI chatbots have appeared. CMC University's AI Training Assistant answers questions about regulations, schedules and registration from the university's knowledge base and is reported to help students build study plans~\cite{CMCAssistant}. No formal checking of those plans against the regulations is described.
-
-\paragraph{HCMUT's myBK portal.}
-\label{subsubsec:rw-mybk}
-One such registration portal is myBK, the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete. Students can download this report as an Excel file. Its registration checks apply the institutional rules outlined in Section~\ref{subsubsec:target-curriculum}. To the best of our knowledge, however, myBK does not produce a multi-semester degree plan. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how those rules constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective SG2. Its \emph{knowledge blocks} are the categories in which myBK reports completion; they are related to, but not interchangeable with, the course groups of the curriculum document, which are sets of courses that are either all compulsory or offered as electives.
+The systems reviewed here leave open how to combine these steps for HCMUT using the records available to students. This also raises a research question. Can one representation of the regulations support different solving methods while allowing us to check their plans independently and trace conflicts back to the student's choices?
 
 \subsection{Problem Statement}
 \label{subsec:problem}
 
-The myBK progress report tells the student which requirements remain open. To decide whether the prerequisite can wait, the student must also work out when those requirements can be met. This gap between checking progress and constructing a schedule gives rise to four problems.
+When students depart from the university's teaching plan, they need to decide how to fit the remaining courses into the time they have left. Given what they have already completed, can they take the courses they want next semester and still graduate on time? If not, what could they change? Answering these questions involves four challenges.
 
 \begin{enumerate}
-    \item \textbf{Curriculum rules are scattered and varied.} Course groups, specializations, course relations and graduation conditions are spread over several documents, and they change with every intake and every program. Students can hardly check by themselves whether they satisfy the rules, and a recommendation tool built on wrong data gives wrong advice that nobody notices. This leads to objective SG1.
-    \item \textbf{The academic progress of a student lives in myBK.} Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. Yet any recommendation is only right if the system knows where the student actually stands. This leads to objective SG2.
-    \item \textbf{Course choices interact across semesters.} Moving a prerequisite can eliminate a later offering, and moving another course to make room can exceed a credit limit. A planner must search for a complete schedule that satisfies the mandatory rules and compare feasible alternatives against the student's preferences. This leads to objective CG1.
+    \item \textbf{Identifying which rules apply.} Curriculum requirements, course prerequisites and graduation conditions are spread across several documents and can vary by programme and intake. Applying the wrong version of a rule can make a schedule appear feasible even when it would fail at registration.
 
-    \item \textbf{Existing tools provide limited explanations.} Registration portals and degree audits may identify why a particular action is disallowed, such as exceeding the credit limit or failing to satisfy course registration requirements. However, these explanations are often limited to reporting individual rule violations. They do not necessarily clarify how multiple constraints interact, which specific requirements prevent a student's preferred plan, or what alternatives are available to resolve the issue. Consequently, students may still need to seek additional guidance to understand the results and decide how to adjust their plans. This motivates objective CG2.
+    \item \textbf{Determining what each student still needs to complete.} Students in the same programme may have passed different courses, chosen different specialisations or still be waiting for results. The courses listed in a student's myBK progress report must be matched to the requirements they satisfy. For courses still in progress, any plan depends on assumptions about the results.
+
+    \item \textbf{Finding a feasible path to graduation.} A course selection that meets next semester's registration rules can still leave too little time to finish the programme. A complete plan must account for the order in which courses can be taken, when they are likely to be offered and how many credits fit into each semester. When several plans meet these conditions, students need to compare how well each one fits their preferences.
+
+    \item \textbf{Explaining the outcome and identifying alternatives.} Students need to understand why a course appears in a particular semester or why a preferred workload could not be met. If no plan meets all their requests, a list of individual rule violations may leave them unsure how to proceed. They need to know which requests conflict with which rules and what they can change while still meeting the university's requirements.
 \end{enumerate}
 
 \subsection{Proposed Approach}
 \label{subsec:proposed-approach}
 
-We propose \textbf{PODS (Planning Optimized Degree-path System)} to help HCMUT students explore the consequences of a registration decision. The student starts with a curriculum and an academic record, generates a schedule, then changes one or more choices and compares the outcome. We call the generated schedule a \emph{roadmap} and a saved roadmap a \emph{plan} in the application.
+We propose \textbf{PODS (Planning Optimized Degree-path System)} to help HCMUT students adapt the university's teaching plan to their progress and goals. Students can generate a schedule through graduation, change their choices and compare the results. In PODS, we call a generated schedule a \emph{roadmap} and a saved roadmap a \emph{plan}.
 
-\paragraph{Choosing a planning method.}
-A course ranking can suggest what to take next. A degree audit can check a proposed schedule against the curriculum. In the example from Section~\ref{subsec:context-and-motivation}, the student has yet to construct the alternative schedule that an audit could check. We therefore use constraint-based search to assign courses to semesters. Prerequisites, offerings and credit limits restrict the feasible assignments. Preferences such as a lighter workload help distinguish among them.
+\paragraph{Representing academic regulations.}
+PODS brings together academic requirements from curriculum documents and course outlines into a common representation. This includes which courses students must complete, which courses they can choose from, and the conditions they must satisfy to register for courses and graduate. The same representation can describe different programmes and intakes, allowing the planner to work with different curricula without changing its underlying planning method.
+
+\paragraph{Establishing academic progress.}
+PODS matches the student's academic record from myBK against the requirements of their curriculum and specialisation. It counts completed courses towards the requirements they satisfy, including credits earned in each elective group. For courses still in progress, the planner assumes that the student will pass unless the scenario specifies otherwise. This gives the planner a starting point for the next semester, including the compulsory courses and elective credits that remain.
+
+\paragraph{Generating a degree plan.}
+The planner must decide both which courses will satisfy the remaining requirements and when the student can take them. These decisions depend on each other. Choosing an elective, for instance, may also require finding room for its prerequisites in earlier semesters.
+
+We therefore model the choice of courses and their placement across semesters as a \emph{constraint satisfaction problem} (CSP). A feasible schedule must respect curriculum rules, expected course offerings, semester credit limits and the student's fixed requests, such as a graduation deadline. When several schedules are feasible, the planner uses preferences such as a lighter workload next semester to rank them.
+
+\paragraph{Explaining and adjusting degree plans.}
+A feasible plan can still leave a preference unmet. PODS relates course placements to the rules and requests that constrain them and compares the resulting schedule with the student's preferences. For example, a student who wanted a lighter semester can see the difference between the requested and planned credit loads.
+
+When no feasible plan exists, two questions arise. Which rules and requests conflict? Which decisions could the student revise? We study a formal method that identifies conflicting constraints and a heuristic that tests one change at a time. PODS uses the heuristic to suggest a change only when the planner finds a feasible schedule under the revised request. This approach can miss solutions that require several changes together. Section~\ref{sec:rule-explanations} develops both methods.
 
 \paragraph{Comparing two ways to solve the same problem.}
-We express the rules as a constraint satisfaction problem (CSP) and implement it twice. The OR-Tools CP-SAT model uses Boolean variables to record course placements and linear constraints to relate them. The Answer Set Programming (ASP) encoding uses facts and rules in clingo to describe admissible schedules. Each encoding together with its engine is a \emph{solver}. We give both solvers the same student records and compare feasibility, objective values and running time. An independent validator checks the returned plans so that two different schedules can both be recognised as valid.
+Different search methods may find different schedules for the same student. To assess how quickly each method finds a feasible plan and how well that plan meets the student's preferences, we implement the same formulation in two ways. The OR-Tools CP-SAT model uses Boolean variables to record whether a student takes a course in a given semester and linear constraints to relate these decisions. The Answer Set Programming (ASP) encoding expresses the same problem through facts and rules that clingo uses to find admissible schedules.
 
-\paragraph{Explaining an infeasible request.}
-Suppose the student fixes a graduation deadline and postpones the prerequisite. If no schedule satisfies both choices, the student may ask which rules conflict or which change would restore feasibility. We study two methods for these questions. The formal method identifies conflicting constraints. The heuristic tests one change at a time and can suggest an action the student can take in PODS. It can miss a repair that requires several simultaneous changes. Section~\ref{sec:rule-explanations} develops both methods.
+For this comparison, each \emph{solver} comprises an encoding and the engine that runs it. We give both solvers the same curriculum, student record, requests and preferences, then compare feasibility, objective values and running time. An independent validator checks each schedule against the requirements, so we can assess the validity of both plans even when the solvers choose different courses or semesters.
 
 \subsection{Objectives}
 \label{subsec:objectives}
 
-The proposed approach depends on accurate academic data and a planner that can justify its answers. The common goals describe what students should receive. The research goals specify how we model and test the planner, and the system goals specify how PODS obtains the data it needs.
+The overall objective is to help HCMUT students construct, understand and adjust degree plans that reflect their academic progress and personal goals. The common goals describe what students should gain from PODS. The research goals concern the methods for generating and explaining plans, while the system goals concern the curriculum and student data these methods depend on.
 
 \paragraph{Common goals}
-Each common goal is achieved by the core and delivered to students by the system.
 \begin{itemize}
-    \item \textbf{CG1 -- Compliant degree plans.} Generate a degree plan from the next semester to graduation that satisfies every encoded rule and follows the student's preferences as far as possible, or report that no such plan exists. The core provides the formulation and solvers (RG2, RG3); the system lets students generate plans, save several and compare them.
-    \item \textbf{CG2 -- Rule-grounded explanations.} Explain why a course is placed in a semester, which preferences are met, why no degree plan exists, which and how many rules block it and which student decisions to change, and which courses are still locked and what they are missing. Every reason refers to a rule or a preference that the student can look up. The core provides the explain and repair modes (RG2); the system presents each reason with the reference data it comes from, and marks a reason that cannot be traced.
+    \item \textbf{CG1 -- Compliant degree plans.} Generate a plan from the next semester to graduation that satisfies all encoded academic rules and fixed student requests while meeting preferences as far as possible. Allow students to save and compare alternative plans. If the search returns no plan, distinguish a proof of infeasibility from a search that ended without a conclusion.
+
+    \item \textbf{CG2 -- Rule-grounded explanations.} Help students understand their options by answering three questions.
+    \begin{itemize}
+        \item Why is a course scheduled in a particular semester, and which preferences does the plan meet?
+        \item Why is a course still unavailable, and which requirements must the student fulfil before taking it?
+        \item When no feasible plan exists, which rules and requests conflict, how many rules are involved, and which decisions could the student revise?
+    \end{itemize}
+    Link each explanation to the relevant academic rule, student request or preference. Flag any reason whose source cannot be traced.
 \end{itemize}
 
-\paragraph{Research goals (the core)}
-Their common aim is \emph{adaptability}: a representation and a formulation that hold beyond one curriculum and one solver.
+\paragraph{Research goals}
+The research aims to represent different curricula within a common framework and to solve the same planning problem with different methods.
 \begin{itemize}
-    \item \textbf{RG1 -- Representation.} Extend the formal representation of study regulations by Hahn et al.~\cite{Hahn2024} so that any institution can instantiate it with its own rules, and instantiate it for the HCMUT Computer Science curriculum.
-    \item \textbf{RG2 -- Formulation.} Formulate degree planning on this representation as a solver-independent 0--1 CSP that captures exactly the admissible study plans and serves the generate, check, repair and explain modes.
-    \item \textbf{RG3 -- Solvers.} Implement the formulation independently as a CP-SAT model and an ASP encoding, and compare them on the same data, with every plan checked by an independent validator.
+    \item \textbf{RG1 -- Representation.} Extend the formal representation of study regulations proposed by Hahn et al.~\cite{Hahn2024} to accommodate differences across institutions and curricula. Apply the extended representation to the Computer Science curriculum at HCMUT.
+    \item \textbf{RG2 -- Formulation.} Formulate degree planning as a solver-independent CSP using binary variables, so that its feasible solutions correspond exactly to admissible degree plans. Use the same formulation to generate plans, check their validity, identify possible repairs and explain planning outcomes.
+    \item \textbf{RG3 -- Solvers.} Implement the formulation independently as a CP-SAT model and an ASP encoding. Compare feasibility results, objective values and running times on identical inputs. Check every generated plan with an independent validator.
 \end{itemize}
 
-\paragraph{System goals (PODS)}
+\paragraph{System goals}
 \begin{itemize}
-    \item \textbf{SG1 -- A correct and complete rule base.} Maintain, for every curriculum, the courses, knowledge blocks, course groups, course relations, credit limits, offering history and graduation conditions.
-    \item \textbf{SG2 -- The actual progress of each student.} Know where each student stands, using the Excel file of results downloaded from myBK rather than manual reconstruction, and let the student correct it by hand.
+    \item \textbf{SG1 -- Curriculum rules and data.} Maintain a complete and consistent record of each supported curriculum, including courses, knowledge blocks, course groups, course relations, credit limits, offering history and graduation conditions. Validate imported data before making them available for planning.
+    \item \textbf{SG2 -- Student progress.} Determine which requirements each student has satisfied and which remain by matching their myBK progress report to their curriculum and specialisation. Account for courses still in progress and allow students to correct their records.
 \end{itemize}
 
-Table~\ref{tab:objectives} links each goal to the problem it addresses and to how it is verified.
+Table~\ref{tab:objectives} links the goals to the four challenges in Section~\ref{subsec:problem} and outlines how to assess each goal. Section~\ref{sec:evaluation} reports the results available for this phase.
 
 \begin{table}[htbp]
 \centering
-\caption{Goals, the problems they address, and their verification.}
+\caption{Objectives, corresponding problems and verification methods.}
 \label{tab:objectives}
 \footnotesize
-\begin{tabularx}{\textwidth}{@{}lp{2.2cm}X@{}}
+\begin{tabularx}{\textwidth}{@{}lc>{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Goal} & \textbf{Problem} & \textbf{Verified by} \\
+\textbf{Goal} & \textbf{Problem} & \textbf{Verification method} \\
 \midrule
-CG1 -- Compliant degree plans & 3 & UC07, UC08; independent validator; constraint cases and solver comparison (Sections~\ref{sec:q1-correctness} and~\ref{sec:q2-solvers}) \\
-CG2 -- Rule-grounded explanations & 4 & UC09, UC07a; explanation and repair on small cases and at full size (Sections~\ref{subsubsec:mode-cases} and~\ref{sec:q2-infeasible}) \\
-RG1--RG3 & -- & Constraint and mode verification; cross-solver comparison \\
-SG1 -- Rule base & 1 & Database constraints (NFR-1.3); validated curriculum import (UC10) \\
-SG2 -- Student progress & 2 & UC03, UC04; import tests \\
+CG1 -- Compliant degree plans & 3 & Check generated plans independently, review search outcomes and test saving and comparing plans (UC07, UC08, Sections~\ref{sec:q1-correctness} and~\ref{sec:q2-solvers}). \\
+CG2 -- Rule-grounded explanations & 4 & Check explanations against their sources (UC05, UC09, UC07a). Test conflicts and repairs on small and full-size cases (Sections~\ref{subsubsec:mode-cases} and~\ref{sec:q2-infeasible}). \\
+RG1 -- Representation & 1 & Map the HCMUT curriculum requirements to the formal representation (Section~\ref{subsubsec:hcmut-instance}). \\
+RG2 -- Formulation & 3, 4 & Test individual constraints and compare results for the four planning modes with reference cases (Section~\ref{sec:q1-correctness}). \\
+RG3 -- Solvers & 3 & Compare solver results and running times on identical inputs and validate returned plans (Section~\ref{sec:q2-solvers}). \\
+SG1 -- Curriculum rules and data & 1 & Test curriculum import, database constraints and isolation between curricula (UC10, NFR-1.3). \\
+SG2 -- Student progress & 2 & Test myBK imports and manual corrections, then check the resulting progress against curriculum requirements (UC03--UC05). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -229,36 +266,25 @@ SG2 -- Student progress & 2 & UC03, UC04; import tests \\
 \subsection{Scope}
 \label{subsec:scope}
 
-The scope of this phase is summarized below.
+This phase focuses on planning courses by semester for the Computer Science curriculum at HCMUT. A roadmap describes one way to complete the remaining coursework under stated assumptions about future results and course offerings.
 
 \paragraph{In scope}
 \begin{itemize}
-    \item \textbf{Functions:} two flows. Admins import and correct the reference data; Students follow their progress, look up curricula and courses, generate degree plans, and save and compare them.
-    \item \textbf{Users:} Guests, Students and Admins.
-    \item \textbf{Data:} HCMUT curricula and course outlines imported in supported formats, plus academic progress from the Excel file downloaded from myBK.
-    \item \textbf{Technology:} a web application that calls a separate solver service through a versioned contract (Section~\ref{sec:sys-design}). The research part compares the CP-SAT and ASP solvers on the same input and checks their plans with an independent validator.
-    \item \textbf{Problem formulation:} formalizing the degree-planning problem, with courses and semesters as variables, curriculum rules and student requests as constraints, and student preferences as objectives.
-    \item \textbf{Solver evaluation:} solving time, scalability across curriculum sizes on real and synthetic data, rule compliance and feasibility of degree plans, and cross-solver agreement.
-    \item \textbf{Explanations:} rule- and preference-grounded explanations, including violation counts, conflicts and search-relevant diagnostics where applicable.
+    \item \textbf{Users and functions.} The PODS web application supports guests, students and administrators. Administrators maintain academic data. Students review their progress, look up courses and curricula, and generate, save and compare roadmaps.
+    \item \textbf{Academic data.} PODS accepts HCMUT curricula and course outlines in supported formats and student progress reports exported from myBK as Excel files.
+    \item \textbf{Degree planning.} The planner selects courses and assigns them to semesters through graduation. It checks the encoded academic rules and fixed requests and uses student preferences to compare feasible schedules.
+    \item \textbf{Evaluation.} Small cases provide answers that can be checked by hand or by exhaustive search. Synthetic student records support comparisons of feasibility, plan quality, running time and solver agreement across problem sizes. One real student record illustrates how to interpret a plan.
+    \item \textbf{Explanations.} Students can relate course eligibility, placements and unmet preferences to rules and requests. For infeasible scenarios, the study examines conflicts, violation counts and possible changes to student decisions.
 \end{itemize}
 
 \paragraph{Out of scope}
+The following activities fall outside the scope of this phase.
 \begin{itemize}
-    \item \textbf{Functions:} class timetabling, official course registration, audit logging, GPA or scholarship prediction, job matching and alumni tracking.
-    \item \textbf{Users:} academic advisors and lecturers; formal advisor sign-off or institutional governance workflows.
-    \item \textbf{Data:} other universities, a direct connection to myBK, and the tools that prepare the standard files from university data.
-    \item \textbf{Technology:} a mobile application; integration with paid or proprietary commercial advising or ERP platforms.
-    \item \textbf{Problem formulation:} other scheduling problems, such as class timetabling or exam scheduling; modifying the university training regulations themselves.
-    \item \textbf{Solver evaluation:} benchmarking against paid commercial advising or ERP tools.
-    \item \textbf{Explanations:} unsubstantiated recommendations outside the curriculum rules and the stated preferences.
-\end{itemize}
-
-\paragraph{What ``explainable'' means}
-\begin{itemize}
-    \item \textbf{For whom:} the Student, not the developers of the solvers.
-    \item \textbf{What is explained:} why a course is placed in a semester; whether each preference is met, partly met or not met; why no degree plan exists, which settings cause the conflict and how to fix them (UC07a); why a course cannot be taken yet and what it is missing (UC05).
-    \item \textbf{With what:} every reason refers to an object that can be looked up in the reference data (a course relation, a block requirement, a credit limit) or in the Student's scenario. A reason that cannot be traced is still shown, but marked as such (UC09).
-    \item \textbf{Not included:} why the solver chose this degree plan rather than another equally good one, or how the solver searches.
+    \item \textbf{Registration and scheduling.} Official course registration, seat allocation, class timetabling and exam scheduling.
+    \item \textbf{Other student services.} GPA and scholarship prediction, job matching and alumni tracking.
+    \item \textbf{Academic administration.} Formal approval of study plans by advisors, institutional audit logging and changes to university regulations.
+    \item \textbf{Data preparation and integration.} Tools for preparing standard import files, direct integration with myBK and connections to commercial advising or university management platforms.
+    \item \textbf{Platforms and benchmarking.} Development of a native mobile application and benchmarking against proprietary advising systems.
 \end{itemize}
 
 \subsection{Significance}
@@ -267,22 +293,51 @@ The scope of this phase is summarized below.
 \paragraph{Scientific significance}
 % TODO: check the wording with the team.
 \begin{itemize}
-    \item \textbf{An adaptable representation of study regulations.} The set-based model of Hahn et al.~\cite{Hahn2024} is extended with retakes, grades, counted attempts and GPA, flexible semester types and offerings, tuition, and structured planning inputs, and the regulation is kept apart from the planner's own strategy.
-    \item \textbf{A solver-independent formulation.} The CSP derived from this representation describes exactly the admissible study plans, and every constraint is linear in 0--1 variables. The same formulation is therefore a 0--1 integer linear program and a pseudo-Boolean problem, and can be given to constraint programming, SAT, ILP or ASP solvers; one model serves the generate, check, repair and explain modes.
-    \item \textbf{Two solving paradigms on the same formulation.} CP-SAT and ASP are compared on the same problem and data, with every plan checked by an independent validator.
-    \item \textbf{Explanations in terms of regulations.} Results are explained by the rules they involve: when no degree plan exists, the result names the conflicting rules and the student decisions that could be changed.
+    \item \textbf{Separating regulations from planning decisions.} We extend the set-based model of Hahn et al.~\cite{Hahn2024} to represent retakes, grades, counted attempts, GPA, semester types, course offerings, tuition and structured planning inputs. Keeping these rules separate from the planner's search strategy makes it possible to examine which restrictions come from the curriculum and which come from planning choices.
+    \item \textbf{A common definition of a valid plan.} A single formulation defines the admissible plans for generation, checking, repair and explanation. Its constraints are linear in binary variables, so the model can be expressed as a 0--1 integer linear program or a pseudo-Boolean problem. This gives researchers a common basis for studying CP, SAT, ILP and ASP approaches.
+    \item \textbf{Comparing solving methods.} Using the same inputs and an independent validator lets us compare CP-SAT and ASP even when they produce different schedules. The comparison distinguishes finding a good plan quickly from proving that no better plan exists.
+    \item \textbf{Explaining conflicts.} Comparing formal conflict analysis with a heuristic that tests one change at a time reveals when a single adjustment can restore feasibility and when several decisions must change together.
 \end{itemize}
 
 \paragraph{Practical significance}
 \begin{itemize}
-    \item \textbf{For students:} they see what they are missing directly from their own myBK progress report, without entering it by hand; they get a feasible degree plan that follows their preferences, and can try many scenarios without any effect on their data (NFR-4.2); when a preference cannot be met, they understand why and know what to change.
-    \item \textbf{For the people who maintain the data:} curricula are imported in batches and checked before anything is written, so an erroneous file writes nothing; inconsistencies, such as a course relation in an outline that differs from the curriculum, are detected at import time.
-    \item \textbf{For the university:} the results are advisory only and replace neither myBK nor academic advising, but they are expected to reduce repeated questions such as ``can I take this course yet?''.
+    \item \textbf{For students.} When students depart from the university's teaching plan, they can use their myBK record to compare how different course choices affect workload and projected graduation. They can try alternatives before registration while keeping their recorded results intact.
+    \item \textbf{For administrators.} Checking curriculum data at import helps administrators catch inconsistencies before they affect recommendations. For example, a course outline and a curriculum document may list different prerequisites for the same course.
+    \item \textbf{For the university.} A roadmap can give students and academic advisors a concrete starting point for discussing which courses to move and what the trade-offs are. Whether this reduces repeated advising questions remains to be tested.
 \end{itemize}
 
 \subsection{Report Structure}
 \label{subsec:report-structure}
 
-Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} translate the objectives into requirements and a system design. Section~\ref{sec:degree-planning-model} develops the planning methods, and Section~\ref{sec:implementation} shows how PODS uses them. Sections~\ref{sec:evaluation} and~\ref{sec:modeling-discussion} evaluate the results and discuss their limits. Section~\ref{sec:conclusion} outlines the next phase.
+The report is organised into eight main sections.
 
-The first step is to separate the choices a student can change from the rules the university sets. This distinction determines who supplies each input and what PODS can suggest when a request is infeasible.
+\begingroup
+\setlength{\parindent}{1em}
+\setlength{\parskip}{.25\baselineskip}
+\newcommand{\reportpart}[2]{\par\textbf{Section~\ref{#1} -- #2.}\enspace\ignorespaces}
+
+\reportpart{sec:intro}{Introduction}
+Defines the planning problem, objectives and scope at HCMUT.
+
+\reportpart{sec:sys-analysis}{System Analysis}
+Defines user roles, requirements and use cases.
+
+\reportpart{sec:sys-design}{System Design}
+Describes the architecture, database and service interfaces.
+
+\reportpart{sec:degree-planning-model}{Degree Planning Model and Methods}
+Formalises the rules for generating, checking, repairing and explaining degree plans.
+
+\reportpart{sec:implementation}{Implementation}
+Traces a planning request through PODS.
+
+\reportpart{sec:evaluation}{Evaluation and Results}
+Checks correctness, compares solvers and examines student workloads and graduation dates.
+
+\reportpart{sec:modeling-discussion}{Discussion}
+Assesses progress towards each objective and discusses limitations.
+
+\reportpart{sec:conclusion}{Conclusion and Next Phase}
+Outlines contributions and future work.
+\par
+\endgroup
