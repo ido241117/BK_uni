@@ -69,9 +69,12 @@
 \setcounter{secnumdepth}{5}
 \setcounter{tocdepth}{3}
 
-% Default hyphenation gives TeX valid breakpoints in narrow table cells and justified text.
-% emergencystretch allows extra stretch so lines do not overflow the margin.
-\hyphenpenalty=50
+% Keep words intact in justified prose. Allow hyphenation in narrow table cells.
+\hyphenpenalty=10000
+\AddToHook{env/table/begin}{\hyphenpenalty=50}
+\AddToHook{env/longtable/begin}{\hyphenpenalty=50}
+\AddToHook{env/tabular/begin}{\hyphenpenalty=50}
+\AddToHook{env/tabularx/begin}{\hyphenpenalty=50}
 \exhyphenpenalty=50
 \setlength{\emergencystretch}{3em}
 \tolerance=2000

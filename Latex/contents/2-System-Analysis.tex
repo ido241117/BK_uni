@@ -1,25 +1,104 @@
 % Content fragment. Requires \usepackage{longtable,array,graphicx,float,pdflscape}.
-\section{System Analysis}
+\section{Problem and System Analysis}
 \label{sec:sys-analysis}
 
-\subsection{System Overview}
-\label{subsec:system-overview}
+When students depart from the university's teaching plan, they need to bring three kinds of information together. Academic regulations define what they must complete. Their academic records show how far they have progressed. Their own goals and preferences guide how they want to organise the remaining semesters.
 
-When a student postpones a prerequisite, the preferred semester changes. The prerequisite relation still holds, and the dependent course may still be offered only once a year. To assess the effect on graduation, PODS must combine two sources of information.
+These inputs change for different reasons. A student may revise a graduation deadline several times while comparing plans, even though the curriculum and recorded results stay the same. To translate the objectives in Section~\ref{subsec:objectives} into system requirements, we examine who supplies each input, who can change it and how students assess the consequences of a change.
 
-\textbf{Establishing the starting point.} Admins import standardised curriculum and course outline files prepared from university sources (SG1). Students select a curriculum and enter their results manually or import a myBK workbook (SG2). PODS has no direct connection to myBK. The student can review the imported record before using it to generate a roadmap.
+\subsection{Academic Planning Domain}
+\label{subsec:planning-domain}
 
-\textbf{Assessing the change.} The student needs to see whether moving the prerequisite changes the projected graduation semester. A feasible roadmap should show the resulting workload and any unmet preferences (CG1). If the student imposes a deadline that makes the request infeasible, PODS should explain the conflict and identify changes the student can try (CG2). Official registration remains with the university.
+Two students can earn the same number of credits and still need different courses to graduate. To see why, we first look at what the curriculum requires and how each student's results count towards those requirements.
 
-These tasks guide the analysis of stakeholders and actors (Sections~\ref{subsec:stakeholders} and~\ref{subsec:actors}) and the functional requirements in Section~\ref{subsec:fr}. We first clarify how curriculum requirements correspond to the progress data that students see in myBK.
-
-\subsubsection{Curriculum Terminology}
+\subsubsection{Curriculum and Academic Regulations}
 \label{subsec:terminology}
 
-A \emph{knowledge block} groups courses for progress reporting in myBK. A \emph{course group} in a curriculum specifies choices that can satisfy a requirement, such as a minimum number of elective credits. A course can appear in several groups. PODS uses the selected curriculum and specialisation to determine which requirement it can satisfy (FR-2.4). Prerequisites and semester credit limits further restrict registration (Section~\ref{subsec:regulation-representation}).
+\paragraph{What students must complete}
+A student's programme and year of entry determine which curriculum applies. The 2023 Computer Science curriculum at HCMUT illustrates two ways of specifying what students must complete~\cite{HCMUTCS2023}.
 
-\subsection{Stakeholders}
+\begin{itemize}
+    \item \textbf{Compulsory courses.} Every student must complete the internship. Extra credits from other courses cannot replace it.
+    \item \textbf{Elective courses.} Students need 15 credits of specialised electives. They can choose five eligible courses worth three credits each.
+\end{itemize}
+
+A \emph{course group} defines which courses can satisfy a requirement. A \emph{knowledge block} is a category myBK uses to report progress. To interpret an incomplete block, students need to know which groups apply to their specialisation and what each group still requires.
+
+\paragraph{When students can take a course}
+Several rules affect when a course can fit into a plan~\cite{HCMUT285,HCMUT1260}.
+
+\begin{itemize}
+    \item \textbf{Course order.} Students must pass a prerequisite in an earlier semester. They may take a corequisite earlier or in the same semester as the course that requires it.
+    \item \textbf{Accumulated credits.} In the 128-credit curriculum studied here, students need at least 84 credits to start the internship. A student with 81 credits is still three credits short.
+    \item \textbf{Semester workload.} With a limit of 25 credits, a student planning to take 23 credits cannot add a three-credit course without moving something else.
+\end{itemize}
+
+\paragraph{Recommended semesters and course availability}
+The teaching plan may suggest taking a course in the third semester. A student can take it earlier or later if the registration rules allow it and the university offers the course that semester. Past offerings give students an indication of when a course may run again.
+
+In the 2023 Computer Science curriculum data, all 37 courses with a recommended semester are listed under one of the two regular semesters of the academic year. Summer study is optional. For example, a student who plans to take 18 credits in a regular semester could reduce that workload to 15 credits by taking a three-credit elective in the preceding summer, provided the course is offered then and the student meets its prerequisites.
+
+\subsubsection{Student Academic Progress}
+
+\paragraph{Reading a student's record}
+The next step is to work out which courses still need a place in the plan.
+
+\begin{itemize}
+    \item \textbf{Passed.} A passed course can satisfy a curriculum requirement and allow the student to take a course that depends on it.
+    \item \textbf{In progress.} A student may plan to take a follow-up course while waiting for a result. That choice depends on passing the current course.
+    \item \textbf{Failed.} A student who fails a compulsory course must take it again. For an elective, another eligible course may fulfil the same requirement.
+    \item \textbf{Not yet taken.} A compulsory course still needs a place in the plan. An elective may be unnecessary if the group is already complete.
+\end{itemize}
+
+\paragraph{Working out what remains}
+Suppose a student has earned nine of the 15 credits required for specialised electives. Two more three-credit courses from that group would cover the remaining six credits. A classmate with the same total credits may already have completed the group and still need a management elective.
+
+A course may appear in several groups. In the curriculum model used here, its credits count towards only one group at a time. For example, an additional specialised elective may count towards free electives once the specialised requirement is met. Section~\ref{subsubsec:problem-remarks} explains how the planner handles these cases.
+
+\paragraph{Interpreting the myBK report}
+The Excel report from myBK lists course results and knowledge block codes but omits the curriculum identifier. Students therefore select their curriculum and specialisation in their profile. PODS uses this information to match results to requirements and identify the courses and elective credits still needed.
+
+\subsubsection{Planning Scenarios and Decisions}
+
+\paragraph{What a scenario describes}
+A \emph{planning scenario} describes the conditions under which a student intends to complete the remaining coursework. Students may have firm commitments, preferences they can adjust and expectations about results they have yet to receive.
+
+\begin{itemize}
+    \item \textbf{Fixed request.} ``I need to graduate by the end of semester eight.'' A plan that finishes later would fail this request.
+    \item \textbf{Preference.} ``I would like to take about 15 credits next semester.'' A 16-credit semester may still be acceptable if it helps the student finish on time.
+    \item \textbf{Assumption.} ``I expect to pass the course I am taking now.'' If the student fails, they may have to postpone a course that requires a pass in the current one.
+\end{itemize}
+
+\paragraph{How a choice affects later semesters}
+Consider a student who wants a lighter workload next semester. The effect of moving a course depends on which course the student chooses.
+
+\begin{itemize}
+    \item Moving an elective that runs every semester may leave the graduation date unchanged if a later semester has room for it.
+    \item Moving a course required for a project may mean missing the next opportunity to start that project. If the project runs only once a year, the student may have to wait another year.
+    \item Keeping the required course and moving the elective instead may reduce the workload while preserving the graduation date.
+\end{itemize}
+
+\paragraph{Feasibility and trade-offs}
+A plan is feasible if it meets the academic rules and the student's fixed requests under the stated assumptions. A feasible plan can still leave a preference unmet.
+
+Suppose a student has 32 credits left and two regular semesters before graduation. The student wants to keep the summer free and would prefer to take only 15 credits per semester. Two such semesters cover just 30 credits.
+
+\begin{itemize}
+    \item If the courses fit into two 16-credit semesters, the student can graduate on time and keep the summer free.
+    \item If a three-credit elective is available in summer, taking it then leaves 29 credits to distribute across the two regular semesters.
+\end{itemize}
+
+If 15 credits is a firm limit and summer study is ruled out, the student cannot finish all 32 credits by the deadline. At least one of these commitments must change.
+
+\subsection{Requirements Analysis}
+\label{subsec:requirements-analysis}
+
+A change to a curriculum can affect an entire intake, while a change to a graduation deadline should affect only one student's scenario. This distinction helps identify who is responsible for each kind of data, which actions PODS must support and how to protect student records.
+
+\subsubsection{Stakeholders}
 \label{subsec:stakeholders}
+
+The university defines the rules, administrators maintain their representation in PODS, and students review their records and decide which requests to revise. These responsibilities determine who can resolve a problem with a recommendation.
 
 \begin{table}[H]
 \centering\small
@@ -37,37 +116,19 @@ Office of Academic Affairs & Keep official decisions distinct from advisory resu
 \end{tabular}
 \end{table}
 
-\subsection{Actors \& Roles}
-\label{subsec:actors}
-
-A Guest can sign in or register a Student account. Only the operator creates Admin accounts. Table~\ref{tab:actor-access} distinguishes shared reference data from each Student's profile, results, scenarios and plans. The Solver service operates inside the system boundary.
-
-\begin{table}[H]
-\centering\small
-\caption{Access to shared and personal records}\label{tab:actor-access}
-\begin{tabular}{|P{.16\linewidth}|P{.30\linewidth}|P{.44\linewidth}|}
-\hline
-\textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
-\hline
-Guest & Read public listings & None \\
-\hline
-Student & Read & Read and write own records only \\
-\hline
-Admin & Read and write & None \\
-\hline
-\end{tabular}
-\end{table}
-\subsection{Functional Requirements}
+\subsubsection{Functional Requirements}
 \label{subsec:fr}
 
-The five groups cover access, academic progress, reference data, recommendation and saved plans. MoSCoW priorities indicate scope. \emph{Must} covers essential goals and security, \emph{Should} marks useful additions and \emph{Could} denotes optional work. Priority is independent of implementation status.
+To compare alternative roadmaps, a student needs a private profile, a record of completed courses and the applicable curriculum. Once these inputs are available, the student can generate a roadmap and save alternatives for comparison. MoSCoW priorities indicate scope. \emph{Must} covers essential goals and security, \emph{Should} marks useful additions and \emph{Could} denotes optional work. Priority is independent of implementation status.
 
 \newcommand{\frhead}{%
 \hline
 \textbf{ID} & \textbf{Actor} & \textbf{Requirement} & \textbf{Priority} \\
 \hline}
 
-\subsubsection{FR-1. Accounts and Access}
+\paragraph{FR-1. Accounts and Access}
+Access controls protect the records and saved plans that belong to each student.
+
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
@@ -79,7 +140,9 @@ FR-1.2 & Guest, Student, Admin & The system allows users to sign in and sign out
 \end{longtable}
 \endgroup
 
-\subsubsection{FR-2. Student Profiles and Academic Progress}
+\paragraph{FR-2. Student Profiles and Academic Progress}
+Before planning, students need to check which requirements their results already satisfy.
+
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
@@ -103,7 +166,9 @@ FR-2.7 & Student & A Student views a graph of course relations showing passed, a
 
 % Keep the heading with the table header and first requirement.
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<8\baselineskip\newpage\fi
-\subsubsection{FR-3. Admin Course and Curriculum Management}
+\paragraph{FR-3. Admin Course and Curriculum Management}
+A result can count towards graduation only if PODS applies the correct curriculum for the student's intake and specialisation.
+
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
@@ -125,7 +190,9 @@ FR-3.7 & Admin & An Admin imports course outlines from a standard file. The syst
 \end{longtable}
 \endgroup
 
-\subsubsection{FR-4. Roadmap Recommendation}
+\paragraph{FR-4. Roadmap Recommendation}
+With the starting point established, the student can test whether moving a course leaves a path to graduation.
+
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
@@ -136,7 +203,7 @@ FR-4.2 & Student & The system shows courses and credits by semester, expected gr
 \hline
 FR-4.3 & Student & When no feasible roadmap exists, the system identifies conflicting settings and suggests adjustments. & Must \\
 \hline
-FR-4.4 & Student & A Student sets preferences for credit load, graduation date, summer study, semesters to skip and courses to take. & Must \\
+FR-4.4 & Student & A Student can set a graduation deadline, specify summer study, skip semesters and pin courses. The Student can also express preferences for courses and credit load. & Must \\
 \hline
 FR-4.5 & Student & A Student explores scenarios by changing assumptions about course results or availability. & Could \\
 \hline
@@ -145,7 +212,9 @@ FR-4.6 & Student & The system saves scenario settings and restores them at sign-
 \end{longtable}
 \endgroup
 
-\subsubsection{FR-5. Student Personal Plans}
+\paragraph{FR-5. Student Personal Plans}
+Saving the original roadmap gives the student a baseline for comparing later changes.
+
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
@@ -164,8 +233,10 @@ FR-5.5 & Student & The system flags issues in the affected semester, such as exc
 \endgroup
 
 % =====================================================================
-\subsection{Non-functional Requirements}
+\subsubsection{Non-functional Requirements}
 \label{subsec:nfr}
+
+A roadmap can look plausible even if it misses the only offering of B before graduation. Students need to check the reason for each placement and explore alternatives without overwriting their actual results. These risks motivate the requirements for correctness, explainability and data integrity.
 
 The following 20 requirements define seven quality attributes. The verification column describes how to check each requirement. Section~\ref{subsec:impl-testing} describes the tests and Table~\ref{tab:eval-objectives} lists the planned system measurements.
 
@@ -175,7 +246,7 @@ The following 20 requirements define seven quality attributes. The verification 
 \hline}
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-1. Rule Correctness and Consistency}
+\paragraph{NFR-1. Rule Correctness and Consistency}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -190,7 +261,7 @@ NFR-1.3 & The system must reject invalid academic data and isolate changes to ea
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-2. Explainability and Transparency}
+\paragraph{NFR-2. Explainability and Transparency}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -203,7 +274,7 @@ NFR-2.2 & Each roadmap must identify the academic data and assumptions used to g
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-3. Security and Privacy}
+\paragraph{NFR-3. Security and Privacy}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -222,7 +293,7 @@ NFR-3.5 & Solver requests must exclude student identifiers, account details and 
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-4. Personal Data Integrity}
+\paragraph{NFR-4. Personal Data Integrity}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -235,7 +306,7 @@ NFR-4.2 & Roadmap computation must leave academic records, saved plans and curri
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-5. Performance and Reliability}
+\paragraph{NFR-5. Performance and Reliability}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -252,7 +323,7 @@ NFR-5.4 & If the Solver is unavailable, other functions must remain usable and t
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-6. Maintainability}
+\paragraph{NFR-6. Maintainability}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -265,7 +336,7 @@ NFR-6.2 & Automated tests must cover authorization, myBK import, solver input co
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\subsubsection{NFR-7. Usability}
+\paragraph{NFR-7. Usability}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
@@ -278,10 +349,51 @@ NFR-7.2 & Each screen must distinguish loading, empty and error states. & UI sta
 \endgroup
 
 % =====================================================================
-\subsection{Use Case Diagram}
+\subsection{System Analysis}
+\label{subsec:system-interactions}
+
+The requirements describe what PODS must do. We now examine how students and administrators carry out these tasks, from preparing the data for a roadmap to revising a request that cannot be satisfied.
+
+\subsubsection{System Overview}
+\label{subsec:system-overview}
+
+PODS helps students compare possible paths to graduation before they register for courses. Students can explore alternatives without changing their academic records or submitting a registration request to the university.
+
+\textbf{Establishing the starting point.} Administrators import standardised curriculum and course outline files prepared from university sources (SG1). Students select their curriculum and either enter their results manually or upload an Excel workbook downloaded from myBK (SG2). PODS has no direct connection to myBK. Students review their records to check which requirements they have already met and which remain.
+
+\textbf{Comparing alternatives.} Students specify any fixed requests, such as a graduation deadline, and preferences, such as a lighter workload in a particular semester. They can save a roadmap, revise their choices and compare workloads and projected graduation dates across plans (CG1). PODS indicates which preferences each roadmap meets. If no roadmap satisfies the academic rules and fixed requests together, PODS explains the conflict and suggests adjustments where possible (CG2).
+
+\subsubsection{Actors \& Roles}
+\label{subsec:actors}
+
+Some stakeholders influence the recommendation without using PODS directly. Access depends on which records a person needs to read or change.
+
+A Guest can sign in or register a Student account. Only the operator creates Admin accounts. Table~\ref{tab:actor-access} distinguishes shared reference data from each Student's profile, results, scenarios and plans. The Solver service operates inside the system boundary.
+
+\begin{table}[H]
+\centering\small
+\caption{Access to shared and personal records}\label{tab:actor-access}
+\begin{tabular}{|P{.16\linewidth}|P{.30\linewidth}|P{.44\linewidth}|}
+\hline
+\textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
+\hline
+Guest & Read public listings & None \\
+\hline
+Student & Read & Read and write own records only \\
+\hline
+Admin & Read and write & None \\
+\hline
+\end{tabular}
+\end{table}
+\subsubsection{Use Cases and Diagrams}
 \label{subsec:uc-diagram}
 
-\subsubsection{Use Cases}
+The use cases show which actor initiates each task and how the tasks fit together when a student revises a roadmap.
+
+\makeatletter
+\providecommand*{\toclevel@subsubsubsection}{4}
+\makeatother
+\subsubsubsection{Use Case List}
 \label{subsubsec:uc-list}
 
 
@@ -324,7 +436,7 @@ UC12 & Import Course Outlines & Admin & Load course outlines from one file in a 
 \end{longtable}
 \endgroup
 
-\subsubsection{Diagrams}
+\subsubsubsection{Use Case Diagrams}
 \label{subsubsec:uc-diagrams}
 
 Appendix~\ref{app:uc-specs} pairs the remaining diagrams with their use cases.
@@ -338,7 +450,6 @@ Appendix~\ref{app:uc-specs} pairs the remaining diagrams with their use cases.
 \end{figure}
 
 
-\paragraph{Recommended Roadmap}
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/5-uc-roadmap.pdf}
@@ -347,7 +458,6 @@ Appendix~\ref{app:uc-specs} pairs the remaining diagrams with their use cases.
 \end{figure}
 Generating a roadmap can be extended with preferences, what-if assumptions and pinned courses, always includes the explanation, and is extended by the infeasible case when no roadmap exists.
 
-\paragraph{Personal Plans}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/6-uc-plans.pdf}
@@ -357,12 +467,12 @@ Generating a roadmap can be extended with preferences, what-if assumptions and p
 A Student saves, reopens and compares plans. Saving can set a baseline, and comparing can include the teaching plan of the curriculum.
 
 % =====================================================================
-\subsection{Use Case Descriptions}
+\subsubsection{Use Case Descriptions}
 \label{subsec:uc-descriptions}
 
-UC07 and its extension UC07a connect the planning model (Section~\ref{sec:degree-planning-model}) to the Student. The Backend enforces Table~\ref{tab:actor-access} using the authenticated session for all use cases, including those in Appendix~\ref{app:uc-specs} (NFR-3.1).
+UC07 describes how students generate a roadmap and review any unmet preferences. If no roadmap satisfies all mandatory constraints, UC07a helps students understand the conflict and revise their requests. The Backend enforces Table~\ref{tab:actor-access} using the authenticated session for all use cases, including those in Appendix~\ref{app:uc-specs} (NFR-3.1).
 \clearpage
-\subsubsection{UC07 --- Generate Recommended Roadmap}
+\paragraph{UC07 --- Generate Recommended Roadmap}
 \label{uc:07}
 \begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
@@ -386,7 +496,7 @@ UC07 and its extension UC07a connect the planning model (Section~\ref{sec:degree
 \hline
 \end{longtable}
 
-\subsubsection{UC07a --- Handle Infeasible Scenario}
+\paragraph{UC07a --- Handle Infeasible Scenario}
 \label{uc:07a}
 \begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
 \hline
@@ -412,10 +522,12 @@ UC07 and its extension UC07a connect the planning model (Section~\ref{sec:degree
 
 
 % =====================================================================
-\subsection{Activity Diagrams}
+\subsubsection{Activity Diagrams}
 \label{subsec:activity}
 
-\subsubsection{Student}
+The activity diagrams show how individual use cases fit together. Students can revisit a planning decision, while administrators must prepare the curriculum before importing course outlines.
+
+\paragraph{Student}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{image/activity/1-act-student.pdf}
@@ -423,7 +535,7 @@ UC07 and its extension UC07a connect the planning model (Section~\ref{sec:degree
     \label{fig:act-student}
 \end{figure}
 
-\subsubsection{Admin}
+\paragraph{Admin}
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth,height=0.85\textheight,keepaspectratio]{image/activity/2-act-admin.pdf}
@@ -434,11 +546,11 @@ UC07 and its extension UC07a connect the planning model (Section~\ref{sec:degree
 Curricula precede outline imports because each outline is checked against the corresponding curriculum.
 
 % =====================================================================
-\subsection{Sequence Diagrams}
+\subsubsection{Sequence Diagrams}
 \label{subsec:sequence}
 
 Figures~\ref{fig:seq-mybk} and~\ref{fig:seq-roadmap} show the transaction boundary for import and the service boundary for planning. Appendix~\ref{app:sequence} contains the remaining seven sequences.
-\subsubsection{Import Progress from myBK}
+\paragraph{Import Progress from myBK}
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/2-seq-mybk.pdf}
@@ -447,10 +559,14 @@ Figures~\ref{fig:seq-mybk} and~\ref{fig:seq-roadmap} show the transaction bounda
 \end{figure}
 
 The workbook supplies block codes but omits the curriculum identifier. The profile therefore determines which rules apply. Preview and confirmation parse the workbook independently, so the Backend retains no uploaded file between requests (NFR-3.3).
-\subsubsection{Generate Recommended Roadmap}
+\paragraph{Generate Recommended Roadmap}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/5-seq-roadmap.pdf}
+    \includegraphics[width=\textwidth,height=0.69\textheight,keepaspectratio]{image/sequence/5-seq-roadmap.pdf}
     \caption{Sequence diagram: generate recommended roadmap}
     \label{fig:seq-roadmap}
 \end{figure}
+
+\subsection{Summary and Design Implications}
+
+Students need to revise a scenario without altering their records or the shared curriculum. Section~\ref{sec:sys-design} shows how PODS keeps these data separate and combines them for each planning request.

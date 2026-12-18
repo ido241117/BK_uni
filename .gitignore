@@ -58,3 +58,10 @@ Latex/*.fdb_latexmk
 Latex/*.synctex.gz
 Latex/*.bbl
 Latex/*.blg
+/Latex/build/
+/Latex/*.lof
+/Latex/*.lot
+/Latex/*.xdv
+/Latex/*.synctex.gz(busy)
+!/Latex/main.pdf
+!/Latex/.gitattributes
