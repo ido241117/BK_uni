@@ -20,7 +20,7 @@
 \section{Degree Planning Model and Methods}
 \label{sec:degree-planning-model}
 
-On the roadmap page shown in Figure~\ref{fig:ui-roadmap}, a student can move a course to a different semester and request a new schedule. Suppose the student pins two courses to the next regular semester and leaves the preceding summer closed. Can the student still complete the prerequisites in time? If the answer is no, which settings would make the plan feasible? We return to this example in Section~\ref{sec:rule-explanations}.
+This section covers the research side of the work: how a degree plan is defined, computed, and explained. It can be read on its own after the Introduction. The software that lets students use the planner is the subject of Sections~\ref{sec:sys-analysis}--\ref{sec:implementation}.
 
 Four questions lead through the section, from the problem to its solution:
 \begin{enumerate}
@@ -29,7 +29,7 @@ Four questions lead through the section, from the problem to its solution:
   \item \emph{How is the approach implemented?} Section~\ref{sec:solver-encoding} encodes the CSP for two solvers, clingo and CP-SAT. It compares the two styles of programming and shows what each of them makes easy or difficult.
   \item \emph{What if no plan exists?} Section~\ref{sec:rule-explanations} presents two methods that name the rules in conflict and the decisions that the student could change.
 \end{enumerate}
-Section~\ref{sec:implementation} shows how PODS submits a request and handles the answer. The results of the solvers and of both methods follow in Section~\ref{sec:evaluation}. The limits of the model are discussed after them, in Section~\ref{sec:modeling-discussion}.
+The results of the solvers and of both methods follow in Section~\ref{sec:evaluation}. The limits of the model are discussed after them, in Section~\ref{sec:modeling-discussion}.
 
 \subsection{The Planning Problem}
 \label{subsec:planning-problem}
@@ -1137,6 +1137,9 @@ Four compulsory courses $A$, $B$, $C$, and $D$ have three credits each, and a se
 \end{gather*}
 There are two repairs. Either the summer is opened, so that $A$ and $C$ come first, or both pins are removed. The heuristic finds the first repair, because it is a single change. It cannot find the second, because the removal of one pin leaves the other conflict in place.
 
-PODS uses the heuristic because each suggested change corresponds to a setting on the roadmap page. In the example above, the student can open the summer and request a new schedule. The formal method remains available in the ASP planner but is not yet connected to the web application. Section~\ref{subsubsec:impl-solver-call} follows the request through the Backend, and Section~\ref{sec:q2-infeasible} evaluates both methods.
+\paragraph{Which method is implemented where.}
+Both methods are defined on the constraints and not on one solver. In this phase, the formal method is part of the ASP planner, whose named violations provide the required instances. The heuristic method works around either solver.
+
+\textbf{The software uses the heuristic method.} There, an answer should be a button that the student can press, such as ``open this summer'' or ``remove the deadline'', and each option of the heuristic corresponds to one setting of the planning page. The formal method is part of the planner's code, but it is not yet connected to the web application. Section~\ref{sec:q2-infeasible} measures both methods and suggests how they could be combined.
 
 \newpage

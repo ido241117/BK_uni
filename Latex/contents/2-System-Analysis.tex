@@ -5,9 +5,13 @@
 \subsection{System Overview}
 \label{subsec:system-overview}
 
-PODS recommends a semester-by-semester roadmap from the next term to graduation. It combines the rules of the Student's curriculum with recorded progress and individual preferences (CG1--CG2 and SG1--SG2, Section~\ref{subsec:objectives}). A feasible roadmap must satisfy the mandatory rules. If a preference cannot be met, the Student needs to know which trade-off the plan makes. If no feasible plan exists, the Student needs to know which settings conflict.
+When a student postpones a prerequisite, the preferred semester changes. The prerequisite relation still holds, and the dependent course may still be offered only once a year. To assess the effect on graduation, PODS must combine two sources of information.
 
-Two workflows share the same curriculum data (Section~\ref{subsec:activity}). Admins import standardised curriculum and course outline files prepared from university sources. Students select a curriculum and supply their results manually or through a myBK workbook. PODS has no direct connection to myBK. Official registration remains with the university.
+\textbf{Establishing the starting point.} Admins import standardised curriculum and course outline files prepared from university sources (SG1). Students select a curriculum and enter their results manually or import a myBK workbook (SG2). PODS has no direct connection to myBK. The student can review the imported record before using it to generate a roadmap.
+
+\textbf{Assessing the change.} The student needs to see whether moving the prerequisite changes the projected graduation semester. A feasible roadmap should show the resulting workload and any unmet preferences (CG1). If the student imposes a deadline that makes the request infeasible, PODS should explain the conflict and identify changes the student can try (CG2). Official registration remains with the university.
+
+These tasks guide the analysis of stakeholders and actors (Sections~\ref{subsec:stakeholders} and~\ref{subsec:actors}) and the functional requirements in Section~\ref{subsec:fr}. We first clarify how curriculum requirements correspond to the progress data that students see in myBK.
 
 \subsubsection{Curriculum Terminology}
 \label{subsec:terminology}
@@ -46,7 +50,9 @@ A Guest can sign in or register a Student account. Only the operator creates Adm
 \textbf{Actor} & \textbf{Reference data} & \textbf{Personal data} \\
 \hline
 Guest & Read public listings & None \\
+\hline
 Student & Read & Read and write own records only \\
+\hline
 Admin & Read and write & None \\
 \hline
 \end{tabular}

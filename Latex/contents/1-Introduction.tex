@@ -3,40 +3,25 @@
 
 \subsection{Context \& Motivation}
 \label{subsec:context-and-motivation}
-Most Vietnamese universities, including Ho Chi Minh City University of Technology (HCMUT), run a credit-based training system. Every semester, students choose their own courses from a program curriculum, within the limits set by the relations between courses, the credit load allowed per semester and the semesters in which courses are offered. The flexibility of the credit-based system is valuable, but it leaves students to decide, every semester, which courses to take, in what order and how many credits to carry. Poor choices have consequences that last several semesters: missing a prerequisite of a course that is offered only once a year, falling behind the curriculum's study plan, or graduating late. 
+At Ho Chi Minh City University of Technology (HCMUT), students choose their courses each semester under a credit-based system. Consider a student who wants to reduce next semester's workload by postponing a prerequisite. The lighter schedule may satisfy the credit limit and every registration rule. If the dependent course runs only once a year, however, missing its next offering could delay graduation by a year.
 
-The motivation of this work is therefore \textit{to give every student a degree plan of their own that they can rely on}: one that starts from where they actually stand and leads to graduation within the regulations. Acting on this motivation requires two things, which give the two directions of this work:
-\begin{itemize}
-    \item \textbf{A decision-support system.} A reliable plan helps only if students can actually obtain and use it. The support has to fit into their routine of registration, work from the data they already have, and let them try alternatives before they commit to one. This calls for a system that students use, not only an algorithm.
-    \item \textbf{An analysis of the degree-planning problem.} A plan is only as reliable as the reasoning behind it. Regulations are written as prose for human readers, so they must first be turned into a precise model that a solver can use and that can name the rules behind each answer. How to represent and solve this problem so that the result is not tied to one curriculum or one solver is a research question in its own right.
-\end{itemize}
-We introduce \textbf{PODS (Planning Optimized Degree-path System)}, an explainable, rule-based system that supports students in exploring and generating semester-by-semester course plans towards graduation.
+Before dropping the prerequisite, the student needs to answer a question that extends beyond registration day. \emph{Can I still graduate on time if I move this course?} The answer depends on the courses already completed, the remaining curriculum requirements and the semesters in which each course can be taken. If the change would delay graduation, the student also needs to know which other course could be moved instead.
 
-Following the two directions above, this work has a core and a system built around it:
-\begin{itemize}
-    \item \textbf{The system: PODS around the core.} A web application imports curricula and the student's myBK progress, runs the core features on them, and lets students keep and compare their plans.
-    \item \textbf{The core: the degree-planning problem.} We formalize HCMUT's regulations as a constraint satisfaction problem (CSP), implement it independently as an OR-Tools CP-SAT model and as a clingo ASP encoding, and explain infeasible requests in terms of named rule families. Generating, checking, repairing and explaining degree plans are the core features of PODS.
-\end{itemize}
+We call the task of assigning the remaining courses to semesters through graduation \emph{degree planning}. The first semester of a feasible \emph{degree plan} supplies a recommendation for the next registration. Throughout this report, \emph{course planning} and \emph{course recommendation} refer to this longer planning horizon unless stated otherwise.
 
-It is also worth noting that recommendation systems supporting academic advising encompass various types of recommendations, among which course recommendation is the primary subject of this report. Within this category, we distinguish between two levels of recommendation:
-\begin{itemize}
-    \item Next-semester course recommendation: Recommending courses for a student's upcoming semester based on their current academic status and course eligibility.
-    \item Semester-by-semester course planning: Generating a multi-semester course plan that guides a student from their current academic status towards graduation. This broader planning task encompasses next-semester course recommendation as its immediate component.
-\end{itemize}
-For terminological consistency, unless explicitly stated otherwise, the terms \emph{course recommendation}, \emph{course planning}, and \emph{degree planning} in this report refer to the latter concept: semester-by-semester course planning towards graduation. Its output is a \emph{degree plan}, which assigns every course the student still needs to a semester, from the next semester to graduation; the courses of its first semester are the recommendation for the coming registration. Sections~\ref{sec:sys-analysis}, \ref{sec:sys-design} and~\ref{sec:implementation} call a generated degree plan a \emph{roadmap}, the name students see in PODS, and a roadmap that a student saves a \emph{plan}. A \emph{solver} (or \emph{planner}) is one encoding of the planning problem together with the engine that runs it: our CP-SAT program on OR-Tools, or our ASP encoding on clingo. The curriculum terms used throughout, such as course groups and knowledge blocks, are defined in Section~\ref{subsec:terminology}.
+The aim of this work is to help students compare such choices before they register. To decide what kind of support this requires, we first examine how existing approaches select courses, check academic requirements and construct schedules across semesters.
 
-% =====================================================================
-
-\subsection{Related Works and Existing Systems}
+\subsection{Related Work and Existing Systems}
 \label{subsec:related}
 
-Besides degree planning itself (Section~\ref{subsec:context-and-motivation}), work relevant to course recommendation is published under two neighbouring terms that are closest to our problem:
+Two areas of work address different parts of the student's decision.
+
 \begin{itemize}
     \item \textbf{Academic advising} is the guidance that universities give students about their studies, in which selecting courses and planning towards graduation are central tasks. Much of the course-recommendation literature is framed as academic advising systems; in the systematic review by Iatrellis et al.~\cite{Iatrellis2017AAS}, selecting courses is the most frequently studied objective.
     \item \textbf{Degree audit} checks a student's record, or a proposed plan, against the requirements of a program, without constructing a plan itself. It is the core of most commercial planning tools~\cite{OraclePSAA,DegreeWorksScribe}.
 \end{itemize}
-The review goes from broad to specific: approaches to academic advising and course recommendation (Section~\ref{subsec:rw-approaches}), the constraint-based degree-planning literature this project builds on (Section~\ref{subsec:rw-constraint}), and existing degree-audit and planning systems internationally, in Vietnam and at HCMUT (Section~\ref{subsec:rw-systems}).
-% ---------------------------------------------------------------------
+We use the example of the postponed prerequisite to distinguish three capabilities. Can a method identify a suitable course, establish whether it fits into a complete plan, and explain what would have to change if it does not?
+
 \subsubsection{Academic Advising Systems and Course Recommendation}
 \label{subsec:rw-approaches}
 
@@ -68,9 +53,8 @@ Two findings of the reviews bear on this project:
     \item \textbf{Data-driven families dominate, but they do not know the rules.} Collaborative filtering and machine-learning approaches account for 26 of the 35 studies reviewed by Algarni and Sheldon~\cite{Algarni2023CourseSel}. These families need large historical datasets, suffer from cold start, and can recommend a course whose prerequisites are unmet~\cite{Iatrellis2017AAS,Algarni2023CourseSel}.
     \item \textbf{Evaluation is mostly offline and accuracy-centred.} 81.5\% of the studies reviewed by Alloug et al.\ were evaluated only offline~\cite{Alloug2026Lifecycle}.
 \end{enumerate}
-Rule-based systems, in contrast, produce output that is valid by construction with respect to the encoded rules, at the price of knowledge engineering and maintenance~\cite{Iatrellis2017AAS}. Because historical student records at HCMUT are not available to this project, and because a recommendation that violates the regulations is worse than none, \textbf{PODS follows the knowledge- and constraint-based family}, which the next subsection reviews in detail.
+Rule-based systems, in contrast, produce output that is valid by construction with respect to the encoded rules, at the price of knowledge engineering and maintenance~\cite{Iatrellis2017AAS}. This trade-off matters at HCMUT. Historical student records are unavailable to this project, while the curriculum and registration rules are available. The next subsection examines how researchers use such rules to construct complete plans.
 
-% ---------------------------------------------------------------------
 \subsubsection{Constraint-Based Degree Planning}
 \label{subsec:rw-constraint}
 
@@ -124,8 +108,7 @@ objective balances poorly and compared it with the maximum, the sum of absolute 
 and the sum of squared deviations from the mean load; the squared deviation
 gave the best balance overall~\cite{monette2007bacp}. A generalized version on
 real instances with several curricula that share courses adopts the quadratic
-objective~\cite{Chiarandini2012BACP}. Additionally,
-PODS borrows the form of some of these load-balance objectives for its own load goals.
+objective~\cite{Chiarandini2012BACP}. These objectives provide ways to compare the workload of feasible plans.
 
 % ---------------------------------------------------------------------
 \subsubsection{Existing Degree-Audit and Planning Systems}
@@ -168,26 +151,39 @@ In Vietnam, dedicated academic planning and advising platforms remain scarce. Mo
 
 \paragraph{HCMUT's myBK portal.}
 \label{subsubsec:rw-mybk}
-One such registration portal is myBK, the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete; PODS imports this progress from the Excel file that students download from myBK rather than asking them to reconstruct it manually. Its registration checks apply the institutional rules outlined in Section~\ref{subsubsec:target-curriculum}. To the best of our knowledge, however, myBK does not produce a multi-semester degree plan. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how those rules constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective SG2. Its \emph{knowledge blocks} are the categories in which myBK reports completion; they are related to, but not interchangeable with, the course groups of the curriculum document, which are sets of courses that are either all compulsory or offered as electives.
+One such registration portal is myBK, the academic portal of HCMUT. In terms of course planning support, the portal provides a \emph{curriculum completion progress} report that shows which courses are passed and which knowledge blocks are still incomplete. Students can download this report as an Excel file. Its registration checks apply the institutional rules outlined in Section~\ref{subsubsec:target-curriculum}. To the best of our knowledge, however, myBK does not produce a multi-semester degree plan. Students build such a plan themselves from the curriculum, the progress report and the sample study plan, and must work out on their own how those rules constrain future semesters. Because the progress report already records each student's real status, it is the natural input for objective SG2. Its \emph{knowledge blocks} are the categories in which myBK reports completion; they are related to, but not interchangeable with, the course groups of the curriculum document, which are sets of courses that are either all compulsory or offered as electives.
 
 \subsection{Problem Statement}
 \label{subsec:problem}
 
-This project addresses four problems. Problems 1 and 2 concern the data that any planner depends on, and problems 3 and 4 concern the degree-planning problem itself. Each of them leads to exactly one objective in Section~\ref{subsec:objectives}.
+The myBK progress report tells the student which requirements remain open. To decide whether the prerequisite can wait, the student must also work out when those requirements can be met. This gap between checking progress and constructing a schedule gives rise to four problems.
 
 \begin{enumerate}
     \item \textbf{Curriculum rules are scattered and varied.} Course groups, specializations, course relations and graduation conditions are spread over several documents, and they change with every intake and every program. Students can hardly check by themselves whether they satisfy the rules, and a recommendation tool built on wrong data gives wrong advice that nobody notices. This leads to objective SG1.
     \item \textbf{The academic progress of a student lives in myBK.} Re-entering it by hand is slow and error-prone, especially the status of each course and the courses in progress. Yet any recommendation is only right if the system knows where the student actually stands. This leads to objective SG2.
-    % TODO: agree on the wording of item 3 with the team (it describes the solver's problem).
-    \item \textbf{Planning towards graduation is a combinatorial problem.} Finding a degree plan from the next semester to graduation that satisfies every rule and every preference requires exploring a very large number of combinations. Ad-hoc or manual planning can only try a few alternatives and easily misses violations in later semesters. This leads to objective CG1.
+    \item \textbf{Course choices interact across semesters.} Moving a prerequisite can eliminate a later offering, and moving another course to make room can exceed a credit limit. A planner must search for a complete schedule that satisfies the mandatory rules and compare feasible alternatives against the student's preferences. This leads to objective CG1.
+
     \item \textbf{Existing tools provide limited explanations.} Registration portals and degree audits may identify why a particular action is disallowed, such as exceeding the credit limit or failing to satisfy course registration requirements. However, these explanations are often limited to reporting individual rule violations. They do not necessarily clarify how multiple constraints interact, which specific requirements prevent a student's preferred plan, or what alternatives are available to resolve the issue. Consequently, students may still need to seek additional guidance to understand the results and decide how to adjust their plans. This motivates objective CG2.
 \end{enumerate}
 
-In short, what is missing is a decision-support system that is \textbf{compliant with the regulations, based on the student's actual progress, and explainable in terms of which and how many rules are violated}, helping students choose courses and plan their way to graduation.
+\subsection{Proposed Approach}
+\label{subsec:proposed-approach}
+
+We propose \textbf{PODS (Planning Optimized Degree-path System)} to help HCMUT students explore the consequences of a registration decision. The student starts with a curriculum and an academic record, generates a schedule, then changes one or more choices and compares the outcome. We call the generated schedule a \emph{roadmap} and a saved roadmap a \emph{plan} in the application.
+
+\paragraph{Choosing a planning method.}
+A course ranking can suggest what to take next. A degree audit can check a proposed schedule against the curriculum. In the example from Section~\ref{subsec:context-and-motivation}, the student has yet to construct the alternative schedule that an audit could check. We therefore use constraint-based search to assign courses to semesters. Prerequisites, offerings and credit limits restrict the feasible assignments. Preferences such as a lighter workload help distinguish among them.
+
+\paragraph{Comparing two ways to solve the same problem.}
+We express the rules as a constraint satisfaction problem (CSP) and implement it twice. The OR-Tools CP-SAT model uses Boolean variables to record course placements and linear constraints to relate them. The Answer Set Programming (ASP) encoding uses facts and rules in clingo to describe admissible schedules. Each encoding together with its engine is a \emph{solver}. We give both solvers the same student records and compare feasibility, objective values and running time. An independent validator checks the returned plans so that two different schedules can both be recognised as valid.
+
+\paragraph{Explaining an infeasible request.}
+Suppose the student fixes a graduation deadline and postpones the prerequisite. If no schedule satisfies both choices, the student may ask which rules conflict or which change would restore feasibility. We study two methods for these questions. The formal method identifies conflicting constraints. The heuristic tests one change at a time and can suggest an action the student can take in PODS. It can miss a repair that requires several simultaneous changes. Section~\ref{sec:rule-explanations} develops both methods.
+
 \subsection{Objectives}
 \label{subsec:objectives}
 
-The overall objective is to give every HCMUT student a degree plan they can rely on: one that starts from their actual progress, complies with the regulations, follows their preferences and explains itself. Following the two directions of Section~\ref{subsec:context-and-motivation}, this objective is divided into common goals, which both parts of the work serve, and goals specific to each part.
+The proposed approach depends on accurate academic data and a planner that can justify its answers. The common goals describe what students should receive. The research goals specify how we model and test the planner, and the system goals specify how PODS obtains the data it needs.
 
 \paragraph{Common goals}
 Each common goal is achieved by the core and delivered to students by the system.
@@ -287,13 +283,6 @@ The scope of this phase is summarized below.
 \subsection{Report Structure}
 \label{subsec:report-structure}
 
-Section~\ref{sec:intro} introduces the planning problem and the scope of PODS. The remaining sections follow a student's request for a roadmap from the interface to the solver and back.
-\begin{itemize}
-    \item Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} identify what students need to specify and show how PODS collects their academic records and planning preferences.
-    \item Section~\ref{sec:degree-planning-model} defines what makes a roadmap valid, how CP-SAT and ASP search for one, and how to explain and repair conflicting requests.
-    \item Section~\ref{sec:implementation} traces the request through the Backend and Solver service, then describes testing and deployment.
-    \item Section~\ref{sec:evaluation} checks the correctness of the plans, compares the solvers, and examines the results for a synthetic cohort. It also evaluates PODS as a system and illustrates the workflow with one real student record.
-    \item Section~\ref{sec:modeling-discussion} discusses the findings and the limits of the evidence. Section~\ref{sec:conclusion} summarises the contributions and outlines the next phase.
-\end{itemize}
+Sections~\ref{sec:sys-analysis} and~\ref{sec:sys-design} translate the objectives into requirements and a system design. Section~\ref{sec:degree-planning-model} develops the planning methods, and Section~\ref{sec:implementation} shows how PODS uses them. Sections~\ref{sec:evaluation} and~\ref{sec:modeling-discussion} evaluate the results and discuss their limits. Section~\ref{sec:conclusion} outlines the next phase.
 
-After the conclusion, the report gives a list of references followed by nine appendices that provide supporting detail. Appendix~\ref{app:uc-specs} gives the use-case specifications for PODS; Appendix~\ref{app:sequence} collects the system sequence diagrams; Appendix~\ref{app:data-dictionary} defines the database tables; Appendix~\ref{app:deployment} describes configuration and deployment; Appendix~\ref{app:formal-regulation} records the original study-regulation formulation and a worked example; Appendix~\ref{app:hcmut-instance} supplies the HCMUT instance constants, specialization lists, course relations, and grading map; Appendix~\ref{app:solver-encoding-ablation} presents the full side-by-side encoding comparison, the constraint cases by rule, and the ASP ablation study; Appendix~\ref{app:synthetic-students} documents the synthetic-student generator, its verification and validation, and the assumptions behind its permitted claims; and Appendix~\ref{app:llm-prompt-example} records the protocol of the LLM comparison and reproduces a complete prompt.
+The first step is to separate the choices a student can change from the rules the university sets. This distinction determines who supplies each input and what PODS can suggest when a request is infeasible.

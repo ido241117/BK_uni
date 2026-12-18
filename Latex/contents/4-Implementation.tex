@@ -221,4 +221,4 @@ The two PostgreSQL suites use separate databases because they target different s
 \subsection{Configuration and Deployment}
 \label{subsec:impl-configuration}
 
-The Backend validates the database connection settings, signing secret, allowed origins and solver credentials at start-up. The bundled solver checks its API key on protected requests. The default client timeout of 65 seconds exceeds the longest subprocess limit of 45 seconds, allowing a solver timeout to reach the client as a structured result. Appendix~\ref{app:deployment} gives the configuration and database setup.
+The demo at \href{https://pods.io.vn}{\texttt{pods.io.vn}} uses Google Cloud Platform (GCP). The web application and solver run as separate Cloud Run services in Singapore. The Backend validates its settings at startup. The solver requires an API key. The client waits 65 seconds so the solver can report a timeout after up to 45 seconds (Appendix~\ref{app:deployment}).
