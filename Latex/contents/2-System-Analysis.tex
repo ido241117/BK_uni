@@ -93,12 +93,16 @@ If 15 credits is a firm limit and summer study is ruled out, the student cannot 
 \subsection{Requirements Analysis}
 \label{subsec:requirements-analysis}
 
-A change to a curriculum can affect an entire intake, while a change to a graduation deadline should affect only one student's scenario. This distinction helps identify who is responsible for each kind of data, which actions PODS must support and how to protect student records.
+Students can reconsider their credit limit or decide to study in summer. The academic rules for their intake still apply whichever option they choose. To support these decisions, PODS must combine shared curriculum data with each student's academic record and personal choices. We first examine who maintains this information and who uses it to make planning decisions.
 
 \subsubsection{Stakeholders}
 \label{subsec:stakeholders}
 
-The university defines the rules, administrators maintain their representation in PODS, and students review their records and decide which requests to revise. These responsibilities determine who can resolve a problem with a recommendation.
+Students and data administrators use PODS directly. Students bring their own results from myBK and explore different plans. Changing a graduation deadline affects only the student's own scenario, whereas correcting a prerequisite in PODS can affect every student following that curriculum.
+
+The Office of Academic Affairs is an indirect stakeholder. It manages and publishes the curriculum information that PODS uses but does not operate the system.
+
+The \emph{data administrator} is the PODS operator who maintains the system's copy of the curriculum data. In the current project, the student who developed PODS performs this role using the same public sources available to other students. Corrections made in PODS leave the university's official records unchanged.
 
 \begin{table}[H]
 \centering\small
@@ -107,11 +111,11 @@ The university defines the rules, administrators maintain their representation i
 \hline
 \textbf{Stakeholder} & \textbf{Need} & \textbf{Responsibility} \\
 \hline
-Students & Identify missing requirements, check eligibility and compare alternative schedules. & Supply accurate records and verify recommendations before registration. \\
+Students & Identify outstanding requirements, check course eligibility and compare possible paths to graduation. & Review their academic records, set planning priorities and decide which courses to register for. \\
 \hline
-Data administrators & Detect conflicting rules and correct one curriculum without changing others. & Keep shared records consistent with official publications. \\
+Data administrators & Identify missing or conflicting curriculum data and trace each rule to its source. & Enter and update curriculum data in PODS, check them against official publications and correct discrepancies. \\
 \hline
-Office of Academic Affairs & Keep official decisions distinct from advisory results. & Provide the authoritative curricula, outlines and results as an indirect stakeholder. \\
+Office of Academic Affairs & Students should be able to distinguish official requirements from PODS recommendations. & Maintain and publish curriculum information and academic regulations for each intake. \\
 \hline
 \end{tabular}
 \end{table}
@@ -119,7 +123,9 @@ Office of Academic Affairs & Keep official decisions distinct from advisory resu
 \subsubsection{Functional Requirements}
 \label{subsec:fr}
 
-To compare alternative roadmaps, a student needs a private profile, a record of completed courses and the applicable curriculum. Once these inputs are available, the student can generate a roadmap and save alternatives for comparison. MoSCoW priorities indicate scope. \emph{Must} covers essential goals and security, \emph{Should} marks useful additions and \emph{Could} denotes optional work. Priority is independent of implementation status.
+Students need to check their progress, explore routes to graduation and keep plans for comparison. Data administrators maintain the curriculum information these activities depend on. The five groups below cover account access, student progress, curriculum management, roadmap generation and personal plans.
+
+The Actor column identifies the user each requirement serves. \emph{Admin} denotes the data administrator and \emph{Guest} a user who has yet to sign in. We use three MoSCoW priorities for the requirements in scope. \emph{Must} covers capabilities essential to the project objectives, \emph{Should} covers important additions and \emph{Could} covers optional features. These priorities describe scope independently of implementation status.
 
 \newcommand{\frhead}{%
 \hline
@@ -127,107 +133,107 @@ To compare alternative roadmaps, a student needs a private profile, a record of 
 \hline}
 
 \paragraph{FR-1. Accounts and Access}
-Access controls protect the records and saved plans that belong to each student.
+Accounts keep each student's records and plans private and give data administrators access to shared curriculum data.
 
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-1.1 & Guest & The system allows users to create an account with an email address and a password; a new account has the Student role. & Must \\
+FR-1.1 & Guest & Guests can create a student account with an email address and a password. & Must \\
 \hline
-FR-1.2 & Guest, Student, Admin & The system allows users to sign in and sign out. & Must \\
+FR-1.2 & Guest, Student, Admin & Guests can sign in. Students and administrators can sign out. & Must \\
 \hline
 \end{longtable}
 \endgroup
 
 \paragraph{FR-2. Student Profiles and Academic Progress}
-Before planning, students need to check which requirements their results already satisfy.
+To find out what remains, students need to match their results to the curriculum for their intake.
 
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-2.1 & Student & A Student selects or updates their curriculum, specialization and current semester. & Must \\
+FR-2.1 & Student & Students can select or update their curriculum, specialisation and current semester. & Must \\
 \hline
-FR-2.2 & Student & A Student records or corrects course results manually. & Must \\
+FR-2.2 & Student & Students can record or correct course results and identify courses still in progress. & Must \\
 \hline
-FR-2.3 & Student & A Student imports academic results from a myBK Excel file and reviews the changes before saving them. & Must \\
+FR-2.3 & Student & Students can import results from a myBK Excel file and review changes before saving. & Must \\
 \hline
-FR-2.4 & Student & A Student tracks course statuses, credits by knowledge block and graduation conditions. The system assigns courses to blocks and elective groups according to the curriculum and specialization. & Must \\
+FR-2.4 & Student & Students can check course status, eligibility and unmet graduation requirements. PODS counts credits by knowledge block and elective group according to the student's curriculum and specialisation. & Must \\
 \hline
-FR-2.5 & Student & A Student browses curricula and course details, including teaching plans, specializations, requirements, course outlines, offering history and course relations. & Should \\
+FR-2.5 & Student & Students can browse teaching plans, specialisations and graduation requirements, and consult course outlines, offering history and course relations. & Should \\
 \hline
-FR-2.6 & Student & A Student views their GPA, credits by knowledge block and courses that need attention. & Could \\
+FR-2.6 & Student & Students can review their GPA and identify courses that need attention. & Could \\
 \hline
-FR-2.7 & Student & A Student views a graph of course relations showing passed, available and locked courses and the unmet conditions for each locked course. & Should \\
+FR-2.7 & Student & Students can explore a graph of course relations showing which courses they have passed, which they can take and what prevents them from taking the others. & Should \\
 \hline
 \end{longtable}
 \endgroup
 
 % Keep the heading with the table header and first requirement.
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<8\baselineskip\newpage\fi
-\paragraph{FR-3. Admin Course and Curriculum Management}
-A result can count towards graduation only if PODS applies the correct curriculum for the student's intake and specialisation.
+\paragraph{FR-3. Curriculum and Course Data Management}
+Data administrators need to check the curriculum data in PODS against official publications and correct discrepancies.
 
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-3.1 & Admin & An Admin manages curriculum information, semester credit limits and graduation conditions. & Must \\
+FR-3.1 & Admin & Administrators can maintain curricula, semester credit limits and graduation conditions. & Must \\
 \hline
-FR-3.2 & Admin & An Admin searches and edits the course catalogue and assigns curriculum courses to terms and knowledge blocks. & Must \\
+FR-3.2 & Admin & Administrators can search and edit the course catalogue, assign courses to knowledge blocks and record recommended semesters. & Must \\
 \hline
-FR-3.3 & Admin & An Admin manages elective groups, their member courses and their completion requirements. & Must \\
+FR-3.3 & Admin & Administrators can define elective groups, their member courses and their completion requirements. & Must \\
 \hline
-FR-3.4 & Admin & An Admin manages prerequisite, prior, corequisite and recommended course relations. The system rejects cycles in mandatory relations. & Must \\
+FR-3.4 & Admin & Administrators can edit prerequisite, prior, corequisite and recommended relations. PODS rejects changes that create cycles in mandatory relations. & Must \\
 \hline
-FR-3.5 & Admin & An Admin updates course offering history. & Should \\
+FR-3.5 & Admin & Administrators can update course offering history. & Should \\
 \hline
-FR-3.6 & Admin & An Admin previews and imports a complete curriculum from a standard file. The system rejects the entire import if any entry is invalid. & Must \\
+FR-3.6 & Admin & Administrators can preview and import a complete curriculum in the prescribed file format. PODS rejects the entire file if any entry is invalid. & Must \\
 \hline
-FR-3.7 & Admin & An Admin imports course outlines from a standard file. The system explains why it skips invalid outlines and reports conflicts with curriculum rules. & Should \\
+FR-3.7 & Admin & Administrators can import course outlines in the prescribed file format, review why PODS skipped invalid outlines and identify conflicts with curriculum rules. & Should \\
 \hline
 \end{longtable}
 \endgroup
 
 \paragraph{FR-4. Roadmap Recommendation}
-With the starting point established, the student can test whether moving a course leaves a path to graduation.
+Students need to know whether they can graduate on time and which preferences they may have to reconsider.
 
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-4.1 & Student & The system plans each semester from the next term to graduation, respects curriculum rules and fixed constraints, and explains each course placement. & Must \\
+FR-4.1 & Student & Students can request a roadmap from the next semester to graduation that satisfies academic rules and fixed requests. PODS seeks to meet their preferences and explains each course placement. & Must \\
 \hline
-FR-4.2 & Student & The system shows courses and credits by semester, expected graduation, assumptions and warnings. It marks each preference as met, partly met or unmet. & Must \\
+FR-4.2 & Student & Students can review courses and credits by semester, expected graduation, assumptions and warnings. PODS marks each preference as met, partly met or unmet. & Must \\
 \hline
-FR-4.3 & Student & When no feasible roadmap exists, the system identifies conflicting settings and suggests adjustments. & Must \\
+FR-4.3 & Student & If no roadmap is found, PODS tells students whether infeasibility was proven or the search was inconclusive. For proven conflicts, students can review the rules and requests involved and possible adjustments. & Must \\
 \hline
-FR-4.4 & Student & A Student can set a graduation deadline, specify summer study, skip semesters and pin courses. The Student can also express preferences for courses and credit load. & Must \\
+FR-4.4 & Student & Students can set a graduation deadline and a maximum credit load per semester, allow or exclude summer study, skip semesters and pin courses to semesters. They can also specify preferred courses and credit loads. & Must \\
 \hline
-FR-4.5 & Student & A Student explores scenarios by changing assumptions about course results or availability. & Could \\
+FR-4.5 & Student & Students can test assumptions about course results or future offerings without changing their academic records. & Could \\
 \hline
-FR-4.6 & Student & The system saves scenario settings and restores them at sign-in. & Should \\
+FR-4.6 & Student & Students can resume planning when they sign in again. PODS saves and restores their scenario settings automatically. & Should \\
 \hline
 \end{longtable}
 \endgroup
 
 \paragraph{FR-5. Student Personal Plans}
-Saving the original roadmap gives the student a baseline for comparing later changes.
+Students can keep several roadmaps as personal plans and choose one as a reference for later revisions.
 
 \begingroup\small
 \begin{longtable}{|P{0.10\textwidth}|>{\raggedright\arraybackslash}P{0.12\textwidth}|P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.11\textwidth}|}
 \frhead
 \endhead
-FR-5.1 & Student & A Student saves a roadmap as a named plan, reopens it and deletes it. & Must \\
+FR-5.1 & Student & Students can save, reopen and delete named plans and compare the semester workloads and expected graduation dates of two plans. & Must \\
 \hline
-FR-5.2 & Student & A Student moves, pins or replaces courses and adjusts semester settings. The system shows valid destination semesters and explains why other moves are blocked. & Should \\
+FR-5.2 & Student & Students can move, pin or replace courses and adjust semester settings. PODS identifies valid destination semesters and explains why other moves are blocked. & Should \\
 \hline
-FR-5.3 & Student & A Student marks a plan as the baseline; later roadmaps are kept close to it, and the differences are shown. & Could \\
+FR-5.3 & Student & Students can choose a baseline plan and review changes from it. PODS favours later roadmaps that preserve the baseline where feasible. & Could \\
 \hline
-FR-5.4 & Student & A Student compares two plans, or a plan with the teaching plan of the curriculum. & Could \\
+FR-5.4 & Student & Students can compare two plans by summer credits, warnings and courses taken later than recommended. They can also compare a personal plan with the curriculum's teaching plan. & Could \\
 \hline
-FR-5.5 & Student & The system flags issues in the affected semester, such as excess credits or a course rarely offered that term. & Should \\
+FR-5.5 & Student & Students can check each semester for rule violations, such as excess credits, and risks, such as a course rarely offered that semester. & Should \\
 \hline
 \end{longtable}
 \endgroup
@@ -236,9 +242,9 @@ FR-5.5 & Student & The system flags issues in the affected semester, such as exc
 \subsubsection{Non-functional Requirements}
 \label{subsec:nfr}
 
-A roadmap can look plausible even if it misses the only offering of B before graduation. Students need to check the reason for each placement and explore alternatives without overwriting their actual results. These risks motivate the requirements for correctness, explainability and data integrity.
+A student may try a summer course in one scenario and rule out summer study in another. Both plans must use the same academic record, and neither experiment should change it. To compare the results, the student also needs to know which decisions follow from academic rules and which reflect personal choices.
 
-The following 20 requirements define seven quality attributes. The verification column describes how to check each requirement. Section~\ref{subsec:impl-testing} describes the tests and Table~\ref{tab:eval-objectives} lists the planned system measurements.
+The following requirements cover seven quality attributes. Each verification method describes how to assess a requirement. Section~\ref{subsec:impl-testing} reports the tests performed, and Table~\ref{tab:eval-objectives} specifies the workload and measurements for the system evaluation.
 
 \newcommand{\nfrhead}{%
 \hline
@@ -246,16 +252,18 @@ The following 20 requirements define seven quality attributes. The verification 
 \hline}
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\paragraph{NFR-1. Rule Correctness and Consistency}
+\paragraph{NFR-1. Correctness and Consistency}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-1.1 & Each academic rule must have one authoritative source. The system must flag conflicting rules in imported outlines. & Conflicting outline import \\
+NFR-1.1 & Each academic rule used in planning must be traceable to its source. If a course outline conflicts with the curriculum, PODS must flag the discrepancy and identify which rule it applies. & Compare conflicting sources with the rule applied \\
 \hline
-NFR-1.2 & Administrators must be able to update curricula, knowledge blocks and graduation conditions without code changes. & Configuration test \\
+NFR-1.2 & Progress checks and roadmap generation must count credits under the same curriculum and specialisation. A course may count towards only one elective group at a time. & Check a course eligible for two groups \\
 \hline
-NFR-1.3 & The system must reject invalid academic data and isolate changes to each curriculum. & Constraint and isolation tests \\
+NFR-1.3 & PODS must reject invalid academic data. Changes specific to one curriculum must leave other curricula unchanged. & Test invalid entries and shared courses across intakes \\
+\hline
+NFR-1.4 & Every recommended roadmap must satisfy the applicable academic rules and fixed requests under the stated assumptions. An unmet preference alone must never invalidate a plan. & Independently validate plans against their inputs \\
 \hline
 \end{longtable}
 \endgroup
@@ -266,9 +274,11 @@ NFR-1.3 & The system must reject invalid academic data and isolate changes to ea
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-2.1 & Explanations of course eligibility and roadmap decisions must identify the relevant courses, rules or student preferences. & Scenario review \\
+NFR-2.1 & Explanations of eligibility, course placement and conflicts must cite the relevant rules, requests or preferences. PODS must flag any reason it cannot trace to a source. & Trace sample explanations to their inputs \\
 \hline
-NFR-2.2 & Each roadmap must identify the academic data and assumptions used to generate it. & Input and output review \\
+NFR-2.2 & Students must be able to identify which curriculum, course results and assumptions about future results or offerings underlie a recommendation. & Compare the stated inputs with the scenario \\
+\hline
+NFR-2.3 & A claim of infeasibility must rest on a conclusive result. PODS must distinguish suggested changes from changes verified to restore feasibility. & Compare a timeout, a proven conflict and a verified repair \\
 \hline
 \end{longtable}
 \endgroup
@@ -279,45 +289,45 @@ NFR-2.2 & Each roadmap must identify the academic data and assumptions used to g
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-3.1 & For each private request, the server must authenticate the user and enforce role and ownership restrictions using the session identity. & API access tests \\
+NFR-3.1 & Only the authenticated owner may access a student's records, scenarios and plans. Only administrators may change shared curriculum data. & Test access across accounts and roles \\
 \hline
-NFR-3.2 & The system must hash passwords, protect session cookies, prevent forged writes and rate limit sign-in and costly operations. & Security tests and configuration review \\
+NFR-3.2 & PODS must protect stored passwords and active sessions, reject forged updates and limit repeated sign-in attempts and excessive planning requests. & Review credential protection and test request limits and forged updates \\
 \hline
-NFR-3.3 & The system must collect only necessary personal data and discard uploaded myBK files after processing. & Data retention review \\
+NFR-3.3 & PODS must collect only personal data needed for the requested task and discard uploaded myBK files after processing, including failed imports. & Inspect retained data after valid and invalid imports \\
 \hline
-NFR-3.4 & Communication between the Backend and Solver services must be encrypted and authenticated. The Solver must reject invalid credentials. & Transport review and authentication tests \\
+NFR-3.4 & Planning data transmitted between services must be encrypted. Only authenticated requests may initiate a computation. & Check transport protection and rejection of invalid credentials \\
 \hline
-NFR-3.5 & Solver requests must exclude student identifiers, account details and session credentials. & Request inspection \\
+NFR-3.5 & The data supplied for roadmap computation must exclude student identifiers, account details and session credentials. & Inspect planning inputs for personal identifiers and credentials \\
 \hline
 \end{longtable}
 \endgroup
 
 \ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
-\paragraph{NFR-4. Personal Data Integrity}
+\paragraph{NFR-4. Data Integrity}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-4.1 & Each multi-record update must either succeed in full or leave all affected records unchanged. & Rollback tests \\
+NFR-4.1 & Once validation determines which records to accept, PODS must save all accepted changes together. A write failure must leave the previous data intact. & Simulate write failures after full and partial acceptance \\
 \hline
-NFR-4.2 & Roadmap computation must leave academic records, saved plans and curriculum data unchanged. Saving scenario settings is a separate operation. & Before-and-after comparison \\
+NFR-4.2 & Exploring a scenario must leave academic records, curriculum data and saved plans unchanged, even when PODS saves the scenario settings. & Compare records before and after a scenario change \\
 \hline
 \end{longtable}
 \endgroup
 
-\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<15\baselineskip\newpage\fi
 \paragraph{NFR-5. Performance and Reliability}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-5.1 & For each of progress retrieval, course search and progress updates, the 95th percentile of API response times must be at most 2 seconds under the reference workload (Table~\ref{tab:eval-objectives}). & Latency benchmark \\
+NFR-5.1 & The 95th percentile of API latency must be at most two seconds each for progress retrieval, course search and progress updates. & Benchmark each operation under Table~\ref{tab:eval-objectives} conditions \\
 \hline
-NFR-5.2 & Each computation must finish or be stopped at the configured limit (60 seconds by default). The service must report a timeout when it stops a run. & Timeout test \\
+NFR-5.2 & PODS must stop a search at its time limit (60 seconds by default) and report a timeout. & Check termination and timeout status \\
 \hline
-NFR-5.3 & The Solver must limit concurrent runs and immediately report that it is busy when all workers are occupied. & Worker saturation test \\
+NFR-5.3 & PODS must limit concurrent searches. At capacity, it must report that it is busy without waiting for another search to finish. & Submit an extra request at capacity \\
 \hline
-NFR-5.4 & If the Solver is unavailable, other functions must remain usable and the Student's scenario must be preserved. & Service outage test \\
+NFR-5.4 & If roadmap generation is unavailable, students must retain their scenario and still be able to view progress, browse courses and reopen saved plans. & Test these tasks during a planning outage \\
 \hline
 \end{longtable}
 \endgroup
@@ -328,22 +338,26 @@ NFR-5.4 & If the Solver is unavailable, other functions must remain usable and t
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-6.1 & The Backend and Solver must support independent deployment through a versioned interface. Replacing a compatible solver must require no database or UI changes. & Contract and deployment tests \\
+NFR-6.1 & Replacing a solver must preserve academic data, the student interface and the meaning of inputs and results. & Compare two solvers on the same inputs \\
 \hline
-NFR-6.2 & Automated tests must cover authorization, myBK import, solver input construction and response handling. & Test suite review \\
+NFR-6.2 & Automated tests must cover access control, myBK import, planning input preparation and interpretation of search results. & Check test coverage of valid and invalid cases \\
+\hline
+NFR-6.3 & Administrators must be able to update curricula, knowledge blocks and graduation conditions within the supported rule types without code changes. & Configure a new intake and check its requirements \\
 \hline
 \end{longtable}
 \endgroup
 
-\ifdim\dimexpr\pagegoal-\pagetotal\relax<10\baselineskip\newpage\fi
+\ifdim\dimexpr\pagegoal-\pagetotal\relax<17\baselineskip\newpage\fi
 \paragraph{NFR-7. Usability}
 \begingroup\small
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-7.1 & The interface must use Vietnamese and follow myBK terminology for academic information. & Terminology review \\
+NFR-7.1 & The interface must use Vietnamese and follow myBK terminology for academic information. & Compare labels with myBK \\
 \hline
-NFR-7.2 & Each screen must distinguish loading, empty and error states. & UI state tests \\
+NFR-7.2 & PODS must distinguish pending requests, empty results and errors. & Test all three states \\
+\hline
+NFR-7.3 & Students must be able to distinguish official requirements from planning advice, recorded results from assumptions, and rule violations from risk warnings. & Check all three distinctions in sample plans \\
 \hline
 \end{longtable}
 \endgroup
@@ -478,7 +492,7 @@ UC07 describes how students generate a roadmap and review any unmet preferences.
 \hline
 \textbf{Name} & Generate Recommended Roadmap \\
 \hline
-\textbf{Related req.} & FR-4.1--FR-4.6, FR-5.3; NFR-3.4, NFR-3.5, NFR-4.2, NFR-5.2, NFR-5.3, NFR-5.4, NFR-6.1 \\
+\textbf{Related req.} & FR-4.1--FR-4.6, FR-5.3; NFR-1.4, NFR-2.1--NFR-2.3, NFR-3.4, NFR-3.5, NFR-4.2, NFR-5.2, NFR-5.3, NFR-5.4, NFR-6.1 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
@@ -502,7 +516,7 @@ UC07 describes how students generate a roadmap and review any unmet preferences.
 \hline
 \textbf{Name} & Handle Infeasible Scenario \\
 \hline
-\textbf{Related req.} & FR-4.3; NFR-2.1 \\
+\textbf{Related req.} & FR-4.3; NFR-2.1, NFR-2.3 \\
 \hline
 \textbf{Actor} & Student \\
 \hline
