@@ -8,7 +8,7 @@ Every diagram in the report is built from a source in this folder. The PDF used 
 | `usecase/` | 7 use case diagrams | TikZ standalone, style `uc-style.tex` | `image/usecase/` |
 | `sequence/` | 7 sequence diagrams (SD01--SD07) | TikZ standalone, style `seq-style.tex` | `image/sequence/` |
 | `activity/` | 2 activity diagrams | TikZ standalone, style `act-style.tex` | `image/activity/` |
-| `architecture/` | overall architecture | TikZ standalone | `image/architecture/` |
+| `architecture/` | logical architecture and Backend modules | TikZ standalone | `image/architecture/` |
 | `domain/` | 2 domain-model class diagrams | Python (`uml.py` + one script per diagram) → SVG | `image/domain/` |
 | `erd/` | 1 ERD, Chen notation | Python (`chen.py` + `erd.py`) → SVG and `erd.drawio` | `image/erd/` |
 | `ui/` | UI flow and shared layout (`wf-layout.tex`) | TikZ; the layout is standalone with `wf-preamble.tex` and `wf-style.tex`; `ui-flow.tex` is `\input` by the report | `image/ui/` (application screenshots in `current/`) |

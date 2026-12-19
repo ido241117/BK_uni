@@ -2,10 +2,21 @@
 \begin{document}
 \begin{tikzpicture}[x=1cm,y=-1cm]
 \treeroot{0}{Backend/src/}
+% Row 1: the modules of Section 3.4 that own shared data and records
+\renewcommand{\panelheight}{4.53}
 \draw[branch,line width=1pt] (-7.26,.93) -- (7.26,.93);
-\treegroup{-7.26}{Accounts}{auth/0,user/0}
-\treegroup{-2.42}{Academic data}{course/0,curriculum/0,outline/0}
-\treegroup{2.42}{Student planning}{student/0,analytics/0,planner/0}
-\treegroup{7.26}{Shared services}{common/0,config/0,database/0}
+\treegroup{-7.26}{Access control}{auth/0,user/0}
+\treegroup{-2.42}{Reference data}{course/0,curriculum/0}
+\treegroup{2.42}{Course outlines}{outline/0}
+\treegroup{7.26}{Academic records}{student/0}
+% Row 2: the modules that read records, and code shared by all modules
+\draw[branch,line width=1pt] (0,.93) -- (0,4.93);
+\begin{scope}[shift={(0,4)}]
+\renewcommand{\panelheight}{5.46}
+\draw[branch,line width=1pt] (-4.84,.93) -- (4.84,.93);
+\treegroup{-4.84}{Progress}{analytics/0}
+\treegroup{0}{Planning}{planner/0}
+\treegroup{4.84}{Shared code}{common/0,config/0,database/0}
+\end{scope}
 \end{tikzpicture}
 \end{document}

@@ -23,12 +23,9 @@
   \EndWork{9.2}
   \Ret[0.75]{4.6}{0}{Semester schedule}
   \Msg[0.75]{0}{4.6}{Choose course to move}
-  \Msg[0.75]{4.6}{9.2}{Check destinations}
-  \BeginWork{9.2}
-  \Ret[0.75]{9.2}{4.6}{Valid terms and reasons}
-  \EndWork{9.2}
-  \Ret[0.75]{4.6}{0}{Available moves}
-  \Msg[0.75]{0}{4.6}{Select valid semester}
+  \Self[0.75]{4.6}{Suggest semesters}
+  \Ret[0.75]{4.6}{0}{Suggested moves}
+  \Msg[0.75]{0}{4.6}{Select semester}
   \Msg[0.75]{4.6}{9.2}{Move and pin in draft}
   \BeginWork{9.2}
   \Ret[0.75]{9.2}{4.6}{Revised working copy}
@@ -44,7 +41,7 @@
   \Fend{check}{-1.05}{10.5}{opt}{evaluate the existing schedule}
   \Fbegin{search}
     \Msg[0.75]{0}{4.6}{Request new roadmap}
-    \Msg[0.75]{4.6}{9.2}{Search with the pin}
+    \Msg[0.75]{4.6}{9.2}{Solve with the pin}
     \BeginWork{9.2}
     \Ret[0.75]{9.2}{4.6}{New roadmap}
     \EndWork{9.2}

@@ -151,18 +151,6 @@ ring('SCENARIO', [('Graduation_deadline', 'n'), ('Summer_semester', 'multi'), ('
 ring('ASSUMPTION', [('Kind', 'pkey'), ('Semester', 'pkey')], -25, 25, 120)
 A('PINS', 'Semester', 2250, 1440)
 
-# ================================================================ constraints the notation cannot draw
-NOTES = [
-    'Same curriculum: NARROWS_FOR, SUBGROUP_OF, CLASSIFIES, INCLUDES and RELATES_TO link only items of one CURRICULUM;',
-    '   the SPECIALIZATION a STUDENT TARGETS belongs to the CURRICULUM the STUDENT FOLLOWS. SUBGROUP_OF has two levels only.',
-    'Each STUDENT has at most one PLAN with Is_baseline = true.',
-    'Each SCENARIO is either the current scenario of its STUDENT (no CREATED_FROM, at most one per STUDENT)',
-    '   or was CREATED_FROM by exactly one PLAN of the same STUDENT.',
-    'Semester of ASSUMPTION is empty for kinds that do not name a semester; an empty Semester counts as one value of the partial key.',
-]
-for i, s in enumerate(NOTES):
-    T(s, 2500, 2300 + 30 * i, size=15, italic=True, anchor='start')
-
 if __name__ == '__main__':
     svg(os.path.join(sys.argv[1], 'erd.svg'))
     drawio(os.path.join(sys.argv[1], 'erd.drawio'))

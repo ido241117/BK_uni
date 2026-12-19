@@ -1,16 +1,23 @@
 \section{System Design}
 \label{sec:sys-design}
 
+Section~\ref{sec:sys-analysis} ended with five implications for the design. This section assigns them to the parts of PODS. The architecture separates roadmap solving from the transactional records and places independent validation next to the solver (Section~\ref{subsec:architecture-design}). The database keeps rules, records and scenarios apart and stores each plan with the scenario that produced it (Section~\ref{subsec:database-design}). The class diagram shows the same distinctions as domain classes (Section~\ref{subsec:class-diagram}). The Backend is divided into modules that each own one kind of information (Section~\ref{subsec:backend-design}), and the user interface presents these distinctions to the student (Section~\ref{subsec:ui-design}).
+
 \subsection{System Architecture}
 \label{subsec:architecture-design}
 
 \subsubsection{Choice of Architecture}
 \label{subsubsec:architecture-style}
-\label{subsubsec:architecture-context}
-\label{subsubsec:architecture-characteristics}
-\label{subsubsec:architecture-quantum}
 
-PODS combines two kinds of work that behave very differently. \emph{Data management} (accounts, reference data, progress, plans) consists of short reads and writes that need transactions and authorization. \emph{Roadmap solving} is a combinatorial search that keeps a CPU busy for up to tens of seconds, is written in Python with OR-Tools CP-SAT and \texttt{clingo}, stores nothing, and changes often as the solver research goes on. The team compared four common architectural styles~\cite{richards-ford} (Table~\ref{tab:arch-styles}).
+PODS handles two kinds of work that behave differently. Reading and updating curricula, records, scenarios and plans consists of short requests that need authorization and transactions. Solving the constraint problem for a roadmap occupies a processor until the solver finishes or reaches its time limit. It stores nothing and changes as the planning methods evolve. The analysis in Section~\ref{sec:sys-analysis} places four constraints on how to divide this work.
+\begin{itemize}
+  \item \textbf{Consistent records.} Importing results reads the curriculum and writes course results in one step, so related writes need a single transaction.
+  \item \textbf{Bounded solving.} A solver run must stop at its time limit, and PODS must refuse an extra request instead of queuing it. Solving must not delay progress review or course search.
+  \item \textbf{Minimal planning input.} The data supplied to the solver must exclude student identifiers and account details.
+  \item \textbf{Replaceable solvers.} The planning methods change during the project, while the academic data and the student interface must stay the same.
+\end{itemize}
+
+We compared four common architectural styles against these constraints~\cite{richards-ford} (Table~\ref{tab:arch-styles}).
 
 \begingroup\small
 \begin{longtable}{|>{\raggedright\arraybackslash}P{0.25\textwidth}|>{\raggedright\arraybackslash}P{0.31\textwidth}|>{\raggedright\arraybackslash}P{0.34\textwidth}|}
@@ -23,47 +30,48 @@ PODS combines two kinds of work that behave very differently. \emph{Data managem
 \textbf{Architecture} & \textbf{Strength} & \textbf{Why not chosen} \\
 \hline
 \endhead
-Layered monolith, solver inside the Backend & Simplest to build and deploy & The solvers are in another language, and a solving run would occupy the Backend so that every other Student waits \\
+Layered monolith, solver inside the Backend & Simplest to build and deploy & A solver run would compete with routine requests in the same process. The planning methods also use a different language and change more often \\
 \hline
-Event-driven (message broker and solver workers) & Suits long jobs under heavy load & Students expect the roadmap on screen at once, so a broker, job state and a way to push the result back would be extra work with no benefit at this scale \\
+Event-driven (message broker and solver workers) & Suits long jobs under heavy load & A synchronous request with a time limit and an immediate busy response already keeps each solver run bounded. A broker, job state and result notification add work with no benefit at this scale \\
 \hline
-Microservices (one service and one database per business area) & Areas can be deployed and scaled separately & Importing progress reads the curriculum and writes course results in one step; separate databases lose the transaction, and every service must check authorization itself \\
+Microservices (one service and one database per business area) & Areas can be deployed and scaled separately & Separate databases would split the transaction that imports results against the curriculum, and every service would have to check authorization \\
 \hline
-\textbf{Modular monolith + separate Solver service (chosen)} & \multicolumn{2}{p{0.68\textwidth}|}{Keeps one database and one place for authorization, and splits off only the part that really differs: solving} \\
+\textbf{Modular monolith + separate Solver service (chosen)} & \multicolumn{2}{p{0.68\textwidth}|}{Keeps one database and one place for authorization, and separates only the work that behaves differently: solving} \\
 \hline
 \end{longtable}
 \endgroup
 
-The chosen design keeps accounts, reference data and Student records in one transactional database. An import can therefore check the curriculum and update results atomically (NFR-4.1). A separate solver process isolates the computational workload and allows independent releases under a versioned contract (NFR-6.1). This adds a network failure mode. When the solver is unavailable, Students can still inspect their records and saved plans (NFR-5.4).
+The chosen design keeps curricula, records, scenarios and plans in one transactional database behind the Backend. The Solver service receives only the academic facts the solver needs and can be replaced under a versioned contract. The separation adds a network failure mode. When the Solver service is unavailable, students can still review progress, browse courses and reopen saved plans.
 
-\subsubsection{Logical and Physical Architecture}
+\subsubsection{Logical View}
 \label{subsubsec:architecture-logical}
-\label{subsubsec:architecture-physical}
 
-Figure~\ref{fig:system-architecture} separates the data path from the compute-intensive planning request.
+Figure~\ref{fig:system-architecture} shows the responsibility of each part and the data that passes between them.
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{image/architecture/arch-overview.pdf}
-    \caption{Overall architecture of PODS}
+    \caption{Logical architecture of PODS}
     \label{fig:system-architecture}
 \end{figure}
 
-The React client sends requests to the NestJS Backend over HTTPS. Only the Backend connects to PostgreSQL. Its modules share a transaction boundary for related writes (NFR-4.1). University files enter through the import interfaces after external preparation.
+The Frontend serves guests, students and administrators. While a student moves courses in a draft, it suggests suitable semesters. These hints help the student choose but do not establish that the draft is valid.
 
-The Backend sends a self-contained problem to the independently deployed FastAPI service on Cloud Run. The versioned request carries a service key (NFR-3.4, NFR-6.1). Curriculum-specific rules travel with the input, allowing the same service to run greedy search, CP-SAT or \texttt{clingo} for different cohorts. Section~\ref{subsubsec:impl-solver-call} describes the failure responses.
+Only the Backend reads and writes the database. It checks access to personal and shared data, interprets progress and prepares each planning request from the curriculum, the student's results and the scenario. Progress review and planning therefore count credits in the same way.
+
+The Solver service solves the constraint problem and checks every candidate roadmap independently before returning it. The academic rules arrive with each request as constraints. The Solver service contains only the encodings that pass these constraints to each solver, so a new curriculum requires no change to the service. The Backend distinguishes a validated roadmap, proven infeasibility, an inconclusive result and a service failure before it responds to the student.
+
+Curriculum data enters PODS only through administrative imports. The operator prepares the public sources outside PODS.
 
 \subsection{Database Design}
 \label{subsec:database-design}
 
-The database is designed from the use cases of Section~\ref{sec:sys-analysis} and is presented at three levels: conceptual (ERD), logical (relations and normalization) and physical (PostgreSQL). All tables live in the PostgreSQL schema \texttt{bk\_uni}; names are English \texttt{snake\_case}, written in upper case in the ERD.
+The database keeps apart the three kinds of information identified in Section~\ref{sec:sys-analysis}. Reference data describes curricula and courses and changes only when administrators import or edit it. Academic records hold each student's profile and course results. Planning data holds scenarios and saved plans, which students change while they explore options. The design is presented at three levels: a conceptual model, its mapping to relations and the PostgreSQL schema.
 
 \subsubsection{Conceptual Design}
 \label{subsubsec:db-conceptual}
-\label{subsubsec:db-mapping}
-\label{subsubsec:db-erd}
 
-Figure~\ref{fig:erd} shows reference data and student data in one ERD, in Chen notation as described by Elmasri and Navathe. Rectangles are entity types and diamonds relationship types; double borders mark weak entities and identifying relationships. A solid underline marks a key, a dashed underline a partial key, a double ellipse a multivalued attribute and a dashed ellipse a derived attribute. Double lines mean total participation, and the numbers give the cardinality ratio. COURSE, which eight relationships reach, sits in the middle; constraints the notation cannot draw are written as notes at the bottom right.
+Figure~\ref{fig:erd} uses the notation of Chen~\cite{Chen1976ER} as described by Elmasri and Navathe~\cite{ElmasriNavathe2016}. Rectangles are entity types and diamonds relationship types; double borders mark weak entities and identifying relationships. A solid underline marks a key, a dashed underline a partial key, a double ellipse a multivalued attribute and a dashed ellipse a derived attribute. Double lines mean total participation, and the numbers give the cardinality ratio.
 
 % ERD on its own landscape page, without header and footer
 \newgeometry{margin=1.2cm}
@@ -79,30 +87,36 @@ Figure~\ref{fig:erd} shows reference data and student data in one ERD, in Chen n
 \restoregeometry
 \setlength{\headheight}{27pt} % restoregeometry resets the header height set in h_and_d.tex
 
-The main modelling choices are:
+The ERD has three regions. Reference data occupies the left: a curriculum with its knowledge blocks, specialisations and elective groups, and below it the course catalogue with offerings and outlines. Academic records occupy the upper right, where a student follows a curriculum and records results. Planning data occupies the lower right, with scenarios and plans. COURSE sits in the middle because all three regions refer to it.
+
+Some rules cannot be drawn in this notation. Items linked by NARROWS\_FOR, SUBGROUP\_OF, CLASSIFIES, INCLUDES and RELATES\_TO must belong to the same curriculum, and the specialisation a student targets must belong to the curriculum the student follows. Elective groups have at most two levels. Each student has at most one current scenario and at most one baseline plan. The logical and physical designs below enforce these rules.
+
+The main modelling decisions are:
 \begin{itemize}
-    \item \textbf{Weak entities.} SPECIALIZATION and KNOWLEDGE\_BLOCK exist only within a curriculum, COURSE\_OUTLINE only as a version of a course, and PLAN only for a Student. CURRICULUM\_COURSE, COURSE\_RESULT and ASSUMPTION have two owners each: a curriculum course is identified by its curriculum and its course, a result by its Student and its course, and an assumption by its scenario, its course and its kind and semester.
-    \item \textbf{ELECTIVE\_GROUP is a strong entity} with its own identifier, because group names are not unique within a curriculum.
-    \item \textbf{Course relations are attached to curriculum courses}, not to catalogue courses. In the real data, 5,474 relation rows correspond to only 1,126 distinct course pairs, all with the same type in every curriculum, so the relations are in fact shared. They are still kept per curriculum, so that importing one curriculum (UC10) cannot change another (NFR-1.3), and so that the database rejects a relation pointing to a course outside that curriculum.
-    \item \textbf{STUDENT is a subclass of USER}, defined by \texttt{Role = 'student'}. Admins have no attributes of their own.
-    \item \textbf{A SCENARIO is either current or belongs to a plan}: each Student has at most one current scenario, and each saved plan keeps the scenario it was created from.
+    \item \textbf{Courses take part in curricula.} A course exists once in the catalogue but can belong to many curricula. CURRICULUM\_COURSE represents that membership and carries what the teaching plan decides about it, such as the recommended semester. Knowledge blocks, elective groups and course relations attach to curriculum courses, because each curriculum defines its own rules. Importing or editing one curriculum therefore leaves the others unchanged, even when two curricula state the same relation.
+    \item \textbf{Blocks classify, groups offer a choice.} Knowledge blocks classify curriculum courses and determine how their credits count. An elective group instead states how many courses or credits a student must choose from its members, and may contain subgroups. Because a name does not identify a group within a curriculum, ELECTIVE\_GROUP has its own identifier.
+    \item \textbf{Results belong to the student and the course.} COURSE\_RESULT records one status per student and course, with the grade where one exists. It does not depend on the curriculum, so changing the curriculum in a profile reinterprets the same record instead of copying it.
+    \item \textbf{A scenario separates the three kinds of planning input} described in Section~\ref{subsec:planning-domain}. Fixed requests are the graduation deadline, the maximum credits per semester, the summer and off semesters, and courses pinned to a semester (PINS). Preferences are the target credits per semester, the courses the student wants to take (WANTS) and the order of priority among preferences. Assumptions about a course result or a future offering form the weak entity ASSUMPTION, identified by its scenario, course, kind and semester.
+    \item \textbf{A saved plan keeps its own scenario.} Each student has at most one current scenario, which PODS saves as the student edits it. Saving a plan stores the scheduled courses (SCHEDULES) together with a separate scenario (CREATED\_FROM). Later edits to the current scenario never change a saved plan. One saved plan can be marked as the baseline for comparison.
+    \item \textbf{Outlines are versioned.} COURSE\_OUTLINE keeps each version of an outline with the date from which it applies. MENTIONS records the relations an outline states, so they can be compared with the curriculum without changing the rules used for planning.
+    \item \textbf{STUDENT specialises USER.} Administrators have no attributes of their own, and guests are not stored.
 \end{itemize}
 
 \subsubsection{Logical Design}
 \label{subsubsec:db-logical}
 
-The ERD is mapped to relations with the steps of Elmasri and Navathe, giving 22 relations; the columns, types and keys of each are listed in Appendix~\ref{app:data-dictionary}. The design departs from the textbook steps in a few places:
+Mapping the ERD with the steps of Elmasri and Navathe~\cite{ElmasriNavathe2016} gives 22 relations. Appendix~\ref{app:data-dictionary} lists the columns, types and keys of each. The design departs from the standard steps in six places:
 \begin{itemize}
-    \item \textbf{Surrogate keys.} Strong entities, and the weak entities that other tables refer to (SPECIALIZATION, KNOWLEDGE\_BLOCK, COURSE\_OUTLINE, PLAN, ASSUMPTION), get a UUID primary key; the natural or partial key is kept as \texttt{UNIQUE}. Foreign keys stay one column long, and a name or version can change without touching them.
-    \item \textbf{``Same curriculum'' in the keys.} Associations that refer to curriculum courses (CLASSIFIES, INCLUDES, RELATES\_TO) use composite foreign keys that include \texttt{curriculum\_id}, so the database itself rejects links across curricula.
-    \item \textbf{CREATED\_FROM} is stored as \texttt{scenarios.plan\_id}, \texttt{UNIQUE} and empty for the current scenario.
-    \item \textbf{Multivalued attributes.} Offered\_semester becomes the table \texttt{course\_offerings}; the Type of RELATES\_TO and MENTIONS becomes part of the primary key. The summer terms, terms off and priorities of a scenario are arrays (see below).
-    \item \textbf{Subclass.} USER $\supset$ STUDENT becomes \texttt{student\_profiles}, keyed by \texttt{user\_id}; Admins have no table and are distinguished by \texttt{users.role}.
-    \item \textbf{One technical table,} \texttt{auth\_sessions}, holds server-side sign-in sessions and has no entity in the ERD.
+    \item \textbf{Surrogate keys.} Strong entities, and the weak entities that other relations refer to (SPECIALIZATION, KNOWLEDGE\_BLOCK, COURSE\_OUTLINE, PLAN, ASSUMPTION), receive a UUID primary key. The natural or partial key remains \texttt{UNIQUE}, so references stay stable when a name or version changes.
+    \item \textbf{The curriculum in the keys.} Relations that link curriculum courses (CLASSIFIES, INCLUDES, RELATES\_TO) refer to them through composite foreign keys that include the curriculum identifier. A link between items of different curricula therefore cannot be stored.
+    \item \textbf{CREATED\_FROM} becomes a column \texttt{plan\_id} in \texttt{scenarios}. It is \texttt{UNIQUE} and empty for the current scenario.
+    \item \textbf{Multivalued attributes.} Offered\_semester becomes the relation \texttt{course\_offerings}, and the Type of RELATES\_TO and MENTIONS becomes part of the primary key. The summer semesters, off semesters and priorities of a scenario are stored as arrays (Table~\ref{tab:db-denormalization}).
+    \item \textbf{Subclass.} STUDENT becomes \texttt{student\_profiles}, keyed by the user identifier. Administrators have no relation of their own and are distinguished by their role.
+    \item \textbf{Sessions.} One further relation, \texttt{auth\_sessions}, records sign-in sessions so that they can be revoked. It has no entity in the ERD because it supports access control rather than the planning domain.
 \end{itemize}
 
 \paragraph{Normalization}
-All relations are in \textbf{Boyce--Codd normal form}: entity relations depend only on their keys, association relations consist of their key (plus the repeated \texttt{curriculum\_id}), and the attributes of relations with a composite key depend on the whole key; for example, the recommended term depends on both the curriculum and the course. Table~\ref{tab:db-denormalization} lists the places that are deliberately not fully normalized.
+Apart from the departures in Table~\ref{tab:db-denormalization}, all relations are in \textbf{Boyce--Codd normal form}~\cite{ElmasriNavathe2016}. Entity relations depend only on their keys. Association relations consist of their key, plus the repeated curriculum identifier. Attributes of relations with a composite key depend on the whole key; for example, the recommended semester depends on both the curriculum and the course.
 
 \begingroup\small
 \begin{longtable}{|>{\raggedright\arraybackslash}P{0.20\textwidth}|>{\raggedright\arraybackslash}P{0.40\textwidth}|>{\raggedright\arraybackslash}P{0.28\textwidth}|}
@@ -115,36 +129,35 @@ All relations are in \textbf{Boyce--Codd normal form}: entity relations depend o
 \textbf{Where} & \textbf{Why it is kept} & \textbf{Safeguard} \\
 \hline
 \endhead
-\texttt{knowledge\_\allowbreak{}blocks.\allowbreak{}kind}, derived from \texttt{code} (3NF) & Blocks are often filtered by kind; a lookup table would only hold a fixed six-row rule & \texttt{GENERATED} column, computed by the database \\
+\texttt{knowledge\_\allowbreak{}blocks.\allowbreak{}kind}, derived from \texttt{code} (3NF) & Blocks are often filtered by kind, and a lookup table would only hold a fixed rule & Computed by the database from \texttt{code} \\
 \hline
-\texttt{course\_\allowbreak{}outlines.\allowbreak{}content\_\allowbreak{}hash} & Detects a changed outline on re-import (UC12) without comparing whole documents & Written only by the importer \\
+\texttt{course\_\allowbreak{}outlines.\allowbreak{}content\_\allowbreak{}hash} & Detects a changed outline on re-import without comparing whole documents & Set only when an outline is imported \\
 \hline
-Arrays in \texttt{scenarios} (1NF) & Always read and written with the scenario, never queried by element; \texttt{priorities} is an ordered list & Elements checked by the \texttt{semester\_\allowbreak{}code} domain \\
+Arrays in \texttt{scenarios} (1NF) & Always read and written with the scenario and never queried by element; priorities form an ordered list & Each element must be a valid semester code \\
 \hline
-\texttt{letter\_\allowbreak{}grade} next to \texttt{score} & Taken as is from the myBK file; no use case converts one to the other & One column can be dropped once the scale is confirmed for all cohorts \\
+\texttt{letter\_\allowbreak{}grade} next to \texttt{score} & Both appear in the myBK workbook, and PODS never derives one from the other & One column can be dropped once the grading scale is confirmed for all cohorts \\
 \hline
 \end{longtable}
 \endgroup
 
 \subsubsection{Physical Design}
 \label{subsubsec:db-physical}
-\label{subsubsec:db-constraints}
 
-The database management system is PostgreSQL (Section~\ref{subsubsec:impl-database-tech}). The main type choices are:
+The relations are implemented in PostgreSQL (Section~\ref{subsubsec:impl-database-tech}) in a dedicated schema, \texttt{bk\_uni}. Names are English \texttt{snake\_case} and appear in upper case in the ERD. The main type choices are:
 \begin{itemize}
-    \item \textbf{\texttt{uuid}} keys, generated by the application, so that a curriculum import can build the whole tree in memory and write it once;
-    \item \textbf{\texttt{ENUM}} types for relation types, course statuses and roles: every value is tied to behaviour in the code, so a lookup table would add no flexibility;
-    \item a \textbf{\texttt{semester\_code}} domain over \texttt{smallint} (three digits, term 1--3), defined once and reused by 7 columns and 2 arrays;
-    \item \textbf{\texttt{jsonb}} for outline content, which is only displayed as a whole; the part that is queried (course relations) has its own table;
+    \item \textbf{\texttt{uuid}} keys assigned before writing, so that a complete curriculum can be checked as a whole and saved in one transaction;
+    \item \textbf{\texttt{ENUM}} types for relation types, course statuses, assumption kinds and roles. The regulation and the access model fix these values, and each value changes how PODS behaves, so a lookup table would add no flexibility;
+    \item a \textbf{\texttt{semester\_code}} domain over \texttt{smallint} (three digits, term 1--3), defined once and reused wherever a semester is stored;
+    \item \textbf{\texttt{jsonb}} for outline content, which is only displayed as a whole. The part that is queried, the course relations an outline mentions, has its own relation;
     \item \texttt{timestamptz}, \texttt{varchar(n)} for codes and names, and \texttt{numeric(4,2)} with a 0--10 \texttt{CHECK} for scores.
 \end{itemize}
 
 \paragraph{Indexes}
-PostgreSQL indexes every primary key and \texttt{UNIQUE} constraint. Because the composite keys start with \texttt{curriculum\_id} or \texttt{user\_id}, these indexes already cover the main access paths, by curriculum and by Student. Table~\ref{tab:db-indexes} lists the indexes created explicitly. The last two were added after \texttt{EXPLAIN ANALYZE} on the real data showed a full scan of 12,228 rows for a reverse lookup; with the index, the query went from 4.8~ms to 0.12~ms.
+PostgreSQL indexes every primary key and \texttt{UNIQUE} constraint. Because the composite keys begin with the curriculum or user identifier, these indexes already serve the main access paths: the contents of one curriculum and the data owned by one student. Table~\ref{tab:db-indexes} lists the additional indexes, which serve lookups in the opposite direction.
 
 \begingroup\small
 \begin{longtable}{|>{\raggedright\arraybackslash}P{0.40\textwidth}|>{\raggedright\arraybackslash}P{0.48\textwidth}|}
-\caption{Indexes created explicitly}\label{tab:db-indexes}\\
+\caption{Additional indexes}\label{tab:db-indexes}\\
 \hline
 \textbf{Index on} & \textbf{Purpose} \\
 \hline
@@ -153,30 +166,24 @@ PostgreSQL indexes every primary key and \texttt{UNIQUE} constraint. Because the
 \textbf{Index on} & \textbf{Purpose} \\
 \hline
 \endhead
-\texttt{users (lower(email))}, unique & Case-insensitive sign-in and unique email \\
+\texttt{course\_\allowbreak{}relations (curriculum\_\allowbreak{}id, related\_\allowbreak{}course\_\allowbreak{}id)} & Courses that require a given course, used to explain eligibility \\
 \hline
-\texttt{plans (user\_\allowbreak{}id)}, unique, \texttt{WHERE is\_\allowbreak{}baseline} & At most one baseline plan per Student \\
+\texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & Blocks that contain a course, and deletes that cascade from a curriculum \\
 \hline
-\texttt{scenarios (user\_\allowbreak{}id)}, unique, \texttt{WHERE plan\_\allowbreak{}id IS NULL} & At most one current scenario per Student \\
-\hline
-\texttt{course\_\allowbreak{}relations (curriculum\_\allowbreak{}id, related\_\allowbreak{}course\_\allowbreak{}id)} & ``Which courses require this one'' (UC05) \\
+\texttt{elective\_\allowbreak{}group\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & As above, for elective groups \\
 \hline
 \texttt{elective\_\allowbreak{}groups (parent\_\allowbreak{}id)} & Subgroups of a group \\
 \hline
 \texttt{auth\_\allowbreak{}sessions (user\_\allowbreak{}id)} & Revoking every session of an account \\
 \hline
-\texttt{knowledge\_\allowbreak{}block\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & Blocks of a course (UC05, UC06); cascading deletes in UC10 \\
-\hline
-\texttt{elective\_\allowbreak{}group\_\allowbreak{}courses (curriculum\_\allowbreak{}id, course\_\allowbreak{}id)} & As above, for elective groups \\
-\hline
 \end{longtable}
 \endgroup
 
 \paragraph{Integrity constraints}
-The database enforces curriculum membership, valid semesters, group requirements, email uniqueness and a single current scenario and baseline per Student (NFR-1.3). The importer checks group depth, empty membership for groups with scope \texttt{any}, and cycles in mandatory relations (UC10).
+The schema enforces curriculum membership, valid semesters and group requirements. Partial unique indexes allow at most one current scenario and one baseline plan per student. A unique index on the lower-case email address prevents two accounts that differ only in letter case. Rules the schema cannot express, namely the depth of the group hierarchy, empty membership for groups that accept any course and cycles in mandatory relations, are checked by the application before an import is saved.
 
-\paragraph{Delete behaviour and size}
-\texttt{CASCADE} removes dependent records such as the blocks of a deleted curriculum. \texttt{RESTRICT} protects a curriculum followed by a Student or a course referenced by a result or plan. Reference data occupies about 40~MB, roughly three quarters of it course outlines.
+\paragraph{Delete behaviour}
+\texttt{CASCADE} removes records that cannot exist without their owner, such as the blocks of a deleted curriculum. \texttt{RESTRICT} prevents deleting a curriculum that a student follows, or a course that a result or plan refers to.
 
 \subsection{Class Diagram}
 \label{subsec:class-diagram}
@@ -199,6 +206,43 @@ Figure~\ref{fig:class-reference} distinguishes a course from its placement in a 
     \label{fig:class-student}
 \end{figure}
 \clearpage
+
+\subsection{Backend Design}
+\label{subsec:backend-design}
+
+The architecture gives the Backend all access to the database and all interpretation of academic rules. This section divides the Backend into modules and fixes how they interact. Two decisions from the previous sections guide the division. Each kind of information has one owner, and planning must be able to fail without affecting progress review or the records students have saved.
+
+\subsubsection{Modules}
+\label{subsubsec:backend-modules}
+
+The Backend consists of six modules (Figure~\ref{fig:backend-modules}). A module writes only the records it owns. Other modules read those records through the owner's operations instead of changing them directly.
+\begin{itemize}
+    \item \textbf{Access control} manages accounts, sessions and roles. It identifies the user behind every request. The other modules rely on it to check that personal data belongs to the requesting student and that shared data is changed only by an administrator.
+    \item \textbf{Reference data} owns curricula, knowledge blocks, elective groups, course relations, the course catalogue and offering history. It accepts changes only from administrators and checks a complete curriculum before saving any part of it.
+    \item \textbf{Course outlines} owns the versions of each outline. It accepts or skips each outline separately and compares the relations an outline mentions with the curriculum. It reads reference data but never changes the rules used for planning.
+    \item \textbf{Academic records} owns student profiles and course results. It interprets a myBK workbook against the student's curriculum, presents the proposed changes and saves them only after the student confirms.
+    \item \textbf{Progress} owns no records. It reads the curriculum and the student's results, allocates earned credits to blocks and groups, determines which courses the student may take and explains each conclusion.
+    \item \textbf{Planning} owns scenarios and saved plans. It prepares the planning input, sends it to the Solver service, interprets the outcome and, when the student asks, saves the roadmap with its scenario.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{image/architecture/backend-modules.pdf}
+    \caption{Backend modules and their dependencies}
+    \label{fig:backend-modules}
+\end{figure}
+
+\subsubsection{Module Interaction}
+\label{subsubsec:backend-interaction}
+
+Dependencies point in one direction, from planning towards reference data. Reference data depends only on access control, so administrators can import a curriculum regardless of the state of any student's record. No module depends on Planning. When the Solver service is unavailable, students can still review progress, maintain their records and reopen saved plans.
+
+Three interactions show how the modules cooperate.
+\begin{itemize}
+    \item \textbf{Importing results.} Academic records asks Reference data for the curriculum that applies to the student and interprets each row of the workbook against it. The student first sees a preview. On confirmation, Academic records saves all accepted changes together, provided that the curriculum has not changed since the preview.
+    \item \textbf{Reviewing progress and requesting a roadmap.} Progress computes what the student still needs to complete. Planning reuses this result instead of repeating the computation, so the progress summary and the planning input count credits in the same way. Planning then adds the scenario, leaves out student identifiers and calls the Solver service. No other module communicates with the Solver service.
+    \item \textbf{Maintaining shared data.} Reference data applies curriculum imports and edits. Course outlines reads the curriculum to report discrepancies and leaves their resolution to an administrator.
+\end{itemize}
 
 \subsection{User Interface Design}
 \label{subsec:ui-design}
@@ -284,7 +328,7 @@ The banner (1) reminds Students that a recommendation does not constitute offici
 
 \podsfigure{profile}{0 0 0 0}{.32}{The shared layout applied to the personal profile}{ui-profile}
 
-The profile groups curriculum, academic settings and account details in separate cards. Placing the save button inside the academic settings card indicates which fields it affects. The screenshots use synthetic records and retain the Vietnamese labels of the student interface (NFR-7.1).
+The profile groups curriculum, academic settings and account details in separate cards. Placing the save button inside the academic settings card indicates which fields it affects. The screenshots use synthetic records and retain the Vietnamese labels of the student interface.
 
 \clearpage
 \subsubsection{Main Student Interfaces}

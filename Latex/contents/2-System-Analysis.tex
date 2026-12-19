@@ -207,7 +207,7 @@ FR-4.1 & Student & Students can request a roadmap from the next semester to grad
 \hline
 FR-4.2 & Student & Students can review courses and credits by semester, expected graduation, assumptions and warnings. PODS marks each preference as met, partly met or unmet. & Must \\
 \hline
-FR-4.3 & Student & If no roadmap is found, PODS tells students whether infeasibility was proven or the search was inconclusive. For proven conflicts, students can review the rules and requests involved and possible adjustments. & Must \\
+FR-4.3 & Student & If no roadmap is found, PODS tells students whether infeasibility was proven or solving was inconclusive. For proven conflicts, students can review the rules and requests involved and possible adjustments. & Must \\
 \hline
 FR-4.4 & Student & Students can set a graduation deadline and a maximum credit load per semester, allow or exclude summer study, skip semesters and pin courses to semesters. They can also specify preferred courses and credit loads. & Must \\
 \hline
@@ -323,9 +323,9 @@ NFR-4.2 & Exploring a scenario must leave academic records, curriculum data and 
 \endhead
 NFR-5.1 & The 95th percentile of API latency must be at most two seconds each for progress retrieval, course search and progress updates. & Benchmark each operation under Table~\ref{tab:eval-objectives} conditions \\
 \hline
-NFR-5.2 & PODS must stop a search at its time limit (60 seconds by default) and report a timeout. & Check termination and timeout status \\
+NFR-5.2 & PODS must stop solving at its time limit (60 seconds by default) and report a timeout. & Check termination and timeout status \\
 \hline
-NFR-5.3 & PODS must limit concurrent searches. At capacity, it must report that it is busy without waiting for another search to finish. & Submit an extra request at capacity \\
+NFR-5.3 & PODS must limit concurrent solver runs. At capacity, it must report that it is busy without waiting for another run to finish. & Submit an extra request at capacity \\
 \hline
 NFR-5.4 & If roadmap generation is unavailable, students must retain their scenario and still be able to view progress, browse courses and reopen saved plans. & Test these tasks during a planning outage \\
 \hline
@@ -340,7 +340,7 @@ NFR-5.4 & If roadmap generation is unavailable, students must retain their scena
 \endhead
 NFR-6.1 & Replacing a solver must preserve academic data, the student interface and the meaning of inputs and results. & Compare two solvers on the same inputs \\
 \hline
-NFR-6.2 & Automated tests must cover access control, myBK import, planning input preparation and interpretation of search results. & Check test coverage of valid and invalid cases \\
+NFR-6.2 & Automated tests must cover access control, myBK import, planning input preparation and interpretation of solver results. & Check test coverage of valid and invalid cases \\
 \hline
 NFR-6.3 & Administrators must be able to update curricula, knowledge blocks and graduation conditions within the supported rule types without code changes. & Configure a new intake and check its requirements \\
 \hline
@@ -375,9 +375,9 @@ PODS brings together public information from HCMUT so that anyone can look up a 
 
 \textbf{Establishing academic progress.} Administrators maintain the curriculum rules and course information in PODS using university publications (SG1). Students select their curriculum, specialisation and current semester. They enter course results manually or review and confirm results imported from a myBK workbook. PODS checks this academic record against the selected curriculum to show which requirements remain and which courses the student can take (SG2).
 
-\textbf{Exploring scenarios.} A \emph{scenario} combines fixed requests, such as a graduation deadline, with preferences, such as a lighter workload, and any assumptions about course results or future offerings. Students can vary these inputs without changing their academic records or saved plans. PODS searches for a \emph{roadmap} from the next semester to graduation that satisfies the academic rules and fixed requests while meeting preferences as far as possible (CG1).
+\textbf{Exploring scenarios.} A \emph{scenario} combines fixed requests, such as a graduation deadline, with preferences, such as a lighter workload, and any assumptions about course results or future offerings. Students can vary these inputs without changing their academic records or saved plans. PODS solves a constraint problem to find a \emph{roadmap} from the next semester to graduation that satisfies the academic rules and fixed requests while meeting preferences as far as possible (CG1).
 
-When PODS finds a roadmap, it explains each course placement and shows how well the roadmap meets each preference. If the search proves that no roadmap satisfies the rules and fixed requests under the stated assumptions, PODS explains the conflict and distinguishes possible adjustments from changes verified to restore feasibility (CG2). If the search ends without a roadmap or a proof of infeasibility, PODS reports that the result is inconclusive.
+When PODS finds a roadmap, it explains each course placement and shows how well the roadmap meets each preference. If solving proves that no roadmap satisfies the rules and fixed requests under the stated assumptions, PODS explains the conflict and distinguishes possible adjustments from changes verified to restore feasibility (CG2). If solving ends without a roadmap or a proof of infeasibility, PODS reports that the result is inconclusive.
 
 \textbf{Reviewing and revising plans.} Students can save a roadmap and its scenario as a named \emph{personal plan}. For example, a student can save one plan, allow summer study in a second scenario and compare semester workloads and expected graduation dates. Students can designate a saved plan as their \emph{baseline}. PODS then favours later roadmaps that preserve its course placements where feasible and shows what changed.
 
@@ -409,7 +409,7 @@ The Office of Academic Affairs publishes the source material but does not intera
 \subsubsection{Use Cases and Diagrams}
 \label{subsec:uc-diagram}
 
-Following Cockburn's approach~\cite{CockburnUseCases}, we identify what each actor wants to accomplish. For example, a student can change a credit limit and return later to request a roadmap. Saving the settings and requesting a search are separate goals.
+Following Cockburn's approach~\cite{CockburnUseCases}, we identify what each actor wants to accomplish. For example, a student can change a credit limit and return later to request a roadmap. Saving the settings and requesting a roadmap are separate goals.
 
 \makeatletter
 \providecommand*{\toclevel@subsubsubsection}{4}
@@ -456,7 +456,7 @@ UC11 & Edit Reference Data & Admin & Maintain courses, blocks, elective groups, 
 \hline
 UC12 & Import Course Outlines & Admin & Import valid outlines and review skipped entries and discrepancies with curriculum rules. \\
 \hline
-UC13 & Configure Planning Scenario & Student & Set fixed requests, preferences and assumptions for later use without running a search. \\
+UC13 & Configure Planning Scenario & Student & Set fixed requests, preferences and assumptions for later use without running the solver. \\
 \hline
 \end{longtable}
 \endgroup
@@ -464,7 +464,7 @@ UC13 & Configure Planning Scenario & Student & Set fixed requests, preferences a
 \subsubsubsection{Use Case Diagrams}
 \label{subsubsec:uc-diagrams}
 
-The diagrams follow UML 2.5.1~\cite[Ch.~18]{OMG_UML}. The rectangle marks the boundary of PODS. A solid line shows an actor's participation. A dashed arrow labelled \guillemotleft include\guillemotright{} points to behaviour incorporated into the referring case. An arrow labelled \guillemotleft extend\guillemotright{} points from an extension to the case it augments. Appendix~\ref{app:uc-specs} contains the remaining diagrams.
+The diagrams follow UML 2.5.1~\cite{OMG_UML}. The rectangle marks the boundary of PODS. A solid line shows an actor's participation. A dashed arrow labelled \guillemotleft include\guillemotright{} points to behaviour incorporated into the referring case. An arrow labelled \guillemotleft extend\guillemotright{} points from an extension to the case it augments. Appendix~\ref{app:uc-specs} contains the remaining diagrams.
 
 
 \begin{figure}[H]
@@ -491,7 +491,7 @@ Figure~\ref{fig:uc-progress} shows how the same rule answers two questions. Anyo
     \caption{Recommended roadmap use cases}
     \label{fig:uc-roadmap}
 \end{figure}
-Students can review a scenario in UC13 and change any combination of the three inputs in Figure~\ref{fig:uc-roadmap}. A fixed credit ceiling rules out heavier semesters. A preferred workload guides the search. An assumed pass changes which courses the student expects to be eligible for. None of these edits starts a search.
+Students can review a scenario in UC13 and change any combination of the three inputs in Figure~\ref{fig:uc-roadmap}. A fixed credit ceiling rules out heavier semesters. A preferred workload guides the solver. An assumed pass changes which courses the student expects to be eligible for. None of these edits starts the solver.
 
 UC07 can use the current settings directly. Presenting a roadmap includes an explanation (UC09). Only proven infeasibility activates UC07a. A timeout alone gives no evidence that a request must change.
 
@@ -562,13 +562,13 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \hline
 \textbf{Minimal guarantees} & PODS retains the scenario and leaves records, shared data and saved plans unchanged. It shows only checked roadmaps and reports infeasibility only with proof. \\
 \hline
-\textbf{Main success scenario} & 1. The student submits the current scenario.\newline 2. PODS checks the inputs and identifies the applicable rules, recorded results and assumptions.\newline 3. PODS seeks a roadmap from the next semester to graduation that meets all rules and fixed requests. It considers preferences and favours keeping baseline placements where feasible.\newline 4. PODS assesses the search outcome and identifies a candidate.\newline 5. PODS independently checks the candidate against all rules and fixed requests under the same assumptions.\newline 6. PODS shows courses and credits per semester, expected graduation, inputs and warnings. It explains each placement and marks each preference as met, partly met or unmet (UC09). \\
+\textbf{Main success scenario} & 1. The student submits the current scenario.\newline 2. PODS checks the inputs and identifies the applicable rules, recorded results and assumptions.\newline 3. PODS seeks a roadmap from the next semester to graduation that meets all rules and fixed requests. It considers preferences and favours keeping baseline placements where feasible.\newline 4. PODS assesses the solving outcome and identifies a candidate.\newline 5. PODS independently checks the candidate against all rules and fixed requests under the same assumptions.\newline 6. PODS shows courses and credits per semester, expected graduation, inputs and warnings. It explains each placement and marks each preference as met, partly met or unmet (UC09). \\
 \hline
-\textbf{Extension point} & \emph{Assess search outcome} at step 4 (branch 4a). \\
+\textbf{Extension point} & \emph{Assess solving outcome} at step 4 (branch 4a). \\
 \hline
-\textbf{Input and service failures} & 2a. PODS flags invalid input, such as an unknown course, and stops before searching. The student can correct it in UC13.\newline 3a. PODS reports capacity limits immediately or indicates an outage. The request ends. Students can still browse courses, view progress, reopen plans and retry later. \\
+\textbf{Input and service failures} & 2a. PODS flags invalid input, such as an unknown course, and stops before solving. The student can correct it in UC13.\newline 3a. PODS reports capacity limits immediately or indicates an outage. The request ends. Students can still browse courses, view progress, reopen plans and retry later. \\
 \hline
-\textbf{Search outcomes} & 4a. PODS proves infeasibility. Continue with UC07a.\newline 4b. Without a candidate or proof, PODS reports an inconclusive result. At the time limit it stops the search and reports a timeout. The student can retry the same scenario.\newline 4c. If the search fails or its result is unreadable, PODS reports an error and ends the request. \\
+\textbf{Solving outcomes} & 4a. PODS proves infeasibility. Continue with UC07a.\newline 4b. Without a candidate or proof, PODS reports an inconclusive result. At the time limit it stops the solver and reports a timeout. The student can retry the same scenario.\newline 4c. If solving fails or its result is unreadable, PODS reports an error and ends the request. \\
 \hline
 \textbf{Validation and review} & 5a. If validation fails, PODS withholds the candidate and ends with an error. A rejected candidate cannot prove infeasibility.\newline 6a. If a baseline exists, PODS also lists courses added, removed or moved before completing the request. \\
 \hline
@@ -587,9 +587,9 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \hline
 \textbf{Requirements} & FR-4.3, NFR-2.1, NFR-2.3, NFR-4.2 \\
 \hline
-\textbf{Extends} & UC07 at \emph{Assess search outcome} (step 4, branch 4a). \\
+\textbf{Extends} & UC07 at \emph{Assess solving outcome} (step 4, branch 4a). \\
 \hline
-\textbf{Preconditions} & The inputs and academic rules used for the search are available for review. \\
+\textbf{Preconditions} & The inputs and academic rules used for solving are available for review. \\
 \hline
 \textbf{Trigger} & PODS proves that no roadmap satisfies the applicable rules and fixed requests under the current assumptions. \\
 \hline
@@ -601,7 +601,7 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \hline
 \textbf{Explanations and adjustments} & 2a. If PODS cannot trace part of the explanation, it flags the gap and shows only the evidence available. It does not attribute the conflict to an unsupported cause. Continue at step 3.\newline 2b. If the academic rules themselves are proven inconsistent, PODS reports a data issue and ends the interaction without changing the scenario.\newline 3a. If no adjustment has been verified, PODS labels any suggestions as unverified. If none are available, it offers manual revision or exit at step 4. \\
 \hline
-\textbf{Student choices} & 4a. The student can instead confirm manual edits in UC13 and retry from UC07, step 2, or keep the edits for later.\newline 4b. The student declines to make a change. Both cases end with the original scenario intact.\newline 5a. Saving fails. PODS retains the previous scenario, reports the failure and ends without starting another search. \\
+\textbf{Student choices} & 4a. The student can instead confirm manual edits in UC13 and retry from UC07, step 2, or keep the edits for later.\newline 4b. The student declines to make a change. Both cases end with the original scenario intact.\newline 5a. Saving fails. PODS retains the previous scenario, reports the failure and ends without starting another solver run. \\
 \hline
 \end{longtable}
 \endgroup
@@ -611,7 +611,7 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \subsubsection{Activity Diagrams}
 \label{subsec:activity}
 
-The two activities show how students decide whether to keep a roadmap and how administrators decide which data to import. Both start after sign-in. Each lane identifies who acts~\cite[Ch.~15]{OMG_UML}. Rounded rectangles are actions and arrows show the order in which they occur. A filled circle marks the start and a ringed circle the end of a path. A diamond with several outgoing arrows is a decision, and the conditions in brackets determine which path to follow. A diamond with several incoming arrows merges paths, for example when a student returns to change the scenario.
+The two activities show how students decide whether to keep a roadmap and how administrators decide which data to import. Both start after sign-in. Each lane identifies who acts~\cite{OMG_UML}. Rounded rectangles are actions and arrows show the order in which they occur. A filled circle marks the start and a ringed circle the end of a path. A diamond with several outgoing arrows is a decision, and the conditions in brackets determine which path to follow. A diamond with several incoming arrows merges paths, for example when a student returns to change the scenario.
 
 \begin{figure}[H]
     \centering
@@ -620,7 +620,7 @@ The two activities show how students decide whether to keep a roadmap and how ad
     \label{fig:act-student}
 \end{figure}
 
-Figure~\ref{fig:act-student} follows a student who starts by reviewing progress. Even a valid roadmap may place too many demanding courses in one semester. The student can adjust the preferred load and search again. A proven conflict calls for a different decision. The student can revise a fixed request or assumption, or leave the scenario unchanged. An inconclusive search gives no reason to change the inputs before retrying.
+Figure~\ref{fig:act-student} follows a student who starts by reviewing progress. Even a valid roadmap may place too many demanding courses in one semester. The student can adjust the preferred load and request a roadmap again. A proven conflict calls for a different decision. The student can revise a fixed request or assumption, or leave the scenario unchanged. An inconclusive result gives no reason to change the inputs before retrying.
 
 \begin{figure}[H]
     \centering
@@ -637,7 +637,7 @@ Figure~\ref{fig:act-admin} shows two import policies for files in a supported fo
 
 The three interactions show when results become part of a student's record, how PODS interprets that record and when a roadmap can be presented. Students with an existing record can request a roadmap directly. Appendix~\ref{app:sequence} covers conflict review, plan revision and administrative imports.
 
-Read each lifeline from top to bottom. Solid arrows indicate calls and dashed arrows indicate replies. Frames mark alternatives, optional steps, loops and early exits~\cite[Ch.~17]{OMG_UML}. Each diagram shows only the participants involved in the decision it illustrates.
+Read each lifeline from top to bottom. Solid arrows indicate calls and dashed arrows indicate replies. Frames mark alternatives, optional steps, loops and early exits~\cite{OMG_UML}. Each diagram shows only the participants involved in the decision it illustrates.
 
 \paragraph{Import Progress from myBK}
 
@@ -670,7 +670,7 @@ SD02 and SD03 use the same rules for counting credits. If a passed course belong
     \label{fig:seq-roadmap}
 \end{figure}
 
-SD03 begins when the student requests a search. The scenario can come from UC13 or a working copy in UC08. Saving settings alone never starts a search. The Backend combines the remaining requirements with offering history, the chosen scenario and any baseline. It excludes student identifiers and account credentials from the planning request.
+SD03 begins when the student requests a roadmap. The scenario can come from UC13 or a working copy in UC08. Saving settings alone never starts the solver. The Backend combines the remaining requirements with offering history, the chosen scenario and any baseline. It excludes student identifiers and account credentials from the planning request.
 
 An independent checker in the Solver service tests the candidate against the original rules, fixed requests and assumptions. Only a validated roadmap reaches the student. A failed check disqualifies that candidate and ends the request with an error.
 
@@ -685,7 +685,7 @@ This separation leads to five implications for the design.
   \item Progress review and roadmap generation must interpret the same curriculum and count each elective credit once (NFR-1.2).
   \item Exploring a scenario, including assumptions about course results or offerings, must leave records and saved plans unchanged. Each saved plan keeps the scenario that produced it (FR-4.5, NFR-2.2, NFR-4.2).
   \item Imports are previewed before they are saved. PODS saves all accepted changes together and asks for a fresh review if the preview no longer applies (NFR-4.1).
-  \item A roadmap reaches the student only after independent validation. PODS distinguishes a proven conflict from an inconclusive search and from a service failure (NFR-1.4, NFR-2.3, NFR-5.2, NFR-5.3).
+  \item A roadmap reaches the student only after independent validation. PODS distinguishes a proven conflict from an inconclusive result and from a service failure (NFR-1.4, NFR-2.3, NFR-5.2, NFR-5.3).
   \item Planning requests exclude student identifiers. Progress review and saved plans remain available when planning is not (NFR-3.5, NFR-5.4).
 \end{itemize}
 

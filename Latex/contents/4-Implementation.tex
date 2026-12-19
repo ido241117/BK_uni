@@ -1,20 +1,17 @@
 \section{Implementation}
 \label{sec:implementation}
 
-In the example at the end of Section~\ref{sec:rule-explanations}, opening the summer gives the student time to complete both prerequisites. How does that change reach the solver, and when can the student rely on the updated roadmap? This section follows the request through the Frontend, Backend and Solver service, then describes how these components are tested and deployed.
+Section~\ref{sec:sys-design} described what each part of PODS is responsible for. This section describes how those parts are built. It covers the technologies (Section~\ref{subsec:impl-technology}), the organisation of the source code (Section~\ref{subsec:impl-structure}), the way the code handles the main risks (Section~\ref{subsec:impl-key-points}), testing (Section~\ref{subsec:impl-testing}) and deployment (Section~\ref{subsec:impl-configuration}).
 
 \subsection{Technology Choices}
 \label{subsec:impl-technology}
-\label{subsubsec:impl-frontend-tech}
-\label{subsubsec:impl-backend-tech}
 \label{subsubsec:impl-database-tech}
-\label{subsubsec:impl-solver-runtime}
 
-Table~\ref{tab:impl-stack} summarises the main technologies used to edit, store and compute study plans.
+Table~\ref{tab:impl-stack} lists the main technologies and the design decisions that led to each choice.
 
 \begingroup\small
 \begin{longtable}{|>{\raggedright\arraybackslash}p{.17\linewidth}|>{\raggedright\arraybackslash}p{.23\linewidth}|>{\raggedright\arraybackslash}p{.51\linewidth}|}
-\caption{Technology choices and the requirements behind them}\label{tab:impl-stack}\\
+\caption{Technology choices and the reasons behind them}\label{tab:impl-stack}\\
 \hline
 \textbf{Area} & \textbf{Technologies} & \textbf{Why PODS uses them} \\
 \hline
@@ -23,28 +20,28 @@ Table~\ref{tab:impl-stack} summarises the main technologies used to edit, store 
 \textbf{Area} & \textbf{Technologies} & \textbf{Why PODS uses them} \\
 \hline
 \endhead
-Frontend & React, TypeScript & React updates the semester board as the Student edits a draft. TypeScript checks the data shared by the course cards and the plan editor. \\
+Frontend & React, TypeScript, Vite & React updates the semester board as the student edits a draft. TypeScript checks that the Frontend and the Backend agree on the shape of the records they exchange. \\
 \hline
-Backend & NestJS & Shared guards enforce access rules across modules. Services coordinate imports and plan updates within transactions. \\
+Interface and client data & Ant Design, Tailwind CSS, React Query, Zustand & Ant Design provides the tables, forms and messages used by the administrative lists and the import preview. React Query keeps Backend data in a cache and reloads it after a change. Zustand holds the signed-in account. \\
 \hline
-Database & PostgreSQL & Composite foreign keys keep course relations within one curriculum. A partial unique index allows only one baseline plan per Student. \\
+Backend & NestJS, TypeORM & NestJS modules correspond to the modules of Section~\ref{subsec:backend-design}, and one access check applies to all of them. TypeORM maps relations to classes and groups related writes in one transaction. \\
 \hline
-Solver service & Python, FastAPI & A separate service runs the Python solvers with a time limit for each request, leaving the Backend available for other tasks. \\
+Database & PostgreSQL & Transactions with strict isolation protect the curriculum import. The database enforces the constraints of Section~\ref{subsec:database-design} and stores arrays and JSON documents directly. \\
 \hline
-Degree planning & OR-Tools CP-SAT, \texttt{clingo} & The two solvers support different formulations of the same planning problem, allowing comparison on identical student scenarios. \\
+Solver service & Python, FastAPI & Both solvers have Python interfaces, so a small Python service can call them directly and stop each run at its time limit. \\
+\hline
+Degree planning & OR-Tools CP-SAT, \texttt{clingo} & The two solvers support different formulations of the same planning problem, so they can be compared on identical student scenarios. \\
+\hline
+Testing & Jest, Playwright & Jest runs the Backend and Frontend tests. Playwright drives the application in a browser for end-to-end tests. \\
 \hline
 \end{longtable}
 \endgroup
-
-The separation between editing, solving and saving lets a Student try several course placements before requesting a new solution. Only an explicit save changes the stored plan. At that point, the Backend checks whether another session has already updated it.
-
-Running the solver separately introduces a network call. If the service is unreachable, the Student can retry with the same preferences. If the solver reports infeasibility, the Student needs to review the conflicting constraints. Section~\ref{subsubsec:impl-solver-call} explains how the Backend distinguishes these outcomes.
 
 \clearpage
 \subsection{Source Code Structure}
 \label{subsec:impl-structure}
 
-The diagrams group source entries by responsibility. Each entry sits directly under the path at the top. The group headings explain the organisation without adding another directory level.
+Each figure groups the top-level folders of one component by responsibility. The group headings are not folders; every entry sits directly under the path at the top.
 
 \subsubsection{Frontend}
 \label{subsubsec:impl-frontend}
@@ -56,45 +53,47 @@ The diagrams group source entries by responsibility. Each entry sits directly un
     \label{fig:impl-frontend-tree}
 \end{figure}
 
-The two Admin lists share search, pagination and editing controls. Their records differ. A course has a credit value, while a curriculum identifies a programme and cohort. Figure~\ref{fig:impl-frontend-tree} shows where this distinction enters the code.
+The student interface keeps apart what the curriculum requires, what the student has completed and what a proposed schedule predicts (Section~\ref{subsec:ui-design}). In the Frontend, each of these has its own view, while requests, record types and session handling are shared (Figure~\ref{fig:impl-frontend-tree}).
 
 \paragraph{Pages and navigation.}
-Each view in \texttt{pages/} defines its columns, forms and actions. The \texttt{routes/} folder pairs views with paths and access guards. Both Admin lists inherit their sidebar and header from \texttt{layouts/}.
+The \texttt{pages/} folder holds one folder per view, such as the progress page, the myBK import and the semester board. The \texttt{routes/} folder pairs each view with its path and the role allowed to open it. The \texttt{layouts/} folder supplies the sidebar and header shared by all views.
 
 \paragraph{Shared UI and logic.}
-Both lists use \texttt{IconBtn} from \texttt{components/} and \texttt{useDebounce} from \texttt{hooks/}. They can choose different delays before searching while sharing the timing logic. The \texttt{utils/} folder holds functions such as semester-code conversion.
+The \texttt{components/} folder holds reusable interface elements. The \texttt{hooks/} folder holds shared behaviour, such as waiting until the user stops typing before searching. The \texttt{utils/} folder holds small functions, such as converting semester codes.
 
 \paragraph{API and data.}
-The \texttt{apis/} folder defines requests, \texttt{types/} describes the returned records and \texttt{config/} supplies client defaults. A curriculum edit invalidates the curriculum query so the affected lists reload.
+The \texttt{apis/} folder defines one function for each Backend request, \texttt{types/} describes the records they return and \texttt{config/} supplies the client defaults. After a change, such as a curriculum edit, the affected data is reloaded so that every list shows the new state.
 
 \paragraph{Session and theme.}
-On sign-out, the account store in \texttt{stores/} clears cached queries before another Student signs in. The theme provider in \texttt{contexts/} and shared rules in \texttt{styles/} keep the selected appearance across routes.
+The \texttt{stores/} folder holds the signed-in account. Signing out clears all cached data, so the next user of the browser never sees the previous student's records. The \texttt{contexts/} and \texttt{styles/} folders keep the chosen theme across views.
 
 \clearpage
 \subsubsection{Backend}
 \label{subsubsec:impl-modules}
-\label{subsubsec:impl-module-interaction}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]{image/implementation/backend.pdf}
-    \caption{Backend source folders grouped by the records and operations they support}
+    \caption{Backend source folders grouped by the modules of Section~\ref{subsec:backend-design}}
     \label{fig:impl-backend-tree}
 \end{figure}
 
-A myBK row combines information with different owners. The course code refers to a shared catalogue entry, the knowledge block depends on the selected curriculum, and the grade belongs to one Student. Correcting that grade must leave the shared course definition intact. The folders in Figure~\ref{fig:impl-backend-tree} reflect these boundaries.
+The Backend folders follow the modules of Section~\ref{subsec:backend-design} (Figure~\ref{fig:impl-backend-tree}). A myBK row shows why these boundaries matter. The course code refers to the shared catalogue, the knowledge block depends on the curriculum and the grade belongs to one student. Correcting the grade must leave the catalogue unchanged.
 
-\paragraph{Accounts.}
-The \texttt{user/} folder contains the account entity and user service. The \texttt{auth/} folder handles credentials, sessions and role checks. NestJS registers both services in \texttt{AuthModule}. A protected controller can obtain the current Student's identity from the same guard whether it serves an import preview or a request for a roadmap.
+\paragraph{Access control.}
+The \texttt{auth/} folder handles credentials, sessions and role checks, and \texttt{user/} holds the accounts. Every other module obtains the current user and role through the same check, whether it serves an import preview or a request for a roadmap.
 
-\paragraph{Academic data.}
-The \texttt{course/} folder holds the catalogue and offering history. The \texttt{curriculum/} folder describes how courses count towards a programme, including elective groups and course relations. The same course can therefore have a different recommended term in each curriculum. \texttt{CurriculumModule} registers both sets of services. The separate \texttt{outline/} folder handles imported outlines and their versions.
+\paragraph{Reference data and course outlines.}
+The \texttt{course/} folder holds the catalogue and offering history. The \texttt{curriculum/} folder describes how courses count towards a programme, including elective groups and course relations, so the same course can have a different recommended semester in each curriculum. In the code, the two folders are registered as one module because a curriculum import also updates the catalogue. The \texttt{outline/} folder handles imported outlines and their versions.
 
-\paragraph{Student planning.}
-The \texttt{student/} service reconciles the workbook with the profile and the recorded results. Two consumers use that record for different purposes. The \texttt{analytics/} service summarises completed work, while \texttt{planner/} builds a problem for future terms. A hypothetical failure can therefore affect a planning scenario without changing a grade in the academic record.
+\paragraph{Academic records and progress.}
+The \texttt{student/} folder reconciles a myBK workbook with the profile and the recorded results. The \texttt{analytics/} folder reads the same record to summarise progress without changing it.
 
-\paragraph{Shared services.}
-The \texttt{common/} folder contains request middleware, exception filters and response interceptors. Configuration checks in \texttt{config/} run at start-up. The \texttt{database/} folder contains the TypeORM entity registry and the SQL baseline. Appendix~\ref{app:deployment} gives the order in which to apply the baseline files.
+\paragraph{Planning.}
+The \texttt{planner/} folder builds the planning input from the student's records and scenario, sends it to the Solver service and checks the response. Saving a plan is a separate step. Building the input can therefore be tested without starting the solver, and solving never replaces a saved plan. An assumed failure in a scenario changes only the planning input, never a grade in the record.
+
+\paragraph{Shared code.}
+The \texttt{common/} folder handles concerns that apply to every request, such as consistent error responses. The \texttt{config/} folder checks the settings at start-up, and \texttt{database/} holds the schema files. Appendix~\ref{app:deployment} gives the order in which to apply them.
 
 \clearpage
 \subsubsection{Solver Service}
@@ -107,51 +106,52 @@ The \texttt{common/} folder contains request middleware, exception filters and r
     \label{fig:impl-solver-tree}
 \end{figure}
 
-When a Student compares two algorithms, a change in the result should be traceable to the search method or its assumptions. The service therefore separates request handling, the implementation of each algorithm and the checks applied to a proposed plan.
+When the solvers are compared in Section~\ref{sec:evaluation}, a difference in results must be traceable to the solver or its inputs rather than to the way requests are handled. The service therefore separates request handling, the planning code and the checks applied to a proposed plan (Figure~\ref{fig:impl-solver-tree}).
 
 \paragraph{API and execution.}
-The API in \texttt{main.py} checks the service key, selects the time limit and reserves the execution slot. It passes one JSON problem to \texttt{worker.py} through standard input. The worker writes a single result to standard output. Each run has its own process lifetime, so a timeout ends the computation while the API remains available for subsequent requests.
+The API receives each request, checks the service key, chooses the time limit and reserves the only execution slot. It then starts a worker in its own process, passes it the problem and reads back a single result. A timeout therefore ends the computation while the service remains available for the next request.
 
 \paragraph{Planning algorithms.}
-The \texttt{planner/model/} package normalises the problem and prepares the course and semester facts. The CP-SAT and ASP encodings of Section~\ref{sec:solver-encoding} reside under \texttt{planner/solvers/}. Both implement the constraints and objectives of Section~\ref{sec:csp-formulation}. The separate \texttt{greedy.py} file implements the baseline used to assess the benefit of constraint-based search (Section~\ref{sec:evaluation}).
+The \texttt{planner/} package normalises the problem and prepares the course and semester facts. Its CP-SAT and ASP encodings, described in Section~\ref{sec:solver-encoding}, implement the constraints and objectives of Section~\ref{sec:csp-formulation}. A simple greedy planner serves as the baseline in Section~\ref{sec:evaluation}.
 
 \paragraph{Data and validation.}
-The \texttt{instances/} directory contains the HCMUT data and importers. The validator under \texttt{evaluation/} checks a proposed schedule against the rules in Python. It shares the input normalisation step with the planner and implements its own feasibility checks. This allows it to detect a missing constraint in an encoding. Passing these checks establishes feasibility under the implemented rules and leaves optimality to the solver.
-
-\paragraph{Connection to the Backend.}
-Three files in \texttt{Backend/src/planner/} connect the service to the rest of PODS. The input builder in \texttt{planner-input.ts} combines database records with the student's choices to construct the inputs defined in Section~\ref{subsubsec:planning-inputs}. The client in \texttt{solver.client.ts} submits it and checks the response. The persistence code in \texttt{roadmap.store.ts} runs when the Student saves a plan. Separating these operations lets a test inspect the problem without starting Python and lets a Student explore a scenario without replacing a saved plan.
+The \texttt{instances/} folder contains the HCMUT data and the scripts that import it. The validator in \texttt{evaluation/} checks a proposed schedule against the rules. It shares only the input normalisation with the planner and implements its own feasibility checks, so it can detect a constraint missing from an encoding. A schedule that passes these checks is feasible under the implemented rules; optimality remains the solver's responsibility.
 
 \clearpage
 \subsection{Key Implementation Points}
 \label{subsec:impl-key-points}
 
+The design leaves several risks to the implementation. A student who signs out must lose access at once. An import must not overwrite newer data with an older preview. A failed solver call must not look like evidence about the scenario, and two open windows must not silently overwrite each other's plan. This section describes how the Backend handles each risk.
+
 \subsubsection{Session Revocation and Access Control}
 \label{subsubsec:impl-auth}
 
-The Backend hashes passwords with \texttt{bcrypt} and stores the signed session token in an \texttt{HttpOnly} cookie with \texttt{SameSite=Lax} and, in production, \texttt{Secure}. A signed token can remain valid after a Student signs out. To support immediate revocation, the Backend checks both the token and the corresponding session row. After verifying the signature and expiry, the JWT strategy looks up the session by user and session identifiers. It obtains the current role from the account. Revoking the session therefore invalidates subsequent requests even if the cookie remains on the device (NFR-3.1).
+A signed session token remains valid until it expires, even after the student signs out. To make signing out take effect immediately, the Backend also records each session in the database. Every request must present a valid token whose session still exists. The Backend reads the user's current role from the account at the same time. Revoking a session therefore blocks later requests even if the token remains in the browser.
 
-Personal endpoints derive the owner from the authenticated request. Administrative writes also require the Admin role. The operator provisions Admin accounts through \texttt{admin:create}. The Backend checks the origin of state-changing requests and groups rate limits by operation. Authenticated calls use the account identifier. Before authentication, the limiter uses the normalised email when available (NFR-3.2).
+The token travels in a cookie that scripts on the page cannot read and that the browser sends only with requests from the PODS site. In production the cookie is sent only over HTTPS. Passwords are stored only as salted hashes.
+
+Personal data is always looked up for the signed-in user, so a request cannot name another student's records. Changes to shared data also require the administrator role. The operator creates administrator accounts with a command-line tool; they cannot be registered through the interface. The Backend rejects state-changing requests from other sites and limits how often each operation can be repeated. It counts signed-in requests per account and sign-in attempts per email address.
 
 \subsubsection{Reconciling Academic Progress}
 \label{subsubsec:impl-excel-import}
 
-The main risk in UC03 is overwriting a manual declaration with an older export. The parser in \texttt{mybk-excel.ts} locates columns by header, validates each row and treats the special values 12 and 21 as passes without a numeric grade. The review step matches courses by code and compares the workbook's knowledge blocks with the selected curriculum.
+The main risk in importing a myBK workbook is overwriting a result the student entered by hand with an older export. Academic records locates the columns by their headings and checks each row. Two special codes that myBK uses for courses passed without a numeric grade count as passes. Courses are matched by code, and the knowledge blocks in the workbook are compared with the student's curriculum.
 
-Preview returns only proposed changes and warnings. Confirmation parses the workbook again and locks the profile inside a transaction. If the curriculum has changed since preview, the request stops and requires a fresh preview. Otherwise, the service recalculates the changes, preserves courses marked in progress and writes the remaining differences by Student and course. A course absent from the file retains its previous result.
+The preview returns only the proposed changes and warnings. On confirmation, the Backend reads the workbook again and prevents other changes to the student's profile until it finishes. If the curriculum has changed since the preview, it stops and asks for a new preview. Otherwise it recalculates the changes, keeps the courses the student marked as in progress and saves the remaining differences together. A course missing from the workbook keeps its previous result.
 
 \subsubsection{Applying a Curriculum Revision}
 \label{subsubsec:impl-curriculum-import}
 
-An Admin may review a curriculum while another import changes the shared catalogue. The preview reads a consistent snapshot under \texttt{REPEATABLE READ} and returns a revision with the proposed additions, changes and removals. A difference in credits for an existing course blocks the import. A difference in name produces a warning and preserves the catalogue name.
+An administrator may review a curriculum while another import changes the shared course catalogue. The preview therefore reads a consistent view of the catalogue and returns the proposed additions, changes and removals together with a revision marker. A different credit value for an existing course blocks the import. A different name produces a warning and keeps the catalogue name.
 
-Confirmation takes an advisory lock inside a \texttt{SERIALIZABLE} transaction and repeats the review. A revision mismatch returns HTTP 409 before any changes are applied. A matching revision permits the import to commit as one unit (UC10, NFR-4.1).
+On confirmation, the Backend allows only one curriculum import at a time and repeats the review under the strictest transaction isolation. If the result no longer matches the revision the administrator saw, the import stops before changing anything and asks for a new review. Otherwise the whole curriculum is saved as one unit.
 
 \subsubsection{Solver Requests and Failure Handling}
 \label{subsubsec:impl-solver-call}
 
-The planner loads the Student's curriculum, results, offering history and planning rules. It resolves free electives by course code and rejects unknown codes before calling the solver. The input builder includes the academic facts needed for planning and omits account identifiers. After a successful call, the Backend restores course names for display. Saving the result requires a separate request (NFR-4.2).
+Planning loads the student's curriculum, results, offering history and planning rules. It resolves free electives by course code and rejects unknown codes before calling the solver. The planning input contains the academic facts the solver needs and no account details. When a roadmap returns, the Backend adds course names for display. Saving the roadmap is a separate request, so solving alone never changes a saved plan.
 
-The client supports two request formats. The default sends the version and solver name in the body of \texttt{POST /v1/solve}. The bundled service uses \texttt{SOLVER\_API\_STYLE=pods}, selects the solver in the URL and authenticates with the \texttt{X-API-Key} header. Both formats share the response checks in Table~\ref{tab:impl-solver-results}.
+A failed call must not be mistaken for a fact about the scenario. The Backend therefore separates results that describe the scenario from failures of the service (Table~\ref{tab:impl-solver-results}).
 
 \begin{table}[H]
 \centering\small
@@ -160,63 +160,80 @@ The client supports two request formats. The default sends the version and solve
 \hline
 \textbf{Response or event} & \textbf{Backend behaviour} \\
 \hline
-Recognised result with the requested solver and a valid semester array & Preserve the returned status. In particular, \texttt{UNSAT} reports infeasibility and \texttt{TIMEOUT} leaves feasibility unresolved. \\
+A readable result from the requested solver with a valid schedule & Keep the reported outcome. Proven infeasibility leads to conflict review, while reaching the time limit leaves feasibility open. \\
 \hline
-HTTP 429, 503 or 504, connection failure or client timeout & Return HTTP 503 (UC07 E5) so the Student can retry without changing the planning assumptions. \\
+The service is busy, unreachable or too slow & Report a temporary failure. The student can retry without changing the scenario. \\
 \hline
-Other HTTP errors, malformed JSON, an unknown status or a different solver & Return HTTP 502. The response cannot be used as a plan. \\
+Any other error, or a response that cannot be read or comes from a different solver & Report an error. The response is never used as a plan. \\
 \hline
 \end{tabular}
 \end{table}
 
-For the student in Section~\ref{sec:rule-explanations}, an \texttt{UNSAT} result means that no schedule satisfies all the current constraints. The heuristic in Section~\ref{subsubsec:heuristic-method} can then test whether opening the summer resolves the conflict. A \texttt{TIMEOUT} alone gives no reason to change the summer setting.
+For the student in Section~\ref{sec:rule-explanations}, proven infeasibility means that no schedule satisfies all the current constraints. The heuristic in Section~\ref{subsubsec:heuristic-method} can then test whether opening the summer resolves the conflict. Reaching the time limit alone gives no reason to change the summer setting.
 
-The bundled service uses a non-blocking semaphore with one slot per API process. A second request receives HTTP 429 while that slot is occupied. The solver budgets are 5 seconds for greedy search, 40 for CP-SAT and 30 for \texttt{clingo}. The subprocess timeout allows a further five seconds. The service releases the slot on completion, timeout or failure. These are configured limits. Measuring elapsed time under load requires a separate experiment.
+Each Solver service process runs one solver at a time and immediately refuses another request while it is busy. Each solver has a time budget, and the Backend waits slightly longer so that a timeout can still be reported as a result. The service frees the process when the run completes, times out or fails. These are configured limits; measuring response times under load requires a separate experiment.
 
 \paragraph{Limits of response validation.}
-For non-empty CP-SAT and ASP schedules, the bundled Solver service calls the independent feasibility checker before returning the result. The Backend checks the solver name, status and semester structure, then attaches course names. UC07, step 5, requires independent validation. The Backend itself does not repeat the full check of hard constraints. For greedy search, the bundled service can return \texttt{FEASIBLE}, which the current client rejects as an unknown status.
+The Solver service checks every non-empty schedule with the independent feasibility checker before returning it. The Backend checks only the solver name, the outcome and the semester structure before adding course names. It does not repeat the full check of hard constraints, so the guarantee of a valid roadmap rests on the checker in the Solver service.
 
 \subsubsection{Saving a Plan without Losing Concurrent Edits}
 \label{subsubsec:impl-plan-revisions}
 
-Two open tabs can start from the same roadmap. On save, the Backend locks the profile row and compares the submitted revision with the stored revision. The first save issues a new revision. A later save based on the old one receives HTTP 409, preventing it from silently overwriting the first edit. The snapshot records the scenario associated with each saved plan separately from the current draft.
+Two open windows can start from the same roadmap. When saving, the Backend prevents other changes to the student's planning data and compares the revision the window started from with the stored one. The first save creates a new revision. A later save based on the old revision is rejected, and the student is told that the plan has changed, instead of silently losing the first edit. Each saved plan keeps its own copy of the scenario, separate from the current draft.
 
 \subsection{Testing}
 \label{subsec:impl-testing}
 
-\subsubsection{Automated Backend Tests}
+Testing follows the same boundaries as the design. Backend tests check that each module handles the risks described in Section~\ref{subsec:impl-key-points}. Frontend tests check that the interface keeps apart what the curriculum requires, what the student has completed and what a proposed schedule predicts. End-to-end tests check that complete tasks work across the browser, the Backend and the database. Backend and Frontend tests run with Jest, and end-to-end tests with Playwright.
+
+\subsubsection{Backend Tests}
 \label{subsubsec:impl-automated-tests}
 
-The Backend suite combines direct tests of data transformations with HTTP tests using Jest and Supertest. The HTTP tests exercise the application through its controllers and guards. Database-backed cases use either \texttt{pg-mem} or an isolated PostgreSQL database. Table~\ref{tab:impl-tests} groups the results of one run by the behaviour under test.
+Some Backend tests check data transformations directly, such as reading a myBK workbook. Others send requests through the whole Backend, including the access checks, and inspect the responses. Tests that need a database use an in-memory substitute. Table~\ref{tab:impl-tests} groups the tests by module.
 
 \begin{table}[H]
 \centering\small
-\caption{Backend verification by test group}\label{tab:impl-tests}
-\begin{tabular}{|P{.26\linewidth}|P{.48\linewidth}|r|r|}
+\caption{Backend tests by module}\label{tab:impl-tests}
+\begin{tabular}{|P{.30\linewidth}|P{.62\linewidth}|}
 \hline
-\textbf{Area} & \textbf{Representative checks} & \textbf{Suites} & \textbf{Passed} \\
+\textbf{Module} & \textbf{What the tests check} \\
 \hline
-Access and configuration & Session revocation, role checks, request origins, route protection and database settings. & 3 & 11 \\
+Access control & Revoked sessions are refused, administrator routes require the role, and requests from other sites are rejected. \\
 \hline
-Curricula and catalogue & Import validation, course edits, profile text conversion and outline matching. & 5 & 38 \\
+Reference data and course outlines & An invalid curriculum is rejected as a whole, course edits keep shared data consistent, and outlines are matched to the right course. \\
 \hline
-Student records and analytics & Excel parsing, preview without writes, in-progress courses and grade conversion. & 3 & 22 \\
+Academic records and progress & The workbook is read correctly, a preview saves nothing, and courses in progress survive an import. \\
 \hline
-Planning and solver client & Input construction, request formats, service errors and malformed responses. & 2 & 26 \\
-\hline
-PostgreSQL integration & Historical schema migrations and persistence of current and saved scenarios. & 2 & 10 \\
-\hline
-\textbf{Total} & & \textbf{15} & \textbf{107} \\
+Planning & The planning input is built correctly, and solver outcomes are kept apart from service failures and unreadable responses. \\
 \hline
 \end{tabular}
 \end{table}
 
-The solver client tests substitute controlled HTTP responses. For example, a valid \texttt{TIMEOUT} survives the call unchanged, a disconnected service produces E5 and an empty JSON object produces a gateway error. These assertions check the client boundary. Section~\ref{sec:pods-evaluation} reports the scope of the system evaluation.
+The Planning tests replace the Solver service with prepared responses. A result that reports the time limit reaches the student unchanged, an unreachable service produces a temporary failure that the student can retry, and an empty response is reported as an error. These tests check the boundary between the Backend and the Solver service. Section~\ref{sec:pods-evaluation} evaluates the roadmaps themselves.
 
-\subsubsection{PostgreSQL Integration Tests}
-\label{subsubsec:impl-db-tests}
+\subsubsection{Frontend Tests}
+\label{subsubsec:impl-frontend-tests}
 
-The two PostgreSQL suites use separate databases because they target different schemas. Nine cases exercise the historical migration chain, including rejection of cross-curriculum records and reversal of the last migration. One integration case uses the current roadmap schema. It saves and reloads scenarios, checks revision conflicts and verifies which snapshots are deleted with their owner. The historical checks alone cannot establish coverage of all current database constraints.
+Frontend tests render individual pages and components with prepared Backend responses, so they do not depend on a running server. They focus on the places where the interface could blur a distinction the analysis requires.
+\begin{itemize}
+    \item \textbf{Progress.} The earned-credit summary shows both the credits earned and the programme requirement, and a blocked course shows the condition that is still unmet.
+    \item \textbf{Import preview.} The preview places each recorded result beside the incoming one. Cancelling the preview sends no request to save.
+    \item \textbf{Draft editing.} Moving a course on the semester board marks the move as pending and suggests suitable semesters. A suggestion never labels the draft as valid.
+    \item \textbf{Solving outcomes.} A validated roadmap, a proven conflict, a time limit and a service failure each produce a different message. Only a proven conflict offers to review adjustments.
+    \item \textbf{Request states.} Pages distinguish a pending request, an empty result and an error.
+\end{itemize}
+
+\subsubsection{End-to-End Tests}
+\label{subsubsec:impl-e2e-tests}
+
+End-to-end tests drive the application in a browser against a test instance of the Frontend, Backend and database. The database holds a synthetic curriculum and synthetic students, and the Solver service is replaced by a stub that returns prepared outcomes. Each test follows a task from the use cases.
+\begin{itemize}
+    \item \textbf{Account access.} A guest browses a curriculum, registers and signs in. After signing out, the same browser can no longer open personal pages.
+    \item \textbf{Importing results.} A student uploads a myBK workbook, reviews the preview and confirms it. The progress page then shows the imported results.
+    \item \textbf{Planning and saving.} A student adjusts the scenario, requests a roadmap and saves it. After the student changes the scenario again, the saved plan still shows its original schedule and inputs.
+    \item \textbf{Solver unavailable.} When the stub does not respond, the student sees a temporary failure and can still review progress and reopen saved plans.
+    \item \textbf{Curriculum import.} An administrator uploads a curriculum with one invalid entry. PODS rejects the whole file and the existing curriculum remains unchanged.
+\end{itemize}
 
 \subsection{Configuration and Deployment}
 \label{subsec:impl-configuration}

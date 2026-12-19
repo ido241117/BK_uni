@@ -1,0 +1,48 @@
+% Backend modules and their dependencies (English, for the report).
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{tgtermes}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+% Fixed font sizes so the diagram does not depend on the 14pt body font
+\renewcommand{\small}{\fontsize{9}{11}\selectfont}%
+\renewcommand{\scriptsize}{\fontsize{7}{8.5}\selectfont}%
+\begin{tikzpicture}[
+    font=\small,
+    mod/.style={draw, thick, align=center, fill=white, inner sep=3pt,
+                minimum width=3.6cm, minimum height=1.25cm},
+    ext/.style={mod, fill=gray!8},
+    uses/.style={-{Triangle[length=2mm,width=1.6mm]}, thick},
+    lbl/.style={font=\scriptsize, fill=white, inner sep=1.5pt, align=center},
+  ]
+  % ---------------- Modules ----------------
+  \node[mod] (plan) at (4.5,6)
+       {Planning\\[-1pt]{\scriptsize scenarios and plans; planning input}\\[-2pt]{\scriptsize and outcomes}};
+  \node[ext] (solver) at (10,6)
+       {Solver service\\[-1pt]{\scriptsize (outside the Backend)}};
+  \node[mod] (prog) at (4.5,4)
+       {Progress\\[-1pt]{\scriptsize credit counting, eligibility,}\\[-2pt]{\scriptsize explanations (no records)}};
+  \node[mod] (rec) at (1.5,2)
+       {Academic records\\[-1pt]{\scriptsize profiles, results,}\\[-2pt]{\scriptsize myBK import}};
+  \node[mod] (out) at (7.5,2)
+       {Course outlines\\[-1pt]{\scriptsize versions, discrepancy}\\[-2pt]{\scriptsize reports}};
+  \node[mod, minimum width=9.6cm] (ref) at (4.5,0)
+       {Reference data\\[-1pt]{\scriptsize curricula, blocks, groups, relations, courses, offerings; curriculum import}};
+
+  % Access control spans every module
+  \draw[thick, fill=gray!8] (-1.9,-0.7) rectangle (-1.1,6.7);
+  \node[rotate=90, align=center] at (-1.5,3) {Access control {\scriptsize (identity, ownership, administrator role)}};
+
+  % ---------------- Dependencies: A -> B means A uses B ----------------
+  \draw[uses] (plan) -- (prog);
+  \draw[uses] (plan) -- node[lbl, above=1pt, fill=none] {planning input} (solver);
+  \draw[uses] (prog) -- (rec);
+  \draw[uses] (prog) -- (ref.north -| prog);
+  \draw[uses] (rec) -- (rec.south |- ref.north);
+  \draw[uses] (out) -- (out.south |- ref.north);
+  \node[lbl, anchor=west] at (6.6,4) {$A \rightarrow B$: $A$ uses $B$};
+\end{tikzpicture}
+\end{document}
