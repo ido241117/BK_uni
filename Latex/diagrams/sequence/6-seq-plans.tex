@@ -14,28 +14,42 @@
   \seqstart
   \Msg[0.75]{0}{4.6}{Reopen plan}
   \Msg[0.75]{4.6}{9.2}{Request own plan}
+  \BeginWork{9.2}
   \Msg[0.75]{9.2}{13.8}{Read plan and inputs}
+  \BeginWork{13.8}
   \Ret[0.75]{13.8}{9.2}{Plan and original scenario}
+  \EndWork{13.8}
   \Ret[0.75]{9.2}{4.6}{Working copy}
+  \EndWork{9.2}
   \Ret[0.75]{4.6}{0}{Semester schedule}
   \Msg[0.75]{0}{4.6}{Choose course to move}
   \Msg[0.75]{4.6}{9.2}{Check destinations}
+  \BeginWork{9.2}
   \Ret[0.75]{9.2}{4.6}{Valid terms and reasons}
+  \EndWork{9.2}
   \Ret[0.75]{4.6}{0}{Available moves}
   \Msg[0.75]{0}{4.6}{Select valid semester}
   \Msg[0.75]{4.6}{9.2}{Move and pin in draft}
+  \BeginWork{9.2}
   \Ret[0.75]{9.2}{4.6}{Revised working copy}
+  \EndWork{9.2}
   \Ret[0.75]{4.6}{0}{Updated schedule}
   \Fbegin{check}
     \Msg[0.75]{0}{4.6}{Check draft}
     \Msg[0.75]{4.6}{9.2}{Evaluate all semesters}
+    \BeginWork{9.2}
     \Ret[0.75]{9.2}{4.6}{Violations and risks}
+    \EndWork{9.2}
     \Ret[0.75]{4.6}{0}{Errors and warnings}
   \Fend{check}{-1.05}{10.5}{opt}{evaluate the existing schedule}
   \Fbegin{search}
     \Msg[0.75]{0}{4.6}{Request new roadmap}
-    \Reference{-0.8}{14.6}{SD03 -- Search with the revised scenario and pinned course}
-  \Fend{search}{-1.05}{14.85}{opt}{replan around the move}
+    \Msg[0.75]{4.6}{9.2}{Search with the pin}
+    \BeginWork{9.2}
+    \Ret[0.75]{9.2}{4.6}{New roadmap}
+    \EndWork{9.2}
+    \Ret[0.75]{4.6}{0}{Revised plan}
+  \Fend{search}{-1.05}{10.5}{opt}{replan around the move}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

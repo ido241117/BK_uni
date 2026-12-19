@@ -12,20 +12,25 @@
   \seqobj{9.2}{Backend}
   \seqobj{13.8}{Solver service}
   \seqstart
-  \Self[0.85]{9.2}{Link conflict evidence to\\rules and fixed requests}
+  \down{0.85}\BeginWork{9.2}
+  \Self[0]{9.2}{Link conflict evidence to\\rules and fixed requests}
   \Fbegin{verify}
     \Msg[1.15]{9.2}{13.8}{Test one change with\\other inputs fixed}
-    \Self[0.85]{13.8}{Find and validate\\a roadmap}
+    \BeginWork{13.8}
     \Ret[1.15]{13.8}{9.2}{Validated roadmap\\or search status}
+    \EndWork{13.8}
   \Fend{verify}{7.75}{17.75}{loop}{each adjustment tested}
   \Ret[1.15]{9.2}{4.6}{Evidence and status\\of each adjustment}
+  \EndWork{9.2}
   \Ret[1.15]{4.6}{0}{Conflict, suggestions\\and verified repairs}
   \Fbegin{accept}
     \Msg[0.75]{0}{4.6}{Confirm adjustment}
     \Msg[0.75]{4.6}{9.2}{Save revised scenario}
-    \Ret[0.75]{9.2}{4.6}{Confirmed scenario}
-    \Reference{-0.8}{17.4}{Resume SD03 with the saved revision}
-  \Fend{accept}{-1.05}{17.65}{opt}{student accepts a change and saving succeeds}
+    \BeginWork{9.2}
+    \Ret[0.75]{9.2}{4.6}{Saved revision}
+    \EndWork{9.2}
+    \Ret[0.75]{4.6}{0}{Revised scenario}
+  \Fend{accept}{-1.05}{17.65}{opt}{student accepts a change}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

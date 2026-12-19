@@ -464,7 +464,7 @@ UC13 & Configure Planning Scenario & Student & Set fixed requests, preferences a
 \subsubsubsection{Use Case Diagrams}
 \label{subsubsec:uc-diagrams}
 
-The diagrams follow UML 2.5.1~\cite{OMG_UML}. The rectangle marks the boundary of PODS. A solid line shows an actor's participation. A dashed arrow labelled \guillemotleft include\guillemotright{} points to behaviour incorporated into the referring case. An arrow labelled \guillemotleft extend\guillemotright{} points from an extension to the case it augments. Appendix~\ref{app:uc-specs} contains the remaining diagrams.
+The diagrams follow UML 2.5.1~\cite[Ch.~18]{OMG_UML}. The rectangle marks the boundary of PODS. A solid line shows an actor's participation. A dashed arrow labelled \guillemotleft include\guillemotright{} points to behaviour incorporated into the referring case. An arrow labelled \guillemotleft extend\guillemotright{} points from an extension to the case it augments. Appendix~\ref{app:uc-specs} contains the remaining diagrams.
 
 
 \begin{figure}[H]
@@ -611,7 +611,7 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \subsubsection{Activity Diagrams}
 \label{subsec:activity}
 
-The two activities show how students decide whether to keep a roadmap and how administrators decide which data to import. Both start after sign-in. Each lane identifies who acts, and the conditions in brackets determine which path to follow~\cite{OMG_UML}.
+The two activities show how students decide whether to keep a roadmap and how administrators decide which data to import. Both start after sign-in. Each lane identifies who acts~\cite[Ch.~15]{OMG_UML}. Rounded rectangles are actions and arrows show the order in which they occur. A filled circle marks the start and a ringed circle the end of a path. A diamond with several outgoing arrows is a decision, and the conditions in brackets determine which path to follow. A diamond with several incoming arrows merges paths, for example when a student returns to change the scenario.
 
 \begin{figure}[H]
     \centering
@@ -637,7 +637,7 @@ Figure~\ref{fig:act-admin} shows two import policies for files in a supported fo
 
 The three interactions show when results become part of a student's record, how PODS interprets that record and when a roadmap can be presented. Students with an existing record can request a roadmap directly. Appendix~\ref{app:sequence} covers conflict review, plan revision and administrative imports.
 
-Read each lifeline from top to bottom. Solid arrows indicate calls and dashed arrows indicate replies. Frames mark alternatives, optional steps, loops, early exits and references to other interactions~\cite[Ch.~17]{OMG_UML}. Each diagram shows only the participants involved in the decision it illustrates.
+Read each lifeline from top to bottom. Solid arrows indicate calls and dashed arrows indicate replies. Frames mark alternatives, optional steps, loops and early exits~\cite[Ch.~17]{OMG_UML}. Each diagram shows only the participants involved in the decision it illustrates.
 
 \paragraph{Import Progress from myBK}
 
@@ -678,6 +678,15 @@ Only proven infeasibility leads to SD04 (Figure~\ref{fig:seq-conflict}). A timeo
 
 \subsection{Summary and Design Implications}
 
-Progress review and roadmap generation must interpret the same curriculum and count elective credits consistently. A scenario can vary a predicted result without changing the academic record. Each saved plan must retain the inputs that produced it so that students can reopen it after changing their settings.
+The analysis separates three kinds of information. Academic rules change only when administrators import or edit shared data. Academic records change when a student imports or corrects results. Scenarios change whenever a student explores an option. Each kind therefore needs its own owner and its own write path (NFR-3.1).
 
-Section~\ref{sec:sys-design} describes how PODS separates these records, saves accepted changes together and keeps progress review and saved plans accessible when planning is unavailable.
+This separation leads to five implications for the design.
+\begin{itemize}
+  \item Progress review and roadmap generation must interpret the same curriculum and count each elective credit once (NFR-1.2).
+  \item Exploring a scenario, including assumptions about course results or offerings, must leave records and saved plans unchanged. Each saved plan keeps the scenario that produced it (FR-4.5, NFR-2.2, NFR-4.2).
+  \item Imports are previewed before they are saved. PODS saves all accepted changes together and asks for a fresh review if the preview no longer applies (NFR-4.1).
+  \item A roadmap reaches the student only after independent validation. PODS distinguishes a proven conflict from an inconclusive search and from a service failure (NFR-1.4, NFR-2.3, NFR-5.2, NFR-5.3).
+  \item Planning requests exclude student identifiers. Progress review and saved plans remain available when planning is not (NFR-3.5, NFR-5.4).
+\end{itemize}
+
+Section~\ref{sec:sys-design} assigns these responsibilities to components and database structures. Section~\ref{sec:implementation} describes how imports and planning requests enforce them. Section~\ref{sec:degree-planning-model} describes how plans are validated.

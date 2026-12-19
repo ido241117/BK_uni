@@ -15,11 +15,11 @@
   seqobj/.style={draw, fill=white, font=\footnotesize, align=center, minimum height=0.6cm,
                  inner sep=3pt, text width=2.6cm},
   lifeline/.style={draw, dashed, gray!85},
-  seqmsg/.style={draw, -{Stealth[length=2mm]}},
-  seqret/.style={draw, dashed, -{Straight Barb[length=2mm]}},
+  seqmsg/.style={draw, -{Triangle[length=2mm,width=1.6mm]}},
+  seqret/.style={draw, dashed, -{Triangle[length=2mm,width=1.6mm]}},
   msglbl/.style={fill=white,font=\scriptsize, above, inner sep=1.5pt, align=center},
   fragbox/.style={draw, gray!60!black},
-  fraglbl/.style={draw, fill=white, font=\scriptsize\bfseries, inner sep=2pt},
+  fraglbl/.style={fill=white, font=\scriptsize\bfseries, inner sep=2pt, inner xsep=4pt},
   guardlbl/.style={fill=white,font=\scriptsize\itshape, inner sep=2pt},
 }
 % \seqobj{x}{label}: object box; \seqactor{x}{label}: stick figure.
@@ -32,8 +32,12 @@
 \newcommand{\rmsg}[4]{\draw[seqret] (#1,#3) -- node[msglbl] {#4} (#2,#3);}
 \newcommand{\selfmsg}[3]{\draw[seqmsg] (#1,#2) -- ++(0.45,0) -- ++(0,-0.35) -- ++(-0.45,0);
   \node[font=\scriptsize, fill=white, anchor=west, align=left] at ({#1+0.5},{#2-0.17}) {#3};}
+% \fragtag{x}{y}{operator}: operator in a pentagon at the frame's top-left corner (UML 17.6, draw.io umlFrame).
+\newcommand{\fragtag}[3]{\node[fraglbl, anchor=north west] (fl) at (#1,#2) {#3};
+  \draw[fragbox] (fl.north west) -- (fl.north east) -- ([yshift=3pt]fl.south east)
+    -- ([xshift=-3pt]fl.south east) -- (fl.south west) -- cycle;}
 \newcommand{\frag}[6]{\draw[fragbox] (#1,#3) rectangle (#2,#4);
-  \node[fraglbl, anchor=north west] (fl) at (#1,#3) {#5};
+  \fragtag{#1}{#3}{#5}
   \node[guardlbl, anchor=north west] at (fl.north east) {[#6]};}
 \newcommand{\fragelse}[4]{\draw[fragbox, dashed] (#1,#3) -- (#2,#3);
   \node[guardlbl, anchor=north west] at (#1,#3) {[#4]};}
@@ -57,9 +61,3 @@
     \draw[fill=white] ({#1-0.095},\csname work#1\endcsname)
       rectangle ({#1+0.095},\sqy);
   \end{pgfonlayer}}
-\newcommand{\Reference}[3]{%
-  \down{0.32}
-  \draw[fragbox,fill=white] (#1,\sqy) rectangle (#2,{\sqy-0.85});
-  \node[fraglbl,anchor=north west] at (#1,\sqy) {ref};
-  \node[font=\scriptsize] at ({(#1+#2)/2},{\sqy-0.43}) {#3};
-  \down{0.85}}
