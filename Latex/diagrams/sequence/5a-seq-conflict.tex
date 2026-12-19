@@ -1,0 +1,49 @@
+% SD04: Handle infeasible scenario (UC07a)
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[fontsize=14pt]{scrextend}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\input{seq-style}
+\begin{document}
+\sffamily
+\begin{tikzpicture}
+  \seqactor{0}{Student}
+  \seqobj{4.6}{Frontend}
+  \seqobj{9.2}{Backend}
+  \seqobj{13.8}{Solver service}
+  \seqstart
+  \Self[0.60]{9.2}{Review evidence from SD03}
+  \Fbegin{f0}
+    \Self[0.82]{9.2}{Identify relevant rules,\\requests and assumptions}
+    \Felse{-1.05}{14.85}{incomplete evidence}
+    \Self[0.60]{9.2}{Flag gaps in explanation}
+  \Fend{f0}{-1.05}{14.85}{alt}{conflict traceable}
+  \Fbegin{data}
+    \Ret{9.2}{4.6}{Report rule inconsistency}
+    \Ret{4.6}{0}{Keep scenario unchanged}
+  \Fend{data}{-1.05}{14.85}{break}{inconsistent curriculum proven}
+  \Self[0.82]{9.2}{Identify possible changes\\without relaxing rules}
+  \Fbegin{f0}
+    \Msg[0.66]{9.2}{13.8}{Test only the proposed change}
+    \BeginWork{13.8}
+    \Ret[0.66]{13.8}{9.2}{Candidate or search status}
+    \EndWork{13.8}
+    \Fbegin{f1}
+      \Self[0.60]{9.2}{Mark repair as verified}
+      \Felse{-0.81}{14.61}{infeasibility proven for this change}
+      \Self[0.60]{9.2}{Exclude ineffective change}
+      \Felse{-0.81}{14.61}{verification inconclusive}
+      \Self[0.60]{9.2}{Leave suggestion unverified}
+    \Fend{f1}{-0.81}{14.61}{alt}{candidate passes independent checks}
+  \Fend{f0}{-1.05}{14.85}{loop}{each adjustment selected for verification, if any}
+  \Ret[0.66]{9.2}{4.6}{Evidence and repair status}
+  \Ret[1.08]{4.6}{0}{Explain conflict and\\available options}
+  \Fbegin{f0}
+    \Msg[1.08]{0}{4.6}{Confirm changes or\\edit settings manually}
+    \Msg[0.66]{4.6}{9.2}{Resume scenario review}
+    \Ret[0.66]{9.2}{4.6}{Saved settings or error}
+    \Ret[0.66]{4.6}{0}{Offer retry or finish}
+  \Fend{f0}{-1.05}{14.85}{opt}{student chooses to revise}
+  \Lifelines{0,4.6,9.2,13.8}
+\end{tikzpicture}
+\end{document}

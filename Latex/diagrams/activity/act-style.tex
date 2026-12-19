@@ -3,7 +3,7 @@
 \usetikzlibrary{arrows.meta,shapes.geometric,backgrounds,calc}
 
 \tikzset{
-  act/.style={draw, rectangle, rounded corners=5pt, fill=gray!8, font=\footnotesize, align=center,
+  act/.style={draw, rectangle, rounded corners=5pt, fill=white, font=\footnotesize, align=center,
               execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
               text width=#1, inner sep=3pt, minimum height=0.75cm},
   act/.default=3.2cm,
@@ -12,7 +12,7 @@
   stop/.style={circle, draw, minimum size=0.38cm, inner sep=0,
                path picture={\fill (path picture bounding box.center) circle (0.11);}},
   flow/.style={draw, -{Stealth[length=2mm]}},
-  guard/.style={font=\scriptsize, inner sep=1.5pt, fill=white},
+  guard/.style={font=\scriptsize, inner sep=1.3pt, fill=white},
   guardraw/.style={guard},
   lanetitle/.style={font=\footnotesize\bfseries},
 }

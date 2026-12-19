@@ -9,26 +9,26 @@
 \begin{document}
 \begin{tikzpicture}
   \ucactor{guest}{0,0}{Guest}
-  \ucactor{sv}{0,-6.6}{Student}
-  \ucactor{qtv}{0,-14.6}{Admin}
-
-  \node[ucwide] (reg)  at (6.2,0)     {Register Account};
-  \node[ucwide] (prof) at (6.2,-1.5)  {Set Up Academic Profile};
-  \node[ucwide] (mybk) at (6.2,-3.0)  {Import Progress from myBK};
-  \node[ucwide] (adj)  at (6.2,-4.5)  {Adjust Academic Progress};
-  \node[ucwide] (prog) at (6.2,-6.0)  {View Academic Progress};
-  \node[ucwide] (rec)  at (6.2,-7.5)  {Generate Recommended\\Roadmap};
-  \node[ucwide] (plan) at (6.2,-9.0)  {Manage Personal Plans};
-  \node[ucwide] (look) at (6.2,-10.5) {Browse Curricula\\and Courses};
-  \node[ucwide] (acc)  at (6.2,-12.8) {Sign In / Sign Out};
-  \node[ucwide] (cur)  at (6.2,-14.3) {Import Curriculum};
-  \node[ucwide] (syl)  at (6.2,-15.8) {Import Course Outlines};
-  \node[ucwide] (cat)  at (6.2,-17.3) {Edit Reference Data};
-  \coordinate (top) at (6.2,0.9);
-  \ucsystem{(top)(reg)(prof)(mybk)(adj)(prog)(rec)(plan)(look)(acc)(cur)(syl)(cat)}{PODS}
-
-  \draw[assoc] (guest) -- (reg.west);
-  \foreach \u in {prof,mybk,adj,prog,rec,plan,look,acc} \draw[assoc] (sv) -- (\u.west);
-  \foreach \u in {acc,cur,cat,syl} \draw[assoc] (qtv) -- (\u.west);
+  \ucactor{sv}{0,-10.5}{Student}
+  \ucactor{admin}{12,-3}{Admin}
+  \node[ucwide] (reg) at (6,1.5) {Register Account};
+  \node[ucwide] (login) at (6,0) {Sign In};
+  \node[ucwide] (browse) at (6,-1.5) {Browse Curricula\\and Courses};
+  \node[ucwide] (logout) at (6,-3) {Sign Out};
+  \node[ucwide] (cur) at (6,-4.5) {Import Curriculum};
+  \node[ucwide] (outline) at (6,-6) {Import Course Outlines};
+  \node[ucwide] (edit) at (6,-7.5) {Edit Reference Data};
+  \node[ucwide] (profile) at (6,-9) {Set Up Academic Profile};
+  \node[ucwide] (import) at (6,-10.5) {Import Progress from myBK};
+  \node[ucwide] (adjust) at (6,-12) {Adjust Academic Progress};
+  \node[ucwide] (progress) at (6,-13.5) {View Academic Progress};
+  \node[ucwide] (scenario) at (6,-15) {Configure Planning\\Scenario};
+  \node[ucwide] (rec) at (6,-16.5) {Generate Recommended\\Roadmap};
+  \node[ucwide] (plan) at (6,-18) {Manage Personal Plans};
+  \coordinate (top) at (6,2.65);
+  \ucsystem{(top)(reg)(login)(browse)(logout)(cur)(outline)(edit)(profile)(import)(adjust)(progress)(scenario)(rec)(plan)}{PODS}
+  \foreach \u in {reg,login,browse} \draw[assoc] (guest) -- (\u.west);
+  \foreach \u in {browse,logout,profile,import,adjust,progress,scenario,rec,plan} \draw[assoc] (sv.east) -- (\u.west);
+  \foreach \u in {browse,logout,cur,outline,edit} \draw[assoc] (admin) -- (\u.east);
 \end{tikzpicture}
 \end{document}

@@ -1,49 +1,52 @@
-% Import course outlines (UC12) (English).
+% SD07: Import course outlines (UC12)
 \documentclass[tikz,border=6pt]{standalone}
 \usepackage[fontsize=14pt]{scrextend}
-\usepackage[utf8]{inputenc}
-\usepackage[english]{babel}
-\usepackage{tgtermes}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
 \input{seq-style}
-
 \begin{document}
+\sffamily
 \begin{tikzpicture}
   \seqactor{0}{Admin}
-  \seqobj{3.6}{Frontend}
-  \seqobj{7.2}{Backend}
-  \seqobj{10.8}{Database}
+  \seqobj{4.6}{Frontend}
+  \seqobj{9.2}{Backend}
+  \seqobj{13.8}{Database}
   \seqstart
-
-  \Msg[1.0]{0}{3.6}{Choose outline file\\(standard format)}
-  \Msg{3.6}{7.2}{Send file}
-  \Self{7.2}{Check session, role,\\format version}
-  \Fbegin{alt}
-  \Ret[0.6]{7.2}{3.6}{Reject whole file}
-  \Ret{3.6}{0}{Report error, nothing written}
-  \Felse{-0.4}{11.3}{valid format}
-  \Fbegin{loop}
-  \Self[0.6]{7.2}{Check outline: course code,\\version, credits, assessment weights}
-  \Fbegin{alt2}
-  \Self[0.6]{7.2}{Skip, keep reason for report}
-  \Felse{5.4}{10.95}{valid}
-  \Msg[1.0]{7.2}{10.8}{Read existing outline\\by course code, version}
-  \Ret{10.8}{7.2}{Existing outline}
-  \Self{7.2}{Compare content: create,\\update or skip}
-  \Msg[0.6]{7.2}{10.8}{Write outline}
-  \Fend{alt2}{5.4}{10.95}{alt}{invalid}
-  \Fend{loop}{-0.2}{11.1}{loop}{each outline}
-  \Ret[0.6]{7.2}{3.6}{Import result}
-  \Ret{3.6}{0}{Created, updated, skipped,\\reasons for skipping}
-  \Fend{alt}{-0.4}{11.3}{alt}{wrong format}
-
-  \Msg[0.75]{0}{3.6}{View conflicts}
-  \Msg{3.6}{7.2}{Request comparison}
-  \Msg[1.0]{7.2}{10.8}{Read course relations in outlines\\and in curricula}
-  \Ret{10.8}{7.2}{Data}
-  \Self{7.2}{Compare both sources (no change)}
-  \Ret[0.6]{7.2}{3.6}{List of conflicts}
-  \Ret{3.6}{0}{Items to review}
-
-  \Lifelines{0,3.6,7.2,10.8}
+  \Msg[0.66]{0}{4.6}{Select outline file}
+  \Msg[0.66]{4.6}{9.2}{Submit outlines}
+  \BeginWork{9.2}
+  \Self[0.60]{9.2}{Check role and file format}
+  \Fbegin{f0}
+    \Ret[0.66]{9.2}{4.6}{Reject file}
+    \Ret[0.66]{4.6}{0}{Explain rejection}
+  \Fend{f0}{-1.05}{14.85}{break}{unauthorised or invalid file}
+  \Msg[1.08]{9.2}{13.8}{Read existing outlines\\and curriculum rules}
+  \BeginWork{13.8}
+  \Ret[0.66]{13.8}{9.2}{Reference data}
+  \EndWork{13.8}
+  \Fbegin{f0}
+    \Self[0.82]{9.2}{Check code, version,\\credits and weights}
+    \Fbegin{f1}
+      \Self[0.60]{9.2}{Record reason for skip}
+      \Felse{-0.81}{14.61}{new or revised}
+      \Self[0.60]{9.2}{Add to accepted changes}
+    \Fend{f1}{-0.81}{14.61}{alt}{invalid or unchanged}
+  \Fend{f0}{-1.05}{14.85}{loop}{each outline}
+  \Fbegin{f0}
+    \Msg[1.08]{9.2}{13.8}{Save all accepted changes\\as one update}
+    \BeginWork{13.8}
+    \Ret[0.66]{13.8}{9.2}{Saved or unchanged}
+    \EndWork{13.8}
+  \Fend{f0}{-1.05}{14.85}{opt}{accepted changes exist}
+  \Fbegin{f0}
+    \Ret[0.66]{9.2}{4.6}{No changes saved}
+    \Ret[0.66]{4.6}{0}{Report failure}
+    \Felse{-1.05}{14.85}{review complete}
+    \Self[0.82]{9.2}{Compare applicable outlines\\with curriculum rules}
+    \Ret[0.66]{9.2}{4.6}{Counts, skips and conflicts}
+    \Ret[1.08]{4.6}{0}{Show discrepancies and\\applicable rules}
+  \Fend{f0}{-1.05}{14.85}{alt}{write failed}
+  \EndWork{9.2}
+  \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

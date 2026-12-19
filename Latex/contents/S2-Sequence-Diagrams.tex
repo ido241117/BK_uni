@@ -1,63 +1,48 @@
-\section{Sequence Diagrams}
+\section{Additional Sequence Diagrams}
 \label{app:sequence}
 
-This appendix contains the sequence diagrams not shown in Section~\ref{subsec:sequence}. They follow the same conventions: messages are written in business terms, every request that needs an account carries the session, and authorization is drawn only in the reference data diagrams.
+These interactions extend Section~\ref{subsec:sequence}. PODS checks ownership for personal data and administrative privileges for shared changes.
 
-\subsection{Set Up Academic Profile}
+\subsection{Handle an Infeasible Scenario}
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/1-seq-profile.pdf}
-    \caption{Sequence diagram: set up academic profile}
-    \label{fig:seq-profile}
+    \includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{image/sequence/5a-seq-conflict.pdf}
+    \caption{SD04 --- Handle an infeasible scenario (UC07a)}
+    \label{fig:seq-conflict}
 \end{figure}
 
-\subsection{Adjust Academic Progress}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/3-seq-adjust.pdf}
-    \caption{Sequence diagram: adjust academic progress}
-    \label{fig:seq-adjust}
-\end{figure}
+SD04 starts with the proof obtained in SD03. A gap in the explanation must be visible to the student. A proposed change counts as a verified repair only after a complete roadmap passes independent checks with all other inputs held fixed. Students may leave without accepting any suggestion.
 
-\subsection{View Academic Progress}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/4-seq-progress.pdf}
-    \caption{Sequence diagram: view academic progress}
-    \label{fig:seq-progress}
-\end{figure}
+\subsection{Revise and Evaluate a Personal Plan}
 
-\subsection{Manage Personal Plans}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/6-seq-plans.pdf}
-    \caption{Sequence diagram: manage personal plans}
+    \includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{image/sequence/6-seq-plans.pdf}
+    \caption{SD05 --- Revise and evaluate a personal plan (UC08)}
     \label{fig:seq-plans}
 \end{figure}
 
+Moving a course pins it to the chosen semester in a working copy. The student can check risks and violations before deciding whether to request a new roadmap through SD03. Saving a new plan preserves the original for comparison.
+
 \subsection{Import Curriculum}
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/7-seq-import-curriculum.pdf}
-    \caption{Sequence diagram: import curriculum}
+    \includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{image/sequence/7-seq-import-curriculum.pdf}
+    \caption{SD06 --- Import a curriculum (UC10)}
     \label{fig:seq-curriculum}
 \end{figure}
 
-\subsection{Edit Reference Data}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/8-seq-edit.pdf}
-    \caption{Sequence diagram: edit reference data}
-    \label{fig:seq-edit}
-\end{figure}
+One invalid entry prevents the import. The administrator can correct the file and request a fresh preview. Only confirmed changes that still match the reviewed curriculum may be saved.
 
 \subsection{Import Course Outlines}
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.9\textwidth,height=0.8\textheight,keepaspectratio]{image/sequence/9-seq-import-outlines.pdf}
-    \caption{Sequence diagram: import course outlines}
+    \includegraphics[width=\textwidth,height=.78\textheight,keepaspectratio]{image/sequence/9-seq-import-outlines.pdf}
+    \caption{SD07 --- Import course outlines (UC12)}
     \label{fig:seq-outlines}
 \end{figure}
 
-\textbf{Why is this acceptable although the source data is not yet clean?} A course outline is \textbf{not a rule} (NFR-1.1): it is used only for display and comparison, so a wrong outline cannot make a roadmap wrong. In addition, there are three layers of protection: each outline is checked at import time; an import never deletes outlines and never changes courses or course relations; and the comparison with the curriculum exposes mistakes.
-
+PODS can skip an individual outline and explain why. All accepted changes are saved together. The comparison identifies discrepancies without changing the curriculum rules that apply to planning.

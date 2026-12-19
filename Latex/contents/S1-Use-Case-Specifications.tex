@@ -1,7 +1,7 @@
 \section{Use Case Specifications}
 \label{app:uc-specs}
 
-This appendix completes Section~\ref{subsec:uc-descriptions}, which describes only the core use case UC07 and its extension UC07a. The remaining use cases are grouped by functional area, each group with its use case diagram. The general access rule of Section~\ref{subsec:uc-descriptions} applies to every use case below.
+This appendix completes Section~\ref{subsec:uc-descriptions}, which covers UC05, UC07 and UC07a. The remaining use cases are grouped by functional area, each group with its use case diagram. The access policy in Table~\ref{tab:actor-access} applies to every use case below.
 
 \subsection{Account and Access}
 \label{app:uc-account}
@@ -137,7 +137,7 @@ A Student sets up the profile, then brings in progress either from the myBK file
 \hline
 \textbf{Post-conditions} & The results of the graded courses in the file, together with graduation conditions such as the English-language standard or the physical-education certificate, match the file.\newline In-progress courses declared by the Student (UC04) are unchanged. \\
 \hline
-\textbf{Normal flow} & 1. The Student gives the Excel file to the system.\newline 2. The system checks that the column headers follow the myBK template, then reads the course results and graduation conditions from the file.\newline 3. The system compares the file with the curriculum in the profile and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): courses whose status will change, unknown course codes, and mismatches with the curriculum such as total credits, or a course that the file places in a different block from the one derived from the curriculum.\newline 4. The Student confirms.\newline 5. In one transaction, the system writes the results of graded courses and graduation conditions, and keeps in-progress courses declared by the Student.\newline 6. The system reports the number of courses written. \\
+\textbf{Normal flow} & 1. The Student gives the Excel file to the system.\newline 2. The system checks that the column headers follow the myBK template, then reads the course results and graduation conditions from the file.\newline 3. The system compares the file with the curriculum in the profile and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): courses whose status will change, unknown course codes, and mismatches with the curriculum such as total credits, or a course that the file places in a different block from the one derived from the curriculum.\newline 4. The Student confirms. PODS asks for a fresh review if the proposed changes no longer match the preview.\newline 5. If the changes still match, PODS saves graded results and graduation conditions in one transaction and keeps manually declared courses in progress.\newline 6. The system reports the number of courses written. \\
 \hline
 \textbf{Alternate flow} & 3a. The file does not match the curriculum in the profile, for example different total credits or many courses outside the curriculum: the preview warns clearly, and the Student may cancel, select another curriculum (UC02) and import again.\newline 3b. A course in the file belongs to the ``outside the curriculum'' block: it is recorded as a course outside the curriculum.\newline 4a. The Student cancels: nothing is saved. \\
 \hline
@@ -172,37 +172,7 @@ A Student sets up the profile, then brings in progress either from the myBK file
 \subsection{Progress Viewing and Browsing}
 \label{app:uc-progress}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.85\textwidth,height=0.8\textheight,keepaspectratio]{image/usecase/4-uc-progress.pdf}
-    \caption{Progress viewing and browsing use cases}
-    \label{fig:uc-progress}
-\end{figure}
-A Student views progress as statistics or as course relations, and browses curricula and course details. Locked courses come with their reasons.
-
-\subsubsection{UC05 --- View Academic Progress}
-\label{uc:05}
-\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
-\hline
-\textbf{Name} & View Academic Progress \\
-\hline
-\textbf{Related req.} & FR-2.4, FR-2.6, FR-2.7; NFR-1.2, NFR-2.1, NFR-2.2 \\
-\hline
-\textbf{Actor} & Student \\
-\hline
-\textbf{Description} & Allows a Student to know what they have passed, what is missing, which courses they can take and which are still locked. \\
-\hline
-\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. \\
-\hline
-\textbf{Post-conditions} & No data is changed. \\
-\hline
-\textbf{Normal flow} & 1. The Student chooses to view progress.\newline 2. The system reads the Student's course results and the curriculum.\newline 3. The system computes the indicators: credits earned in each block against its requirement, GPA, completion of each specialization, credit thresholds for registering the internship, the specialized project and the thesis, and courses that need attention (failed, behind the teaching plan, blocking many later courses) (sub-use case \emph{View Study Statistics}).\newline 4. The system shows the result together with the curriculum used for the computation. \\
-\hline
-\textbf{Alternate flow} & 1a. The Student views the relations between courses (sub-use case \emph{View Course Relations}): the system shows all relations between the courses of the curriculum, each course with its state for the Student: passed, in progress, failed, available, locked.\newline 1b. The Student selects a locked course: the system shows which courses are missing and through which kind of relation (UC09).\newline 3a. The Student has no progress: the system considers no course taken and still shows the requirements of the curriculum. \\
-\hline
-\textbf{Exception} & E1. No curriculum selected: the system asks the Student to set up the profile first (UC02). \\
-\hline
-\end{longtable}
+Figure~\ref{fig:uc-progress} in Section~\ref{subsubsec:uc-diagrams} shows public browsing (UC06) alongside the personal progress review described in Section~\ref{uc:05}.
 
 \subsubsection{UC06 --- Browse Curricula and Courses}
 \label{uc:06}
@@ -212,30 +182,74 @@ A Student views progress as statistics or as course relations, and browses curri
 \hline
 \textbf{Related req.} & FR-2.5; NFR-1.1, NFR-7.3 \\
 \hline
-\textbf{Actor} & Student \\
+\textbf{Actor} & Guest, Student, Admin \\
 \hline
-\textbf{Description} & Allows a Student to understand the structure of a curriculum and the details of a course before deciding to take it. \\
+\textbf{Description} & Consult public curriculum and course information without using a personal record. \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in. \\
+\textbf{Pre-conditions} & No account or academic profile is required. \\
 \hline
-\textbf{Post-conditions} & No data is changed. \\
+\textbf{Post-conditions} & No data changes. \\
 \hline
-\textbf{Normal flow} & 1. The Student chooses to view their curriculum (sub-use case \emph{View Curriculum}).\newline 2. The system shows the teaching plan by year and term, the knowledge blocks with their completion requirements, the specializations, and the graduation conditions that are not regular courses.\newline 3. The Student selects a course (sub-use case \emph{View Course Details}).\newline 4. The system shows the general information of the course, its outline, the semesters in which it has been offered, the courses required before it and the courses it unlocks in the curriculum.\newline 5. The system compares the course relations stated in the outline with those of the curriculum and shows the differences (sub-use case \emph{Compare Outline with Curriculum}). \\
+\textbf{Normal flow} & 1. The user selects a curriculum and intake.\newline 2. PODS shows the teaching plan, knowledge blocks, specialisations and graduation requirements.\newline 3. The user selects a course.\newline 4. PODS displays its outline, offering history and course relations.\newline 5. PODS flags discrepancies between the outline and the curriculum and identifies the applicable rule. \\
 \hline
-\textbf{Alternate flow} & 3a. The Student searches for a course by code or name.\newline 4a. The course has no outline: the system shows the rest and reports that there is no outline.\newline 5a. Outline and curriculum agree: the system shows no differences. \\
+\textbf{Alternate flow} & 1a. The user searches by course code or name and opens a result. PODS shows course details and asks for a curriculum when needed to interpret a rule.\newline 4a. If the outline is missing, PODS indicates this and displays the remaining information. \\
 \hline
-\textbf{Exception} & E1. The course code does not exist: the system reports that it was not found. \\
+\textbf{Exception} & E1. If no course matches, PODS reports the empty result and allows another search. \\
 \hline
 \end{longtable}
 
+\subsection{Planning Scenarios}
+Figure~\ref{fig:uc-roadmap} shows how configuration and roadmap generation relate.
+
+\subsubsection{UC13 --- Configure Planning Scenario}
+\label{uc:13}
+\begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\endfirsthead
+\hline
+\multicolumn{2}{|l|}{\textbf{UC13 --- Configure Planning Scenario} (continued)} \\
+\endhead
+\hline
+\textbf{Actor} & Student \\
+\hline
+\textbf{Related req.} & FR-4.4--FR-4.6, NFR-4.1, NFR-4.2 \\
+\hline
+\textbf{Goal} & Prepare a scenario for a future search. \\
+\hline
+\textbf{Preconditions} & The student has signed in and set up an academic profile. \\
+\hline
+\textbf{Trigger} & The student opens the planning settings. \\
+\hline
+\textbf{Main scenario} & 1. PODS displays the active scenario. When the student returns, PODS restores the last saved settings or uses defaults on the first visit.\newline 2. The student reviews the settings and may select a group to change.\newline 3. The student finishes the review. The scenario is ready for use without starting UC07. \\
+\hline
+\textbf{Extension point} & \emph{Review settings} at step 2. Each selection activates the corresponding extension. The student can repeat or skip any of them. \\
+\hline
+\textbf{2a. Set Fixed Requests} & The student sets or clears a deadline, a credit ceiling, a summer restriction, a skipped semester or a course pin. Every resulting roadmap must respect these choices. \\
+\hline
+\textbf{2b. Set Preferences} & The student identifies preferred courses or workloads. A departure from a preference alone cannot invalidate a roadmap. \\
+\hline
+\textbf{2c. Set What-if Assumptions} & The student varies a predicted course result or future offering. PODS displays assumptions separately from recorded results and offering history. \\
+\hline
+\textbf{Return from 2a--2c} & PODS checks each edit, automatically saves valid settings and returns to step 2. Accepting an edit does not establish that the scenario is feasible. \\
+\hline
+\textbf{Exception} & If input is invalid or saving fails, PODS identifies the problem, keeps the previous settings and returns to step 2. \\
+\hline
+\textbf{Postconditions} & The scenario remains available on the next visit. Academic records, shared data and saved plans remain unchanged. \\
+\hline
+\end{longtable}
+
+\clearpage
 \subsection{Personal Plans and Explanations}
 \label{app:uc-plans}
 
-The use case diagram of this group is Figure~\ref{fig:uc-plans} in Section~\ref{subsubsec:uc-diagrams}.
+Figure~\ref{fig:uc-plans} expands the operations that help students evaluate alternatives. UC08 also covers storing and organising plans. UC09 serves both academic progress and roadmap generation.
 
 \subsubsection{UC08 --- Manage Personal Plans}
 \label{uc:08}
 \begin{longtable}{|P{0.21\textwidth}|P{0.71\textwidth}|}
+\endfirsthead
+\hline
+\multicolumn{2}{|l|}{\textbf{UC08 --- Manage Personal Plans} (continued)} \\
+\endhead
 \hline
 \textbf{Name} & Manage Personal Plans \\
 \hline
@@ -243,17 +257,37 @@ The use case diagram of this group is Figure~\ref{fig:uc-plans} in Section~\ref{
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to keep roadmaps as plans, reopen and edit them, choose one as the baseline and compare them. \\
+\textbf{Goal} & Keep a roadmap for later review and evaluate alternatives without losing the original plan. \\
 \hline
-\textbf{Pre-conditions} & The Student is signed in and has selected a curriculum. To save a plan, a roadmap must have just been generated (UC07). \\
+\textbf{Preconditions} & The student is signed in and has selected a curriculum. Saving requires a generated roadmap. Reopening, editing or deleting a plan requires a plan owned by the student. \\
 \hline
-\textbf{Post-conditions} & The plans and the baseline are stored in the Student's account. \\
+\textbf{Trigger} & The student chooses to save a roadmap or work with an existing plan. \\
 \hline
-\textbf{Normal flow} & 1. The Student names the roadmap being viewed and saves it as a plan (sub-use case \emph{Save Plan}).\newline 2. The system stores the plan together with the scenario that produced it. \\
+\textbf{Save and reopen} & 1. The student names the roadmap produced by UC07.\newline 2. PODS saves the roadmap with the scenario that produced it.\newline 3. When the student reopens the plan, PODS displays both without running a search. The student may finish here or choose an operation below. \\
 \hline
-\textbf{Alternate flow} & 1a. When saving, the Student sets the plan as the baseline (sub-use case \emph{Set as Baseline}): later solving runs try to keep the roadmap close to it (UC07, step 7).\newline 1b. The Student reopens a saved plan (sub-use case \emph{Reopen Plan}): the system restores its scenario and roadmap without solving again.\newline 1c. The Student edits a plan directly on the roadmap: moves a course to another semester, which pins it there; pins or unpins a course; replaces a course with another course of the same elective group; or changes the settings of a semester (skip it, study in summer, target credits). When the Student selects a course, the system shows the semesters it can be moved to and why the others are not allowed. The edited plan is checked only when the Student solves again (UC07).\newline 1d. The system reports the problems of a plan at the semester concerned, for example a semester above the credit limit or a course rarely offered in that semester.\newline 1e. The Student compares two plans (sub-use case \emph{Compare Plans}): the system compares the expected graduation semester, the number of main semesters outside the recommended credit range, the heaviest semester, summer credits, the number of required courses later than the teaching plan, the number of warnings, and the differences between the two scenarios.\newline 1f. The Student compares a plan with the teaching plan of the curriculum (sub-use case \emph{Compare with Teaching Plan}) using the same criteria.\newline 1g. The Student deletes a plan. \\
+\textbf{Edit Plan} & PODS opens a working copy. At \emph{Choose an edit}, the student may select any of the four actions below. After each action PODS displays the revised copy and returns to the choice of edits. The student may finish editing or discard the changes. \\
 \hline
-\textbf{Exception} & E1. The maximum number of plans is reached: the system replaces the oldest plan that is not the baseline and informs the Student.\newline E2. Save error: the system reports that the plan was not saved. \\
+\textbf{Move Course} & PODS always performs \emph{Check Destination Semesters}. It lists valid destinations and explains each blocked move. Choosing a valid semester moves the course and pins it there. Cancelling or finding no valid destination leaves the copy unchanged. \\
+\hline
+\textbf{Replace Course} & The student substitutes another course from the same elective group. \\
+\hline
+\textbf{Pin or Unpin Course} & The student fixes a course to a semester or removes that fixed request. \\
+\hline
+\textbf{Adjust Semester Settings} & The student may skip a semester, allow summer study or change a preferred credit load. PODS distinguishes fixed requests from preferences in the working scenario. \\
+\hline
+\textbf{Scenario changes} & The student can use UC13 to revise the working scenario, including assumptions. The saved plan retains its original inputs. Changed settings alone do not validate the displayed roadmap. The student may request a new roadmap through UC07 and save it separately. \\
+\hline
+\textbf{Check Plan} & PODS checks each semester for both rule violations and planning risks and reports them separately. A credit overload violates a limit. A course rarely offered in that semester raises a warning. This check does not generate a new roadmap. \\
+\hline
+\textbf{Compare Plans} & The student selects two saved plans. PODS shows semester workloads and expected graduation dates. At \emph{Review comparison}, the student can finish or request more detail. Alternatively, the student selects the curriculum's teaching plan as a reference and compares the available semester placements. \\
+\hline
+\textbf{View Detailed Comparison} & If requested at \emph{Review comparison}, PODS also shows summer credits, warnings, courses taken later than recommended and differences between the two scenarios. It then returns to the comparison. \\
+\hline
+\textbf{Baseline and deletion} & The student can choose any saved plan as a baseline for UC07 or delete a selected plan. Deleting the baseline clears its designation. \\
+\hline
+\textbf{Exceptions} & If storage is full, PODS keeps the existing plans and lets the student decide whether to delete one. If a write fails, PODS reports the error and preserves the previous data. \\
+\hline
+\textbf{Postconditions} & Saved plans change only through explicit actions on those plans. Exploring alternatives leaves the academic record unchanged. \\
 \hline
 \end{longtable}
 
@@ -267,17 +301,17 @@ The use case diagram of this group is Figure~\ref{fig:uc-plans} in Section~\ref{
 \hline
 \textbf{Actor} & Student (through UC05 and UC07) \\
 \hline
-\textbf{Description} & Attaches a reason to every result of the system. Included by UC05 and UC07. A reason points to a concrete rule the Student can look up, never to the internal mechanism of the solver. \\
+\textbf{Description} & Show why a course is available or locked (UC05), or why it was placed in a semester and how the roadmap meets preferences (UC07). \\
 \hline
 \textbf{Pre-conditions} & There is a result to explain: progress (UC05) or a roadmap (UC07). \\
 \hline
-\textbf{Post-conditions} & Each result has a reason referring to a rule, together with the assumptions used. \\
+\textbf{Post-conditions} & Each explanation identifies its supporting rules, requests, preferences or assumptions. PODS flags gaps in traceability. \\
 \hline
-\textbf{Normal flow} & 1. The system receives a result to explain, from UC05 or UC07.\newline 2. For each item of the result, the system states its reason, referring to a rule the Student can look up.\newline 3. The system lists the assumptions used, for example a course without offering history is assumed to be offered, and the input data, for example which curriculum and the Student's current progress. \\
+\textbf{Normal flow} & 1. The system receives a result to explain, from UC05 or UC07.\newline 2. PODS links each reason to the relevant academic rule or scenario input.\newline 3. The system lists the assumptions used, for example a course without offering history is assumed to be offered, and the input data, for example which curriculum and the Student's current progress. \\
 \hline
 \textbf{Alternate flow} & 2a. Progress (UC05): for each locked course, the system states which courses are missing and through which kind of relation (prerequisite, prior, corequisite).\newline 2b. Roadmap (UC07): for each course, the system states why it is in that semester, for example its prerequisite was passed in the previous semester, it is offered in this semester, or a knowledge block is still incomplete; for each preference, it reports whether it is met, partly met or not met, with a reason.\newline 2c. Roadmap (UC07): the thesis is scheduled while a graduation condition, for example the English-language standard, is not yet met: the system reminds the Student at that semester. \\
 \hline
-\textbf{Exception} & E1. A reason cannot be linked to any object in the reference data: the system still shows it but marks it as not traceable, instead of dropping it. \\
+\textbf{Exception} & E1. If PODS cannot trace a reason to its source, it marks that reason as unverified. \\
 \hline
 \end{longtable}
 
@@ -308,7 +342,7 @@ An Admin imports curricula and course outlines from files in a standard format a
 \hline
 \textbf{Post-conditions} & The curriculum in the system matches the file: general information, courses and recommended terms, knowledge blocks and completion requirements, specializations, course relations and graduation conditions. Courses not yet in the catalogue are added to it.\newline Other curricula are not affected. \\
 \hline
-\textbf{Normal flow} & 1. The Admin gives the curriculum file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system validates the whole content: every course has a valid code and number of credits; every block has a valid completion requirement and contains only courses of the curriculum; every relation points to courses of the curriculum; mandatory relations do not form a cycle; every block has a kind code (for example graduation, graduation condition).\newline 4. The system compares the file with the existing curriculum of the same code and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): what will be added, changed and removed.\newline 5. The Admin confirms.\newline 6. The system writes the whole curriculum in one transaction.\newline 7. The system reports the number of items added, changed and removed. \\
+\textbf{Normal flow} & 1. The Admin gives the curriculum file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system validates the whole content: every course has a valid code and number of credits; every block has a valid completion requirement and contains only courses of the curriculum; every relation points to courses of the curriculum; mandatory relations do not form a cycle; every block has a kind code (for example graduation, graduation condition).\newline 4. The system compares the file with the existing curriculum of the same code and shows a preview, without saving anything (sub-use case \emph{Preview Changes before Saving}): what will be added, changed and removed.\newline 5. The Admin confirms. PODS revalidates the file and requests a new review if the proposed changes differ.\newline 6. If validation succeeds and the preview still applies, PODS writes the whole curriculum in one transaction.\newline 7. The system reports the number of items added, changed and removed. \\
 \hline
 \textbf{Alternate flow} & 4a. The curriculum does not exist yet: the preview lists everything that will be created.\newline 4b. The file is identical to the existing curriculum: the system reports no change and writes nothing.\newline 5a. The Admin cancels: nothing is saved. \\
 \hline
@@ -356,7 +390,7 @@ An Admin imports curricula and course outlines from files in a standard format a
 \hline
 \textbf{Post-conditions} & Outlines are added or updated by course code and version. No outline is deleted.\newline Courses and course relations are unchanged. \\
 \hline
-\textbf{Normal flow} & 1. The Admin gives the outline file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system checks each outline: course code, version, credits, total assessment weight.\newline 4. For each valid outline, the system creates it if new, updates it if its content differs, and skips it if its content is unchanged.\newline 5. The system reports the result: outlines received, created, updated, unchanged and skipped, with the reasons for skipping.\newline 6. The system compares the course relations stated in outlines with those of the curriculum and lists the conflicts (sub-use case \emph{Compare Outline with Curriculum}). \\
+\textbf{Normal flow} & 1. The Admin gives the outline file to the system.\newline 2. The system checks the format and the format version of the file (sub-use case \emph{Validate File against Standard Format}).\newline 3. The system checks each outline: course code, version, credits, total assessment weight.\newline 4. PODS stages new and revised outlines, skips unchanged entries and commits all accepted changes in one transaction.\newline 5. The system reports the result: outlines received, created, updated, unchanged and skipped, with the reasons for skipping.\newline 6. The system compares the course relations stated in outlines with those of the curriculum and lists the conflicts (sub-use case \emph{Compare Outline with Curriculum}). \\
 \hline
 \textbf{Alternate flow} & 6a. The Admin reviews the conflicts and decides to fix a course relation (UC11) or to import the curriculum again (UC10). The system fixes nothing by itself. \\
 \hline

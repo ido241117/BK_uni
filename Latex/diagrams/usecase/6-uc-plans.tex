@@ -9,21 +9,25 @@
 \begin{document}
 \begin{tikzpicture}
   \ucactor{sv}{0,0}{Student}
-
-  \node[ucwide] (plan) at (5.6,0) {Manage Personal Plans};
-
-  \node[uc] (save) at (11.4,1.5)  {Save Plan};
-  \node[uc] (open) at (11.4,0)    {Reopen Plan};
-  \node[uc] (cmp)  at (11.4,-1.5) {Compare Plans};
-
-  \node[uc] (base)  at (17.2,1.5)  {Set as Baseline};
-  \node[uc] (teach) at (17.2,-1.5) {Compare with\\Teaching Plan};
-  \coordinate (top) at (11.4,2.4);
-  \ucsystem{(top)(plan)(save)(open)(cmp)(base)(teach)}{Personal Plans}
-
-  \draw[assoc] (sv) -- (plan.west);
-  \foreach \u in {save,open,cmp} \draw[gen] (\u.west) -- (plan);
-  \draw[inc] (base) -- node[rel, above] {\extd} (save);
-  \draw[inc] (teach) -- node[rel, above] {\extd} (cmp);
+  \node[uc] (edit) at (4.1,2.45) {Edit Plan};
+  \node[uc] (check) at (4.1,-1.9) {Check Plan};
+  \node[uc] (compare) at (4.1,-4.5) {Compare Plans};
+  \node[uc] (move) at (11.7,4.85) {Move Course};
+  \node[uc] (replace) at (11.7,3.25) {Replace Course};
+  \node[uc] (pin) at (11.7,1.65) {Pin or Unpin Course};
+  \node[uc] (settings) at (11.7,0.05) {Adjust Semester\\Settings};
+  \node[uc] (rules) at (11.7,-1.65) {Identify Rule\\Violations};
+  \node[uc] (risks) at (11.7,-3.15) {Identify Planning\\Risks};
+  \node[uc] (detail) at (11.7,-4.75) {View Detailed\\Comparison};
+  \node[uc] (dest) at (4.1,4.85) {Check Destination\\Semesters};
+  \coordinate (top) at (8,6.05);
+  \ucsystem{(top)(edit)(check)(compare)(move)(replace)(pin)(settings)(rules)(risks)(detail)(dest)}{PODS}
+  \foreach \u in {edit,check,compare} \draw[assoc] (sv.east) -- (\u.west);
+  \draw[inc] (move) -- node[rel] {\incl} (dest);
+  \foreach \u in {move,replace,pin,settings}
+    \draw[inc] (\u.west) -- node[rel,sloped,pos=.43] {\extd} (edit);
+  \foreach \u in {rules,risks}
+    \draw[inc] (check) -- node[rel,sloped] {\incl} (\u.west);
+  \draw[inc] (detail.west) -- node[rel,sloped] {\extd} (compare);
 \end{tikzpicture}
 \end{document}

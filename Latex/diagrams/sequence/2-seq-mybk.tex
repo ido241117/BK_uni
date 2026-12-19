@@ -1,45 +1,51 @@
-% Import progress from myBK (UC03) (English).
+% SD01: Import progress from myBK (UC03)
 \documentclass[tikz,border=6pt]{standalone}
 \usepackage[fontsize=14pt]{scrextend}
-\usepackage[utf8]{inputenc}
-\usepackage[english]{babel}
-\usepackage{tgtermes}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
 \input{seq-style}
-
 \begin{document}
+\sffamily
 \begin{tikzpicture}
   \seqactor{0}{Student}
-  \seqobj{3.6}{Frontend}
-  \seqobj{7.2}{Backend}
-  \seqobj{10.8}{Database}
+  \seqobj{4.6}{Frontend}
+  \seqobj{9.2}{Backend}
+  \seqobj{13.8}{Database}
   \seqstart
-
-  \Msg{0}{3.6}{Choose Excel file from myBK}
-  \Msg{3.6}{7.2}{Send file for preview}
-  \Self{7.2}{Check column headers match template;\\read each row, skip student-ID column}
-  \Msg[1.0]{7.2}{10.8}{Read curriculum in profile, course\\catalogue, current course results}
-  \Ret{10.8}{7.2}{Data}
-
-  \Fbegin{alt}
-  \Ret[0.75]{7.2}{3.6}{Missing or unknown columns}
-  \Ret{3.6}{0}{Report error, nothing saved}
-  \Felse{-0.4}{11.3}{no curriculum selected}
-  \Ret[0.75]{7.2}{3.6}{Rejected}
-  \Ret{3.6}{0}{Ask to set up profile first}
-  \Fend{alt}{-0.4}{11.3}{alt}{wrong template}
-
-  \Self[0.75]{7.2}{Compare file with curriculum (total credits,\\blocks, course codes); build preview}
-  \Ret[1.0]{7.2}{3.6}{Preview\\(nothing written)}
-  \Ret[1.0]{3.6}{0}{Changes, unknown codes,\\mismatches with curriculum}
-
-  \Msg[0.75]{0}{3.6}{Confirm}
-  \Msg{3.6}{7.2}{Send file for import}
-  \Self{7.2}{Check template, read file again}
-  \Msg[1.35]{7.2}{10.8}{Transaction: replace results of graded\\courses and graduation conditions; keep\\in-progress courses declared by Student}
-  \Ret{10.8}{7.2}{Saved}
-  \Ret{7.2}{3.6}{Number of courses saved}
-  \Ret{3.6}{0}{Updated progress}
-
-  \Lifelines{0,3.6,7.2,10.8}
+  \Msg[0.66]{0}{4.6}{Choose workbook}
+  \Msg[0.66]{4.6}{9.2}{Request preview}
+  \BeginWork{9.2}
+  \Msg[0.66]{9.2}{13.8}{Read profile and results}
+  \BeginWork{13.8}
+  \Ret[0.66]{13.8}{9.2}{Curriculum and record}
+  \EndWork{13.8}
+  \Self[0.82]{9.2}{Check workbook and\\applicable curriculum}
+  \Fbegin{f0}
+    \Ret[0.66]{9.2}{4.6}{Reject without saving}
+    \Ret[0.66]{4.6}{0}{Explain required changes}
+  \Fend{f0}{-1.05}{14.85}{break}{invalid workbook or incomplete profile}
+  \Self[0.82]{9.2}{Compare grades, course\\codes and credit blocks}
+  \Ret[0.66]{9.2}{4.6}{Changes and warnings}
+  \EndWork{9.2}
+  \Ret[0.66]{4.6}{0}{Review proposed changes}
+  \Fbegin{f0}
+    \Msg[0.66]{0}{4.6}{Confirm preview}
+    \Msg[0.66]{4.6}{9.2}{Apply reviewed changes}
+    \BeginWork{9.2}
+    \Self[0.82]{9.2}{Check that the reviewed\\changes still apply}
+    \Fbegin{f1}
+      \Ret[0.66]{9.2}{4.6}{No changes saved}
+      \Ret[0.66]{4.6}{0}{Request fresh review}
+      \Felse{-0.81}{14.61}{preview still valid}
+      \Msg[1.08]{9.2}{13.8}{Save confirmed changes\\as one update}
+      \BeginWork{13.8}
+      \Ret[0.66]{13.8}{9.2}{Saved or unchanged}
+      \EndWork{13.8}
+      \Ret[0.66]{9.2}{4.6}{Import result}
+      \Ret[0.66]{4.6}{0}{Updated progress or error}
+    \Fend{f1}{-0.81}{14.61}{alt}{preview no longer valid}
+    \EndWork{9.2}
+  \Fend{f0}{-1.05}{14.85}{opt}{student confirms}
+  \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

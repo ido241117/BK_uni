@@ -1,46 +1,54 @@
-% Import curriculum (UC10) (English).
+% SD06: Import curriculum (UC10)
 \documentclass[tikz,border=6pt]{standalone}
 \usepackage[fontsize=14pt]{scrextend}
-\usepackage[utf8]{inputenc}
-\usepackage[english]{babel}
-\usepackage{tgtermes}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
 \input{seq-style}
-
 \begin{document}
+\sffamily
 \begin{tikzpicture}
   \seqactor{0}{Admin}
-  \seqobj{3.6}{Frontend}
-  \seqobj{7.2}{Backend}
-  \seqobj{10.8}{Database}
+  \seqobj{4.6}{Frontend}
+  \seqobj{9.2}{Backend}
+  \seqobj{13.8}{Database}
   \seqstart
-
-  \Msg[1.0]{0}{3.6}{Choose curriculum file\\(standard format)}
-  \Msg{3.6}{7.2}{Send file for preview}
-  \Self{7.2}{Check session, role,\\format version}
-  \Msg[1.0]{7.2}{10.8}{Read curriculum with same code\\(if any), course catalogue}
-  \Ret{10.8}{7.2}{Data}
-  \Self{7.2}{Validate whole file: courses, blocks, requirements,\\relations point to own courses, no cycles}
-
-  \Fbegin{alt}
-  \Ret[0.75]{7.2}{3.6}{Reject whole file}
-  \Ret{3.6}{0}{Report error, nothing written}
-  \Felse{-0.4}{12.7}{content errors}
-  \Ret[0.75]{7.2}{3.6}{All errors found}
-  \Ret{3.6}{0}{List of errors, nothing written}
-  \Fend{alt}{-0.4}{12.7}{alt}{wrong format}
-
-  \Self[0.75]{7.2}{Build preview: added, changed,\\removed vs.\ current version}
-  \Ret[0.6]{7.2}{3.6}{Preview}
-  \Ret{3.6}{0}{Changes to be made}
-
-  \Msg[0.75]{0}{3.6}{Confirm}
-  \Msg{3.6}{7.2}{Send file for import}
-  \Self{7.2}{Validate whole file again}
-  \Msg[1.0]{7.2}{10.8}{Transaction: write whole curriculum}
-  \Ret[0.6]{10.8}{7.2}{Saved}
-  \Ret{7.2}{3.6}{Import result}
-  \Ret{3.6}{0}{Items added, changed, removed}
-
-  \Lifelines{0,3.6,7.2,10.8}
+  \Msg[0.66]{0}{4.6}{Choose curriculum}
+  \Msg[0.66]{4.6}{9.2}{Request preview}
+  \BeginWork{9.2}
+  \Self[0.60]{9.2}{Check role and file format}
+  \Fbegin{f0}
+    \Ret[0.66]{9.2}{4.6}{Reject file}
+    \Ret[0.66]{4.6}{0}{Explain rejection}
+  \Fend{f0}{-1.05}{14.85}{break}{unauthorised or unsupported file}
+  \Msg[1.08]{9.2}{13.8}{Read current curriculum\\and course catalogue}
+  \BeginWork{13.8}
+  \Ret[0.66]{13.8}{9.2}{Applicable records}
+  \EndWork{13.8}
+  \Self[0.82]{9.2}{Check courses, blocks,\\groups and requirements}
+  \Self[0.82]{9.2}{Check relation targets\\and mandatory cycles}
+  \Fbegin{f0}
+    \Ret[0.66]{9.2}{4.6}{Errors and locations}
+    \Ret[0.66]{4.6}{0}{Show all errors}
+  \Fend{f0}{-1.05}{14.85}{break}{any invalid entry}
+  \Ret[0.66]{9.2}{4.6}{Proposed changes}
+  \EndWork{9.2}
+  \Ret[0.66]{4.6}{0}{Show preview}
+  \Fbegin{f0}
+    \Msg[0.66]{0}{4.6}{Confirm preview}
+    \Msg[0.66]{4.6}{9.2}{Apply changes}
+    \Self[0.82]{9.2}{Recheck authority and\\reviewed changes}
+    \Fbegin{f1}
+      \Msg[0.66]{9.2}{13.8}{Save whole curriculum}
+      \BeginWork{13.8}
+      \Ret[0.66]{13.8}{9.2}{Saved or unchanged}
+      \EndWork{13.8}
+      \Ret[0.66]{9.2}{4.6}{Counts or failure}
+      \Ret[0.66]{4.6}{0}{Report result}
+      \Felse{-0.81}{14.61}{access or validation fails}
+      \Ret[0.66]{9.2}{4.6}{No changes saved}
+      \Ret[0.66]{4.6}{0}{Explain rejection}
+    \Fend{f1}{-0.81}{14.61}{alt}{preview still valid and authorised}
+  \Fend{f0}{-1.05}{14.85}{opt}{administrator confirms}
+  \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

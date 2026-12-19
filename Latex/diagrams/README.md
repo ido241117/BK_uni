@@ -6,7 +6,7 @@ Every diagram in the report is built from a source in this folder. The PDF used 
 |---|---|---|---|
 | `implementation/` | 3 source trees | TikZ standalone, shared tree-style.tex | image/implementation/ |
 | `usecase/` | 7 use case diagrams | TikZ standalone, style `uc-style.tex` | `image/usecase/` |
-| `sequence/` | 9 sequence diagrams | TikZ standalone, style `seq-style.tex` | `image/sequence/` |
+| `sequence/` | 7 sequence diagrams (SD01--SD07) | TikZ standalone, style `seq-style.tex` | `image/sequence/` |
 | `activity/` | 2 activity diagrams | TikZ standalone, style `act-style.tex` | `image/activity/` |
 | `architecture/` | overall architecture | TikZ standalone | `image/architecture/` |
 | `domain/` | 2 domain-model class diagrams | Python (`uml.py` + one script per diagram) → SVG | `image/domain/` |
@@ -16,6 +16,13 @@ Every diagram in the report is built from a source in this folder. The PDF used 
 The styles in this folder differ from `Latex/contents/usecase/style.tex`, which `main.tex` still inputs. Do not `\input` a diagram body into the report; include its PDF instead.
 
 ## TikZ diagrams
+
+After cloning, run `python diagrams/build_uml.py` from `Latex/` before compiling
+`main.tex`. Run it again after editing the use case, activity or sequence
+diagrams. It requires Python 3 and pdflatex on PATH. Git ignores the generated
+UML figures and tracks the complete report in `main.pdf`.
+
+To rebuild a single figure manually, use the following example.
 
 ```sh
 cd Latex/diagrams/sequence          # or usecase, activity, architecture

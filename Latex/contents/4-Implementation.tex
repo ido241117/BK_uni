@@ -174,7 +174,7 @@ For the student in Section~\ref{sec:rule-explanations}, an \texttt{UNSAT} result
 The bundled service uses a non-blocking semaphore with one slot per API process. A second request receives HTTP 429 while that slot is occupied. The solver budgets are 5 seconds for greedy search, 40 for CP-SAT and 30 for \texttt{clingo}. The subprocess timeout allows a further five seconds. The service releases the slot on completion, timeout or failure. These are configured limits. Measuring elapsed time under load requires a separate experiment.
 
 \paragraph{Limits of response validation.}
-For non-empty CP-SAT and ASP schedules, the bundled Solver service calls the independent feasibility checker before returning the result. The Backend checks the solver name, status and semester structure, then attaches course names. The full second check of hard constraints on the Backend specified by UC07, step 5, remains unimplemented. For greedy search, the bundled service can return \texttt{FEASIBLE}, which the current client rejects as an unknown status.
+For non-empty CP-SAT and ASP schedules, the bundled Solver service calls the independent feasibility checker before returning the result. The Backend checks the solver name, status and semester structure, then attaches course names. UC07, step 5, requires independent validation. The Backend itself does not repeat the full check of hard constraints. For greedy search, the bundled service can return \texttt{FEASIBLE}, which the current client rejects as an unknown status.
 
 \subsubsection{Saving a Plan without Losing Concurrent Edits}
 \label{subsubsec:impl-plan-revisions}
