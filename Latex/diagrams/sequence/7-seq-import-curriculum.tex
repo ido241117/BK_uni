@@ -32,22 +32,17 @@
   \Fend{f0}{-1.05}{14.85}{break}{any invalid entry}
   \Ret[0.66]{9.2}{4.6}{Proposed changes}
   \EndWork{9.2}
-  \Ret[0.66]{4.6}{0}{Show preview}
+  \Ret[0.66]{4.6}{0}{Proposed changes}
   \Fbegin{f0}
     \Msg[0.66]{0}{4.6}{Confirm preview}
-    \Msg[0.66]{4.6}{9.2}{Apply changes}
-    \Self[0.82]{9.2}{Recheck authority and\\reviewed changes}
-    \Fbegin{f1}
-      \Msg[0.66]{9.2}{13.8}{Save whole curriculum}
-      \BeginWork{13.8}
-      \Ret[0.66]{13.8}{9.2}{Saved or unchanged}
-      \EndWork{13.8}
-      \Ret[0.66]{9.2}{4.6}{Counts or failure}
-      \Ret[0.66]{4.6}{0}{Report result}
-      \Felse{-0.81}{14.61}{access or validation fails}
-      \Ret[0.66]{9.2}{4.6}{No changes saved}
-      \Ret[0.66]{4.6}{0}{Explain rejection}
-    \Fend{f1}{-0.81}{14.61}{alt}{preview still valid and authorised}
+    \Msg[0.66]{4.6}{9.2}{Confirm import}
+    \BeginWork{9.2}
+    \Self[0.65]{9.2}{Recheck access}
+    \Msg[1.1]{9.2}{13.8}{Save all changes only\\if preview still matches}
+    \Ret[0.75]{13.8}{9.2}{Saved, stale or failed}
+    \Ret[0.75]{9.2}{4.6}{Import result}
+    \EndWork{9.2}
+    \Ret[1.1]{4.6}{0}{Confirmation, request for\\fresh review or error}
   \Fend{f0}{-1.05}{14.85}{opt}{administrator confirms}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}

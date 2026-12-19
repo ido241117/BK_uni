@@ -1,4 +1,4 @@
-% One reference data update round across UC10-UC12 (English).
+% Curriculum and outline imports (UC10 and UC12) (English).
 \documentclass[tikz,border=6pt]{standalone}
 \usepackage[fontsize=14pt]{scrextend}
 \usepackage[utf8]{inputenc}
@@ -10,61 +10,44 @@
 \begin{document}
 \sffamily
 \begin{tikzpicture}
-  \lane{0}{7.3}{-21.4}{Admin}
-  \lane{7.3}{16}{-21.4}{PODS}
-  \node[start] (start) at (4.2,-1.15) {};
-  \node[dec] (again) at (4.2,-2.05) {};
-  \node[act=4cm] (task) at (4.2,-3.05) {Select task};
-  \node[dec] (choice) at (4.2,-4.15) {};
-  \node[act=3.9cm] (cur) at (4.2,-5.5) {Submit curriculum file};
-  \node[act=4.3cm] (validate) at (11.3,-5.5) {Validate the entire file};
-  \node[dec] (valid) at (11.3,-6.65) {};
-  \node[act=4.3cm] (preview) at (11.3,-8) {Show proposed changes};
-  \node[act=3.9cm] (review) at (4.2,-8) {Review preview};
-  \node[dec] (confirm) at (4.2,-9.2) {};
-  \node[act=5.2cm] (commit) at (11.3,-10.3) {Save the curriculum in full\\or keep the original};
-  \node[dec] (skip) at (14.6,-9.2) {};
-  \node[dec] (m1) at (14.6,-10.3) {};
-  \node[act=3.9cm] (outline) at (4.2,-12.25) {Submit course outlines};
-  \node[act=5cm] (inspect) at (11.3,-12.25) {Check outlines and\\explain exclusions};
-  \node[act=4.5cm] (write) at (11.3,-13.85) {Save all accepted\\outlines together};
-  \node[dec] (m2) at (14.6,-13.85) {};
-  \node[act=3.9cm] (edit) at (4.2,-15.8) {Edit a reference item};
-  \node[act=4.5cm] (check) at (11.3,-15.8) {Check applicable rules,\\save or reject the edit};
-  \node[dec] (m3) at (14.6,-15.8) {};
-  \node[act=4.7cm] (report) at (11.3,-17.8) {Report changes, errors\\and rule conflicts};
-  \node[act=3.9cm] (result) at (4.2,-17.8) {Review outcome};
-  \node[dec] (more) at (4.2,-19) {};
-  \node[stop] (end) at (4.2,-20.6) {};
-  \draw[flow] (start) -- (again);
-  \draw[flow] (again) -- (task);
+  \lane{0}{7.5}{-17.6}{Admin}
+  \lane{7.5}{16}{-17.6}{PODS}
+  \node[start] (start) at (4,-1.2) {};
+  \node[act=4cm] (task) at (4,-2.3) {Select data to import};
+  \node[dec] (choice) at (4,-3.5) {};
+  \node[act=4cm] (cur) at (4,-5) {Submit curriculum};
+  \node[act=4.8cm] (check) at (11.5,-5) {Check all courses, groups\\and relations};
+  \node[dec] (valid) at (11.5,-6.4) {};
+  \node[act=4cm] (reject) at (11.5,-7.9) {Reject entire file\\and identify errors};
+  \node[stop] (bad) at (14.7,-7.9) {};
+  \node[act=4cm] (review) at (4,-7.9) {Review proposed changes};
+  \node[dec] (confirm) at (4,-9.3) {};
+  \node[stop] (cancel) at (4,-10.6) {};
+  \node[act=4.5cm] (save) at (11.5,-9.3) {Save complete curriculum};
+  \node[stop] (done) at (14.7,-9.3) {};
+  \node[act=4cm] (out) at (4,-12) {Submit course outlines};
+  \node[act=5cm] (inspect) at (11.5,-12) {Check each outline and\\explain skipped entries};
+  \node[act=5cm] (write) at (11.5,-13.6) {Save accepted changes\\together};
+  \node[act=5cm] (compare) at (11.5,-15.2) {Report discrepancies with\\applicable curriculum rules};
+  \node[act=4.4cm] (decide) at (4,-15.2) {Decide whether to correct\\the curriculum};
+  \node[stop] (end) at (4,-16.7) {};
+  \draw[flow] (start) -- (task);
   \draw[flow] (task) -- (choice);
   \draw[flow] (choice) -- node[guard,right] {[curriculum]} (cur);
-  \draw[flow] (cur) -- (validate);
-  \draw[flow] (validate) -- (valid);
-  \draw[flow] (valid) -- node[guard,right] {[valid]} (preview);
-  \draw[flow] (valid) -| node[guard,pos=.25,above] {[invalid]} (skip);
-  \draw[flow] (preview) -- (review);
+  \draw[flow] (cur) -- (check);
+  \draw[flow] (check) -- (valid);
+  \draw[flow] (valid) -- node[guard,right] {[any error]} (reject);
+  \draw[flow] (reject) -- (bad);
+  \draw[flow] (valid) -- node[guard,above] {[valid file]} (4,-6.4) -- (review);
   \draw[flow] (review) -- (confirm);
-  \draw[flow] (confirm) -- node[guard,above] {[cancel]} (skip);
-  \draw[flow] (confirm) -- (4.2,-10.3) -- node[guard,below] {[confirm]} (commit);
-  \draw[flow] (skip) -- (m1);
-  \draw[flow] (commit) -- (m1);
-  \draw[flow] (choice) -| (1.68,-12.25) -- (outline);
-  \node[guard,right] at (1.68,-11.45) {[outlines]};
-  \draw[flow] (outline) -- (inspect);
+  \draw[flow] (confirm) -- node[guard,right] {[cancel]} (cancel);
+  \draw[flow] (confirm) -- node[guard,above] {[confirm]} (save);
+  \draw[flow] (save) -- (done);
+  \draw[flow] (choice) -- node[guard,above] {[outlines]} (0.65,-3.5) |- (out);
+  \draw[flow] (out) -- (inspect);
   \draw[flow] (inspect) -- (write);
-  \draw[flow] (write) -- (m2);
-  \draw[flow] (m1) -- (m2);
-  \draw[flow] (choice.north west) -- (3.65,-3.9) -| (1.05,-15.8) -- (edit);
-  \node[guard,right] at (1.05,-15.05) {[single edit]};
-  \draw[flow] (edit) -- (check);
-  \draw[flow] (check) -- (m3);
-  \draw[flow] (m2) -- (m3);
-  \draw[flow] (m3) |- (report);
-  \draw[flow] (report) -- (result);
-  \draw[flow] (result) -- (more);
-  \draw[flow] (more) -- node[guard,above] {[another task]} (0.45,-19) |- (again);
-  \draw[flow] (more) -- node[guard,right] {[finish]} (end);
+  \draw[flow] (write) -- (compare);
+  \draw[flow] (compare) -- (decide);
+  \draw[flow] (decide) -- (end);
 \end{tikzpicture}
 \end{document}

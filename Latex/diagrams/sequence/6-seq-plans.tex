@@ -12,50 +12,30 @@
   \seqobj{9.2}{Backend}
   \seqobj{13.8}{Database}
   \seqstart
-  \Msg[0.66]{0}{4.6}{Reopen saved plan}
-  \Msg[0.66]{4.6}{9.2}{Request own plan}
-  \BeginWork{9.2}
-  \Msg[0.66]{9.2}{13.8}{Read plan and scenario}
-  \BeginWork{13.8}
-  \Ret[0.66]{13.8}{9.2}{Original plan and inputs}
-  \EndWork{13.8}
-  \Ret[0.66]{9.2}{4.6}{Working copy}
-  \EndWork{9.2}
-  \Ret[0.66]{4.6}{0}{Show semester schedule}
-  \Msg[0.66]{0}{4.6}{Choose course to move}
-  \Msg[0.66]{4.6}{9.2}{Check destinations}
-  \BeginWork{9.2}
-  \Self[0.82]{9.2}{Evaluate candidate terms\\against academic rules}
-  \Ret[0.66]{9.2}{4.6}{Valid terms and reasons}
-  \EndWork{9.2}
-  \Ret[0.66]{4.6}{0}{Explain blocked moves}
-  \Fbegin{f0}
-    \Ret[0.66]{4.6}{0}{Keep original placement}
-  \Fend{f0}{-1.05}{14.85}{break}{no valid term or student cancels}
-  \Msg[0.66]{0}{4.6}{Select valid term}
-  \Msg[0.66]{4.6}{9.2}{Move and pin in draft}
-  \BeginWork{9.2}
-  \Self[0.60]{9.2}{Check affected semesters}
-  \Ret[0.66]{9.2}{4.6}{Draft, violations and risks}
-  \EndWork{9.2}
-  \Ret[0.66]{4.6}{0}{Compare with original}
-  \Fbegin{f0}
-    \Msg[0.66]{0}{4.6}{Keep revised settings}
-    \Reference{-0.81}{14.61}{SD03 -- Generate Recommended Roadmap (UC07)}
-    \Fbegin{f1}
-      \Msg[0.66]{0}{4.6}{Name new plan}
-      \Msg[0.66]{4.6}{9.2}{Save as separate plan}
-      \Msg[0.66]{9.2}{13.8}{Store plan and scenario}
-      \BeginWork{13.8}
-      \Ret[0.66]{13.8}{9.2}{Saved or unchanged}
-      \EndWork{13.8}
-      \Ret[0.66]{9.2}{4.6}{Save result}
-      \Ret[0.66]{4.6}{0}{Report outcome}
-    \Fend{f1}{-0.81}{14.61}{opt}{validated roadmap and student confirms}
-    \Felse{-1.05}{14.85}{student discards the draft}
-    \Msg[0.66]{0}{4.6}{Discard changes}
-    \Ret[0.66]{4.6}{0}{Show original plan}
-  \Fend{f0}{-1.05}{14.85}{alt}{student keeps the revision}
+  \Msg[0.75]{0}{4.6}{Reopen plan}
+  \Msg[0.75]{4.6}{9.2}{Request own plan}
+  \Msg[0.75]{9.2}{13.8}{Read plan and inputs}
+  \Ret[0.75]{13.8}{9.2}{Plan and original scenario}
+  \Ret[0.75]{9.2}{4.6}{Working copy}
+  \Ret[0.75]{4.6}{0}{Semester schedule}
+  \Msg[0.75]{0}{4.6}{Choose course to move}
+  \Msg[0.75]{4.6}{9.2}{Check destinations}
+  \Ret[0.75]{9.2}{4.6}{Valid terms and reasons}
+  \Ret[0.75]{4.6}{0}{Available moves}
+  \Msg[0.75]{0}{4.6}{Select valid semester}
+  \Msg[0.75]{4.6}{9.2}{Move and pin in draft}
+  \Ret[0.75]{9.2}{4.6}{Revised working copy}
+  \Ret[0.75]{4.6}{0}{Updated schedule}
+  \Fbegin{check}
+    \Msg[0.75]{0}{4.6}{Check draft}
+    \Msg[0.75]{4.6}{9.2}{Evaluate all semesters}
+    \Ret[0.75]{9.2}{4.6}{Violations and risks}
+    \Ret[0.75]{4.6}{0}{Errors and warnings}
+  \Fend{check}{-1.05}{10.5}{opt}{evaluate the existing schedule}
+  \Fbegin{search}
+    \Msg[0.75]{0}{4.6}{Request new roadmap}
+    \Reference{-0.8}{14.6}{SD03 -- Search with the revised scenario and pinned course}
+  \Fend{search}{-1.05}{14.85}{opt}{replan around the move}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

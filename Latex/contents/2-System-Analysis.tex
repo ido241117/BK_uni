@@ -611,11 +611,8 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \subsubsection{Activity Diagrams}
 \label{subsec:activity}
 
-The following workflows use UML activities and actions~\cite{OMG_UML}. Each lane identifies who performs an action. Conditions in square brackets determine which path to take at a decision. A merge brings alternative paths back together.
+The two activities show how students decide whether to keep a roadmap and how administrators decide which data to import. Both start after sign-in. Each lane identifies who acts, and the conditions in brackets determine which path to follow~\cite{OMG_UML}.
 
-Students and administrators use the same curriculum at different times. A student starts with a personal record and decides how to complete the degree. An administrator starts with a change to the published information and updates the shared data. We model these workflows separately because neither requires the other actor to be present. Both begin after sign-in.
-
-\paragraph{Student academic planning}
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=0.85\textheight,keepaspectratio]{image/activity/1-act-student.pdf}
@@ -623,31 +620,24 @@ Students and administrators use the same curriculum at different times. A studen
     \label{fig:act-student}
 \end{figure}
 
-Figure~\ref{fig:act-student} follows the student through a planning session with valid inputs and an available service. Students may use an existing record or start without grades. After reviewing progress (UC05), they can correct results, keep their current settings or revise a scenario (UC13). They can leave before requesting a roadmap.
+Figure~\ref{fig:act-student} follows a student who starts by reviewing progress. Even a valid roadmap may place too many demanding courses in one semester. The student can adjust the preferred load and search again. A proven conflict calls for a different decision. The student can revise a fixed request or assumption, or leave the scenario unchanged. An inconclusive search gives no reason to change the inputs before retrying.
 
-A student who finds a valid roadmap too demanding can revise a workload preference. If PODS proves a conflict, the student can review the affected rules and requests before deciding whether to change the scenario (UC07a). An inconclusive search leaves the same scenario open to a retry.
-
-\paragraph{Curriculum and course data maintenance}
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.9\textwidth,height=0.85\textheight,keepaspectratio]{image/activity/2-act-admin.pdf}
-    \caption{Curriculum and course data maintenance workflow}
+    \caption{Importing a curriculum or course outlines}
     \label{fig:act-admin}
 \end{figure}
 
-In Figure~\ref{fig:act-admin}, the administrator can update an offering without reimporting the curriculum. Comparing an outline with curriculum rules requires the corresponding curriculum to be present, even if it was imported in an earlier session.
-
-A missing course can invalidate relations elsewhere in a curriculum, so UC10 rejects a file containing any invalid entry. UC12 can skip an invalid outline and retain other valid entries. In both cases, PODS saves all accepted changes together. If saving fails, the previous data remain intact (NFR-4.1).
+Figure~\ref{fig:act-admin} shows two import policies for files in a supported format. A missing course can invalidate relations throughout a curriculum, so UC10 requires a valid file and confirmation before saving. UC12 can skip individual outlines. Where a curriculum exists, PODS flags conflicting relations for the administrator to review. Only a separate edit (UC11) or curriculum import (UC10) can change the rules used for planning.
 
 % =====================================================================
 \subsubsection{Sequence Diagrams}
 \label{subsec:sequence}
 
-The three interactions below show how PODS accepts academic results (UC03), interprets them against a curriculum (UC05) and recommends a roadmap (UC07). A student who already has a record can request a roadmap directly. Appendix~\ref{app:sequence} covers conflict review, plan revision and the two administrative imports.
+The three interactions show when results become part of a student's record, how PODS interprets that record and when a roadmap can be presented. Students with an existing record can request a roadmap directly. Appendix~\ref{app:sequence} covers conflict review, plan revision and administrative imports.
 
-We use UML sequence notation~\cite[Ch.~17]{OMG_UML}. Read messages down each lifeline. Solid arrows show calls, dashed arrows show replies and narrow bars highlight periods of work. The frames show alternatives (\texttt{alt}), optional actions (\texttt{opt}), repetition (\texttt{loop}), early exits (\texttt{break}) and references to other interactions (\texttt{ref}).
-
-The lifelines describe proposed responsibilities. The Frontend handles student interaction, the Backend coordinates checks, the Database holds records and the Solver service searches for roadmaps. Section~\ref{sec:sys-design} considers how to deploy these responsibilities.
+Read each lifeline from top to bottom. Solid arrows indicate calls and dashed arrows indicate replies. Frames mark alternatives, optional steps, loops, early exits and references to other interactions~\cite[Ch.~17]{OMG_UML}. Each diagram shows only the participants involved in the decision it illustrates.
 
 \paragraph{Import Progress from myBK}
 
@@ -658,9 +648,7 @@ The lifelines describe proposed responsibilities. The Frontend handles student i
     \label{fig:seq-mybk}
 \end{figure}
 
-The workbook supplies block codes but omits the curriculum identifier. PODS uses the student's profile to interpret the results. Previewing or cancelling changes leaves the academic record untouched. PODS discards uploaded files after processing, including failed imports (NFR-3.3).
-
-If the proposed changes no longer match the preview at confirmation, PODS asks the student to review them again. Otherwise, it saves the confirmed grades and graduation conditions together, preserving manually recorded courses in progress.
+The myBK workbook supplies block codes but omits the curriculum identifier. PODS uses the student's profile to interpret the results. A preview leaves the record unchanged. On confirmation, PODS saves grades and graduation conditions together only if the proposed changes still match the preview. Otherwise the student must review the changes again. Manually recorded courses in progress are preserved.
 
 \paragraph{View Academic Progress}
 
@@ -671,24 +659,22 @@ If the proposed changes no longer match the preview at confirmation, PODS asks t
     \label{fig:seq-progress}
 \end{figure}
 
-Two students with the same earned credits may have different outstanding requirements. PODS checks each block and elective group under the selected curriculum and specialisation. A passed course can count towards only one elective group at a time (NFR-1.2). A student with no results can still review the requirements. A missing curriculum prevents that interpretation.
-
-The summary explains eligibility. Students may then inspect relations for a blocked course, review their statistics or do both. Neither view changes the record.
+SD02 and SD03 use the same rules for counting credits. If a passed course belongs to two elective groups, it can satisfy only one of them (NFR-1.2). The other group may therefore remain incomplete in both the progress summary and the planning inputs. Students can inspect the reason a course is blocked even when the Solver service is unavailable.
 
 \paragraph{Generate Recommended Roadmap}
 
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth,height=.83\textheight,keepaspectratio]{image/sequence/5-seq-roadmap.pdf}
-    \caption{SD03 --- Configure a scenario and request a roadmap (UC13 and UC07)}
+    \caption{SD03 --- Generate a roadmap for the selected scenario (UC07 and UC09)}
     \label{fig:seq-roadmap}
 \end{figure}
 
-A student can keep the restored scenario or change fixed requests, preferences and assumptions before requesting a search. Saving settings alone never starts a search. PODS combines the selected curriculum, results, offering history, scenario and any baseline. It authenticates and encrypts the request and excludes student identifiers, account details and session credentials from the planning inputs (NFR-3.4, NFR-3.5).
+SD03 begins when the student requests a search. The scenario can come from UC13 or a working copy in UC08. Saving settings alone never starts a search. The Backend combines the remaining requirements with offering history, the chosen scenario and any baseline. It excludes student identifiers and account credentials from the planning request.
 
-PODS checks a candidate independently against the original rules, fixed requests and assumptions. A valid roadmap includes semester workloads, expected graduation, warnings, placement reasons and preference outcomes. A failed check disqualifies that candidate alone.
+An independent checker in the Solver service tests the candidate against the original rules, fixed requests and assumptions. Only a validated roadmap reaches the student. A failed check disqualifies that candidate and ends the request with an error.
 
-Only proven infeasibility transfers control to SD04 (Figure~\ref{fig:seq-conflict}). If the search reaches its limit without a conclusion, PODS reports a timeout. A busy service declines a request explicitly, while the caller detects a missing reply. In each case the student can retry without changing the scenario.
+Only proven infeasibility leads to SD04 (Figure~\ref{fig:seq-conflict}). A timeout leaves feasibility open. If the service is busy or fails to respond, PODS reports the service problem. In either case the student can retry with the same scenario.
 
 \subsection{Summary and Design Implications}
 

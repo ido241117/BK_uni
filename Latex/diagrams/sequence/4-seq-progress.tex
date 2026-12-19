@@ -12,44 +12,22 @@
   \seqobj{9.2}{Backend}
   \seqobj{13.8}{Database}
   \seqstart
-  \Msg[0.66]{0}{4.6}{Open progress}
-  \Msg[0.66]{4.6}{9.2}{Request own progress}
+  \Msg[0.75]{0}{4.6}{Review progress}
+  \Msg[0.75]{4.6}{9.2}{Request own progress}
   \BeginWork{9.2}
-  \Msg[0.66]{9.2}{13.8}{Read academic profile}
-  \BeginWork{13.8}
-  \Ret[0.66]{13.8}{9.2}{Profile and specialisation}
-  \EndWork{13.8}
-  \Fbegin{f0}
-    \Ret[0.66]{9.2}{4.6}{Incomplete profile}
-    \Ret[0.66]{4.6}{0}{Request profile setup}
-  \Fend{f0}{-1.05}{14.85}{break}{missing curriculum or required specialisation}
-  \Msg[0.66]{9.2}{13.8}{Read rules and results}
-  \BeginWork{13.8}
-  \Ret[0.66]{13.8}{9.2}{Requirements and record}
-  \EndWork{13.8}
-  \Self[0.60]{9.2}{Classify course results}
-  \Self[0.82]{9.2}{Count earned credits by\\block and elective group}
-  \Self[0.82]{9.2}{Identify outstanding\\graduation requirements}
-  \Self[0.82]{9.2}{Check eligibility and\\explain restrictions}
-  \Ret[0.66]{9.2}{4.6}{Summary and reasons}
+  \Msg[0.75]{9.2}{13.8}{Read profile and results}
+  \Ret[1.1]{13.8}{9.2}{Curriculum, specialisation\\and recorded results}
+  \Msg[0.75]{9.2}{13.8}{Read applicable rules}
+  \Ret[1.1]{13.8}{9.2}{Degree requirements\\and course relations}
+  \Self[0.85]{9.2}{Allocate earned credits\\without double counting}
+  \Self[0.85]{9.2}{Identify unmet requirements\\and blocked courses}
+  \Ret[1.1]{9.2}{4.6}{Progress and reasons\\for restrictions}
   \EndWork{9.2}
-  \Ret[0.66]{4.6}{0}{Show progress}
-  \Fbegin{f0}
-    \Msg[0.66]{0}{4.6}{Open course graph}
-    \Msg[0.66]{4.6}{9.2}{Request course relations}
-    \Ret[0.66]{9.2}{4.6}{Relations and eligibility}
-    \Ret[0.66]{4.6}{0}{Show annotated graph}
-    \Fbegin{f1}
-      \Msg[0.66]{0}{4.6}{Select course}
-      \Ret[0.66]{4.6}{0}{Show unmet conditions}
-    \Fend{f1}{-0.81}{14.61}{opt}{blocked course selected}
-  \Fend{f0}{-1.05}{14.85}{opt}{explore course relations}
-  \Fbegin{f0}
-    \Msg[0.66]{0}{4.6}{Request statistics}
-    \Msg[0.66]{4.6}{9.2}{Request indicators}
-    \Ret[0.66]{9.2}{4.6}{GPA if available and alerts}
-    \Ret[0.66]{4.6}{0}{Show study statistics}
-  \Fend{f0}{-1.05}{14.85}{opt}{review study statistics}
+  \Ret[1.1]{4.6}{0}{Earned credits and\\remaining requirements}
+  \Fbegin{course}
+    \Msg[0.75]{0}{4.6}{Select blocked course}
+    \Ret[1.1]{4.6}{0}{Unmet condition and\\applicable rule}
+  \Fend{course}{-1.05}{5.7}{opt}{inspect eligibility}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

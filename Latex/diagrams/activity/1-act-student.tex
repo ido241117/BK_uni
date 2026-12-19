@@ -1,4 +1,4 @@
-% Student journey across UC01-UC09 (English).
+% Student planning and revision (English).
 \documentclass[tikz,border=6pt]{standalone}
 \usepackage[fontsize=14pt]{scrextend}
 \usepackage[utf8]{inputenc}
@@ -10,60 +10,44 @@
 \begin{document}
 \sffamily
 \begin{tikzpicture}
-  \lane{0}{8}{-22.6}{Student}
-  \lane{8}{16}{-22.6}{PODS}
-  \node[start] (start) at (4,-1.1) {};
-  \node[act=5cm] (profile) at (4,-2.25) {Open profile and complete\\any missing settings};
-  \node[dec] (records) at (12,-2.25) {};
-  \node[act=5cm] (summary) at (12,-3.65) {Check progress and\\explain eligibility};
-  \node[act=4cm] (review) at (4,-3.65) {Review progress};
-  \node[dec] (correct) at (4,-5.2) {};
-  \node[act=3.25cm] (update) at (6.1,-6.45) {Update results};
-  \node[act=3.7cm] (save) at (12,-6.45) {Save confirmed changes};
-  \node[dec] (again) at (4,-7.65) {};
-  \node[act=4.6cm] (settings) at (4,-8.85) {Review or revise the\\current scenario};
-  \node[act=4.5cm] (retain) at (12,-8.85) {Keep current settings or save revisions};
-  \node[dec] (request) at (4,-10.35) {};
-  \node[stop] (pause) at (6.8,-10.35) {};
-  \node[act=4.3cm] (ask) at (4,-11.75) {Request roadmap};
-  \node[act=5cm] (search) at (12,-11.75) {Find and check a roadmap};
-  \node[dec] (outcome) at (12,-13) {};
-  \node[act=4.3cm] (plan) at (4,-14.55) {Review roadmap and\\preference outcomes};
-  \node[act=4.3cm] (conflict) at (4,-16.45) {Review conflict and\\possible changes};
-  \node[act=4.3cm] (status) at (4,-18.35) {Review search status};
-  \node[dec] (join) at (1.35,-18.35) {};
-  \node[dec] (pair) at (1.35,-16.45) {};
-  \node[dec] (next) at (4,-19.55) {};
-  \node[act=3.4cm] (manage) at (6,-21.1) {Save or compare\\plans};
-  \node[stop] (done) at (6,-22.15) {};
-  \node[stop] (exit) at (10.2,-19.65) {};
-  \draw[flow] (start) -- (profile);
-  \draw[flow] (profile) -- (records);
-  \draw[flow] (records) -- (summary);
-  \draw[flow] (summary) -- (review);
-  \draw[flow] (review) -- (correct);
-  \draw[flow] (correct) -| node[guard,pos=.80,above] {[update needed]} (update);
-  \draw[flow] (update) -- (save);
-  \draw[flow] (save) -- (15.4,-6.45) |- (records);
-  \draw[flow] (correct) -- node[guard,left] {[ready]} (again);
+  \lane{0}{8}{-18.6}{Student}
+  \lane{8}{16}{-18.6}{PODS}
+  \node[start] (start) at (4,-1.2) {};
+  \node[act=4.6cm] (goal) at (4,-2.3) {Check degree progress};
+  \node[act=5cm] (remaining) at (12,-2.3) {Identify remaining\\requirements};
+  \node[dec] (again) at (4,-3.7) {};
+  \node[act=4.7cm] (settings) at (4,-5) {Choose fixed requests,\\preferences and assumptions};
+  \node[act=4cm] (ask) at (4,-6.7) {Request a roadmap};
+  \node[act=5cm] (search) at (12,-6.7) {Find and independently\\check a roadmap};
+  \node[dec] (result) at (12,-8) {};
+  \node[act=4.4cm] (review) at (4,-9.5) {Assess workload and\\preference outcomes};
+  \node[dec] (accept) at (4,-10.8) {};
+  \node[act=3.6cm] (save) at (4,-12.1) {Accept roadmap};
+  \node[act=3.9cm] (store) at (10.6,-12.1) {Save plan with\\its scenario};
+  \node[stop] (saved) at (10.6,-13.25) {};
+  \node[act=4.4cm] (conflict) at (4,-14.7) {Review conflict and\\possible adjustments};
+  \node[dec] (change) at (4,-16) {};
+  \node[stop] (done) at (4,-17.4) {};
+  \node[act=4.5cm] (status) at (12,-16.5) {Report no conclusion and\\offer a retry};
+  \node[stop] (end) at (12,-17.8) {};
+  \draw[flow] (start) -- (goal);
+  \draw[flow] (goal) -- (remaining);
+  \draw[flow] (remaining) |- (again);
   \draw[flow] (again) -- (settings);
-  \draw[flow] (settings) -- (retain);
-  \draw[flow] (retain) |- (9.3,-9.65) -| (request.north);
-  \draw[flow] (request) -- node[guard,above] {[stop]} (pause);
-  \draw[flow] (request) -- node[guard,right] {[search]} (ask);
+  \draw[flow] (settings) -- (ask);
   \draw[flow] (ask) -- (search);
-  \draw[flow] (search) -- (outcome);
-  \draw[flow] (outcome) -| (9.5,-14.55) -- node[guard,above] {[valid plan]} (plan);
-  \draw[flow] (outcome) |- node[guard,pos=.65,above] {[proven infeasible]} (conflict);
-  \draw[flow] (outcome) -| (15,-18.35) -- node[guard,above] {[inconclusive]} (status);
-  \draw[flow] (plan) -| (pair);
-  \draw[flow] (conflict) -- (pair);
-  \draw[flow] (pair) -- (join);
-  \draw[flow] (status) -- (join);
-  \draw[flow] (join) |- (next);
-  \draw[flow] (next.north) -- (4,-18.98) -- node[guard,pos=.82,below] {[finish]} (10.2,-18.98) -- (exit);
-  \draw[flow] (next) -| node[guard,pos=.8,right] {[plan selected]} (manage);
-  \draw[flow] (manage) -- (done);
-  \draw[flow] (next.south) -- (4,-20.4) -- node[guard,below] {[retry or revise]} (0.45,-20.4) -- (0.45,-7.65) -- (again);
+  \draw[flow] (search) -- (result);
+  \draw[flow] (result) -- (9.3,-8) -- (9.3,-9.5) -- node[guard,above] {[valid plan]} (review);
+  \draw[flow] (review) -- (accept);
+  \draw[flow] (accept) -- node[guard,right] {[suitable]} (save);
+  \draw[flow] (save) -- (store);
+  \draw[flow] (store) -- (saved);
+  \draw[flow] (accept) -- node[guard,above] {[adjust load]} (0.95,-10.8) |- (again);
+  \draw[flow] (result) -- (12,-8.95) -- (13.3,-8.95) -- (13.3,-14.7) -- node[guard,above] {[proven infeasible]} (conflict);
+  \draw[flow] (conflict) -- (change);
+  \draw[flow] (change) -- node[guard,right] {[keep scenario]} (done);
+  \draw[flow] (change) -- node[guard,above] {[change request]} (0.35,-16) -- (0.35,-3.1) -| (again);
+  \draw[flow] (result) -- node[guard,above] {[inconclusive]} (15.5,-8) |- (status);
+  \draw[flow] (status) -- (end);
 \end{tikzpicture}
 \end{document}

@@ -27,24 +27,16 @@
   \Self[0.82]{9.2}{Compare grades, course\\codes and credit blocks}
   \Ret[0.66]{9.2}{4.6}{Changes and warnings}
   \EndWork{9.2}
-  \Ret[0.66]{4.6}{0}{Review proposed changes}
+  \Ret[0.66]{4.6}{0}{Proposed changes}
   \Fbegin{f0}
     \Msg[0.66]{0}{4.6}{Confirm preview}
     \Msg[0.66]{4.6}{9.2}{Apply reviewed changes}
     \BeginWork{9.2}
-    \Self[0.82]{9.2}{Check that the reviewed\\changes still apply}
-    \Fbegin{f1}
-      \Ret[0.66]{9.2}{4.6}{No changes saved}
-      \Ret[0.66]{4.6}{0}{Request fresh review}
-      \Felse{-0.81}{14.61}{preview still valid}
-      \Msg[1.08]{9.2}{13.8}{Save confirmed changes\\as one update}
-      \BeginWork{13.8}
-      \Ret[0.66]{13.8}{9.2}{Saved or unchanged}
-      \EndWork{13.8}
-      \Ret[0.66]{9.2}{4.6}{Import result}
-      \Ret[0.66]{4.6}{0}{Updated progress or error}
-    \Fend{f1}{-0.81}{14.61}{alt}{preview no longer valid}
+    \Msg[1.1]{9.2}{13.8}{Save all changes only\\if preview still matches}
+    \Ret[0.75]{13.8}{9.2}{Saved, stale or failed}
+    \Ret[0.75]{9.2}{4.6}{Import result}
     \EndWork{9.2}
+    \Ret[1.1]{4.6}{0}{Confirmation, request for\\fresh review or error}
   \Fend{f0}{-1.05}{14.85}{opt}{student confirms}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}

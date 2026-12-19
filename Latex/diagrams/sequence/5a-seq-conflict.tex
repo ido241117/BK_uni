@@ -12,38 +12,20 @@
   \seqobj{9.2}{Backend}
   \seqobj{13.8}{Solver service}
   \seqstart
-  \Self[0.60]{9.2}{Review evidence from SD03}
-  \Fbegin{f0}
-    \Self[0.82]{9.2}{Identify relevant rules,\\requests and assumptions}
-    \Felse{-1.05}{14.85}{incomplete evidence}
-    \Self[0.60]{9.2}{Flag gaps in explanation}
-  \Fend{f0}{-1.05}{14.85}{alt}{conflict traceable}
-  \Fbegin{data}
-    \Ret{9.2}{4.6}{Report rule inconsistency}
-    \Ret{4.6}{0}{Keep scenario unchanged}
-  \Fend{data}{-1.05}{14.85}{break}{inconsistent curriculum proven}
-  \Self[0.82]{9.2}{Identify possible changes\\without relaxing rules}
-  \Fbegin{f0}
-    \Msg[0.66]{9.2}{13.8}{Test only the proposed change}
-    \BeginWork{13.8}
-    \Ret[0.66]{13.8}{9.2}{Candidate or search status}
-    \EndWork{13.8}
-    \Fbegin{f1}
-      \Self[0.60]{9.2}{Mark repair as verified}
-      \Felse{-0.81}{14.61}{infeasibility proven for this change}
-      \Self[0.60]{9.2}{Exclude ineffective change}
-      \Felse{-0.81}{14.61}{verification inconclusive}
-      \Self[0.60]{9.2}{Leave suggestion unverified}
-    \Fend{f1}{-0.81}{14.61}{alt}{candidate passes independent checks}
-  \Fend{f0}{-1.05}{14.85}{loop}{each adjustment selected for verification, if any}
-  \Ret[0.66]{9.2}{4.6}{Evidence and repair status}
-  \Ret[1.08]{4.6}{0}{Explain conflict and\\available options}
-  \Fbegin{f0}
-    \Msg[1.08]{0}{4.6}{Confirm changes or\\edit settings manually}
-    \Msg[0.66]{4.6}{9.2}{Resume scenario review}
-    \Ret[0.66]{9.2}{4.6}{Saved settings or error}
-    \Ret[0.66]{4.6}{0}{Offer retry or finish}
-  \Fend{f0}{-1.05}{14.85}{opt}{student chooses to revise}
+  \Self[0.85]{9.2}{Link conflict evidence to\\rules and fixed requests}
+  \Fbegin{verify}
+    \Msg[1.15]{9.2}{13.8}{Test one change with\\other inputs fixed}
+    \Self[0.85]{13.8}{Find and validate\\a roadmap}
+    \Ret[1.15]{13.8}{9.2}{Validated roadmap\\or search status}
+  \Fend{verify}{7.75}{17.75}{loop}{each adjustment tested}
+  \Ret[1.15]{9.2}{4.6}{Evidence and status\\of each adjustment}
+  \Ret[1.15]{4.6}{0}{Conflict, suggestions\\and verified repairs}
+  \Fbegin{accept}
+    \Msg[0.75]{0}{4.6}{Confirm adjustment}
+    \Msg[0.75]{4.6}{9.2}{Save revised scenario}
+    \Ret[0.75]{9.2}{4.6}{Confirmed scenario}
+    \Reference{-0.8}{17.4}{Resume SD03 with the saved revision}
+  \Fend{accept}{-1.05}{17.65}{opt}{student accepts a change and saving succeeds}
   \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}

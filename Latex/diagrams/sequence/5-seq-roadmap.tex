@@ -1,4 +1,4 @@
-% SD03: Scenario settings and roadmap generation (UC13, UC07, UC09)
+% SD03: Roadmap generation (UC07, UC09)
 \documentclass[tikz,border=6pt]{standalone}
 \usepackage[fontsize=14pt]{scrextend}
 \usepackage[T1]{fontenc}
@@ -6,64 +6,29 @@
 \input{seq-style}
 \begin{document}
 \sffamily
-\begin{tikzpicture}[x=0.89cm,y=0.83cm]
+\begin{tikzpicture}
   \seqactor{0}{Student}
   \seqobj{4.6}{Frontend}
   \seqobj{9.2}{Backend}
-  \seqobj{13.8}{Database}
-  \seqobj{18.4}{Solver service}
+  \seqobj{13.8}{Solver service}
   \seqstart
-  \Msg[0.64]{0}{4.6}{Open planning}
-  \Msg[0.64]{4.6}{9.2}{Restore scenario}
-  \Msg[0.64]{9.2}{13.8}{Read settings}
-  \BeginWork{13.8}
-  \Ret[0.64]{13.8}{9.2}{Saved or default}
-  \EndWork{13.8}
-  \Ret[0.64]{9.2}{4.6}{Current settings}
-  \Ret[0.64]{4.6}{0}{Show scenario}
-  \Fbegin{f0}
-    \Msg[0.64]{0}{4.6}{Revise settings}
-    \Msg[0.64]{4.6}{9.2}{Submit change}
-    \Msg[0.64]{9.2}{13.8}{Save valid edits only}
-    \Ret[0.64]{13.8}{9.2}{Saved or unchanged}
-    \Ret[0.64]{9.2}{4.6}{Settings or error}
-    \Ret[0.64]{4.6}{0}{Show current state}
-  \Fend{f0}{-1.05}{19.45}{loop}{each optional revision in UC13}
-  \Msg[0.64]{0}{4.6}{Request roadmap}
-  \Msg[0.64]{4.6}{9.2}{Submit scenario}
-  \BeginWork{9.2}
-  \Msg[0.64]{9.2}{13.8}{Read planning data}
-  \BeginWork{13.8}
-  \Ret[0.64]{13.8}{9.2}{Rules, record, baseline}
-  \EndWork{13.8}
-  \Self[0.60]{9.2}{Check inputs}
-  \EndWork{9.2}
-  \Fbegin{f0}
-    \Ret[0.64]{9.2}{4.6}{Identify problem}
-    \Ret[0.64]{4.6}{0}{Request correction}
-  \Fend{f0}{-1.05}{19.45}{break}{invalid input}
-  \Msg[0.64]{9.2}{18.4}{Search without student identifiers}
-  \Fbegin{f0}
-    \Ret[0.64]{18.4}{9.2}{Conflict evidence}
-    \Reference{-0.81}{19.21}{SD04 -- Handle Infeasible Scenario (UC07a)}
-  \Fend{f0}{-1.05}{19.45}{break}{infeasibility proven}
-  \Fbegin{f0}
-    \Ret[0.64]{18.4}{9.2}{Candidate and explanations}
-    \Self[0.60]{9.2}{Check rules and requests independently}
-    \Fbegin{f1}
-      \Self[0.60]{9.2}{Withhold plan and report error}
-    \Fend{f1}{-0.81}{19.21}{opt}{candidate fails validation}
-    \Felse{-1.05}{19.45}{inconclusive search}
-    \Ret[0.64]{18.4}{9.2}{Stop reason or timeout}
-    \Felse{-1.05}{19.45}{at capacity}
-    \Ret[0.64]{18.4}{9.2}{Busy}
-    \Felse{-1.05}{19.45}{no timely reply}
-    \Self[0.60]{9.2}{Detect missing reply}
-    \Felse{-1.05}{19.45}{search failure}
-    \Ret[0.64]{18.4}{9.2}{Error or invalid response}
-  \Fend{f0}{-1.05}{19.45}{alt}{candidate returned}
-  \Ret[0.64]{9.2}{4.6}{Plan or status}
-  \Ret[0.64]{4.6}{0}{Show result and options}
-  \Lifelines{0,4.6,9.2,13.8,18.4}
+  \Msg[0.75]{0}{4.6}{Request roadmap}
+  \Msg[0.75]{4.6}{9.2}{Submit chosen scenario}
+  \Self[0.85]{9.2}{Combine remaining requirements,\\scenario and optional baseline}
+  \Msg[1.15]{9.2}{13.8}{Search without student\\identifiers}
+  \Self[0.85]{13.8}{Independently check\\any candidate}
+  \Fbegin{search}
+    \Ret[1.15]{13.8}{9.2}{Validated roadmap\\and reasons}
+    \Ret[1.15]{9.2}{4.6}{Schedule and\\preference outcomes}
+    \Ret[1.15]{4.6}{0}{Semester loads and\\placement reasons}
+    \Felse{-1.05}{17.65}{infeasibility proven}
+    \Ret[0.75]{13.8}{9.2}{Conflict evidence}
+    \Reference{-0.8}{17.4}{SD04 -- Review conflict and possible adjustments}
+    \Felse{-1.05}{17.65}{search ends without a candidate or proof}
+    \Ret[0.75]{13.8}{9.2}{Inconclusive result}
+    \Ret[0.75]{9.2}{4.6}{Stop reason}
+    \Ret[0.75]{4.6}{0}{Option to retry unchanged}
+  \Fend{search}{-1.05}{17.65}{alt}{candidate passes validation}
+  \Lifelines{0,4.6,9.2,13.8}
 \end{tikzpicture}
 \end{document}
