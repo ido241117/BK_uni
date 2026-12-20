@@ -450,6 +450,57 @@ describe('Planner API (POST /api/plans/solve)', () => {
     }
   });
 
+  describe('with prepared solver responses', () => {
+    const old = process.env;
+    beforeEach(() => {
+      process.env = { ...old, SOLVER_URL: 'http://localhost:8010', SOLVER_TOKEN: 'test', SOLVER_API_STYLE: 'versioned' };
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      process.env = old;
+    });
+    const solve = () => request(server()).post('/api/plans/solve').set('Origin', origin).send({ solver: 'cpsat' });
+
+    it('passes a time-limit result to the student unchanged', async () => {
+      jest.spyOn(global, 'fetch').mockResolvedValue(Response.json({ status: 'TIMEOUT', solver: 'cpsat', semesters: [] }));
+      const res = await solve().expect(200);
+      expect(res.body).toMatchObject({ error: false, data: { status: 'TIMEOUT', solver: 'cpsat', semesters: [] } });
+    });
+
+    it('keeps a proven conflict apart from a service failure', async () => {
+      jest.spyOn(global, 'fetch').mockResolvedValue(Response.json({ status: 'UNSAT', solver: 'cpsat', semesters: [] }));
+      const res = await solve().expect(200);
+      expect(res.body).toMatchObject({ error: false, data: { status: 'UNSAT' } });
+    });
+
+    it('reports an unreachable solver as a temporary failure the student can retry', async () => {
+      jest.spyOn(global, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+      const res = await solve().expect(503);
+      expect(res.body).toMatchObject({ error: true, code: 'E5' });
+    });
+
+    it('reports an empty or unreadable solver response as an error, not a result', async () => {
+      // Node's fetch raises the JSON SyntaxError from its own realm, which Jest's sandbox does not see as
+      // `SyntaxError`; rethrow the same failure from the test realm, as plain Node does at runtime.
+      const unreadable = (body: string) => {
+        const response = new Response(body, { status: 200 });
+        const json = response.json.bind(response);
+        response.json = () => json().catch((error: Error) => { throw new SyntaxError(error.message); });
+        return response;
+      };
+      const fetch = jest.spyOn(global, 'fetch');
+      fetch.mockResolvedValueOnce(unreadable(''));
+      const empty = await solve().expect(502);
+      expect(empty.body).toMatchObject({ error: true });
+      fetch.mockResolvedValueOnce(unreadable('<html>proxy error</html>'));
+      await solve().expect(502);
+      fetch.mockResolvedValueOnce(Response.json({}));
+      await solve().expect(502);
+      fetch.mockResolvedValueOnce(Response.json({ status: 'OPTIMAL' }));
+      await solve().expect(502);
+    });
+  });
+
   it('rejects unknown request fields', async () => {
     await request(server()).post('/api/plans/solve').set('Origin', origin).send({ hack: 1 }).expect(400);
   });

@@ -1,0 +1,23 @@
+{
+  "name": "bk-uni-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:reset": "node scripts/reset-db.mjs",
+    "stub": "node solver-stub/server.mjs",
+    "test": "playwright test",
+    "test:list": "playwright test --list",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "typescript": "~5.9.3"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "exceljs": "^4.4.0",
+    "pg": "^8.23.1"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "format": "bkuni.curriculum",
+  "format_version": 1,
+  "curriculum": {
+    "code": "E2E-SYN-2025",
+    "name": "Synthetic E2E programme",
+    "cohort": 2025,
+    "duration_years": 4,
+    "min_semester_credits": 3,
+    "max_semester_credits": 12
+  },
+  "courses": [
+    { "code": "EZ1001", "name": "Synthetic Foundations 1", "credits": 3, "recommended_year": 1, "recommended_term": 1 },
+    { "code": "EZ1002", "name": "Synthetic Foundations 2", "credits": 3, "recommended_year": 1, "recommended_term": 2 },
+    { "code": "EZ2001", "name": "Synthetic Core 1", "credits": 3, "recommended_year": 2, "recommended_term": 1 },
+    { "code": "EZ2002", "name": "Synthetic Core 2", "credits": 3, "recommended_year": 2, "recommended_term": 2 },
+    { "code": "EZ3001", "name": "Synthetic Advanced 1", "credits": 3, "recommended_year": 3, "recommended_term": 1 },
+    { "code": "EZ3002", "name": "Synthetic Advanced 2", "credits": 3, "recommended_year": 3, "recommended_term": 2 },
+    { "code": "EZ4001", "name": "Synthetic Capstone 1", "credits": 3, "recommended_year": 4, "recommended_term": 1 },
+    { "code": "EZ4002", "name": "Synthetic Capstone 2", "credits": 3, "recommended_year": 4, "recommended_term": 2 }
+  ],
+  "knowledge_blocks": [
+    { "name": "Synthetic core block", "code": "COSONGANH", "course_codes": ["EZ1001", "EZ1002", "EZ2001", "EZ2002", "EZ3001", "EZ3002", "EZ4001", "EZ4002"] }
+  ],
+  "specializations": [],
+  "elective_groups": [],
+  "relations": [
+    { "course_code": "EZ2001", "related_course_code": "EZ1001", "type": "prerequisite" },
+    { "course_code": "EZ3001", "related_course_code": "EZ2001", "type": "prerequisite" },
+    { "course_code": "EZ4001", "related_course_code": "EZ3001", "type": "prerequisite" }
+  ]
+}

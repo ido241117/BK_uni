@@ -71,10 +71,14 @@ Mở `http://localhost:5173` rồi đăng nhập. Tài khoản test có trong [B
 
 ```powershell
 cd Backend;  npm run build; npm test; npm run lint
-cd Frontend; npm run build; npm run lint
+cd Frontend; npm run build; npm test; npm run lint
 ```
 
-Test Backend chạy trên PostgreSQL giả lập trong bộ nhớ (`pg-mem`), không chạm vào database dùng chung.
+Test Backend chạy trên PostgreSQL giả lập trong bộ nhớ (`pg-mem`), không chạm vào database dùng chung. Hai bộ test cần PostgreSQL thật và tự bỏ qua khi thiếu biến môi trường: `test/education-schema.spec.ts` (`BK_TEST_DATABASE_URL`, database rỗng tên `bk_uni_test`) và `test/roadmap.integration.spec.ts` (`ROADMAP_TEST_URL`, database local đã chạy `baseline/01` và `06`). `test/auth.spec.ts` dùng PostgreSQL thật khi có `BK_TEST_DATABASE_URL`, nếu không thì dùng `pg-mem`.
+
+Test Frontend (`npm test`, Vitest + Testing Library + jsdom) dựng trang với phản hồi Backend chuẩn bị sẵn (msw), không cần server.
+
+Test end-to-end (Playwright) nằm trong [`e2e/`](e2e/README.md): chạy trên một bộ Frontend, Backend và database **riêng cho test**, bộ giải được thay bằng stub. Xem cách chạy trong [e2e/README.md](e2e/README.md).
 
 ## Lưu ý
 
