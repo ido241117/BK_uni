@@ -71,11 +71,12 @@ The systems above differ in how much of the planning students must do themselves
 
 Four systematic reviews cover academic advising and course recommendation systems from 2008 to 2025~\cite{Iatrellis2017AAS,daSilva2023ERS,Algarni2023CourseSel,Alloug2026Lifecycle}. In course recommendation the ``user'' is a student and the ``item'' is a course, and the approaches differ mainly in where the knowledge about a good recommendation comes from. Table~\ref{tab:rw-approaches} compares the six families found in the literature.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
 \centering
 \caption{Approaches to academic advising and course recommendation.}
 \label{tab:rw-approaches}
 \footnotesize
+\renewcommand{\arraystretch}{1.2}
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
 \toprule
@@ -104,8 +105,9 @@ Rule-based systems, in contrast, produce output that is valid by construction wi
 
 Constraint-based degree planning assigns courses to semesters so that the resulting plan satisfies the study regulations, which are stated as constraints. Beyond this common core, the works differ: some add the student's own requests as further constraints~\cite{Wu2005}, and some optimize an objective, such as a balanced load across semesters~\cite{Hnich2002BACP}. Representing the study regulations is part of this modeling rather than a separate step: each method writes the regulations in the form its solver needs, from requirement trees~\cite{Rusak2009CPAS,Parameswaran2011,Skaggs2025} to logic rules~\cite{Hahn2024}. Ontologies~\cite{Hackelbusch2006,Iatrellis2019EDUC8} are the exception, as they describe regulations without planning. Table~\ref{tab:rw-modeling} compares the four modeling families.
 
-\begin{table}[htbp]
+\begin{table}[!htb]
 \centering
+\renewcommand{\arraystretch}{1.2}
 \caption{Modeling families for degree and course planning.}
 \label{tab:rw-modeling}
 \footnotesize
@@ -121,7 +123,6 @@ Graphs and search & \cite{Heileman2018CA,Stavrinides2023,Li2016CourseNavigator,A
 \bottomrule
 \end{tabularx}
 \end{table}
-% TODO: Wu2005 chapter was not read; check its details before relying on it.
 
 For a planner that must accommodate changes across intakes, the representation of a rule matters as much as the choice of solver. Separating programme data from the search procedure lets us ask whether two solvers enforce the same requirements on the same student record.
 
@@ -205,7 +206,7 @@ A feasible plan can still leave a preference unmet. PODS relates course placemen
 When no feasible plan exists, two questions arise. Which rules and requests conflict? Which decisions could the student revise? We study a formal method that identifies conflicting constraints and a heuristic that tests one change at a time. PODS uses the heuristic to suggest a change only when the planner finds a feasible schedule under the revised request. This approach can miss solutions that require several changes together. Section~\ref{sec:rule-explanations} develops both methods.
 
 \paragraph{Comparing two ways to solve the same problem.}
-Different search methods may find different schedules for the same student. To assess how quickly each method finds a feasible plan and how well that plan meets the student's preferences, we implement the same formulation in two ways. The OR-Tools CP-SAT model uses Boolean variables to record whether a student takes a course in a given semester and linear constraints to relate these decisions. The Answer Set Programming (ASP) encoding expresses the same problem through facts and rules that clingo uses to find admissible schedules.
+Different solving methods may find different schedules for the same student. To assess how quickly each method finds a feasible plan and how well that plan meets the student's preferences, we implement the same formulation in two ways. The OR-Tools CP-SAT model uses Boolean variables to record whether a student takes a course in a given semester and linear constraints to relate these decisions. The Answer Set Programming (ASP) encoding expresses the same problem through facts and rules that clingo uses to find admissible schedules.
 
 For this comparison, each \emph{solver} comprises an encoding and the engine that runs it. We give both solvers the same curriculum, student record, requests and preferences, then compare feasibility, objective values and running time. An independent validator checks each schedule against the requirements, so we can assess the validity of both plans even when the solvers choose different courses or semesters.
 
@@ -216,7 +217,7 @@ The overall objective is to help HCMUT students construct, understand and adjust
 
 \paragraph{Common goals}
 \begin{itemize}
-    \item \textbf{CG1 -- Compliant degree plans.} Generate a plan from the next semester to graduation that satisfies all encoded academic rules and fixed student requests while meeting preferences as far as possible. Allow students to save and compare alternative plans. If the search returns no plan, distinguish a proof of infeasibility from a search that ended without a conclusion.
+    \item \textbf{CG1 -- Compliant degree plans.} Generate a plan from the next semester to graduation that satisfies all encoded academic rules and fixed student requests while meeting preferences as far as possible. Allow students to save and compare alternative plans. If solving returns no plan, distinguish a proof of infeasibility from solving that ended without a conclusion.
 
     \item \textbf{CG2 -- Rule-grounded explanations.} Help students understand their options by answering three questions.
     \begin{itemize}
@@ -252,7 +253,7 @@ Table~\ref{tab:objectives} links the goals to the four challenges in Section~\re
 \toprule
 \textbf{Goal} & \textbf{Problem} & \textbf{Verification method} \\
 \midrule
-CG1 -- Compliant degree plans & 3 & Check generated plans independently, review search outcomes and test saving and comparing plans (UC07, UC08, Sections~\ref{sec:q1-correctness} and~\ref{sec:q2-solvers}). \\
+CG1 -- Compliant degree plans & 3 & Check generated plans independently, review solving outcomes and test saving and comparing plans (UC07, UC08, Sections~\ref{sec:q1-correctness} and~\ref{sec:q2-solvers}). \\
 CG2 -- Rule-grounded explanations & 4 & Check explanations against their sources (UC05, UC09, UC07a). Test conflicts and repairs on small and full-size cases (Sections~\ref{subsubsec:mode-cases} and~\ref{sec:q2-infeasible}). \\
 RG1 -- Representation & 1 & Map the HCMUT curriculum requirements to the formal representation (Section~\ref{subsubsec:hcmut-instance}). \\
 RG2 -- Formulation & 3, 4 & Test individual constraints and compare results for the four planning modes with reference cases (Section~\ref{sec:q1-correctness}). \\
@@ -291,7 +292,6 @@ The following activities fall outside the scope of this phase.
 \label{subsec:significance}
 
 \paragraph{Scientific significance}
-% TODO: check the wording with the team.
 \begin{itemize}
     \item \textbf{Separating regulations from planning decisions.} We extend the set-based model of Hahn et al.~\cite{Hahn2024} to represent retakes, grades, counted attempts, GPA, semester types, course offerings, tuition and structured planning inputs. Keeping these rules separate from the planner's search strategy makes it possible to examine which restrictions come from the curriculum and which come from planning choices.
     \item \textbf{A common definition of a valid plan.} A single formulation defines the admissible plans for generation, checking, repair and explanation. Its constraints are linear in binary variables, so the model can be expressed as a 0--1 integer linear program or a pseudo-Boolean problem. This gives researchers a common basis for studying CP, SAT, ILP and ASP approaches.
@@ -323,16 +323,16 @@ Defines the planning problem, objectives and scope at HCMUT.
 Derives requirements from the planning domain and shows how users interact with PODS.
 
 \reportpart{sec:sys-design}{System Design}
-Describes the architecture, database and service interfaces.
+Describes the architecture, database, Backend modules and user interface.
 
 \reportpart{sec:degree-planning-model}{Degree Planning Model and Methods}
 Formalises the rules for generating, checking, repairing and explaining degree plans.
 
 \reportpart{sec:implementation}{Implementation}
-Traces a planning request through PODS.
+Describes the technologies, code organisation, handling of the main risks, testing and deployment.
 
 \reportpart{sec:evaluation}{Evaluation and Results}
-Checks correctness, compares solvers and examines student workloads and graduation dates.
+Checks correctness, compares solvers, examines student workloads and graduation dates, and evaluates PODS as a software system.
 
 \reportpart{sec:modeling-discussion}{Discussion}
 Assesses progress towards each objective and discusses limitations.

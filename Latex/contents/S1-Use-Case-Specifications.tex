@@ -1,8 +1,7 @@
 \section{Use Case Specifications}
 \label{app:uc-specs}
 
-This appendix completes Section~\ref{subsec:uc-descriptions}, which covers UC05, UC07 and UC07a. The remaining use cases are grouped by functional area, each group with its use case diagram. The access policy in Table~\ref{tab:actor-access} applies to every use case below.
-
+This appendix completes Section~\ref{subsec:uc-descriptions}, which covers UC05, UC07 and UC07a. The remaining use cases are grouped by functional area, each group with its use case diagram.
 \subsection{Account and Access}
 \label{app:uc-account}
 
@@ -107,13 +106,13 @@ A Student sets up the profile, then brings in progress either from the myBK file
 \hline
 \textbf{Actor} & Student \\
 \hline
-\textbf{Description} & Allows a Student to tell the system which curriculum they follow and which semester they are in. The curriculum determines the set of rules used by every later function. \\
+\textbf{Description} & Allows a Student to tell the system which curriculum and specialisation they follow and which semester they are in. The curriculum determines the set of rules used by every later function. \\
 \hline
 \textbf{Pre-conditions} & The Student is signed in. \\
 \hline
-\textbf{Post-conditions} & The profile has a curriculum, and a current semester if the Student sets one.\newline Existing course results are not deleted. \\
+\textbf{Post-conditions} & The profile has a curriculum, a specialisation where the curriculum requires one, and a current semester if the Student sets one.\newline Existing course results are not deleted. \\
 \hline
-\textbf{Normal flow} & 1. The Student opens the academic profile.\newline 2. The system shows the curricula by faculty, major and cohort. Curricula without data are shown but cannot be selected.\newline 3. The Student selects a curriculum (sub-use case \emph{Select Curriculum}).\newline 4. The Student sets the current semester, or lets the system compute it from the date.\newline 5. The system saves the profile and reports success. \\
+\textbf{Normal flow} & 1. The Student opens the academic profile.\newline 2. The system shows the curricula by faculty, major and cohort. Curricula without data are shown but cannot be selected.\newline 3. The Student selects a curriculum (sub-use case \emph{Select Curriculum}) and, where required, a specialisation.\newline 4. The Student sets the current semester, or lets the system compute it from the date.\newline 5. The system saves the profile and reports success. \\
 \hline
 \textbf{Alternate flow} & 3a. The Student switches to another curriculum while already having progress: the course results are kept course by course. The block each course counts toward is derived again from the new curriculum (FR-2.4). Courses not in the new curriculum are treated as outside the curriculum. \\
 \hline

@@ -2,7 +2,7 @@
 \section{Data Dictionary}
 \label{app:data-dictionary}
 
-This appendix lists every table of the \texttt{bk\_uni} schema (Section~\ref{subsec:database-design}). Types, nullability, defaults and keys are generated from the database catalog after the schema script has run, so they always match the implemented schema; only the meaning of each column is written by hand. PK denotes a primary key and FK a foreign key; ``Null'' marks columns that may be empty. Constraints spanning several columns are listed under each table.
+This appendix lists every table of the \texttt{bk\_uni} schema. Types, nullability, defaults and keys are generated from the database catalog after the schema script has run, so they always match the implemented schema; only the meaning of each column is written by hand. PK denotes a primary key and FK a foreign key; ``Null'' marks columns that may be empty. Constraints spanning several columns are listed under each table.
 
 \subsection{Reference data: curricula}
 
@@ -331,6 +331,47 @@ Course relations stated in an outline, compared with the curriculum (UC12).
 \end{longtable}
 \endgroup
 
+\subsubsection*{\texttt{graduation\_\allowbreak{}rules}}
+\addcontentsline{toc}{subsubsection}{\texttt{graduation\_\allowbreak{}rules}}
+Share of the programme credits that a student must have earned before taking each kind of graduation course.
+
+\begingroup\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|c|>{\raggedright\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+\hline
+\textbf{Column} & \textbf{Type} & \textbf{Null} & \textbf{Default} & \textbf{Key} & \textbf{Meaning} \\
+\hline
+\endhead
+\texttt{kind} & \texttt{varchar(32)} &  &  & PK & Kind of graduation course: internship, specialized project or thesis \\
+\hline
+\texttt{ratio} & \texttt{double precision} &  &  &  & Required share of the programme credits \\
+\hline
+\end{longtable}
+\endgroup
+\noindent Other constraints:
+\begin{itemize}
+    \item {\footnotesize \texttt{CHECK\ ((kind\ IN\ ('internship',\ 'specialized\_\allowbreak{}project',\ 'thesis')))}}
+    \item {\footnotesize \texttt{CHECK\ (((ratio\ >\ 0)\ AND\ (ratio\ <=\ 1)))}}
+\end{itemize}
+
+\subsubsection*{\texttt{course\_\allowbreak{}planning\_\allowbreak{}rules}}
+\addcontentsline{toc}{subsubsection}{\texttt{course\_\allowbreak{}planning\_\allowbreak{}rules}}
+Planning rules attached to a course in every curriculum that contains it.
+
+\begingroup\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|c|>{\raggedright\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+\hline
+\textbf{Column} & \textbf{Type} & \textbf{Null} & \textbf{Default} & \textbf{Key} & \textbf{Meaning} \\
+\hline
+\endhead
+\texttt{course\_\allowbreak{}code} & \texttt{varchar(20)} &  &  & PK, FK $\rightarrow$ \texttt{courses} & Course code \\
+\hline
+\texttt{graduation\_\allowbreak{}kind} & \texttt{varchar(32)} & yes &  & FK $\rightarrow$ \texttt{graduation\_\allowbreak{}rules} & Kind of graduation course, if any \\
+\hline
+\texttt{summer\_\allowbreak{}excluded} & \texttt{boolean} &  & \texttt{false} &  & Whether the course cannot be taken in a summer semester \\
+\hline
+\end{longtable}
+\endgroup
+
 \subsection{Accounts and profiles}
 
 \subsubsection*{\texttt{users}}
@@ -582,3 +623,30 @@ Course of a plan, placed in a semester.
 \hline
 \end{longtable}
 \endgroup
+
+\subsubsection*{\texttt{student\_\allowbreak{}planner\_\allowbreak{}settings}}
+\addcontentsline{toc}{subsubsection}{\texttt{student\_\allowbreak{}planner\_\allowbreak{}settings}}
+State of a student's planning page, kept between sessions.
+
+\begingroup\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{0.17\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|c|>{\raggedright\arraybackslash}p{0.10\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.18\textwidth}|}
+\hline
+\textbf{Column} & \textbf{Type} & \textbf{Null} & \textbf{Default} & \textbf{Key} & \textbf{Meaning} \\
+\hline
+\endhead
+\texttt{id} & \texttt{uuid} &  & \texttt{gen\_\allowbreak{}random\_\allowbreak{}uuid()} & PK & Identifier \\
+\hline
+\texttt{created\_\allowbreak{}at} & \texttt{timestamptz} &  & \texttt{now()} &  & Time it was created \\
+\hline
+\texttt{updated\_\allowbreak{}at} & \texttt{timestamptz} &  & \texttt{now()} &  & Time it was last changed \\
+\hline
+\texttt{user\_\allowbreak{}id} & \texttt{uuid} &  &  & UNIQUE, FK $\rightarrow$ \texttt{users} & Student who owns the settings \\
+\hline
+\texttt{settings} & \texttt{jsonb} &  &  &  & Settings document of the planning page \\
+\hline
+\end{longtable}
+\endgroup
+\noindent Other constraints:
+\begin{itemize}
+    \item {\footnotesize \texttt{CHECK\ ((jsonb\_\allowbreak{}typeof(settings)\ =\ 'object'))}}
+\end{itemize}

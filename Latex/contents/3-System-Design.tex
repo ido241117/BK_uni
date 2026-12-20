@@ -1,7 +1,7 @@
 \section{System Design}
 \label{sec:sys-design}
 
-Section~\ref{sec:sys-analysis} ended with five implications for the design. This section assigns them to the parts of PODS. The architecture separates roadmap solving from the transactional records and places independent validation next to the solver (Section~\ref{subsec:architecture-design}). The database keeps rules, records and scenarios apart and stores each plan with the scenario that produced it (Section~\ref{subsec:database-design}). The class diagram shows the same distinctions as domain classes (Section~\ref{subsec:class-diagram}). The Backend is divided into modules that each own one kind of information (Section~\ref{subsec:backend-design}), and the user interface presents these distinctions to the student (Section~\ref{subsec:ui-design}).
+A student who opens the summer semester to try a lighter workload still needs the original plan for comparison. Both alternatives should draw on the same academic record, and the student should be able to reopen the first plan even if the second request fails. These needs shape two decisions. Each saved plan keeps its own scenario, and the work of finding a new roadmap runs separately from the work of maintaining records.
 
 \subsection{System Architecture}
 \label{subsec:architecture-design}
@@ -9,10 +9,10 @@ Section~\ref{sec:sys-analysis} ended with five implications for the design. This
 \subsubsection{Choice of Architecture}
 \label{subsubsec:architecture-style}
 
-PODS handles two kinds of work that behave differently. Reading and updating curricula, records, scenarios and plans consists of short requests that need authorization and transactions. Solving the constraint problem for a roadmap occupies a processor until the solver finishes or reaches its time limit. It stores nothing and changes as the planning methods evolve. The analysis in Section~\ref{sec:sys-analysis} places four constraints on how to divide this work.
+Reviewing progress and generating a roadmap start with the same question. Which requirements has the student already met? Answering it takes a consistent view of the curriculum and the student's results. Finding a schedule for the remaining courses can take much longer. The architecture has to accommodate both kinds of work.
 \begin{itemize}
-  \item \textbf{Consistent records.} Importing results reads the curriculum and writes course results in one step, so related writes need a single transaction.
-  \item \textbf{Bounded solving.} A solver run must stop at its time limit, and PODS must refuse an extra request instead of queuing it. Solving must not delay progress review or course search.
+  \item \textbf{Consistent records.} When a student confirms an import, all accepted results must be saved together against the curriculum used for the review.
+  \item \textbf{Bounded solving.} Each run has a time limit. When all workers are busy, students should find out immediately. Solving must not delay progress review or course search.
   \item \textbf{Minimal planning input.} The data supplied to the solver must exclude student identifiers and account details.
   \item \textbf{Replaceable solvers.} The planning methods change during the project, while the academic data and the student interface must stay the same.
 \end{itemize}
@@ -32,7 +32,7 @@ We compared four common architectural styles against these constraints~\cite{ric
 \endhead
 Layered monolith, solver inside the Backend & Simplest to build and deploy & A solver run would compete with routine requests in the same process. The planning methods also use a different language and change more often \\
 \hline
-Event-driven (message broker and solver workers) & Suits long jobs under heavy load & A synchronous request with a time limit and an immediate busy response already keeps each solver run bounded. A broker, job state and result notification add work with no benefit at this scale \\
+Event-driven (message broker and solver workers) & Suits long jobs under heavy load & A synchronous request with a time limit and an immediate busy response already keeps each solver run bounded. A broker, job state and result notification would complicate a workflow in which students expect an immediate answer or a busy message \\
 \hline
 Microservices (one service and one database per business area) & Areas can be deployed and scaled separately & Separate databases would split the transaction that imports results against the curriculum, and every service would have to check authorization \\
 \hline
@@ -41,7 +41,7 @@ Microservices (one service and one database per business area) & Areas can be de
 \end{longtable}
 \endgroup
 
-The chosen design keeps curricula, records, scenarios and plans in one transactional database behind the Backend. The Solver service receives only the academic facts the solver needs and can be replaced under a versioned contract. The separation adds a network failure mode. When the Solver service is unavailable, students can still review progress, browse courses and reopen saved plans.
+The chosen design keeps curricula, records, scenarios and plans in one transactional database behind the Backend. The Solver service receives only the academic facts the solver needs and can be replaced as long as it keeps the agreed format of planning inputs and results. The separation adds a network failure mode. When the Solver service is unavailable, students can still review progress, browse courses and reopen saved plans.
 
 \subsubsection{Logical View}
 \label{subsubsec:architecture-logical}
@@ -57,11 +57,11 @@ Figure~\ref{fig:system-architecture} shows the responsibility of each part and t
 
 The Frontend serves guests, students and administrators. While a student moves courses in a draft, it suggests suitable semesters. These hints help the student choose but do not establish that the draft is valid.
 
-Only the Backend reads and writes the database. It checks access to personal and shared data, interprets progress and prepares each planning request from the curriculum, the student's results and the scenario. Progress review and planning therefore count credits in the same way.
+The Backend controls access to the database. It identifies the curriculum and specialisation that apply to the student and matches the recorded results to them. For planning, it adds the student's choices and assumptions. An assumed pass can therefore affect next semester's schedule while the progress summary still shows the course as unfinished.
 
-The Solver service solves the constraint problem and checks every candidate roadmap independently before returning it. The academic rules arrive with each request as constraints. The Solver service contains only the encodings that pass these constraints to each solver, so a new curriculum requires no change to the service. The Backend distinguishes a validated roadmap, proven infeasibility, an inconclusive result and a service failure before it responds to the student.
+The Solver service uses the rules and choices in the request to find a schedule. An independent validator checks the proposed placements against those same inputs. If the check fails, the Backend withholds the schedule. A rejected candidate alone tells the student nothing about whether another schedule could work.
 
-Curriculum data enters PODS only through administrative imports. The operator prepares the public sources outside PODS.
+Curriculum data enters PODS only through administrative imports and edits. The operator prepares the public sources outside PODS.
 
 \subsection{Database Design}
 \label{subsec:database-design}
@@ -143,7 +143,7 @@ Arrays in \texttt{scenarios} (1NF) & Always read and written with the scenario a
 \subsubsection{Physical Design}
 \label{subsubsec:db-physical}
 
-The relations are implemented in PostgreSQL (Section~\ref{subsubsec:impl-database-tech}) in a dedicated schema, \texttt{bk\_uni}. Names are English \texttt{snake\_case} and appear in upper case in the ERD. The main type choices are:
+The relations are implemented in PostgreSQL in a dedicated schema, \texttt{bk\_uni}. Names are English \texttt{snake\_case} and appear in upper case in the ERD. The main type choices are:
 \begin{itemize}
     \item \textbf{\texttt{uuid}} keys assigned before writing, so that a complete curriculum can be checked as a whole and saved in one transaction;
     \item \textbf{\texttt{ENUM}} types for relation types, course statuses, assumption kinds and roles. The regulation and the access model fix these values, and each value changes how PODS behaves, so a lookup table would add no flexibility;
@@ -188,7 +188,9 @@ The schema enforces curriculum membership, valid semesters and group requirement
 \subsection{Class Diagram}
 \label{subsec:class-diagram}
 
-Figure~\ref{fig:class-reference} distinguishes a course from its placement in a curriculum. Figure~\ref{fig:class-student} links the profile to results, a current scenario and saved plans with separate snapshots. Classes with dashed borders refer to the shared catalogue.
+The ERD describes what PODS stores. The two class diagrams describe the same information as domain classes, with attention to ownership and lifetime. They use UML notation~\cite{OMG_UML}: a filled diamond marks composition at the owner's end, notes in braces state constraints, and a class with a dashed border is defined in the other diagram.
+
+Figure~\ref{fig:class-reference} distinguishes a course from its placement in a curriculum. A curriculum is composed of its specialisations, knowledge blocks, elective groups and curriculum courses, so deleting a curriculum removes them while the shared course and its outlines remain. A course relation is a class of its own because it carries a kind and links two courses of the same curriculum.
 
 % Keep the UML figures on separate portrait pages at the normal text width.
 \clearpage
@@ -206,6 +208,8 @@ Figure~\ref{fig:class-reference} distinguishes a course from its placement in a 
     \label{fig:class-student}
 \end{figure}
 \clearpage
+
+Figure~\ref{fig:class-student} links the academic profile to course results, a current scenario and saved plans. The profile owns its current scenario, while each plan owns the scenario it was created from; a scenario therefore belongs to exactly one of the two. This difference in ownership is what keeps a saved plan unchanged when the student edits the current scenario. Assumptions and pinned courses belong to their scenario, and planned courses belong to their plan. Course results, scenarios and plans refer to the shared course catalogue but never change it.
 
 \subsection{Backend Design}
 \label{subsec:backend-design}
@@ -255,12 +259,12 @@ Three interactions show how the modules cooperate.
 
 \subsubsection{Design Objectives and Principles}
 
-Students need to distinguish three kinds of information when planning a degree: what the curriculum requires, what they have already completed and what a proposed schedule predicts. PODS gives each a distinct visual form. Tables describe requirements, charts summarise recorded progress and a semester board presents proposed course placements.
+Students need to distinguish three kinds of information when planning a degree: what the curriculum requires, what they have already completed and what a proposed schedule predicts. PODS gives each a distinct visual form. Tables describe requirements, charts summarise recorded progress and a semester board presents proposed course placements. Labels are in Vietnamese and follow myBK terminology, so students recognise the terms of their own records. Three principles guide the layout of each page.
 
 \begin{itemize}[leftmargin=*,itemsep=3pt,topsep=4pt]
     \item \textbf{Visual hierarchy.} The most useful summary sits above the evidence behind it. For example, the projected graduation semester appears above the individual course cards.
     \item \textbf{Progressive disclosure.} A collapsed knowledge block shows earned credits. Expanding it exposes grades and editable statuses without opening a different page.
-    \item \textbf{Consistent feedback.} Text labels accompany colour cues. A warning identifies the affected course or preference so that the Student can interpret the colour in context.
+    \item \textbf{Consistent feedback.} Text labels accompany colour cues. A warning identifies the affected course or preference so that the student can interpret the colour in context.
 \end{itemize}
 
 \subsubsection{Visual Identity and Design System}
@@ -290,13 +294,13 @@ Sample & Hex value & Role & Typical use \\
 \end{tabular}
 \end{table}
 
-The interface pairs \emph{Plus Jakarta Sans} for headings with \emph{Nunito} for body text. The shared style definitions provide corner radii of 12, 18 and 26 pixels and page spacing that varies from 20 to 38 pixels with viewport width. Dark mode retains the same hierarchy with lighter purple accents on dark surfaces.
+The interface pairs \emph{Plus Jakarta Sans} for headings with \emph{Nunito} for body text, so that page titles stand apart from the data below them. Dark mode retains the same hierarchy with lighter purple accents on dark surfaces.
 
 \clearpage
 \subsubsection{Information Architecture and Navigation}
 \label{subsubsec:ui-flow}
 
-Figure~\ref{fig:ui-flow} groups the main destinations by access level. The public pages provide account access. After sign-in, the sidebar reflects the user's role. Students organise their own studies, while Admins maintain the reference data used across student accounts.
+Figure~\ref{fig:ui-flow} groups destinations by the access they require. Guests can consult the curriculum and course information before creating an account. Signing in gives students access to their own results and plans. Administrators have a separate workspace for maintaining the shared catalogue and curricula.
 
 \begin{figure}[H]
     \centering
@@ -324,7 +328,7 @@ Figure~\ref{fig:wf-layout} separates the persistent workspace from the content o
     \label{fig:wf-layout}
 \end{figure}
 
-The banner (1) reminds Students that a recommendation does not constitute official registration. The collapsible sidebar (2) marks the active destination. The header (3) pairs breadcrumbs with theme and account controls. Within the page, the heading (4) identifies the task, an optional action (5) applies to the page as a whole and the content area (6) holds the working data.
+The banner (1) reminds students that a recommendation does not constitute official registration. The collapsible sidebar (2) marks the active destination. The header (3) pairs breadcrumbs with theme and account controls. Within the page, the heading (4) identifies the task, an optional action (5) applies to the page as a whole and the content area (6) holds the working data.
 
 \podsfigure{profile}{0 0 0 0}{.32}{The shared layout applied to the personal profile}{ui-profile}
 
@@ -335,7 +339,7 @@ The profile groups curriculum, academic settings and account details in separate
 \label{subsubsec:ui-course-list}
 
 \paragraph{Academic profile and course management.}
-The curriculum selected in Figure~\ref{fig:ui-profile} supplies the structure of the course record. An accordion places the block name and earned credits in a shared header. Expanded rows align the course code, title, credits, grade and status for comparison.
+After choosing a curriculum, the student can see how their results count towards each knowledge block. The header shows the block name and earned credits. Expanding the block reveals the course codes, titles, credits, grades and statuses behind that total.
 
 \podsfigure{courses}{350bp 460bp 30bp 155bp}{.29}{An expanded knowledge block with status controls aligned on the right}{ui-courses}
 
@@ -381,12 +385,12 @@ The analytics page places summary cards above two complementary charts. Each GPA
 
 \textbf{Choosing a chart for each question.} Letter grades have short, ordered labels. Vertical columns give each grade a position along a common baseline, making frequencies easy to compare. Course categories have longer names, so the progress chart uses horizontal bars with labels on the left. Its legend distinguishes completed, ongoing and outstanding work.
 
-\textbf{Making the basis of a measure visible.} A progress percentage needs a denominator. The earned-credit card pairs the percentage with the number of credits earned and the programme requirement. The category chart also identifies requirements inferred from curriculum data. These annotations distinguish measured results from estimated targets where the Student encounters them.
+\textbf{Making the basis of a measure visible.} A progress percentage needs a denominator. The earned-credit card pairs the percentage with the number of credits earned and the programme requirement. The category chart also identifies requirements inferred from curriculum data. These annotations distinguish measured results from estimated targets where the student encounters them.
 
 \clearpage
 \paragraph{Study plan recommendation.}
 \label{subsubsec:ui-recommendation}
-The roadmap combines two tasks that often alternate: adjusting preferences and inspecting the resulting schedule. A wide semester board occupies the left side of the workspace. A narrower panel keeps the planning inputs beside the board, allowing the Student to refer to a particular semester while adjusting a preference.
+A student trying to lighten a semester needs to see which courses would be affected. The semester board stays visible on the left while the student adjusts the workload or allows summer study in the panel on the right.
 
 \podsfigure{roadmap}{360bp 0 25bp 175bp}{.57}{Roadmap with summary indicators, semester rows and a separate input panel}{ui-roadmap}
 
@@ -423,7 +427,7 @@ Selectors above the columns identify the alternatives. Each row gives one measur
 \subsubsection{Administrative Interfaces}
 \label{subsubsec:ui-admin}
 
-An Admin may need to correct a course in the catalogue, build a curriculum or change how a course fits into one curriculum. PODS separates these tasks into \emph{Quản lý môn học} (Course Management) and \emph{Chương trình đào tạo} (Curricula). Both pages open with a searchable table. Actions that concern the page as a whole, such as creating a record or importing a file, sit in the page header. Actions that concern a single record sit at the end of its row.
+An administrator may need to correct a course in the catalogue, build a curriculum or change how a course fits into one curriculum. PODS separates these tasks into \emph{Quản lý môn học} (Course Management) and \emph{Chương trình đào tạo} (Curricula). Both pages open with a searchable table. Actions that concern the page as a whole, such as creating a record or importing a file, sit in the page header. Actions that concern a single record sit at the end of its row.
 
 \begin{figure}[H]
 \centering
@@ -458,7 +462,7 @@ An Admin may need to correct a course in the catalogue, build a curriculum or ch
 \end{figure}
 
 \paragraph{Building a curriculum.}
-The curriculum table pairs the programme name with its code and cohort. An Admin can start a curriculum in two ways. A short form records the general settings: code, name, cohort, duration, the credit limits per semester and whether a specialisation is compulsory. Alternatively, an import reads a structured curriculum file and previews the additions, changes and removals in each section before the Admin confirms them. In both cases, the linked name opens a detail page. Its header repeats the general settings and offers editing and deletion. Seven tabs below the header follow the structure of a curriculum (Table~\ref{tab:ui-admin-tabs}).
+The curriculum table pairs the programme name with its code and cohort. An administrator can start a curriculum in two ways. A short form records the general settings: code, name, cohort, duration, the credit limits per semester and whether a specialisation is compulsory. Alternatively, an import reads a structured curriculum file and previews the additions, changes and removals in each section before the administrator confirms them. In both cases, the linked name opens a detail page. Its header repeats the general settings and offers editing and deletion. Seven tabs below the header follow the structure of a curriculum (Table~\ref{tab:ui-admin-tabs}).
 
 \begin{table}[H]
 \centering\small
@@ -482,4 +486,4 @@ Tab & Content & Actions \\
 Each tab edits one aspect of the selected curriculum, which remains the common context across all seven. The address records the active tab, so reloading the page or sharing its link returns to the same view. Destructive actions require confirmation and state what else they remove. For example, deleting a specialisation also deletes its narrowing blocks, while removing a course from a curriculum leaves the course in the shared catalogue.
 
 \paragraph{Catalogue changes.}
-The course table places row actions beside the course code, title and credit value: view the student-facing page, edit and delete. A modal form keeps the record being edited separate from the list behind it. Besides the code, title and credits, the form records two scheduling rules: the graduation course type (internship, specialised project or thesis) that sets the credit threshold for registration, and whether the course is unavailable in summer semesters. On the curriculum side, the knowledge block tab warns when a course in the graduation block lacks a type and lets the Admin set it beside the course. Expanding a row lists the semesters in which the course has been offered, and each semester can be removed individually. The outline import appears at page level, distinguishing a file operation from a change to one course.
+The course table places row actions beside the course code, title and credit value: view the student-facing page, edit and delete. A modal form keeps the record being edited separate from the list behind it. Besides the code, title and credits, the form records two scheduling rules: the graduation course type (internship, specialised project or thesis) that sets the credit threshold for registration, and whether the course is unavailable in summer semesters. On the curriculum side, the knowledge block tab warns when a course in the graduation block lacks a type and lets the administrator set it beside the course. Expanding a row lists the semesters in which the course has been offered, and each semester can be removed individually. The outline import appears at page level, distinguishing a file operation from a change to one course.

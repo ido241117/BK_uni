@@ -20,7 +20,7 @@
 \section{Degree Planning Model and Methods}
 \label{sec:degree-planning-model}
 
-This section covers the research side of the work: how a degree plan is defined, computed, and explained. It can be read on its own after the Introduction. The software that lets students use the planner is the subject of Sections~\ref{sec:sys-analysis}--\ref{sec:implementation}.
+This section covers the research side of the work: how a degree plan is defined, computed, and explained. It can be read on its own after the Introduction. The software that lets students use the planner is the subject of Sections~\ref{sec:sys-analysis}, \ref{sec:sys-design} and~\ref{sec:implementation}.
 
 Four questions lead through the section, from the problem to its solution:
 \begin{enumerate}
@@ -65,7 +65,7 @@ An explanation, if no plan exists & The constraints that make the request infeas
 \label{tab:planner-io}
 \end{table}
 
-The search has a time limit. If it ends early, the planner returns the best plan found so far and marks it as not proven best, or reports that it found no answer.
+Solving has a time limit. If it ends early, the planner returns the best plan found so far and marks it as not proven best, or reports that it found no answer.
 
 \subsubsection{Target Curriculum}
 \label{subsubsec:target-curriculum}
@@ -912,7 +912,7 @@ Two courses are \emph{interchangeable} for an input if exchanging them turns eve
 \paragraph{Symmetry breaking.}
 These copies matter most in a proof of optimality, which has to exclude all of them. \emph{Symmetry breaking} avoids this work by keeping one representative. The ASP planner uses interchangeable electives in the order of their course codes. The CP-SAT model adds no such rule, so its answers are unaffected, but its proofs may take longer. The order is only a convention, and the course that it selects is not a recommendation.
 
-This completes the formulation. Section~\ref{sec:real-case} applies it to a real student, from the request to the plans and the what-if questions.
+This completes the formulation.
 
 \subsection{Solver Encoding}
 \label{sec:solver-encoding}
@@ -1141,5 +1141,3 @@ There are two repairs. Either the summer is opened, so that $A$ and $C$ come fir
 Both methods are defined on the constraints and not on one solver. In this phase, the formal method is part of the ASP planner, whose named violations provide the required instances. The heuristic method works around either solver.
 
 \textbf{The software uses the heuristic method.} There, an answer should be a button that the student can press, such as ``open this summer'' or ``remove the deadline'', and each option of the heuristic corresponds to one setting of the planning page. The formal method is part of the planner's code, but it is not yet connected to the web application. Section~\ref{sec:q2-infeasible} measures both methods and suggests how they could be combined.
-
-\newpage

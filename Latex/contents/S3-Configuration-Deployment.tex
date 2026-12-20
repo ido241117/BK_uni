@@ -1,43 +1,77 @@
 \section{Configuration and Deployment}
 \label{app:deployment}
 
-This appendix gives the configuration of each service and the steps to rebuild PODS from scratch, as summarized in Section~\ref{subsec:impl-configuration}.
+This appendix is intended for operators. It describes the deployed environment, the settings of each service and the steps to rebuild and update PODS.
 
-\subsection{Environment Variables}
-\label{subsubsec:impl-env}
+\subsection{Deployed Environment}
+\label{subsubsec:impl-environment}
 
-Table~\ref{tab:impl-env} lists the Backend settings for the bundled service. The example environment file is in \texttt{Backend/}. Keep deployment secrets outside the repository.
+PODS runs on Google Cloud Platform in the region \texttt{asia-southeast1} (Singapore). Table~\ref{tab:impl-gcp} lists where each component runs.
 
 \begin{table}[H]
 \centering\small
-\caption{Backend environment settings for the bundled solver}\label{tab:impl-env}
-\begin{tabular}{|P{.38\linewidth}|P{.54\linewidth}|}
+\caption{Deployment of the PODS components on Google Cloud Platform}\label{tab:impl-gcp}
+\begin{tabular}{|P{.20\linewidth}|P{.28\linewidth}|P{.44\linewidth}|}
 \hline
-\textbf{Settings} & \textbf{Purpose and values} \\
+\textbf{Component} & \textbf{GCP service} & \textbf{Notes} \\
 \hline
-\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD}, \texttt{DB\_SSL\_MODE} & Database connection and transport configuration. The default port is 5432. \\
+Frontend & Cloud Run & Static production build, served at \url{https://pods.io.vn} under the same origin as the API. \\
 \hline
-\texttt{DB\_NAME}, \texttt{DB\_SCHEMA} & The application expects database \texttt{bk\_uni\_3} and schema \texttt{bk\_uni}. \\
+Backend & Cloud Run & NestJS API under the path \texttt{/api}. The only component that reads and writes the database and calls the Solver service. \\
 \hline
-\texttt{JWT\_ACCESS\_SECRET}, \texttt{SESSION\_TTL\_SECONDS} & Signing secret of at least 32 characters and session duration (default 86,400 seconds). \\
+Solver service & Cloud Run (service \texttt{pods-solver}) & FastAPI with one Uvicorn worker per container, running as a non-root user. Exposes \texttt{GET /api/v1/health} without a key; \texttt{POST /api/v1/solve/\{solver\}} requires the key in the \texttt{X-API-Key} header. \\
 \hline
-\texttt{PORT}, \texttt{NODE\_ENV}, \texttt{CORS\_ORIGINS} & API port (default 3210), environment and allowed origins. Production requires HTTPS origins. \\
-\hline
-\texttt{SOLVER\_URL}, \texttt{SOLVER\_API\_STYLE} & HTTP or HTTPS origin without a path. Set the style to \texttt{pods} for \texttt{Pods/solver/}. \\
-\hline
-\texttt{SOLVER\_TOKEN}, \texttt{SOLVER\_TIMEOUT\_MS} & Shared key of at least 32 letters, digits, underscores or hyphens. The client timeout defaults to 65,000 ms. \\
+Database & Managed PostgreSQL instance & Same region as the services. Database \texttt{bk\_uni\_3}, schema \texttt{bk\_uni}, connections encrypted with TLS. \\
 \hline
 \end{tabular}
 \end{table}
 
+Container images are stored in Artifact Registry in the same region. Secrets are set as service configuration on Cloud Run and are never committed to the repository.
+
+\subsection{Service Settings}
+\label{subsubsec:impl-env}
+
+The Backend reads its settings from environment variables and validates them at start-up (Table~\ref{tab:impl-env}). It refuses to start if a required value is missing or invalid. An example file with development values is kept next to the Backend source.
+
+\begin{table}[H]
+\centering\small
+\caption{Backend environment settings}\label{tab:impl-env}
+\begin{tabular}{|P{.38\linewidth}|P{.54\linewidth}|}
+\hline
+\textbf{Settings} & \textbf{Purpose and values} \\
+\hline
+\texttt{DB\_HOST}, \texttt{DB\_PORT}, \texttt{DB\_USERNAME}, \texttt{DB\_PASSWORD} & Database connection. The default port is 5432. \\
+\hline
+\texttt{DB\_SSL\_MODE} & \texttt{require} for the managed database (TLS). \texttt{local} is accepted only for a database on the same machine. \\
+\hline
+\texttt{DB\_NAME}, \texttt{DB\_SCHEMA} & Must be \texttt{bk\_uni\_3} and \texttt{bk\_uni}. \\
+\hline
+\texttt{JWT\_ACCESS\_SECRET}, \texttt{SESSION\_TTL\_SECONDS} & Signing secret of at least 32 characters and session duration (default 86,400 seconds). \\
+\hline
+\texttt{PORT}, \texttt{NODE\_ENV}, \texttt{CORS\_ORIGINS} & API port (default 3210), environment (\texttt{production} when deployed) and allowed origins. In production every origin must use HTTPS. \\
+\hline
+\texttt{SOLVER\_URL}, \texttt{SOLVER\_API\_STYLE} & Origin of the Solver service, without a path. The style must be \texttt{pods} for the deployed Solver service. \\
+\hline
+\texttt{SOLVER\_TOKEN}, \texttt{SOLVER\_TIMEOUT\_MS} & Shared service key of at least 32 letters, digits, underscores or hyphens. How long the Backend waits for a solver response (default 65,000 ms). \\
+\hline
+\end{tabular}
+\end{table}
+
+The Solver service needs only two settings. \texttt{SOLVER\_API\_KEY} must equal the Backend's \texttt{SOLVER\_TOKEN}; without it the service rejects every solve request. \texttt{PORT} is set by Cloud Run (the image defaults to 8766). The solver time budgets are fixed in the service: 40 seconds for CP-SAT, 30 seconds for \texttt{clingo} and 5 seconds for the greedy planner, each followed by a 5-second grace period before the worker process is stopped. A request may ask for a shorter budget but not a longer one.
+
+The Frontend needs one build-time setting, \texttt{VITE\_API\_URL}, which is \texttt{/api} because the API is served under the same origin.
+
 \subsection{Rebuilding the System}
 \label{subsubsec:impl-rebuild}
-\begin{enumerate}[nosep]
-    \item Create an empty \texttt{bk\_uni\_3} database. Run the SQL files in \texttt{Backend/src/database/baseline/} in prefix order 01, 06, 07. The historical migrations target an earlier schema.
-    \item Build the image from \texttt{Pods/solver/}. Set \texttt{PORT} and supply the Backend's solver token as \texttt{SOLVER\_API\_KEY}. Start the container and check \texttt{GET /api/v1/health}. This endpoint checks reachability only.
-    \item In \texttt{Backend/}, configure the environment, run \texttt{npm ci}, \texttt{npm run build} and \texttt{npm start}. Provision the Admin with \texttt{npm run admin:create}.
-    \item In \texttt{Frontend/}, run \texttt{npm ci} and \texttt{npm run build}. Serve \texttt{dist/} with the API under the same origin. Import curricula before course outlines.
+\begin{enumerate}
+    \item \textbf{Database.} Create an empty database \texttt{bk\_uni\_3} on the PostgreSQL instance. Run the SQL files in \texttt{Backend/src/database/baseline/} in the order of their prefixes (01, 06, 07). The older TypeORM migrations target an earlier schema and are kept only for history.
+    \item \textbf{Solver service.} Build the image from \texttt{Pods/solver/} and deploy it to Cloud Run with \texttt{SOLVER\_API\_KEY} set. Check that \texttt{GET /api/v1/health} answers; this confirms only that the service is reachable.
+    \item \textbf{Backend.} In \texttt{Backend/}, set the variables of Table~\ref{tab:impl-env}, then run \texttt{npm ci}, \texttt{npm run build} and \texttt{npm start}. Create the first administrator with \texttt{npm run admin:create}.
+    \item \textbf{Frontend.} In \texttt{Frontend/}, run \texttt{npm ci} and \texttt{npm run build}, and serve the resulting \texttt{dist/} folder under the same origin as the API.
+    \item \textbf{Reference data.} Sign in as the administrator and import the curricula first, then the course outlines, because an outline is matched to courses that already exist.
 \end{enumerate}
 
-\paragraph{Test environment.}
-Run \texttt{npm test} in \texttt{Backend/}.
+\subsection{Updating the Solver Service}
+\label{subsubsec:impl-release}
+
+A GitHub Actions workflow releases the Solver service. A push to the main branch that changes the solver code runs a syntax check and the HTTP contract tests. If they pass, the workflow builds the image, tags it with the commit, pushes it to Artifact Registry and deploys it to Cloud Run while keeping the existing settings. It then checks the health endpoint. The workflow signs in to GCP through Workload Identity Federation, so no long-lived service-account key is stored in the repository.

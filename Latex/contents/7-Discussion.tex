@@ -9,7 +9,7 @@ This section evaluates how well the results in Section~\ref{sec:evaluation} meet
   \item \textbf{RG1 -- Representation.} The extended representation has been instantiated for the HCMUT Computer Science curriculum and used at full size. Its adaptability to other programs has not been tested.
   \item \textbf{RG2 -- Formulation.} This goal is met for the target curriculum. One set of linear 0--1 constraints supports all four modes and both solvers, whose objective values are equal whenever both prove optimality.
   \item \textbf{RG3 -- Solvers.} The solvers complement each other: ASP finds good plans quickly, while CP-SAT proves optimality more often. However, CP-SAT does not yet support all free-elective and surplus-course rules.
-  \item \textbf{SG1 and SG2 -- Rule base and student progress.} Automated Backend tests cover the import of curricula and myBK results, but the database constraints have not yet been checked on a running PostgreSQL instance (Section~\ref{sec:pods-evaluation}).
+  \item \textbf{SG1 and SG2 -- Curriculum rules and student progress.} Automated Backend and end-to-end tests cover the import of curricula and myBK results, including the rejection of an invalid curriculum and the preservation of courses in progress. The database constraints of the schema have not been tested one by one, and response times and behaviour under load have not been measured.
 \end{itemize}
 
 These results have several limitations. The first three concern the model, and the others concern the evidence.

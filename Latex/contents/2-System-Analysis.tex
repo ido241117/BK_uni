@@ -4,7 +4,7 @@
 
 When students depart from the university's teaching plan, they need to bring three kinds of information together. Academic regulations define what they must complete. Their academic records show how far they have progressed. Their own goals and preferences guide how they want to organise the remaining semesters.
 
-These inputs change for different reasons. A student may revise a graduation deadline several times while comparing plans, even though the curriculum and recorded results stay the same. To translate the objectives in Section~\ref{subsec:objectives} into system requirements, we examine who supplies each input, who can change it and how students assess the consequences of a change.
+A student who wants a lighter semester may be able to postpone an elective without delaying graduation. Postponing a prerequisite could delay an entire sequence of courses. To judge the difference, the student needs to know which requirements remain, when the courses are likely to run and which choices can still change.
 
 \subsection{Academic Planning Domain}
 \label{subsec:planning-domain}
@@ -53,7 +53,7 @@ The next step is to work out which courses still need a place in the plan.
 \paragraph{Working out what remains}
 Suppose a student has earned nine of the 15 credits required for specialised electives. Two more three-credit courses from that group would cover the remaining six credits. A classmate with the same total credits may already have completed the group and still need a management elective.
 
-A course may appear in several groups. In the curriculum model used here, its credits count towards only one group at a time. For example, an additional specialised elective may count towards free electives once the specialised requirement is met. Section~\ref{subsubsec:problem-remarks} explains how the planner handles these cases.
+A course may appear in several groups. In the curriculum model used here, its credits count towards only one group at a time. For example, an additional specialised elective may count towards free electives once the specialised requirement is met.
 
 \paragraph{Interpreting the myBK report}
 The Excel report from myBK lists course results and knowledge block codes but omits the curriculum identifier. Students therefore select their curriculum and specialisation in their profile. PODS uses this information to match results to requirements and identify the courses and elective credits still needed.
@@ -244,7 +244,7 @@ FR-5.5 & Student & Students can check each semester for rule violations, such as
 
 A student may try a summer course in one scenario and rule out summer study in another. Both plans must use the same academic record, and neither experiment should change it. To compare the results, the student also needs to know which decisions follow from academic rules and which reflect personal choices.
 
-The following requirements cover seven quality attributes. Each verification method describes how to assess a requirement. Section~\ref{subsec:impl-testing} reports the tests performed, and Table~\ref{tab:eval-objectives} specifies the workload and measurements for the system evaluation.
+The requirements below cover seven quality attributes. The last column describes how each requirement can be checked.
 
 \newcommand{\nfrhead}{%
 \hline
@@ -278,7 +278,7 @@ NFR-2.1 & Explanations of eligibility, course placement and conflicts must cite 
 \hline
 NFR-2.2 & Students must be able to identify which curriculum, course results and assumptions about future results or offerings underlie a recommendation. & Compare the stated inputs with the scenario \\
 \hline
-NFR-2.3 & A claim of infeasibility must rest on a conclusive result. PODS must distinguish suggested changes from changes verified to restore feasibility. & Compare a timeout, a proven conflict and a verified repair \\
+NFR-2.3 & A claim of infeasibility must rest on a conclusive result. PODS must recommend a change only after verifying that it restores feasibility. & Compare a timeout, a proven conflict and the result of testing a change \\
 \hline
 \end{longtable}
 \endgroup
@@ -321,7 +321,7 @@ NFR-4.2 & Exploring a scenario must leave academic records, curriculum data and 
 \begin{longtable}{|P{0.12\textwidth}|>{\raggedright\arraybackslash}P{0.53\textwidth}|>{\raggedright\arraybackslash}P{0.21\textwidth}|}
 \nfrhead
 \endhead
-NFR-5.1 & The 95th percentile of API latency must be at most two seconds each for progress retrieval, course search and progress updates. & Benchmark each operation under Table~\ref{tab:eval-objectives} conditions \\
+NFR-5.1 & The 95th percentile of API latency must be at most two seconds each for progress retrieval, course search and progress updates. & Benchmark each operation on the HCMUT dataset \\
 \hline
 NFR-5.2 & PODS must stop solving at its time limit (60 seconds by default) and report a timeout. & Check termination and timeout status \\
 \hline
@@ -366,25 +366,25 @@ NFR-7.3 & Students must be able to distinguish official requirements from planni
 \subsection{System Analysis}
 \label{subsec:system-interactions}
 
-The following analysis describes how people use PODS to consult academic information, maintain curriculum data and plan their studies.
+Before applying for an internship, a student might look up the credit threshold, check how many credits they have earned and then ask when they could reach the threshold. Each step uses more information about the student.
 
 \subsubsection{System Overview}
 \label{subsec:system-overview}
 
-PODS brings together public information from HCMUT so that anyone can look up a course, follow its prerequisites and see where it fits in a curriculum. Students who sign in can use the same information to plan their studies before registration. PODS neither submits registration requests nor connects directly to myBK.
+The teaching plan and course requirements are public. Checking individual progress requires a student account. PODS helps students decide what to take before they register through the university. It has no direct connection to myBK.
 
-\textbf{Establishing academic progress.} Administrators maintain the curriculum rules and course information in PODS using university publications (SG1). Students select their curriculum, specialisation and current semester. They enter course results manually or review and confirm results imported from a myBK workbook. PODS checks this academic record against the selected curriculum to show which requirements remain and which courses the student can take (SG2).
+\textbf{Establishing academic progress.} Administrators maintain the curriculum rules and course information in PODS using university publications. Students select their curriculum, specialisation and current semester. They enter course results manually or review and confirm results imported from a myBK workbook. PODS checks this academic record against the selected curriculum to show which requirements remain and which courses the student can take.
 
-\textbf{Exploring scenarios.} A \emph{scenario} combines fixed requests, such as a graduation deadline, with preferences, such as a lighter workload, and any assumptions about course results or future offerings. Students can vary these inputs without changing their academic records or saved plans. PODS solves a constraint problem to find a \emph{roadmap} from the next semester to graduation that satisfies the academic rules and fixed requests while meeting preferences as far as possible (CG1).
+\textbf{Exploring scenarios.} A \emph{scenario} combines fixed requests, such as a graduation deadline, with preferences, such as a lighter workload, and any assumptions about course results or future offerings. Students can vary these inputs without changing their academic records or saved plans. PODS solves a constraint problem to find a \emph{roadmap} from the next semester to graduation that satisfies the academic rules and fixed requests while meeting preferences as far as possible.
 
-When PODS finds a roadmap, it explains each course placement and shows how well the roadmap meets each preference. If solving proves that no roadmap satisfies the rules and fixed requests under the stated assumptions, PODS explains the conflict and distinguishes possible adjustments from changes verified to restore feasibility (CG2). If solving ends without a roadmap or a proof of infeasibility, PODS reports that the result is inconclusive.
+\textbf{Interpreting the result.} A roadmap may meet the graduation deadline while leaving a semester heavier than the student wanted. The student can inspect the reasons for the placement and decide whether to change a preference. If the deadline is impossible to meet, PODS shows what evidence supports that conclusion. If the search ends without a schedule or a proof of infeasibility, the question remains open.
 
 \textbf{Reviewing and revising plans.} Students can save a roadmap and its scenario as a named \emph{personal plan}. For example, a student can save one plan, allow summer study in a second scenario and compare semester workloads and expected graduation dates. Students can designate a saved plan as their \emph{baseline}. PODS then favours later roadmaps that preserve its course placements where feasible and shows what changed.
 
 \subsubsection{Actors \& Roles}
 \label{subsec:actors}
 
-Looking up a course's prerequisites requires no account. Checking whether a particular student has met them requires access to that student's academic record. Table~\ref{tab:actor-access} distinguishes these activities from maintaining the shared data.
+Table~\ref{tab:actor-access} distinguishes access to shared academic information from access to a student's own record.
 
 A \emph{Guest} can browse public information, register a Student account or sign in. A \emph{Student} signs in to manage their own profile, course results, scenarios and plans. The \emph{Admin} role belongs to the PODS data administrator, currently the student who operates PODS. Only the operator creates Admin accounts. Maintaining the shared data grants no access to students' personal records.
 
@@ -417,7 +417,7 @@ Following Cockburn's approach~\cite{CockburnUseCases}, we identify what each act
 \subsubsubsection{Use Case List}
 \label{subsubsec:uc-list}
 
-Table~\ref{tab:uc-list} groups related account and plan operations under UC01 and UC08. UC09 describes behaviour shared by UC05 and UC07. UC07a extends UC07. The access rules in Table~\ref{tab:actor-access} apply throughout, including Appendix~\ref{app:uc-specs}.
+Table~\ref{tab:uc-list} groups the tasks by the goal of the person using PODS. Students can ask for an explanation both when checking their eligibility and when reviewing a roadmap. They review a conflict only when PODS has established that their current choices cannot all be met.
 
 \begingroup\small
 \begin{longtable}{|P{0.08\textwidth}|>{\raggedright\arraybackslash}P{0.24\textwidth}|>{\raggedright\arraybackslash}P{0.16\textwidth}|P{0.40\textwidth}|}
@@ -481,7 +481,7 @@ The diagrams follow UML 2.5.1~\cite{OMG_UML}. The rectangle marks the boundary o
     \label{fig:uc-progress}
 \end{figure}
 
-Figure~\ref{fig:uc-progress} shows how the same rule answers two questions. Anyone browsing a curriculum (UC06) can see the credit threshold for the internship. A student reviewing progress (UC05) can see whether their earned credits meet that threshold and, if necessary, how many more they need. The summary includes graduation and eligibility checks with explanations. Students can then explore course relations or review study statistics.
+Figure~\ref{fig:uc-progress} illustrates the difference between reading a rule and applying it. The curriculum gives the internship threshold. The progress summary shows how far the student is from reaching it. From there, the student can inspect the courses that still block their progress.
 
 
 
@@ -491,9 +491,9 @@ Figure~\ref{fig:uc-progress} shows how the same rule answers two questions. Anyo
     \caption{Recommended roadmap use cases}
     \label{fig:uc-roadmap}
 \end{figure}
-Students can review a scenario in UC13 and change any combination of the three inputs in Figure~\ref{fig:uc-roadmap}. A fixed credit ceiling rules out heavier semesters. A preferred workload guides the solver. An assumed pass changes which courses the student expects to be eligible for. None of these edits starts the solver.
+A student who wants a lighter semester can set a credit ceiling or specify a preferred load (Figure~\ref{fig:uc-roadmap}). A ceiling rules out heavier semesters. A preference leaves room for an extra course if taking it would avoid a delay. The student can also explore what would happen if a course in progress had to be repeated.
 
-UC07 can use the current settings directly. Presenting a roadmap includes an explanation (UC09). Only proven infeasibility activates UC07a. A timeout alone gives no evidence that a request must change.
+Students can save these choices and return later. Only an explicit request starts the search for a roadmap.
 
 \begin{figure}[H]
     \centering
@@ -507,7 +507,7 @@ Figure~\ref{fig:uc-plans} focuses on decisions students make after reopening a p
 \subsubsection{Use Case Descriptions}
 \label{subsec:uc-descriptions}
 
-UC05 establishes what the student still needs to complete. UC07 uses that starting point to plan the remaining semesters. UC07a addresses proven conflicts. We adapt Cockburn's template~\cite{CockburnUseCases} and add requirement identifiers for traceability. Success guarantees describe what the student obtains. Minimal guarantees apply even if the attempt fails. Branch 3a starts at step 3 of its own case.
+The next three use cases follow a student from checking outstanding requirements to requesting a roadmap and, if necessary, reconsidering a commitment. Each description follows Cockburn's template~\cite{CockburnUseCases}. The success guarantees describe what the student obtains. The minimal guarantees also apply when a request fails.
 
 \clearpage
 \paragraph{UC05 --- View Academic Progress}
@@ -531,7 +531,7 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \hline
 \textbf{Main success scenario} & 1. PODS identifies the curriculum, applicable specialisation and recorded results used for the review.\newline 2. PODS distinguishes passed, failed and ongoing courses from those not yet taken.\newline 3. PODS compares earned credits with the requirements of each knowledge block and elective group. It lists outstanding compulsory courses and unmet graduation conditions.\newline 4. PODS checks course eligibility against course relations and credit thresholds, including those for the internship, project and thesis.\newline 5. PODS presents the progress summary and explains the rules and recorded results behind eligibility decisions (UC09). \\
 \hline
-\textbf{Missing inputs} & 1a. If the curriculum or a required specialisation is missing, PODS directs the student to UC02. Resume at step 1 after selection or end the review.\newline 2a. If no results are recorded, PODS shows the curriculum requirements with no recorded credits and continues at step 3. \\
+\textbf{Missing inputs} & 1a. If the curriculum or a required specialisation is missing, PODS asks the student to complete their profile. The review resumes at step 1 once the missing information is available.\newline 2a. If no results are recorded, PODS shows the curriculum requirements with no recorded credits and continues at step 3. \\
 \hline
 \textbf{Extension point} & \emph{Review progress summary} at step 5. The student may finish here or select either view below. \\
 \hline
@@ -540,7 +540,7 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \end{longtable}
 \endgroup
 
-\textbf{Example.} A student with 81 earned credits is three credits short of the 84 required for the internship. A three-credit course in progress leaves this gap visible in UC05. The student can explore a future pass in UC13 without changing the recorded total.
+\textbf{Example.} A student with 81 earned credits is three credits short of the 84 required for the internship. Passing a three-credit course this semester would close the gap. The student can plan on that basis while the progress summary continues to show 81 earned credits.
 
 \clearpage
 \paragraph{UC07 --- Generate Recommended Roadmap}
@@ -566,7 +566,7 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \hline
 \textbf{Extension point} & \emph{Assess solving outcome} at step 4 (branch 4a). \\
 \hline
-\textbf{Input and service failures} & 2a. PODS flags invalid input, such as an unknown course, and stops before solving. The student can correct it in UC13.\newline 3a. PODS reports capacity limits immediately or indicates an outage. The request ends. Students can still browse courses, view progress, reopen plans and retry later. \\
+\textbf{Input and service failures} & 2a. PODS flags invalid input, such as an unknown course, and stops before solving. The student can correct the scenario and try again.\newline 3a. PODS reports capacity limits immediately or indicates an outage. The request ends. Students can still browse courses, view progress, reopen plans and retry later. \\
 \hline
 \textbf{Solving outcomes} & 4a. PODS proves infeasibility. Continue with UC07a.\newline 4b. Without a candidate or proof, PODS reports an inconclusive result. At the time limit it stops the solver and reports a timeout. The student can retry the same scenario.\newline 4c. If solving fails or its result is unreadable, PODS reports an error and ends the request. \\
 \hline
@@ -593,15 +593,15 @@ UC05 establishes what the student still needs to complete. UC07 uses that starti
 \hline
 \textbf{Trigger} & PODS proves that no roadmap satisfies the applicable rules and fixed requests under the current assumptions. \\
 \hline
-\textbf{Success guarantees} & The student sees the conflict evidence and can distinguish suggestions from verified repairs before deciding whether to retry. \\
+\textbf{Success guarantees} & The student sees the available evidence and knows which changes, if any, would make a complete roadmap possible. \\
 \hline
-\textbf{Minimal guarantees} & PODS preserves academic rules, records and saved plans. Only a change confirmed by the student can update the scenario. An unverified suggestion carries no promise of feasibility. \\
+\textbf{Minimal guarantees} & PODS preserves academic rules, records and saved plans. Only a change confirmed by the student can update the scenario. \\
 \hline
-\textbf{Main success scenario} & 1. PODS reports that the submitted scenario is infeasible and identifies the assumptions under which this holds.\newline 2. PODS explains which rules and requests conflict and links each explanation to its source.\newline 3. PODS presents possible adjustments. It marks a change as verified only after checking a complete roadmap with that change while holding the remaining inputs fixed.\newline 4. The student reviews the proposed change and confirms a revised scenario.\newline 5. PODS saves the revision and resumes UC07 at step 2. The new request is assessed independently. \\
+\textbf{Main success scenario} & 1. PODS reports that the submitted scenario is infeasible and identifies the assumptions under which this holds.\newline 2. PODS explains which rules and requests conflict and links each explanation to its source.\newline 3. PODS tests one change at a time. It recommends a change only if a complete roadmap passes validation with all other inputs held fixed.\newline 4. The student reviews the proposed change and confirms a revised scenario.\newline 5. PODS saves the revision and resumes UC07 at step 2. The new request is assessed independently. \\
 \hline
-\textbf{Explanations and adjustments} & 2a. If PODS cannot trace part of the explanation, it flags the gap and shows only the evidence available. It does not attribute the conflict to an unsupported cause. Continue at step 3.\newline 2b. If the academic rules themselves are proven inconsistent, PODS reports a data issue and ends the interaction without changing the scenario.\newline 3a. If no adjustment has been verified, PODS labels any suggestions as unverified. If none are available, it offers manual revision or exit at step 4. \\
+\textbf{Explanations and adjustments} & 2a. If PODS cannot trace part of the explanation, it flags the gap and shows only the evidence available. It does not attribute the conflict to an unsupported cause. Continue at step 3.\newline 2b. If the academic rules themselves are proven inconsistent, PODS reports a data issue and ends the interaction without changing the scenario.\newline 3a. If no single change has been verified, PODS offers manual revision or exit. Several changes together might still work. \\
 \hline
-\textbf{Student choices} & 4a. The student can instead confirm manual edits in UC13 and retry from UC07, step 2, or keep the edits for later.\newline 4b. The student declines to make a change. Both cases end with the original scenario intact.\newline 5a. Saving fails. PODS retains the previous scenario, reports the failure and ends without starting another solver run. \\
+\textbf{Student choices} & 4a. The student edits the scenario manually and either requests a new roadmap or saves the changes for later.\newline 4b. The student declines to make a change. The original scenario remains intact.\newline 5a. Saving fails. PODS retains the previous scenario, reports the failure and ends without starting another solver run. \\
 \hline
 \end{longtable}
 \endgroup
@@ -629,7 +629,7 @@ Figure~\ref{fig:act-student} follows a student who starts by reviewing progress.
     \label{fig:act-admin}
 \end{figure}
 
-Figure~\ref{fig:act-admin} shows two import policies for files in a supported format. A missing course can invalidate relations throughout a curriculum, so UC10 requires a valid file and confirmation before saving. UC12 can skip individual outlines. Where a curriculum exists, PODS flags conflicting relations for the administrator to review. Only a separate edit (UC11) or curriculum import (UC10) can change the rules used for planning.
+A missing course can invalidate several prerequisites in a curriculum. The administrator must therefore correct the file before confirming the import (Figure~\ref{fig:act-admin}). Course outlines can be reviewed individually. If an outline disagrees with the curriculum, the administrator can investigate the discrepancy before deciding whether to amend the curriculum.
 
 % =====================================================================
 \subsubsection{Sequence Diagrams}
@@ -648,7 +648,7 @@ Read each lifeline from top to bottom. Solid arrows indicate calls and dashed ar
     \label{fig:seq-mybk}
 \end{figure}
 
-The myBK workbook supplies block codes but omits the curriculum identifier. PODS uses the student's profile to interpret the results. A preview leaves the record unchanged. On confirmation, PODS saves grades and graduation conditions together only if the proposed changes still match the preview. Otherwise the student must review the changes again. Manually recorded courses in progress are preserved.
+The myBK workbook supplies block codes but omits the curriculum identifier. PODS uses the student's profile to interpret the results. A preview leaves the record unchanged. On confirmation, PODS saves the accepted course results together only if the proposed changes still match the preview. Otherwise the student must review the changes again. Manually recorded courses in progress are preserved.
 
 \paragraph{View Academic Progress}
 
@@ -659,7 +659,7 @@ The myBK workbook supplies block codes but omits the curriculum identifier. PODS
     \label{fig:seq-progress}
 \end{figure}
 
-SD02 and SD03 use the same rules for counting credits. If a passed course belongs to two elective groups, it can satisfy only one of them (NFR-1.2). The other group may therefore remain incomplete in both the progress summary and the planning inputs. Students can inspect the reason a course is blocked even when the Solver service is unavailable.
+A course may appear in two elective groups. Once its credits count towards one group, the student may still owe credits in the other. The same restriction applies when planning the remaining semesters. Students can inspect the shortfall even while roadmap generation is unavailable.
 
 \paragraph{Generate Recommended Roadmap}
 
@@ -670,23 +670,16 @@ SD02 and SD03 use the same rules for counting credits. If a passed course belong
     \label{fig:seq-roadmap}
 \end{figure}
 
-SD03 begins when the student requests a roadmap. The scenario can come from UC13 or a working copy in UC08. Saving settings alone never starts the solver. The Backend combines the remaining requirements with offering history, the chosen scenario and any baseline. It excludes student identifiers and account credentials from the planning request.
+Students can request a roadmap from their current scenario or from a draft of a saved plan. The request includes the relevant academic rules, results, offering history, choices and any baseline plan. The student's identity and sign-in details play no part in deciding where a course can fit.
 
 An independent checker in the Solver service tests the candidate against the original rules, fixed requests and assumptions. Only a validated roadmap reaches the student. A failed check disqualifies that candidate and ends the request with an error.
 
-Only proven infeasibility leads to SD04 (Figure~\ref{fig:seq-conflict}). A timeout leaves feasibility open. If the service is busy or fails to respond, PODS reports the service problem. In either case the student can retry with the same scenario.
+A proof of infeasibility gives the student a reason to reconsider the scenario (Figure~\ref{fig:seq-conflict}). A timeout leaves the question open. If the service is busy or unreachable, the student can also retry without revising any commitments.
 
 \subsection{Summary and Design Implications}
 
-The analysis separates three kinds of information. Academic rules change only when administrators import or edit shared data. Academic records change when a student imports or corrects results. Scenarios change whenever a student explores an option. Each kind therefore needs its own owner and its own write path (NFR-3.1).
+The teaching plan gives students a starting point. Once they depart from it, the question is how a choice next semester affects the rest of the degree. A student moving an elective to summer needs to know whether it is likely to run, whether they will be eligible and which later semesters would become lighter.
 
-This separation leads to five implications for the design.
-\begin{itemize}
-  \item Progress review and roadmap generation must interpret the same curriculum and count each elective credit once (NFR-1.2).
-  \item Exploring a scenario, including assumptions about course results or offerings, must leave records and saved plans unchanged. Each saved plan keeps the scenario that produced it (FR-4.5, NFR-2.2, NFR-4.2).
-  \item Imports are previewed before they are saved. PODS saves all accepted changes together and asks for a fresh review if the preview no longer applies (NFR-4.1).
-  \item A roadmap reaches the student only after independent validation. PODS distinguishes a proven conflict from an inconclusive result and from a service failure (NFR-1.4, NFR-2.3, NFR-5.2, NFR-5.3).
-  \item Planning requests exclude student identifiers. Progress review and saved plans remain available when planning is not (NFR-3.5, NFR-5.4).
-\end{itemize}
+A comparison with the original plan should make those consequences visible. Each saved plan must retain the choices that produced it. Trying a different workload must leave both the earlier plan and the academic record intact. When new grades arrive, students should be able to review the changes before relying on the revised record.
 
-Section~\ref{sec:sys-design} assigns these responsibilities to components and database structures. Section~\ref{sec:implementation} describes how imports and planning requests enforce them. Section~\ref{sec:degree-planning-model} describes how plans are validated.
+The distinction matters most when a student receives no roadmap. A proven conflict calls for a decision about what to change. A timeout or an unavailable service gives no such guidance. In either case, the student still needs access to the record and earlier plans. This is why reviewing progress and reopening a plan must work independently of generating a new roadmap.
