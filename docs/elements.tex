@@ -1,0 +1,346 @@
+% Test and demonstration deck: every agreed element of theme/hcmut-theme.sty.
+% Sample content and numbers are taken from reports/project-report.pdf.
+\documentclass[aspectratio=169, 11pt]{beamer}
+\newcommand{\themeroot}{../}
+\usepackage{\themeroot theme/hcmut-theme}
+
+\title[Slide elements]{Slide Elements}
+\author[Element test]{Element test}
+\date{January, 2027}
+
+\begin{document}
+
+% --- Layout: opening -------------------------------------------------
+\makecoverframe{%
+  {\titlefont\Large\bfseries\color{titledarkblue}\MakeUppercase{Slide Elements}\par}
+  \vspace{0.4cm}
+  {\small Test and demonstration of the slide template\par}
+  \vspace{0.4cm}
+  {\scriptsize\itshape\color{black!75}\insertdate\par}
+}
+
+% --- Layout: table of contents ---------------------------------------
+\begin{frame}{Table of Contents}
+  \tableofcontents
+\end{frame}
+
+% --- Layout: section divider -----------------------------------------
+\section{Layouts}
+\makesectionframe
+
+% --- Layout: formal statement, Spoken ------------------------------------
+\begin{frame}{Formal statement: Spoken}
+  \begin{formalbox}{Definition}{Extended study regulation}
+    \[ \mathcal{R} = (\mathcal{M}, \mathcal{V}, \mathcal{F}, R_g, R_t) \]
+  \end{formalbox}
+
+  \vspace{0.3cm}
+
+  Three components describe the program, and two contain its rules.
+\end{frame}
+
+% --- Layout: formal statement, Reference ---------------------------------
+\begin{frame}{Formal statement: Reference}
+  \referencetier
+  \begin{formalbox}{Definition}{Extended study regulation}
+    An extended study regulation consists of five components,
+    $\mathcal{R} = (\mathcal{M}, \mathcal{V}, \mathcal{F}, R_g, R_t)$.
+  \end{formalbox}
+
+  \vspace{0.15cm}
+
+  \begin{datatable}{c|X}
+    \headrow \headcell{Component} & \headcell{Meaning} \\
+             $\mathcal{M}$ & Module structure: what a student can take \\
+    \tintrow $\mathcal{V}$ & Grading scheme: how results are recorded and averaged \\
+             $\mathcal{F}$ & Tuition scheme: what each semester costs \\
+    \tintrow $R_g$ & Global constraints: the degree as a whole \\
+             $R_t$ & Temporal constraints: the order and timing of modules \\
+  \end{datatable}
+\end{frame}
+
+% --- Layout: results, Spoken (one chart) ---------------------------------
+\makefigureframe[\sourcenote{Report, Table 56 (core objectives, 60 s per run)}]{Results: Spoken}{%
+  \begin{tikzpicture}
+    \begin{axis}[hcmut bars, ymax=108, ytick={0,20,...,100}, ylabel={Runs proven optimal (\%)},
+      symbolic x coords={A, B, D}, xticklabels={Family A, Family B, Family D}]
+      \addplot coordinates {(A,70) (B,80) (D,50)};
+      \addplot coordinates {(A,96) (B,93) (D,95)};
+      \legend{ASP planner, CP-SAT}
+    \end{axis}
+  \end{tikzpicture}%
+}
+
+% --- Layout: results, Reference (full table) -----------------------------
+\begin{frame}{Results: Reference}
+  \referencetier
+  \begin{datatable}{l|X|r|r|r|r}
+    \headrow \headcell{Inputs} & \headcell{Objectives} & \headcell{ASP proven} & \headcell{ASP (s)}
+      & \headcell{CP-SAT proven} & \headcell{CP-SAT (s)} \\
+             A (47) & Core & 99/141 & 0.34  & 135/141 & 4.19 \\
+    \tintrow A (47) & Full & 75/141 & 2.96  & 116/141 & 8.84 \\
+             B (30) & Core & 72/90  & 0.21  & 84/90   & 1.05 \\
+    \tintrow B (30) & Full & 63/90  & 0.31  & 75/90   & 2.16 \\
+             D (20) & Core & 30/60  & 30.28 & 57/60   & 2.32 \\
+    \tintrow D (20) & Full & 15/60  & 60.05 & 39/60   & 8.88 \\
+  \end{datatable}
+
+  \sourcenote{Report, Table 56 (three seeds, 60 s per run; times are medians)}
+\end{frame}
+
+% --- Layout: figure, Spoken (one diagram) --------------------------------
+\makefigureframe{Figure: Spoken}{%
+  \begin{tikzpicture}
+    \node[diagram box outline, text width=3.3cm, minimum height=2.2cm] (in) at (0,0)
+      {\diagramhead{Input}Degree program, history record, requests, preferences};
+    \node[diagram box, text width=2.7cm, minimum height=2.2cm] (planner) at (4.675,0)
+      {\diagramhead{Planner}Constraint satisfaction problem};
+    \node[diagram box outline, text width=3.3cm, minimum height=2.2cm] (out) at (9.35,0)
+      {\diagramhead{Output}A plan, or an explanation if no plan exists};
+    \node[diagram box outline, text width=2.7cm] (solver) at (4.675,-2.5)
+      {\diagramhead{Solvers}clingo, CP-SAT};
+
+    \draw[diagram arrow] (in) -- (planner);
+    \draw[diagram arrow] (planner) -- (out);
+    \draw[diagram line] (planner) -- (solver);
+  \end{tikzpicture}%
+}
+
+% --- Layout: figure, Reference (bullets + figure + note) -----------------
+\begin{frame}{Figure: Reference}
+  \referencetier
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \eyebrow{Planner architecture}
+      \begin{itemize}
+        \item \textbf{Inputs:} change with every run.
+        \item \textbf{Regulation and strategy:} encoded once per program.
+        \item \textbf{Modes:} generate, check, repair, explain.
+      \end{itemize}
+      \hcmutdivider
+      \slidenote{Note: every mode uses the same CSP.}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \framedfigure[page=101, trim=80 252 52 183, clip]{\linewidth}{\themeroot reports/project-report.pdf}{Report, Figure 28: Planner architecture.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Layout: references list ---------------------------------------------
+\begin{frame}[allowframebreaks]{References}
+  \referencetier
+  \begin{thebibliography}{99}
+    \bibitem{hahn2024} S. Hahn et al., ``Reasoning about study regulations in answer set
+      programming,'' \emph{Theory and Practice of Logic Programming}, vol. 24, no. 4,
+      pp. 790--804, 2024.
+    \bibitem{liffiton2008} M. H. Liffiton and K. A. Sakallah, ``Algorithms for computing minimal
+      unsatisfiable subsets of constraints,'' \emph{Journal of Automated Reasoning}, vol. 40,
+      no. 1, pp. 1--33, 2008.
+    \bibitem{gebser2019} M. Gebser, R. Kaminski, B. Kaufmann, and T. Schaub, ``Multi-shot ASP
+      solving with clingo,'' \emph{Theory and Practice of Logic Programming}, vol. 19, no. 1,
+      pp. 27--82, 2019.
+  \end{thebibliography}
+\end{frame}
+
+\section{Blocks}
+
+% --- Lists and note ------------------------------------------------------
+\begin{frame}{Lists and note}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \eyebrow{Bullet points}
+      \begin{itemize}
+        \item Requests are hard
+          \begin{itemize}
+            \item Graduation deadline
+            \item Load limits
+          \end{itemize}
+        \item Preferences are soft
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \eyebrow{Numbered list}
+      \begin{enumerate}
+        \item Remove one decision
+        \item Relax one group of rules
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+  \slidenote{Note: every request is optional.}
+\end{frame}
+
+% --- Casual boxes --------------------------------------------------------
+\begin{frame}{Casual boxes}
+  \begin{casualbox}{Default}
+    The degree requires 128 credits: 99 compulsory and 29 elective.
+  \end{casualbox}
+
+  \begin{casualbox}[plain]{Accent: plain}
+    The planning problem is encoded for clingo and for CP-SAT.
+  \end{casualbox}
+
+  \vspace{0.2cm}
+
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{casualbox}[equal height group=compare]{Formal method}
+        Best at naming the exact rules in conflict, and separating independent conflicts.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{casualbox}[second, equal height group=compare]{Heuristic method}
+        Best at showing quickly which single change leads to a plan.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Formal box ----------------------------------------------------------
+\begin{frame}{Formal box}
+  \begin{formalbox}{Remark}{Repairs and explanations}
+    A repair has to break every conflict, so it contains at least one soft
+    instance from every explanation.
+  \end{formalbox}
+\end{frame}
+
+% --- Stage flow ----------------------------------------------------------
+\begin{frame}{Stage flow}
+  \stageflow{Input}{%
+    \begin{itemize}
+      \item Degree program
+      \item History record
+      \item Requests (hard)
+      \item Preferences (soft)
+    \end{itemize}
+  }{Output}{%
+    \begin{itemize}
+      \item A plan
+      \item An explanation, if no plan exists
+    \end{itemize}
+  }
+\end{frame}
+
+% --- Usual table ---------------------------------------------------------
+\begin{frame}{Usual table}
+  \begin{datatable}{X|r|r|r|r}
+    \headrow \headcell{Inputs} & \headcell{ASP proven} & \headcell{ASP median (s)}
+      & \headcell{CP-SAT proven} & \headcell{CP-SAT median (s)} \\
+             A (47) & 99/141 & 0.34  & 135/141 & 4.19 \\
+    \tintrow B (30) & 72/90  & 0.21  & 84/90   & 1.05 \\
+             D (20) & 30/60  & 30.28 & 57/60   & 2.32 \\
+  \end{datatable}
+
+  \sourcenote{Report, Table 56}
+\end{frame}
+
+% --- Minimal table -------------------------------------------------------
+\begin{frame}{Minimal table}
+  \begin{minimaltable}{l @{\hspace{1.4em}} r}
+    Compulsory courses & 99 credits \\
+    Electives          & 29 credits \\
+  \end{minimaltable}
+\end{frame}
+
+% --- Cards ---------------------------------------------------------------
+\begin{frame}{Cards}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \numbercard{128}{credits required for the degree}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \numbercard{99}{credits from compulsory courses}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \numbercard{29}{credits from electives}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.3cm}
+
+  \begin{infocard}{Information card}
+    An exact solver can prove that a plan is optimal or that none exists.
+  \end{infocard}
+\end{frame}
+
+% --- Code box ------------------------------------------------------------
+\begin{frame}[fragile]{Code box}
+\begin{codebox}{ASP}{The credits of a semester stay within the limit}
+% ASP planner
+viol(cap,S,0) :- usable(S), load_cap(S,M),
+    M < #sum{ Cr,C,t : take(C,S), credits(C,Cr) ;
+              Cr,C,f : fixed(C,S), credits(C,Cr) }.
+\end{codebox}
+\sourcenote{Report, Table 44}
+\end{frame}
+
+% --- Line chart ----------------------------------------------------------
+\makefigureframe[\sourcenote{Report, Table 30}]{Line chart}{%
+  \begin{tikzpicture}
+    \begin{axis}[hcmut lines, ymax=14, ytick={0,4,8,12}, xtick={11,15,18,25},
+      xlabel={Credits per semester}, ylabel={Earliest regular semester}]
+      \addplot coordinates {(11,12) (15,9) (18,8) (25,6)};
+      \addplot coordinates {(11,9) (15,7) (18,6) (25,4)};
+      \legend{Degree, Specialized project}
+    \end{axis}
+  \end{tikzpicture}%
+}
+
+\section{Accents and badges}
+
+% --- Slide title, eyebrow, dividing line ---------------------------------
+\begin{frame}{Slide title in the ribbon}
+  \eyebrow{Eyebrow}
+  \begingroup\titlefont\Large\bfseries\color{titledarkblue}
+    A heading under the eyebrow\par
+  \endgroup
+
+  \hcmutdivider
+
+  Body text below the dividing line.
+\end{frame}
+
+% --- Outcome marks -------------------------------------------------------
+\begin{frame}{Outcome marks}
+  \begin{datatable}{X|c|c}
+    \headrow \headcell{Registering for CO4029} & \headcell{With CO3335} & \headcell{Without CO3335} \\
+             Milestone: at least 90 credits & \passmark & \passmark \\
+    \tintrow Corequisite: CO3335 in the same semester & \passmark & \failmark \\
+  \end{datatable}
+
+  \sourcenote{Report, Table 40}
+\end{frame}
+
+% --- Outcome boxes and badges --------------------------------------------
+\begin{frame}{Outcome boxes and badges}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+      \begin{casualbox}[pass, equal height group=outcome]{CO4029 with CO3335}
+        \passbadge{Legal}\par\vspace{4pt}
+        The milestone and the corequisite both hold.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.485\textwidth}
+      \begin{casualbox}[fail, equal height group=outcome]{CO4029 without CO3335}
+        \failbadge{Not legal}\par\vspace{4pt}
+        The milestone holds, but the corequisite fails.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \begin{casualbox}[warn]{Warning}
+    \warnbadge{At risk}\hspace{0.5em}The registration depends on the internship, CO3335.
+  \end{casualbox}
+
+  \sourcenote{Report, Table 40}
+\end{frame}
+
+% --- Layout: ending --------------------------------------------------
+\makecoverframe{%
+  {\titlefont\Large\bfseries\color{titledarkblue}\MakeUppercase{Thank You for Your Attention}\par}
+  \vspace{0.35cm}
+  {\normalsize\color{hcmutblue}\bfseries Questions \& Discussion\par}
+}
+
+\end{document}

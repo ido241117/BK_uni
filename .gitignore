@@ -1,0 +1,34 @@
+# LaTeX build folder (all intermediate files go here)
+build/
+
+# LaTeX build artifacts (in case of a build without -aux-directory)
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+*.synctex(busy)
+*.fls
+*.fdb_latexmk
+*.xdv
+*.bbl
+*.bcf
+*.blg
+*.run.xml
+*.lof
+*.lot
+
+# Compiled PDFs from slides.tex and docs/elements.tex (rebuild with XeLaTeX)
+/slides.pdf
+/docs/elements.pdf
+
+# Local instructions for AI agents
+/AGENTS.md
+
+# OS / editor clutter
+Thumbs.db
+Desktop.ini
+.DS_Store

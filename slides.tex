@@ -1,0 +1,167 @@
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% Colours, fonts, backgrounds and reusable slide templates
+\usepackage{theme/hcmut-theme}
+
+% --- Presentation Metadata ---
+\newcommand{\thesistitle}{Explainable Rule-based Course Registration Recommendation System}
+\title[Course Registration Recommendation System]{\thesistitle}
+\author[Specialized Project]{%
+  Le Dang Khanh Quynh, Nguyen Khanh Trinh, Phan Le Thien%
+}
+\date{January, 2027}
+
+\begin{document}
+
+% ---------------------------------------------------------
+% Slide 1: Opening / Title Slide
+% ---------------------------------------------------------
+\makecoverframe{%
+  {\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+    \MakeUppercase{\thesistitle}\par
+  }
+
+  \vspace{0.55cm}
+
+  \begin{minipage}{0.78\linewidth}
+    \small\raggedright
+    \textbf{\color{hcmutblue}Course:} Specialized Project\\[4pt]
+    \textbf{\color{hcmutblue}Supervisor:} Vu Ngoc Tu\\[4pt]
+    \textbf{\color{hcmutblue}Group Members:}\\[2pt]
+    \begin{tabular}{@{} l @{\hspace{1.4em}} r @{}}
+    
+        \arrayrulecolor{hcmutcyan!70}\toprule[0.6pt]
+      Le Dang Khanh Quynh & 2353037 \\
+      Nguyen Khanh Trinh    & 2222222 \\
+      Phan Le Thien        & 2222222 \\
+      \bottomrule[0.6pt]
+    \end{tabular}
+  \end{minipage}\par
+
+  \vspace{0.5cm}
+
+  {\scriptsize\itshape\color{black!75}\insertdate\par}
+}
+
+% ---------------------------------------------------------
+% Slide 2: Table of Contents / Outline
+% ---------------------------------------------------------
+\begin{frame}{Table of Contents}
+  \tableofcontents
+\end{frame}
+
+% =========================================================
+% SECTION 1: INTRODUCTION
+% =========================================================
+\section{Introduction}
+\makesectionframe
+
+% ---------------------------------------------------------
+% 1.1 Context & Motivation: credit-based planning and the student's question
+% ---------------------------------------------------------
+\begin{frame}{1.1. Context \& Motivation}
+  \begin{casualbox}{Credit-based system}
+    Students must plan the courses they will take by themselves.
+  \end{casualbox}
+
+  \vspace{0.2cm}
+
+  % The student's question: the one emphasised element of the slide
+  \begin{infocard}[notitle]{}
+    {\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+      “Can I still graduate on time if I change my plan like this, or like that?”\par}
+  \end{infocard}
+
+  \vspace{0.2cm}
+
+  \warnbadge{Warning}\hspace{0.5em}Some changes may delay graduation!
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.1 Context & Motivation (continued): academic planning at HCMUT and the degree audit
+% ---------------------------------------------------------
+\begin{frame}{1.1. Context \& Motivation}
+  \eyebrow{Academic planning at HCMUT}
+
+  \begin{itemize}
+    \item \textbf{Teaching plan} (kế hoạch giảng dạy): one for each curriculum
+    \item \textbf{Progress report} (tiến độ học tập): available on myBK
+  \end{itemize}
+
+  \vspace{0.35cm}
+
+  When students depart from the teaching plan, they need to check:
+
+  \vspace{0.25cm}
+
+  \centering
+  \begin{tikzpicture}[
+    check/.style={diagram box outline, anchor=north west, text width=3.55cm, minimum height=1.9cm}
+  ]
+    \node[check] (graduation) at (0,0) {\diagramhead{Graduation}Can they still graduate on time?};
+    \node[check] (offering) at (4.5,0) {\diagramhead{Course offering}When is each course offered?};
+    \node[check] (relations) at (9,0) {\diagramhead{Course relations}Are prerequisites and other relations met?};
+
+    % Bracket naming the three checks together
+    \draw[hcmutcyan, line width=1.2pt]
+      ([yshift=-0.2cm]graduation.south west) -- ([yshift=-0.35cm]graduation.south west)
+      -- node[below=3pt, text=hcmutblue, font=\bfseries] {Degree audit}
+         ([yshift=-0.35cm]relations.south east) -- ([yshift=-0.2cm]relations.south east);
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.1 Context & Motivation (continued): statement + Plan -> Compare -> Register flow
+% ---------------------------------------------------------
+\begin{frame}{1.1. Context \& Motivation}
+  % \begingroup, not a bare {...}: beamer would read a brace group right after the title as a subtitle
+  \begingroup\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+    Help students plan and compare plans before they register.\par
+  \endgroup
+
+  \vspace{0.45cm}
+
+  \centering
+  \begin{tikzpicture}[
+    stage/.style={rectangle, anchor=north west, minimum width=3.85cm, minimum height=2.4cm,
+                 text width=3.35cm, align=flush left, inner sep=0.25cm},
+    flowarrow/.style={-{Latex[length=2.2mm]}, line width=1.4pt, draw=hcmutblue}
+  ]
+    \node[stage, fill=hcmutblue, text=white] (plan) at (0,0)
+      {{\titlefont\large\bfseries Plan}\par\vspace{4pt}\small Build a course plan for the coming semesters};
+    \node[stage, fill=hcmutblue, text=white] (compare) at (4.6,0)
+      {{\titlefont\large\bfseries Compare}\par\vspace{4pt}\small See which plans still graduate on time};
+    \node[stage, fill=white, draw=hcmutcyan, line width=0.8pt, text=titledarkblue] (register) at (9.2,0)
+      {{\titlefont\large\bfseries Register}\par\vspace{4pt}\small Register for the chosen plan};
+
+    \draw[flowarrow] (plan.east) -- (compare.west);
+    \draw[flowarrow] (compare.east) -- (register.west);
+
+    % Bracket marking the stages the system supports
+    \draw[hcmutcyan, line width=1.2pt]
+      ([yshift=-0.2cm]plan.south west) -- ([yshift=-0.35cm]plan.south west)
+      -- node[below=3pt, text=hcmutblue, font=\small\bfseries] {Where our system helps}
+         ([yshift=-0.35cm]compare.south east) -- ([yshift=-0.2cm]compare.south east);
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------
+% Last Slide: Ending Slide (Reusing Title Slide Format)
+% ---------------------------------------------------------
+\makecoverframe{%
+  {\titlefont\Large\bfseries\color{titledarkblue}
+    \MakeUppercase{Thank You for Your Attention}\par
+  }
+
+  \vspace{0.35cm}
+
+  {\normalsize\color{hcmutblue}\bfseries
+    Questions \& Discussion\par
+  }
+
+  \vspace{0.45cm}
+
+  {\scriptsize\itshape\color{black!75}\insertdate\par}
+}
+
+\end{document}

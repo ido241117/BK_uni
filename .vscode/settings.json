@@ -1,0 +1,21 @@
+{
+  // latexmk needs Perl, which is not installed, so call xelatex directly.
+  // Intermediate files (.aux, .log, .nav, .toc, ...) go to build/; the PDF stays next to the .tex.
+  // Two passes are enough when build/ already exists. After deleting build/, use the x3 recipe once:
+  // the section divider slides use overlay positions that need a third pass on a clean build.
+  "latex-workshop.latex.tools": [
+    {
+      "name": "xelatex",
+      "command": "xelatex",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-aux-directory=build", "%DOC%"]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    { "name": "XeLaTeX x2", "tools": ["xelatex", "xelatex"] },
+    { "name": "XeLaTeX x3 (clean build)", "tools": ["xelatex", "xelatex", "xelatex"] },
+    { "name": "XeLaTeX x1 (quick)", "tools": ["xelatex"] }
+  ],
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.view.pdf.viewer": "tab"
+}

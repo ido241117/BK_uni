@@ -1,0 +1,643 @@
+% =========================================================================
+% PRESENTATION CONFIGURATION SUMMARY
+% - Fonts       : Source Sans 3 (titles and body), Fira Math (maths), Source Code Pro (code)
+% - Brand Colors: Primary Deep Blue   = {RGB}{3, 43, 145}   (#032B91)
+%                 Secondary Cyan Blue = {RGB}{20, 136, 219} (#1488DB)
+%                 Title Dark Navy     = {RGB}{4, 4, 58}     (#04043A)
+% - Backgrounds : Opening & Ending slides (bottom-most layer): images/backgrounds/cover-background.pdf
+%                 All inner slides (bottom-most layer)       : images/backgrounds/content-background.pdf
+% - Assets Path : Logos in images/logos/, backgrounds in images/backgrounds/
+% =========================================================================
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{theme/hcmut-theme}[2026/12/21 HCMUT beamer theme]
+
+% Path from the .tex file to the project folder. A file in a subfolder defines it
+% before loading the theme, e.g. \newcommand{\themeroot}{../}
+\providecommand{\themeroot}{}
+
+% --- Theme & Base Color Setup ---
+\usetheme{Madrid}
+\usecolortheme{default}
+
+% --- HCMUT Official Brand Colors ---
+\definecolor{hcmutblue}{RGB}{3, 43, 145}       % Primary HCMUT Deep Blue (#032B91)
+\definecolor{hcmutcyan}{RGB}{20, 136, 219}     % Secondary HCMUT Cyan Blue (#1488DB)
+\definecolor{titledarkblue}{RGB}{4, 4, 58}     % Dark slightly-blue title color (#04043A)
+\definecolor{rowtint}{RGB}{240, 246, 253}      % Soft blue tint for table alternating rows
+% Status colours: only for an outcome, always with a mark or a word (colour-blind readers)
+\definecolor{passgreen}{RGB}{70, 129, 112}     % #468170
+\definecolor{failred}{RGB}{149, 57, 70}        % #953946
+\definecolor{warnamber}{RGB}{166, 100, 16}     % #A66410
+
+\setbeamercolor{structure}{fg=hcmutblue}
+\setbeamercolor{palette primary}{bg=hcmutblue, fg=white}
+\setbeamercolor{palette secondary}{bg=hcmutcyan, fg=white}
+\setbeamercolor{palette tertiary}{bg=hcmutblue, fg=white}
+\setbeamercolor{frametitle}{bg=hcmutblue, fg=white}
+
+% Beamer block, the look of the formal box
+\setbeamercolor{block title}{bg=hcmutblue, fg=white}
+\setbeamercolor{block body}{bg=hcmutblue!6, fg=black}
+
+% --- Typography ---
+\usepackage{iftex}
+\ifTUTeX
+  % XeLaTeX or LuaLaTeX. The fonts come with the TeX distribution (packages sourcesans
+  % and sourcecodepro), so there are no font files in the project.
+  \usepackage{fontspec}
+  \renewcommand{\familydefault}{\sfdefault}
+
+  % Body text
+  \setsansfont{SourceSans3}[
+    Extension = .otf,
+    UprightFont = *-Regular,
+    ItalicFont = *-RegularIt,
+    BoldFont = *-Bold,
+    BoldItalicFont = *-BoldIt,
+    FontFace = {sb}{n}{*-Semibold},
+    FontFace = {sb}{it}{*-SemiboldIt}
+  ]
+
+  % Titles
+  \newfontfamily\titlefont{SourceSans3}[
+    Extension = .otf,
+    UprightFont = *-Semibold,
+    ItalicFont = *-SemiboldIt,
+    BoldFont = *-Bold,
+    BoldItalicFont = *-BoldIt
+  ]
+
+  % Code
+  \setmonofont{SourceCodePro}[
+    Extension = .otf,
+    UprightFont = *-Regular,
+    ItalicFont = *-RegularIt,
+    BoldFont = *-Bold,
+    BoldItalicFont = *-BoldIt
+  ]
+\else
+  % Fallback for pdfLaTeX (no Vietnamese)
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[default]{sourcesans}
+  \usepackage{sourcecodepro}
+  \newcommand{\titlefont}{\sffamily}
+\fi
+
+% --- Essential Packages ---
+\usepackage{amsmath, amssymb}
+\ifTUTeX
+  % Maths in Fira Math, scaled to the x-height and digits of Source Sans 3.
+  % Script letters, and symbols that Fira Math lacks, come from Latin Modern Math.
+  \usefonttheme{professionalfonts}
+  \usepackage{unicode-math}
+  \unimathsetup{mathrm=sym, mathit=sym, mathbf=sym}
+  \setmathfont{FiraMath-Regular.otf}[Scale=0.93]
+  \setmathfont{latinmodern-math.otf}[range={cal, bfcal, \preceq, \succeq, \bot, \top, \setminus}]
+  \setoperatorfont\symup
+\fi
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, shadows}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{tabularx}
+\usepackage[most]{tcolorbox}
+
+% --- Navigation Symbols ---
+\setbeamertemplate{navigation symbols}{}
+
+% =========================================================================
+% CUSTOM FLAT GEOMETRIC BULLETS, TOC & DIVIDERS (Matching Ribbon Style)
+% =========================================================================
+% Replace default 3D glossy spheres with crisp flat geometric shapes
+\setbeamertemplate{itemize item}{\color{hcmutblue}\raisebox{0.18ex}{\rule{0.75ex}{0.75ex}}}
+\setbeamertemplate{itemize subitem}{\color{hcmutcyan}\small$\blacktriangleright$}
+\setbeamertemplate{itemize subsubitem}{\color{titledarkblue}\small--}
+
+\setbeamertemplate{enumerate item}{%
+  \tikz[baseline=(char.base)]{
+    \node[fill=hcmutblue, text=white, font=\scriptsize\bfseries, inner sep=2pt, minimum size=1.3em] (char) {\insertenumlabel};
+  }%
+}
+\setbeamertemplate{section in toc}{%
+  \tikz[baseline=(num.base)]{
+    \node[fill=hcmutblue, text=white, font=\scriptsize\bfseries, inner sep=2.5pt, minimum width=1.4em] (num) {\inserttocsectionnumber};
+  }\hspace{0.5em}\textbf{\color{titledarkblue}\inserttocsection}\par\vspace{2pt}
+}
+\setbeamertemplate{subsection in toc}{%
+  \hspace{1.9em}{\color{hcmutcyan}\small$\blacktriangleright$}\hspace{0.4em}{\small\color{black!85}\inserttocsubsection}\par
+}
+
+% Reusable Two-Tone Horizontal Divider Line (\hcmutdivider)
+\newcommand{\hcmutdivider}{%
+  \par\vspace{0.2cm}%
+  \noindent\begin{tikzpicture}
+    \fill[hcmutblue] (0,0) rectangle (2.2cm, 1.6pt);
+    \fill[hcmutcyan] (2.25cm,0) rectangle (\linewidth, 0.8pt);
+  \end{tikzpicture}%
+  \par\vspace{0.2cm}%
+}
+
+% Reusable Framed Image Box (\framedfigure[graphics options]{width}{path}{caption})
+\newcommand{\framedfigure}[4][]{%
+  \begin{center}
+    \begin{tcolorbox}[
+      enhanced,
+      sharp corners,
+      colback=white,
+      colframe=hcmutblue!35,
+      boxrule=0.8pt,
+      left=4pt, right=4pt, top=4pt, bottom=4pt,
+      width=#2
+    ]
+      \centering
+      \includegraphics[width=\linewidth,#1]{#3}
+    \end{tcolorbox}
+    \vspace{-0.15cm}
+    {\scriptsize\itshape\color{black!75}#4}
+  \end{center}
+}
+
+% -------------------------------------------------------------------------
+% Eyebrow: small light blue line above a heading (\eyebrow{text})
+% -------------------------------------------------------------------------
+\newcommand{\eyebrow}[1]{%
+  {\titlefont\small\bfseries\color{hcmutcyan}\MakeUppercase{#1}\par}%
+  \vspace{2pt}%
+}
+
+% -------------------------------------------------------------------------
+% Boxes
+% -------------------------------------------------------------------------
+% Casual box, one headline row + one content row:
+%   \begin{casualbox}[options]{Headline} ... \end{casualbox}
+% Option "second" gives the light blue version, for the other side of a comparison;
+% "pass", "warn" and "fail" give the green, amber and red versions, for an outcome; "plain" is a quiet
+% version with a thin dark frame and no filled title.
+\tcbset{
+  second/.style={colframe=hcmutcyan, colbacktitle=hcmutcyan, colback=hcmutcyan!8},
+  plain/.style={colframe=titledarkblue, colbacktitle=white, coltitle=titledarkblue, colback=white, titlerule=0.4pt},
+  pass/.style={colframe=passgreen, colbacktitle=passgreen, colback=passgreen!7},
+  fail/.style={colframe=failred, colbacktitle=failred, colback=failred!6},
+  warn/.style={colframe=warnamber, colbacktitle=warnamber, colback=warnamber!8}
+}
+\newtcolorbox{casualbox}[2][]{%
+  enhanced,
+  sharp corners,
+  colback=hcmutblue!6,
+  colframe=hcmutblue,
+  colbacktitle=hcmutblue,
+  coltitle=white,
+  fonttitle=\titlefont\bfseries,
+  boxrule=0.7pt,
+  halign=flush left,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  before skip=4pt, after skip=4pt,
+  title={#2},
+  #1
+}
+
+% Formal box, one block for every formal statement (rounded beamer block with a shadow):
+%   \begin{formalbox}{Kind}{Name} ... \end{formalbox}
+% Kind is one of the names below; add a kind here, not a new box.
+\newcommand{\formalkind}[1]{\expandafter\def\csname formalkind@#1\endcsname{}}
+\formalkind{Definition}
+\formalkind{Lemma}
+\formalkind{Theorem}
+\formalkind{Remark}
+\newenvironment{formalbox}[2]{%
+  \ifcsname formalkind@#1\endcsname\else
+    \PackageError{hcmut-theme}{Unknown formalbox kind '#1'}{Use Definition, Lemma, Theorem or Remark.}%
+  \fi
+  \begin{block}{\textbf{#1.}\hspace{0.4em}#2}%
+}{%
+  \end{block}%
+}
+
+% Stage flow: two labelled boxes joined by an arrow, for one step that turns the left
+% side into the right side (Input -> Output, Problem -> Approach, Before -> After):
+%   \stageflow[height of the content]{Left label}{content}{Right label}{content}
+\newcommand{\stagecontent}[4]{%  colour, height, label, content
+  \begin{minipage}[c][#2][t]{4.8cm}%
+    \setlength{\fboxsep}{4pt}%
+    \colorbox{#1}{\makebox[\dimexpr\linewidth-2\fboxsep\relax][l]{\strut\color{white}\titlefont\small\bfseries #3}}\par
+    \vspace{0.2cm}%
+    \small\raggedright #4\par
+  \end{minipage}%
+}
+\newcommand{\stageflow}[5][3.7cm]{%
+  {\centering
+  \begin{tikzpicture}[
+    stage/.style={
+      rectangle, fill=white, line width=0.8pt, inner sep=8pt,
+      drop shadow={fill=hcmutblue!25, opacity=1, shadow xshift=2pt, shadow yshift=-2pt}
+    }
+  ]
+    \node[stage, draw=hcmutcyan] (left) at (0,0) {\stagecontent{hcmutcyan}{#1}{#2}{#3}};
+    \node[stage, draw=hcmutblue] (right) at (7.5,0) {\stagecontent{hcmutblue}{#1}{#4}{#5}};
+    \draw[diagram arrow] ([xshift=4pt]left.east) -- ([xshift=-2pt]right.west);
+  \end{tikzpicture}\par}%
+}
+
+% Code box: \begin{codebox}{Language}{Title} ... \end{codebox}
+% Language is ASP or any language of the listings package (Python, SQL, ...).
+% The frame needs the [fragile] option.
+\lstdefinelanguage{ASP}{
+  alsoletter={\#},
+  morekeywords={not, \#sum, \#count, \#min, \#max, \#minimize, \#maximize, \#show, \#const},
+  morecomment=[l]{\%},
+  morestring=[b]"
+}
+\lstdefinestyle{hcmutcode}{
+  basicstyle=\ttfamily\small\color{black},
+  keywordstyle=\bfseries\color{hcmutblue},
+  commentstyle=\color{black!60},
+  stringstyle=\color{hcmutcyan!80!black},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true
+}
+\newtcblisting{codebox}[2]{%
+  enhanced,
+  sharp corners,
+  listing only,
+  listing options={style=hcmutcode, language=#1},
+  colback=hcmutblue!4,
+  colframe=hcmutblue!35,
+  colbacktitle=hcmutblue!12,
+  coltitle=titledarkblue,
+  fonttitle=\titlefont\bfseries\small,
+  boxrule=0.7pt,
+  left=8pt, right=8pt, top=2pt, bottom=2pt,
+  before skip=4pt, after skip=4pt,
+  title={#2}
+}
+
+% Diagram boxes: TikZ styles for boxes, arrows and linking lines.
+%   \node[diagram box] ...          filled box
+%   \node[diagram box outline] ...  outlined box
+%   \draw[diagram arrow] ...        direction of flow
+%   \draw[diagram line] ...         link without direction
+% \diagramhead{Headline} starts the text of a box.
+\tikzset{
+  diagram base/.style={rectangle, align=flush left, inner sep=0.25cm, line width=0.8pt, font=\small},
+  diagram box/.style={diagram base, draw=hcmutblue, fill=hcmutblue, text=white},
+  diagram box outline/.style={diagram base, draw=hcmutcyan, fill=white, text=titledarkblue},
+  diagram arrow/.style={-{Latex[length=2.2mm]}, line width=1.4pt, draw=hcmutblue},
+  diagram line/.style={line width=1pt, draw=hcmutcyan}
+}
+\newcommand{\diagramhead}[1]{{\titlefont\normalsize\bfseries #1}\par\vspace{3pt}}
+
+% -------------------------------------------------------------------------
+% Tables
+% -------------------------------------------------------------------------
+% Usual table, full width: \begin{datatable}[options]{column spec} ... \end{datatable}
+% (tabularx columns, so X stretches). Start the header row with \headrow and wrap
+% each header cell in \headcell{...}; start every second body row with \tintrow.
+% Put | between the columns in the spec for the column dividers, e.g. {X|r|r}.
+\newcommand{\headrow}{\rowcolor{hcmutblue}}
+\newcommand{\headcell}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\tintrow}{\rowcolor{rowtint}}
+\newcommand{\raggedxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newtcolorbox{datatable}[2][]{%
+  enhanced,
+  sharp corners,
+  colback=white,
+  colframe=hcmutblue,
+  boxrule=0.7pt,
+  fontupper=\small,
+  before skip=4pt, after skip=4pt,
+  tabularx*={%
+    \renewcommand{\arraystretch}{1.25}%
+    \setlength{\arrayrulewidth}{0.8pt}%
+    \arrayrulecolor{hcmutcyan}%
+    \let\tabularxcolumn\raggedxcolumn
+  }{#2},
+  #1
+}
+
+% Minimal table, natural width: \begin{minimaltable}{column spec} ... \end{minimaltable}
+\newenvironment{minimaltable}[1]{%
+  \arrayrulecolor{hcmutcyan!70}%
+  \begin{tabular}{@{}#1@{}}%
+    \toprule[0.6pt]%
+}{%
+    \bottomrule[0.6pt]%
+  \end{tabular}%
+}
+
+% -------------------------------------------------------------------------
+% Cards
+% -------------------------------------------------------------------------
+% Number card: \numbercard[options]{number}{information}
+% Text starts at the top, so numbers and labels line up across cards; all number
+% cards on one slide get the height of the tallest one.
+\newcommand{\numbercard}[3][]{%
+  \begin{tcolorbox}[
+    enhanced,
+    sharp corners,
+    halign=flush left,
+    valign=top,
+    equal height group=numbercard\insertframenumber,
+    colback=white,
+    colframe=hcmutblue,
+    boxrule=0.7pt,
+    drop shadow={hcmutblue!25, shadow xshift=2pt, shadow yshift=-2pt},
+    left=8pt, right=8pt, top=6pt, bottom=6pt,
+    before skip=4pt, after skip=4pt,
+    #1
+  ]
+    {\titlefont\huge\bfseries\color{hcmutblue}#2\par}
+    \vspace{3pt}
+    {\small\color{titledarkblue}#3\par}
+  \end{tcolorbox}%
+}
+
+% -------------------------------------------------------------------------
+% Notes and marks
+% -------------------------------------------------------------------------
+% Extra remark, and the source of a number, table or figure
+\newcommand{\slidenote}[1]{{\small\itshape\color{black!60}#1\par}}
+\newcommand{\sourcenote}[1]{{\scriptsize\itshape\color{black!60}Source: #1\par}}
+
+% Pass / warn / fail marks: green tick, amber triangle, red cross (differ in shape, not only colour)
+\newcommand{\passmark}{%
+  \tikz[baseline=0.35ex, x=1ex, y=1ex]{%
+    \fill[passgreen] (0,0) rectangle (1.9,1.9);
+    \draw[white, line width=1.1pt] (0.4,0.95) -- (0.8,0.5) -- (1.5,1.4);
+  }%
+}
+\newcommand{\failmark}{%
+  \tikz[baseline=0.35ex, x=1ex, y=1ex]{%
+    \draw[failred, line width=0.6pt, fill=white] (0.05,0.05) rectangle (1.85,1.85);
+    \draw[failred, line width=1.1pt] (0.5,0.5) -- (1.4,1.4) (0.5,1.4) -- (1.4,0.5);
+  }%
+}
+\newcommand{\warnmark}{%
+  \tikz[baseline=0.35ex, x=1ex, y=1ex]{%
+    \fill[warnamber] (0,0) -- (2.2,0) -- (1.1,1.95) -- cycle;
+    \draw[white, line width=0.9pt] (1.1,1.35) -- (1.1,0.65) (1.1,0.42) -- (1.1,0.2);
+  }%
+}
+% Badges: a short outcome word on a coloured label
+\newcommand{\statusbadge}[2]{%  colour, word
+  \tikz[baseline=(word.base)]{\node[fill=#1, text=white, font=\titlefont\scriptsize\bfseries, inner xsep=5pt, inner ysep=2.5pt] (word) {\strut#2};}%
+}
+\newcommand{\passbadge}[1]{\statusbadge{passgreen}{#1}}
+\newcommand{\warnbadge}[1]{\statusbadge{warnamber}{#1}}
+\newcommand{\failbadge}[1]{\statusbadge{failred}{#1}}
+
+% -------------------------------------------------------------------------
+% Charts (pgfplots): \begin{axis}[hcmut bars, ...] or \begin{axis}[hcmut lines, ...]
+% Two series at most in the brand colours; a third would need a colour we do not have.
+% -------------------------------------------------------------------------
+\pgfplotsset{
+  hcmut chart/.style={
+    width=\linewidth, height=5.4cm,
+    axis x line*=bottom, axis y line*=left,
+    axis line style={black!30}, y axis line style={draw=none},
+    ymajorgrids, grid style={black!12, line width=0.4pt},
+    tick style={draw=none},
+    tick label style={font=\small, text=black!80},
+    label style={font=\small, text=black!80},
+    legend style={draw=none, fill=none, font=\small, text=black!80,
+      at={(0,1.03)}, anchor=south west, legend columns=-1, /tikz/every even column/.append style={column sep=10pt}},
+    legend cell align=left,
+    /pgf/number format/assume math mode=true,  % numbers in the slide font
+    ymin=0
+  },
+  hcmut bars/.style={
+    hcmut chart,
+    ybar=2pt, bar width=16pt,
+    legend image code/.code={\path[##1, draw=none] (0cm,-0.09cm) -- (0.3cm,-0.09cm) -- (0.3cm,0.12cm) -- (0cm,0.12cm) -- cycle;},
+    enlarge x limits=0.25,
+    xtick=data,
+    nodes near coords,
+    every node near coord/.append style={font=\small, text=black!80},
+    cycle list={{fill=hcmutblue, draw=none},{fill=hcmutcyan, draw=none}}
+  },
+  hcmut lines/.style={
+    hcmut chart,
+    cycle list={
+      {hcmutblue, line width=1.5pt, mark=*, mark size=2.4pt},
+      {hcmutcyan, line width=1.5pt, mark=square*, mark size=2.2pt}
+    }
+  }
+}
+
+% Information card: \begin{infocard}[options]{Label} ... \end{infocard}
+% White box, thin frame, small boxed label on the top-left edge.
+\newtcolorbox{infocard}[2][]{%
+  enhanced,
+  sharp corners,
+  halign=flush left,
+  colback=white,
+  colframe=hcmutblue!35,
+  boxrule=0.7pt,
+  leftrule=3pt,
+  colbacktitle=hcmutblue!8,
+  coltitle=titledarkblue,
+  fonttitle=\titlefont\bfseries\small,
+  attach boxed title to top left={yshift=-1pt, xshift=8pt},
+  boxed title style={
+    sharp corners,
+    boxrule=0.5pt,
+    colframe=hcmutblue!35
+  },
+  left=10pt, right=10pt, top=8pt, bottom=7pt,
+  before skip=4pt, after skip=4pt,
+  title={#2},
+  #1
+}
+
+% =========================================================================
+% INNER SLIDE MOTIF (Applied globally to all normal slides)
+% =========================================================================
+% 1. Default Background for All Inner Slides
+\usebackgroundtemplate{%
+  \includegraphics[width=\paperwidth,height=\paperheight]{\themeroot images/backgrounds/content-background.pdf}%
+}
+
+% 2. Wider Left & Right Content Margins
+\setbeamersize{text margin left=1.4cm, text margin right=1.4cm}
+
+% 3. Custom Frametitle: Left-stretching dark blue ribbon + diagonal light blue stripe
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \vspace*{0.28cm}%
+  \begin{tikzpicture}
+    \node[
+      inner xsep=0pt,
+      inner ysep=0.22cm,
+      anchor=west,
+      text=white,
+      font=\titlefont\large\bfseries
+    ] (titletext) at (0,0) {\MakeUppercase{\insertframetitle}};
+
+    \useasboundingbox (0,0 |- titletext.south) rectangle ([xshift=1.35cm]titletext.north east);
+
+    \begin{pgfonlayer}{background}
+      % Main dark blue ribbon extending past the left edge of the slide
+      \fill[hcmutblue]
+        (-1.6cm,0 |- titletext.south) --
+        ([xshift=0.45cm]titletext.south east) --
+        ([xshift=0.95cm]titletext.north east) --
+        (-1.6cm,0 |- titletext.north) -- cycle;
+
+      % Parallel diagonal light blue stripe
+      \fill[hcmutcyan]
+        ([xshift=0.55cm]titletext.south east) --
+        ([xshift=0.83cm]titletext.south east) --
+        ([xshift=1.33cm]titletext.north east) --
+        ([xshift=1.05cm]titletext.north east) -- cycle;
+    \end{pgfonlayer}
+  \end{tikzpicture}%
+  \vspace*{0.18cm}%
+}
+
+% 4. Footer: Madrid's infolines footline, but the left box shows the current
+%    section number and name (falls back to the short author before the first \section)
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+    \usebeamerfont{author in head/foot}%
+    \ifnum\value{section}>0 Section \thesection: \insertsectionhead\else\insertshortauthor\fi
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+    \usebeamerfont{title in head/foot}\insertshorttitle
+  \end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,leftskip=2ex,rightskip=2ex,sep=0pt]{date in head/foot}%
+    \hfill%
+    \usebeamerfont{date in head/foot}%
+    \insertshortdate{}%
+    \hfill%
+    \usebeamercolor[fg]{page number in head/foot}%
+    \usebeamerfont{page number in head/foot}%
+    \usebeamertemplate{page number in head/foot}%
+  \end{beamercolorbox}}%
+  \vskip0pt%
+}
+
+% =========================================================================
+% REUSABLE SECTION DIVIDER SLIDE
+% - Upper edge of the parallelogram matches normal slides' frametitle
+% - Bottom edge extends lower because the label/padding is larger
+% - Section title is left-aligned with a two-tone divider line below
+% =========================================================================
+\newcommand{\makesectionframe}{%
+  \begin{frame}
+    \begin{tikzpicture}[remember picture, overlay]
+      % 1. Upper-left label node: anchored at north west to match normal slide top edge (-0.28cm)
+      \node[
+        anchor=north west,
+        inner xsep=0pt,
+        inner ysep=0.38cm,
+        text=white,
+        font=\titlefont\Large\bfseries
+      ] (secnum) at ([xshift=1.4cm, yshift=-0.28cm]current page.north west) {\MakeUppercase{Section \thesection}};
+
+      \begin{pgfonlayer}{background}
+        % Larger dark blue parallelogram stretching from the left edge
+        \fill[hcmutblue]
+          (current page.north west |- secnum.south) --
+          ([xshift=0.60cm]secnum.south east) --
+          ([xshift=1.25cm]secnum.north east) --
+          (current page.north west |- secnum.north) -- cycle;
+
+        % Parallel diagonal light blue stripe
+        \fill[hcmutcyan]
+          ([xshift=0.72cm]secnum.south east) --
+          ([xshift=1.08cm]secnum.south east) --
+          ([xshift=1.73cm]secnum.north east) --
+          ([xshift=1.37cm]secnum.north east) -- cycle;
+      \end{pgfonlayer}
+
+      % 2. Left-aligned section title with a two-tone line below
+      \node[
+        anchor=west,
+        align=left,
+        inner sep=0pt,
+        text width=\paperwidth-2.8cm
+      ] at ([xshift=1.4cm, yshift=-0.15cm]current page.west) {%
+        {\titlefont\huge\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+          \MakeUppercase{\insertsectionhead}\par
+        }%
+        \vspace{0.25cm}%
+        \begin{tikzpicture}
+          \fill[hcmutblue] (0,0) rectangle (2.2cm, 2pt);
+          \fill[hcmutcyan] (2.25cm,0) rectangle (\linewidth, 1pt);
+        \end{tikzpicture}%
+      };
+    \end{tikzpicture}
+  \end{frame}
+}
+% REUSABLE COVER SLIDE TEMPLATE (Used for both First and Last Slides)
+% =========================================================================
+\newcommand{\makecoverframe}[1]{%
+  {%
+    \usebackgroundtemplate{%
+      \includegraphics[width=\paperwidth,height=\paperheight]{\themeroot images/backgrounds/cover-background.pdf}%
+    }%
+    \begin{frame}[plain]
+      \centering
+      \begin{minipage}[c][0.90\paperheight][s]{0.80\textwidth}
+        \centering
+
+        % 1. Upper-most line: Centered VNU & BK logos
+        \vspace*{0.15cm}
+        \includegraphics[height=0.75cm]{\themeroot images/logos/vnu-logo-name-side.png}%
+        \hspace{0.1cm}%
+        \includegraphics[height=0.75cm]{\themeroot images/logos/bk-logo.png}\par
+
+        \vfill
+
+        % 2. Middle content
+        #1
+
+        \vfill
+
+        % 3. Bottom-most university system & university lines
+        {\scriptsize\color{hcmutblue}%
+          VIETNAM NATIONAL UNIVERSITY OF HO CHI MINH CITY\\[2pt]
+          \textbf{HO CHI MINH CITY UNIVERSITY OF TECHNOLOGY}\par
+        }
+        \vspace*{0.1cm}
+      \end{minipage}
+    \end{frame}
+  }%
+}
+
+% =========================================================================
+% FIGURE SLIDE: one figure, diagram or chart, with an optional note below
+%   \makefigureframe[note]{Title}{figure}
+% =========================================================================
+\newcommand{\makefigureframe}[3][]{%
+  \begin{frame}{#2}
+    \centering
+    #3\par
+    \if\relax\detokenize{#1}\relax\else\vspace{0.15cm}#1\fi
+  \end{frame}
+}
+
+% =========================================================================
+% REFERENCE TIER: \referencetier at the start of a slide sets the body one size
+% smaller. Slides without it are Spoken slides.
+% =========================================================================
+\newcommand{\referencetier}{\small}
+
+% Reference list: numbered entries in the body colours; "II" only from the second page on
+\setbeamertemplate{frametitle continuation}[from second]
+\setbeamertemplate{bibliography item}{\insertbiblabel}
+\setbeamercolor{bibliography item}{fg=hcmutblue}
+\setbeamercolor{bibliography entry author}{fg=black}
+\setbeamercolor{bibliography entry title}{fg=black}
+\setbeamercolor{bibliography entry location}{fg=black}
+\setbeamercolor{bibliography entry note}{fg=black}
