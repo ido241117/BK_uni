@@ -146,6 +146,366 @@
 \end{frame}
 
 % ---------------------------------------------------------
+% 1.2 Existing Systems: international systems, and the gap they leave
+% ---------------------------------------------------------
+\begin{frame}{1.2. Existing Systems: International}
+  \referencetier
+  \begin{datatable}{l|l|l|X}
+    \headrow \headcell{System} & \headcell{Generates plan} & \headcell{Validates plan} & \headcell{Rule encoding} \\
+             PeopleSoft      & Not documented               & \passmark{} Yes              & Setup pages \\
+    \tintrow HighPoint       & \passmark{} Yes              & \passmark{} Via PeopleSoft   & From PeopleSoft \\
+             uAchieve        & \failmark{} Single term only & \passmark{} Yes              & uAchieve encodings \\
+    \tintrow Workday Student & Not mentioned                & \passmark{} Yes              & Eligibility rules \\
+             Degree Works    & \failmark{} Built by users   & \passmark{} Yes              & Scribe language \\
+    \tintrow Smart Plan      & \passmark{} Draft plan       & \passmark{} Via Degree Works & From Degree Works \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  {\normalsize No tool documents \textbf{which rules together} make a request impossible.\par}
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: based only on each system's official documents and website. We could not access
+    the systems and have not used any of them.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.2 Existing Systems (continued): Vietnamese systems
+% ---------------------------------------------------------
+\begin{frame}{1.2. Existing Systems: Vietnam}
+  \begin{datatable}{l|X|X}
+    \headrow \headcell{System} & \headcell{What it does} & \headcell{Study plans} \\
+             Edusoft Web (IU)            & Checks registration requests  & \failmark{} Does not plan ahead \\
+    \tintrow UEH Advisor Platform        & Supports the advising process & \failmark{} Does not generate plans \\
+             AI Training Assistant (CMC) & Answers students' questions   & Reported to help, no formal checking described \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  Dedicated academic planning platforms remain \textbf{scarce} in Vietnam.
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: based only on each system's official documents and website, and a news article for CMC.
+    We could not access the systems and have not used any of them.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.2 Related Work: the six families of course recommendation
+% ---------------------------------------------------------
+\begin{frame}{1.2. Related Work: Course Recommendation}
+  \referencetier
+  \begin{datatable}{l|l|l|X}
+    \headrow \headcell{Approach} & \headcell{Knowledge from} & \headcell{Strength} & \headcell{Limitation} \\
+             Collaborative filtering  & Similar students          & Peer experience          & Needs past data \\
+    \tintrow Content-based, NLP       & Course descriptions       & No history needed        & Ignores rules \\
+             Prediction-based         & Predicted grades          & Ranks by success         & Needs past grades \\
+    \tintrow \textbf{Knowledge-based} & \textbf{Curriculum rules} & \textbf{Valid by design} & \textbf{Rule upkeep} \\
+             Large language model     & Pretrained model          & Natural dialogue         & May break rules \\
+    \tintrow Hybrid LLM and logic     & Rules and LLM             & Rules and dialogue       & Needs encoded rules \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  {\normalsize Data-driven approaches dominate, but \textbf{do not know the rules}.\par}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.2 Related Work (continued): findings of the reviews, and what they mean at HCMUT
+% ---------------------------------------------------------
+\begin{frame}{1.2. Related Work: What the Reviews Show}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \numbercard{26 of 35}{studies in one review use collaborative filtering or machine learning}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \numbercard{81.5\%}{of studies in another review were evaluated only offline}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.15cm}
+  \sourcenote{Algarni and Sheldon (2023); Alloug et al. (2026)}
+
+  \vspace{0.3cm}
+
+  \begin{infocard}{Our project at HCMUT}
+    \failmark{} No historical student records\par
+    \vspace{2pt}
+    \passmark{} Curriculum and registration rules are available\par
+    \vspace{5pt}
+    \textbf{\color{hcmutblue}A rule-based approach fits what we have.}
+  \end{infocard}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.2 Related Work (continued): four ways to model degree planning
+% ---------------------------------------------------------
+\begin{frame}{1.2. Related Work: Constraint-based Planning}
+  \referencetier
+  \begin{datatable}{l|l|X|X}
+    \headrow \headcell{Approach} & \headcell{Rules written as} & \headcell{Strength} & \headcell{Limitation} \\
+             Logic programs (ASP) & General rules and facts & Close to the regulations' wording & Explanation often left out \\
+    \tintrow ILP / MILP           & Linear constraints      & Proves a plan is optimal          & AND/OR rules converted by hand \\
+             CSP / CP             & Logical constraints     & Handles AND/OR rules directly     & Speed depends on the model \\
+    \tintrow Graphs and search    & Courses as nodes        & Intuitive                         & Too many paths to list \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  {\normalsize All assign courses to semesters so that the plan \textbf{follows the regulations}.\par}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.2 Related Work (continued): explaining an infeasible request (MUS and MCS)
+% ---------------------------------------------------------
+\begin{frame}{1.2. Related Work: When No Plan Is Possible}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=explain]{“Which rules conflict?”}
+        \textbf{Minimal unsatisfiable subset (MUS)}\par
+        \vspace{3pt}
+        A minimal set of rules that cannot all hold together
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=explain]{“What must I give up?”}
+        \textbf{Minimal correction set (MCS)}\par
+        \vspace{3pt}
+        A minimal set of rules to remove so that a plan exists
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+
+  Both ideas are standard, but \textbf{rarely applied} to course planning.
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.2 Summary: the four questions, and what is not yet combined for HCMUT
+% ---------------------------------------------------------
+\begin{frame}{1.2. What Is Still Missing}
+  \centering
+  \begin{tikzpicture}[
+    question/.style={anchor=north west, text width=2.5cm, minimum height=2.2cm}
+  ]
+    \node[diagram box outline, question] (left) at (0,0) {\diagramhead{What do I have left?}myBK report};
+    \node[diagram box outline, question] (take) at (3.37,0) {\diagramhead{What should I take?}Recommender};
+    \node[diagram box outline, question] (time) at (6.74,0) {\diagramhead{Can I finish on time?}Planner};
+    \node[diagram box, question] (change) at (10.11,0) {\diagramhead{What can I change?}Rarely answered};
+
+    % Bracket: the four questions together
+    \draw[hcmutcyan, line width=1.2pt]
+      ([yshift=-0.2cm]left.south west) -- ([yshift=-0.35cm]left.south west)
+      -- node[below=3pt, text=hcmutblue, font=\bfseries] {Not yet combined for HCMUT}
+         ([yshift=-0.35cm]change.south east) -- ([yshift=-0.2cm]change.south east);
+  \end{tikzpicture}
+
+  \vspace{0.5cm}
+
+  \raggedright
+  We aim for \textbf{one set of rules} that works with different solvers, lets us check their plans
+  independently, and traces conflicts back to the \textbf{student's choices}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.3 Problem Statement: the student's question and the four challenges in answering it
+% ---------------------------------------------------------
+\begin{frame}{1.3. Problem Statement}
+  \begin{infocard}{The student's question}
+    \textbf{\color{titledarkblue}“Can I take the courses I want next semester and still graduate on time?
+      If not, what can I change?”}
+  \end{infocard}
+
+  \vspace{0.3cm}
+
+  \eyebrow{Four challenges}
+
+  \begin{enumerate}
+    \item \textbf{Rules:} which ones apply to this programme and intake?
+    \item \textbf{Progress:} what does this student still need to complete?
+    \item \textbf{Path:} do course order, offerings and credit limits all fit?
+    \item \textbf{Explanation:} which requests conflict with which rules?
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.4 Proposed Approach: PODS in four steps, one for each challenge of 1.3
+% ---------------------------------------------------------
+\begin{frame}{1.4. Proposed Approach}
+  \begingroup\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+    PODS: Planning Optimized Degree-path System\par
+  \endgroup
+
+  \vspace{0.45cm}
+
+  \centering
+  \begin{tikzpicture}[
+    podsstep/.style={diagram box, anchor=north west, text width=2.2cm, minimum height=2.7cm}
+  ]
+    \node[podsstep] (rules) at (0,0) {\diagramhead{1. Rules}One format for every programme and intake};
+    \node[podsstep] (progress) at (3.48,0) {\diagramhead{2. Progress}myBK record matched to the curriculum};
+    \node[podsstep] (path) at (6.96,0) {\diagramhead{3. Path}Which courses, and in which semester};
+    \node[podsstep] (explain) at (10.44,0) {\diagramhead{4. Explain}Why this plan, or what to change};
+
+    \draw[diagram arrow] (rules) -- (progress);
+    \draw[diagram arrow] (progress) -- (path);
+    \draw[diagram arrow] (path) -- (explain);
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+
+  \raggedright
+  Each step answers one of the \textbf{four challenges}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.4 Proposed Approach (continued): one problem, two solvers, one independent validator
+% ---------------------------------------------------------
+\begin{frame}{1.4. Proposed Approach: Two Solvers}
+  \centering
+  \begin{tikzpicture}[
+    part/.style={text width=3.1cm, minimum height=1.6cm}
+  ]
+    \node[diagram box outline, part] (input) at (0,0) {\diagramhead{Same input}Curriculum, record, requests, preferences};
+    \node[diagram box, part] (cpsat) at (4.75,1.1) {\diagramhead{CP-SAT}Boolean variables, linear constraints};
+    \node[diagram box, part] (asp) at (4.75,-1.1) {\diagramhead{ASP (clingo)}Facts and rules};
+    \node[diagram box outline, part] (check) at (9.5,0) {\diagramhead{Validator}Checks every plan independently};
+
+    \draw[diagram arrow] (input.east) -- (cpsat.west);
+    \draw[diagram arrow] (input.east) -- (asp.west);
+    \draw[diagram arrow] (cpsat.east) -- (check.west);
+    \draw[diagram arrow] (asp.east) -- (check.west);
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+
+  \raggedright
+  We compare \textbf{feasibility}, \textbf{objective values} and \textbf{running time}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.4 Proposed Approach (continued): two methods for an infeasible request
+% ---------------------------------------------------------
+\begin{frame}{1.4. Proposed Approach: When No Plan Exists}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=methods]{Formal method}
+        Finds the rules and requests that \textbf{conflict}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=methods]{Heuristic method}
+        Tests \textbf{one change at a time} to see if a plan exists
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+
+  PODS suggests a change only if the planner \textbf{finds a plan} with it.
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: the heuristic can miss solutions that need several changes together.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.5 Objectives: the overall objective and the seven goals in three groups
+% ---------------------------------------------------------
+\begin{frame}{1.5. Objectives}
+  \begingroup\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+    Help students build, understand and adjust degree plans.\par
+  \endgroup
+
+  \vspace{0.45cm}
+
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=goals, fontupper=\small]{Common goals}
+        \textbf{\color{hcmutblue}CG1}\hspace{0.4em}Compliant degree plans
+        \par\vspace{5pt}
+        \textbf{\color{hcmutblue}CG2}\hspace{0.4em}Rule-grounded explanations
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=goals, fontupper=\small]{Research goals}
+        \textbf{\color{hcmutblue}RG1}\hspace{0.4em}Represent different curricula
+        \par\vspace{5pt}
+        \textbf{\color{hcmutblue}RG2}\hspace{0.4em}One formulation for any solver
+        \par\vspace{5pt}
+        \textbf{\color{hcmutblue}RG3}\hspace{0.4em}Two solvers, compared
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=goals, fontupper=\small]{System goals}
+        \textbf{\color{hcmutblue}SG1}\hspace{0.4em}Curriculum rules and data
+        \par\vspace{5pt}
+        \textbf{\color{hcmutblue}SG2}\hspace{0.4em}Student progress
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.6 Scope: what this phase covers and what it leaves out
+% ---------------------------------------------------------
+\begin{frame}{1.6. Scope}
+  \referencetier
+  {\normalsize This phase covers the \textbf{Computer Science curriculum at HCMUT}.\par}
+
+  \vspace{0.3cm}
+
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=scope]{In scope}
+        \begin{itemize}
+          \item Web app for students and administrators
+          \item Course plans through to graduation
+          \item Explanations and possible changes
+          \item Tests on synthetic records, and one real student record
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[plain, equal height group=scope]{Out of scope}
+        \begin{itemize}
+          \item Official registration and timetables
+          \item Direct connection to myBK
+          \item Formal approval of plans by advisors
+          \item Mobile app
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% 1.7 Significance: scientific and practical
+% ---------------------------------------------------------
+\begin{frame}{1.7. Significance}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \eyebrow{Scientific}
+      \begin{itemize}
+        \item \textbf{Rules} kept separate from the search for a plan
+        \item \textbf{One definition} of a valid plan
+        \item \textbf{CP-SAT and ASP} compared on the same inputs
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \eyebrow{Practical}
+      \begin{itemize}
+        \item \textbf{Students} compare choices before they register
+        \item \textbf{Administrators} catch errors in curriculum data
+        \item \textbf{Advisors} get a starting point for discussion
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
 % Last Slide: Ending Slide (Reusing Title Slide Format)
 % ---------------------------------------------------------
 \makecoverframe{%
