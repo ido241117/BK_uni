@@ -16,6 +16,7 @@ The fonts come from TeX packages, so there are no font files to download:
 | Source Code Pro | `sourcecodepro` |
 | Fira Math | `firamath` |
 | Latin Modern Math | `lm-math` |
+| Font Awesome 5 (icons) | `fontawesome5` |
 
 MiKTeX can install missing packages during the first build. To install them yourself, use MiKTeX Console, or `tlmgr install <package>` on TeX Live.
 

@@ -29,7 +29,7 @@ The deck mixes two tiers. Slides are Spoken unless the content needs Reference, 
 Use 2–3 element types per slide.
 
 - **Counts:** box, card, table, diagram or figure, chart, code, list, formula.
-- **Does not count:** slide title, eyebrow, dividing line, note, source, legend, mark, badge.
+- **Does not count:** slide title, eyebrow, dividing line, note, source, legend, mark, badge, icon in a line of text.
 
 Two boxes of the same kind count as one type.
 
@@ -40,7 +40,7 @@ Use only these six. A new size needs a reason.
 | Size | Used for |
 |---|---|
 | `\huge` | Section name, number on a number card |
-| `\Large` | Opening and ending titles, section label, one-sentence statement |
+| `\Large` | Opening and ending titles, section label, one-sentence statement, label on an icon card |
 | `\large` | Slide title, headline in a diagram |
 | `\normalsize` | Body text on Spoken slides, box titles |
 | `\small` | Body text on Reference slides, tables, charts, code, notes |
@@ -55,6 +55,7 @@ Use only these six. A new size needs a reason.
 | Maths | Fira Math, scaled to match Source Sans 3 | `$...$` |
 | Script letters in maths | Latin Modern Math | `\mathcal{R}` |
 | Code | Source Code Pro | `codebox`, `\texttt` |
+| Icons | Font Awesome 5 Solid | `\icon`, `\iconcard` |
 
 - Build with XeLaTeX or LuaLaTeX.
 - The fonts come from TeX packages, listed in `README.md`, so the project holds no font files.
@@ -261,6 +262,39 @@ One large number with its information below. Cards on the same slide get equal h
 ```latex
 \numbercard{128}{credits required for the degree}
 ```
+
+### Icons
+
+One style only: Font Awesome 5, solid, in `hcmutblue`. Find the names at fontawesome.com/v5; use free solid icons.
+
+An **icon card** is a large icon on a blue square with a large label, for a slide that introduces up to three people or things. Put the cards in columns with the `[t]` option, and break long labels with `\\`.
+
+```latex
+\begin{columns}[t, onlytextwidth]
+  \begin{column}{0.32\textwidth}
+    \iconcard{user-graduate}{Students}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \iconcard{user-cog}{Data\\administrators}
+  \end{column}
+\end{columns}
+```
+
+An **icon in a line of text** takes the size of the text around it.
+
+```latex
+\icon{user-graduate} Students
+```
+
+- Always put a word with an icon.
+- One icon means one thing in the whole deck. Add new ones to the table below.
+- For outcomes, use the pass, warn and fail marks instead.
+
+| Icon | Meaning |
+|---|---|
+| `user-graduate` | Students |
+| `user-cog` | Data administrators |
+| `university` | Office of Academic Affairs |
 
 ### Stage flow
 

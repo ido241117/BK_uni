@@ -1,6 +1,7 @@
 % =========================================================================
 % PRESENTATION CONFIGURATION SUMMARY
-% - Fonts       : Source Sans 3 (titles and body), Fira Math (maths), Source Code Pro (code)
+% - Fonts       : Source Sans 3 (titles and body), Fira Math (maths), Source Code Pro (code),
+%                 Font Awesome 5 Solid (icons)
 % - Brand Colors: Primary Deep Blue   = {RGB}{3, 43, 145}   (#032B91)
 %                 Secondary Cyan Blue = {RGB}{20, 136, 219} (#1488DB)
 %                 Title Dark Navy     = {RGB}{4, 4, 58}     (#04043A)
@@ -102,6 +103,7 @@
 \usetikzlibrary{arrows.meta, shadows}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
+\usepackage{fontawesome5}
 \usepackage{booktabs}
 \usepackage{colortbl}
 \usepackage{tabularx}
@@ -356,6 +358,24 @@
     \vspace{3pt}
     {\small\color{titledarkblue}#3\par}
   \end{tcolorbox}%
+}
+
+% -------------------------------------------------------------------------
+% Icons: Font Awesome 5, always the solid version and always hcmutblue. Names: fontawesome.com/v5
+% -------------------------------------------------------------------------
+% Icon in a line of text; the fixed width keeps the words after it aligned: \icon{name}
+\newcommand{\icon}[1]{\makebox[1.5em][c]{\color{hcmutblue}\faIcon[solid]{#1}}}
+
+% Icon card, a large icon on a blue square with a large label below: \iconcard{name}{Label}
+% Put the cards in columns with the [t] option, so that the squares line up.
+\newcommand{\iconcard}[2]{%
+  {\centering
+  \begin{tikzpicture}[baseline=(tile.north)]
+    \node[fill=hcmutblue, text=white, inner sep=0pt, minimum size=2.8cm] (tile)
+      {\fontsize{44}{44}\selectfont\faIcon[solid]{#1}};
+  \end{tikzpicture}\par
+  \vspace{0.3cm}
+  {\titlefont\Large\bfseries\color{titledarkblue}#2\par}}%
 }
 
 % -------------------------------------------------------------------------

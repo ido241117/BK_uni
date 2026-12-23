@@ -505,6 +505,75 @@
   \end{columns}
 \end{frame}
 
+% =========================================================
+% SECTION 2: PROBLEM AND SYSTEM ANALYSIS
+% =========================================================
+\section{Problem and System Analysis}
+\makesectionframe
+
+% ---------------------------------------------------------
+% 2.1 Academic Planning Domain: the three inputs of a plan, and what makes it feasible
+% ---------------------------------------------------------
+\begin{frame}{2.1. Academic Planning Domain}
+  \centering
+  \begin{tikzpicture}[
+    source/.style={diagram box outline, text width=7.3cm, minimum height=1.35cm}
+  ]
+    \node[source] (rules) at (0,1.65) {\diagramhead{Regulations}What to complete, and when courses can be taken};
+    \node[source] (record) at (0,0) {\diagramhead{Academic record}Passed, in progress, failed, not yet taken};
+    \node[source] (scenario) at (0,-1.65) {\diagramhead{Scenario}Fixed requests, preferences, assumptions};
+    \node[diagram box, text width=3.3cm, minimum height=2.2cm] (plan) at (7.35,0)
+      {\diagramhead{Feasible plan}Meets the rules and fixed requests, but may miss a preference};
+
+    \draw[diagram arrow] (rules.east) -- (plan.west);
+    \draw[diagram arrow] (record.east) -- (plan.west);
+    \draw[diagram arrow] (scenario.east) -- (plan.west);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  When students compare plans, only the \textbf{scenario} changes.
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Requirements Analysis: the three stakeholders
+% ---------------------------------------------------------
+\begin{frame}{2.2. Requirements Analysis: Stakeholders}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \iconcard{user-graduate}{Students}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \iconcard{user-cog}{Data\\administrators}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \iconcard{university}{Office of\\Academic Affairs}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Requirements Analysis (continued): the stakeholders' needs and responsibilities
+% ---------------------------------------------------------
+\begin{frame}{2.2. Requirements Analysis: Stakeholders}
+  \begin{datatable}{l|l|X|X}
+    \headrow \headcell{Stakeholder} & \headcell{Type} & \headcell{Needs} & \headcell{Responsible for} \\
+             Students                   & Direct   & To compare paths to graduation            & Choosing the courses to register for \\
+    \tintrow Data administrators        & Direct   & To find missing or conflicting data       & Curriculum data in PODS \\
+             Office of Academic Affairs & Indirect & Advice not mistaken for official rules    & Publishing the official rules \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  A student's change affects \textbf{one scenario}. A data correction can affect
+  \textbf{every student} on that curriculum.
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: in this project, a student developer acts as the data administrator, using public sources.}
+\end{frame}
+
 % ---------------------------------------------------------
 % Last Slide: Ending Slide (Reusing Title Slide Format)
 % ---------------------------------------------------------
