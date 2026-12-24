@@ -26,7 +26,43 @@
 
 % --- Layout: section divider -----------------------------------------
 \section{Layouts}
-\makesectionframe
+\makesectionframe[One line that links to the previous section]
+
+% --- Layout: content slide -------------------------------------------
+\begin{frame}{2.1. Content slide}
+  \eyebrow{The topic of this slide}
+  \begin{itemize}
+    \item The title is the number and title of the report's section
+    \item The eyebrow names the topic
+  \end{itemize}
+
+  \vspace{0.3cm}
+
+  A closing sentence with the \textbf{key words} in bold. \hfill \detaillink{details}{Details}
+\end{frame}
+
+% --- Layout: question map (\questionmap in slides.tex) ----------------
+\begin{frame}{Question map}
+  \centering
+  \begin{tikzpicture}[
+    other/.style={diagram box outline, text width=4.9cm, minimum height=1.5cm},
+    current/.style={diagram box, text width=4.9cm, minimum height=1.5cm}
+  ]
+    \node[other] (problem) at (0,0) {\diagramhead{What is the problem?}4.1 Inputs, curriculum, rules};
+    \node[current] (model) at (7.3,0) {\diagramhead{How do we model it?}4.2 Regulations, 4.3 CSP};
+    \node[other] (solve) at (7.3,-2.4) {\diagramhead{How do we solve it?}4.4 clingo and CP-SAT};
+    \node[other] (explain) at (0,-2.4) {\diagramhead{What if no plan exists?}4.5 Explanation and repair};
+
+    \draw[diagram arrow] (problem) -- (model);
+    \draw[diagram arrow] (model) -- (solve);
+    \draw[diagram arrow] (solve) -- (explain);
+  \end{tikzpicture}
+
+  \vspace{0.6cm}
+
+  \raggedright
+  Credits, choices and relations all matter, so every rule must be written \textbf{precisely}.
+\end{frame}
 
 % --- Layout: formal statement, Spoken ------------------------------------
 \begin{frame}{Formal statement: Spoken}
@@ -126,6 +162,26 @@
   \end{columns}
 \end{frame}
 
+% --- Layout: diagram slide -----------------------------------------------
+\makediagramframe[Account and access use cases]
+  {Diagram slide}{Account and access}{2-uc-account}
+
+% --- Layout: screenshot --------------------------------------------------
+\begin{frame}{Screenshot}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \framedfigure[trim=840 265 35 410, clip]{\linewidth}{\themeroot images/ui/compare.png}{Aligned comparison metrics and the coverage note for the faculty reference}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \eyebrow{Plan comparison}
+      \begin{itemize}
+        \item \textbf{Same measures} for both plans
+        \item Green marks the better value
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 % --- Layout: references list ---------------------------------------------
 \begin{frame}[allowframebreaks]{References}
   \referencetier
@@ -197,6 +253,27 @@
   \end{columns}
 \end{frame}
 
+% --- Three casual boxes ----------------------------------------------
+\begin{frame}{Three casual boxes}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=three, fontupper=\small]{Fixed request\strut}
+        A later plan fails.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=three, fontupper=\small]{Preference\strut}
+        A plan may miss it.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=three, fontupper=\small]{Assumption\strut}
+        If it is wrong, later courses may move.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 % --- Formal box ----------------------------------------------------------
 \begin{frame}{Formal box}
   \begin{formalbox}{Remark}{Repairs and explanations}
@@ -222,6 +299,36 @@
   }
 \end{frame}
 
+% --- Bracket and semester tiles (tile styles as in slides.tex) ---------
+\tikzset{
+  semester head/.style={font=\titlefont\normalsize\bfseries, text=hcmutblue},
+  tile/.style={diagram box outline, align=flush center, text width=1.55cm, minimum height=0.62cm, inner sep=0.08cm},
+  key tile/.style={diagram box, align=flush center, minimum height=1cm, text width=2.1cm, inner sep=0.1cm},
+  failed tile/.style={key tile, draw=failred, fill=white, text=failred, dashed}
+}
+\begin{frame}{Bracket and semester tiles}
+  \centering
+  \begin{tikzpicture}
+    \node[diagram box outline, text width=3.5cm] (first) at (0,0) {\diagramhead{Graduation}Still on time?};
+    \node[diagram box outline, text width=3.5cm] (last) at (4.6,0) {\diagramhead{Course offering}When is it offered?};
+    \draw[hcmutcyan, line width=1.2pt]
+      ([yshift=-0.2cm]first.south west) -- ([yshift=-0.35cm]first.south west)
+      -- node[below=3pt, text=hcmutblue, font=\bfseries] {Degree audit}
+         ([yshift=-0.35cm]last.south east) -- ([yshift=-0.2cm]last.south east);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \begin{tikzpicture}
+    \foreach \x/\s in {0/261, 3.2/262, 6.4/271} { \node[semester head] at (\x,1) {\s}; }
+    \node[failed tile] (failed) at (0,0) {Project\\failed};
+    \node[key tile] (retaken) at (3.2,0) {Project\\retaken};
+    \node[tile] (thesis) at (6.4,0) {Thesis};
+    \draw[diagram arrow] (failed) -- (retaken);
+    \draw[diagram arrow] (retaken) -- (thesis);
+  \end{tikzpicture}
+\end{frame}
+
 % --- Usual table ---------------------------------------------------------
 \begin{frame}{Usual table}
   \begin{datatable}{X|r|r|r|r}
@@ -244,7 +351,7 @@
 \end{frame}
 
 % --- Cards ---------------------------------------------------------------
-\begin{frame}{Cards}
+\begin{frame}[label=cards]{Cards}
   \begin{columns}[T, onlytextwidth]
     \begin{column}{0.31\textwidth}
       \numbercard{128}{credits required for the degree}
@@ -261,6 +368,12 @@
 
   \begin{infocard}{Information card}
     An exact solver can prove that a plan is optimal or that none exists.
+  \end{infocard}
+
+  \vspace{0.2cm}
+
+  \begin{infocard}[notitle]{}
+    {\titlefont\Large\bfseries\color{titledarkblue} An information card without a label\par}
   \end{infocard}
 \end{frame}
 
@@ -284,6 +397,40 @@
   \quad \icon{university} Office of Academic Affairs
 \end{frame}
 
+% --- Small icon cards ----------------------------------------------------
+\begin{frame}{Small icon cards}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[details]{bullseye}{NFR-1}{Correctness and\\consistency}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{lightbulb}{NFR-2}{Explainability and\\transparency}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{shield-alt}{NFR-3}{Security and\\privacy}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{database}{NFR-4}{Data\\integrity}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% --- Flashback and detail link -------------------------------------------
+\begin{frame}{Flashback and detail link}
+  \eyebrow{Back to an earlier slide}
+  \flashback[cards]{history}{\textbf{From the Cards slide:} an exact solver can prove that no plan exists.}
+
+  \vspace{0.3cm}
+
+  \eyebrow{Back to the student we follow}
+  \flashback{user-graduate}{\textbf{Our student:} graduate by 262, at most 18 credits.}
+
+  \vspace{0.3cm}
+
+  \eyebrow{On to the details}
+  \detaillink{outcome-marks}{All outcome marks}
+\end{frame}
+
 % --- Code box ------------------------------------------------------------
 \begin{frame}[fragile]{Code box}
 \begin{codebox}{ASP}{The credits of a semester stay within the limit}
@@ -295,6 +442,28 @@ viol(cap,S,0) :- usable(S), load_cap(S,M),
 \sourcenote{Report, Table 44}
 \end{frame}
 
+% --- Two code boxes ------------------------------------------------------
+\begin{frame}[fragile]{Two code boxes}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+\begin{codebox}{ASP}{ASP planner (clingo)\strut}
+viol(m3,(C,K),S) :-
+   att(C,S), pre(C,K,_),
+   not pre_ok(C,K,S).
+\end{codebox}
+      Names each \textbf{broken} rule
+    \end{column}
+    \begin{column}{0.485\textwidth}
+\begin{codebox}{Python}{CP-SAT model\strut}
+for i in sems:
+  model.add(attempt[c,i]
+    <= before(r,i))
+\end{codebox}
+      States what must \textbf{hold}
+    \end{column}
+  \end{columns}
+\end{frame}
+
 % --- Line chart ----------------------------------------------------------
 \makefigureframe[\sourcenote{Report, Table 30}]{Line chart}{%
   \begin{tikzpicture}
@@ -303,6 +472,30 @@ viol(cap,S,0) :- usable(S), load_cap(S,M),
       \addplot coordinates {(11,12) (15,9) (18,8) (25,6)};
       \addplot coordinates {(11,9) (15,7) (18,6) (25,4)};
       \legend{Degree, Specialized project}
+    \end{axis}
+  \end{tikzpicture}%
+}
+
+% --- Horizontal bars, from hcmut chart -------------------------------------
+\makefigureframe{Horizontal bars}{%
+  \begin{tikzpicture}
+    \begin{axis}[hcmut chart, xbar, width=11cm, height=4.6cm, xmin=0, xmax=22, bar width=12pt,
+      ymajorgrids=false, xmajorgrids, y dir=reverse, ytick={1,2,3}, enlarge y limits=0.3, nodes near coords,
+      yticklabels={no-prerequisite, no-offering, retake-not-forced}, xlabel={Rows failed, of 191}]
+      \addplot[fill=hcmutblue, draw=none] coordinates {(16,1) (20,2) (11,3)};
+    \end{axis}
+  \end{tikzpicture}%
+}
+
+% --- Curves from a file --------------------------------------------------
+\makefigureframe{Curves from a file}{%
+  \begin{tikzpicture}
+    \begin{axis}[hcmut lines, const plot, no marks, xmode=log, width=11cm, xmin=0.1, xmax=61, ymax=150,
+      xtick={0.1,1,10,60}, xticklabels={0.1,1,10,60}, minor x tick num=0, ytick={0,50,100},
+      xlabel={Seconds}, ylabel={Runs proven (A, core)}]
+      \addplot table {\themeroot charts/proven-A-core-asp.dat};
+      \addplot table {\themeroot charts/proven-A-core-cpsat.dat};
+      \legend{ASP planner, CP-SAT}
     \end{axis}
   \end{tikzpicture}%
 }
@@ -322,7 +515,7 @@ viol(cap,S,0) :- usable(S), load_cap(S,M),
 \end{frame}
 
 % --- Outcome marks -------------------------------------------------------
-\begin{frame}{Outcome marks}
+\begin{frame}[label=outcome-marks]{Outcome marks}
   \begin{datatable}{X|c|c}
     \headrow \headcell{Registering for CO4029} & \headcell{With CO3335} & \headcell{Without CO3335} \\
              Milestone: at least 90 credits & \passmark & \passmark \\
@@ -330,6 +523,10 @@ viol(cap,S,0) :- usable(S), load_cap(S,M),
   \end{datatable}
 
   \sourcenote{Report, Table 40}
+
+  \vspace{0.3cm}
+
+  \passmark{} satisfied \quad \warnmark{} at risk \quad \failmark{} violated
 \end{frame}
 
 % --- Outcome boxes and badges --------------------------------------------
@@ -362,5 +559,16 @@ viol(cap,S,0) :- usable(S), load_cap(S,M),
   \vspace{0.35cm}
   {\normalsize\color{hcmutblue}\bfseries Questions \& Discussion\par}
 }
+
+% --- Layout: appendix ------------------------------------------------
+\appendix
+\section{Appendix example}
+\makesectionframe
+
+\begin{frame}[label=details]{Appendix slide}
+  \referencetier
+  \eyebrow{NFR-1: Correctness and Consistency}
+  Slides for questions, with their own page numbers. The small icon card and the detail link lead here.
+\end{frame}
 
 \end{document}

@@ -55,7 +55,7 @@ Use only these six. A new size needs a reason.
 | Maths | Fira Math, scaled to match Source Sans 3 | `$...$` |
 | Script letters in maths | Latin Modern Math | `\mathcal{R}` |
 | Code | Source Code Pro | `codebox`, `\texttt` |
-| Icons | Font Awesome 5 Solid | `\icon`, `\iconcard` |
+| Icons | Font Awesome 5 Solid | `\icon`, `\iconcard`, `\smalliconcard` |
 
 - Build with XeLaTeX or LuaLaTeX.
 - The fonts come from TeX packages, listed in `README.md`, so the project holds no font files.
@@ -109,14 +109,33 @@ Lists the `\section` names automatically.
 \makesectionframe
 ```
 
+To link to the previous section, add one short line: `\makesectionframe[From the problem to what the system must do]`.
+
 ### Content slide
 
 The title goes in the ribbon, in uppercase. The footer is automatic: section number and name, short title, date and page number.
 
 ```latex
-\begin{frame}{Title}
+\begin{frame}{2.1. Planning Scenarios}
+  \eyebrow{What a scenario describes}
   Content
+
+  \vspace{0.3cm}
+
+  A closing sentence with the \textbf{key words} in bold. \hfill \detaillink{all-rules}{All rules}
 \end{frame}
+```
+
+- **Title:** the number and title of the report's section, such as `4.1. The Planning Problem`. Slides on the same section share the title.
+- **Eyebrow:** the topic of this slide, first in the frame. A short topic can follow the title instead: `1.4. Proposed Approach: Two Solvers`.
+- **Closing sentence:** the one thing to remember, below the content. A flashback can take its place. A link to the details goes at the right end of the line.
+
+### Question map
+
+For a long section: a map of its questions that comes back before each one, with the current question filled. One sentence below leads to it. `\questionmap{number}{sentence}` is defined in `slides.tex` at the start of Section 4, because its questions belong to that section. For another section, copy it and change the boxes.
+
+```latex
+\questionmap{2}{Credits, choices and relations all matter, so every rule must be written \textbf{precisely}.}
 ```
 
 ### Formal statement
@@ -183,6 +202,44 @@ Reference, bullet points, figure and note:
 \end{frame}
 ```
 
+### Diagram slide
+
+One large diagram from `images/diagrams/`, named without `.pdf`. The eyebrow sits beside the ribbon, so the diagram gets almost the whole slide. The optional text below is the diagram's caption, copied from the report. Link to the slide with the diagram's name: `\hyperlink{erd}{...}`.
+
+```latex
+\makediagramframe[Account and access use cases]
+  {2.3. Use Cases}{Account and access}{2-uc-account}
+```
+
+The diagrams come from the report. When the report changes, run `python images/diagrams/update_diagrams.py` instead of editing the PDFs. It splits a tall diagram into parts, shown on slides marked (1/2) and (2/2).
+
+For a diagram too dense to read, use the caption line for links to its close-ups in the appendix:
+
+```latex
+\makediagramframe[Close-ups: \hyperlink{erd-course}{\color{hcmutblue}\textbf{course}}]
+  {3.2. Database Design}{ERD}{erd}
+```
+
+### Screenshot
+
+Screenshots of PODS are in `images/ui/`. Crop to the part you talk about, in a framed figure with the report's caption, beside an eyebrow and up to 3 bullet points. Give the figure 45--65% of the width.
+
+```latex
+\begin{frame}{3.5. User Interface Design}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \framedfigure[trim=840 265 35 410, clip]{\linewidth}{images/ui/compare.png}{Aligned comparison metrics}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \eyebrow{Plan comparison}
+      \begin{itemize}
+        \item \textbf{Same measures} for both plans
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+```
+
 ### References
 
 Always Reference tier. Continues on a new slide when it is full.
@@ -194,6 +251,22 @@ Always Reference tier. Continues on a new slide when it is full.
     \bibitem{hahn2024} S. Hahn et al., ``Reasoning about study regulations in answer set
       programming,'' \emph{Theory and Practice of Logic Programming}, vol. 24, no. 4, 2024.
   \end{thebibliography}
+\end{frame}
+```
+
+### Appendix
+
+Slides for questions go after the ending slide, following `\appendix`. They have their own page numbers, say "Appendix" instead of "Section", and stay out of the table of contents. To link to one, give it a label and use the label in `\smalliconcard`.
+
+```latex
+\appendix
+\section{Requirement Tables}
+\makesectionframe
+
+\begin{frame}[label=fr-1]{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-1: Accounts and Access}
+  Content
 \end{frame}
 ```
 
@@ -224,13 +297,17 @@ A headline row and a content row, for everyday information, statistics and compa
 | `plain` | Quiet information |
 | `pass`, `warn`, `fail` | An outcome |
 
-The same `equal height group` name makes boxes side by side equally tall.
+For boxes side by side:
+
+- The same `equal height group` name makes them equally tall. Use a new name on each slide.
+- `\strut` at the end of every headline makes the title bars equally tall, whatever letters they contain.
+- With three boxes, `fontupper=\small` makes the content one size smaller. The headline keeps its size.
 
 ```latex
 \begin{casualbox}{Headline}
   Content
 \end{casualbox}
-\begin{casualbox}[second, equal height group=compare]{Headline}
+\begin{casualbox}[second, equal height group=compare, fontupper=\small]{Headline\strut}
   Content
 \end{casualbox}
 ```
@@ -247,11 +324,19 @@ One block for every formal statement. Change the kind, not the box: `Definition`
 
 ### Information card
 
-A box with a label on its top edge, for the information to highlight.
+A box with an even thin frame, a drop shadow and a label on its top edge, for the information to highlight.
 
 ```latex
 \begin{infocard}{Label}
   Content
+\end{infocard}
+```
+
+Without a label, for one large statement or question, use the `notitle` option and leave the label empty:
+
+```latex
+\begin{infocard}[notitle]{}
+  {\titlefont\Large\bfseries\color{titledarkblue} One question\par}
 \end{infocard}
 ```
 
@@ -280,6 +365,12 @@ An **icon card** is a large icon on a blue square with a large label, for a slid
 \end{columns}
 ```
 
+A **small icon card** is for an overview of four to eight items: icon, code and label. The optional argument is the label of a frame, which the icon then links to.
+
+```latex
+\smalliconcard[nfr-1]{bullseye}{NFR-1}{Correctness and\\consistency}
+```
+
 An **icon in a line of text** takes the size of the text around it.
 
 ```latex
@@ -292,9 +383,30 @@ An **icon in a line of text** takes the size of the text around it.
 
 | Icon | Meaning |
 |---|---|
+| `user` | Guests |
 | `user-graduate` | Students |
 | `user-cog` | Data administrators |
 | `university` | Office of Academic Affairs |
+| `user-lock` | Account access |
+| `tasks` | Student progress |
+| `book` | Curriculum management |
+| `route` | Roadmap generation |
+| `calendar-alt` | Personal plans |
+| `bullseye` | Correctness and consistency |
+| `lightbulb` | Explainability and transparency |
+| `shield-alt` | Security and privacy |
+| `database` | Data integrity |
+| `tachometer-alt` | Performance and reliability |
+| `wrench` | Maintainability |
+| `hand-pointer` | Usability |
+| `balance-scale` | Comparing plans |
+| `flask` | Trying a scenario |
+| `file-import` | Importing results |
+| `plug` | Solver unavailable |
+| `sign-out-alt` | Signed out |
+| `history` | Flashback to an earlier slide |
+| `sync-alt` | Curriculum changed |
+| `window-restore` | Plan open in another window |
 
 ### Stage flow
 
@@ -316,6 +428,25 @@ TikZ styles for three or more boxes, arrows, and linking lines (no direction).
   \draw[diagram arrow] (in) -- (planner);
   \draw[diagram line] (planner) -- (solver);
 \end{tikzpicture}
+```
+
+A **bracket** names several boxes together. Draw it below them, from the first box to the last:
+
+```latex
+\draw[hcmutcyan, line width=1.2pt]
+  ([yshift=-0.2cm]first.south west) -- ([yshift=-0.35cm]first.south west)
+  -- node[below=3pt, text=hcmutblue, font=\bfseries] {Degree audit}
+     ([yshift=-0.35cm]last.south east) -- ([yshift=-0.2cm]last.south east);
+```
+
+**Semester tiles** show courses in semesters, with the semester codes above. The styles `semester head`, `tile`, `key tile` (the courses you talk about) and `failed tile` are defined in `slides.tex` at the start of Section 6.6.
+
+```latex
+\node[semester head] at (0,1) {261};
+\node[semester head] at (3.2,1) {262};
+\node[failed tile] (project) at (0,0) {Project\\failed};
+\node[key tile] (thesis) at (3.2,0) {Thesis\\CO4337};
+\draw[diagram arrow] (project) -- (thesis);
 ```
 
 ### Tables
@@ -352,6 +483,19 @@ TikZ styles for three or more boxes, arrows, and linking lines (no direction).
 \end{tikzpicture}
 ```
 
+For any other kind of chart, start from `hcmut chart`, the base of both styles: fonts, axes, grid and legend, without series colours. Horizontal bars suit long names:
+
+```latex
+\begin{axis}[hcmut chart, xbar, xmin=0, ymajorgrids=false, xmajorgrids, y dir=reverse,
+  ytick={1,2}, yticklabels={no-prerequisite, no-offering}, enlarge y limits=0.5, nodes near coords]
+  \addplot[fill=hcmutblue, draw=none] coordinates {(16,1) (20,2)};
+\end{axis}
+```
+
+- **Curves from a file:** `\addplot table {charts/proven-A-core-asp.dat};`. For a count that grows over time, add `const plot, no marks, xmode=log` to `hcmut lines`.
+- **Several small charts:** at most two series in each, and one legend for all.
+- Do not read values off a figure by eye. `AGENTS.md` says where they come from.
+
 ### Framed figure
 
 An image in a thin frame with a caption. The optional argument takes `\includegraphics` options, so a figure can be cropped straight out of the report.
@@ -362,7 +506,7 @@ An image in a thin frame with a caption. The optional argument takes `\includegr
 
 ### Code box
 
-The first argument is the language (`ASP`, `Python`, `SQL`, ...). The slide must be `\begin{frame}[fragile]{Title}`.
+The first argument is the language (`ASP`, `Python`, `SQL`, ...). The slide must be `\begin{frame}[fragile]{Title}`. To compare two encodings, put the boxes in two columns, with `\strut` at the end of both titles and one line below each.
 
 ```latex
 \begin{codebox}{ASP}{A rule}
@@ -383,11 +527,21 @@ A small light blue line above a heading, and a two-tone line between two parts o
 
 ### Notes
 
-`\slidenote` is for extra remarks, `\sourcenote` for where a number, table or figure comes from.
+`\slidenote` is for extra remarks, `\sourcenote` for where a number, table or figure comes from. `\detaillink` goes to a slide with the details, usually in the appendix.
 
 ```latex
 \slidenote{Note: every request is optional.}
 \sourcenote{Report, Table 56}
+\detaillink{tech-choices}{All technologies}
+```
+
+### Flashback
+
+A tinted strip with an even thin frame that returns to an earlier slide, or to the student the talk follows, so that ideas build on each other. The optional argument is the label of the earlier frame, which the icon links to. Use at most one on a slide, in place of the closing sentence, and say in bold where it comes from.
+
+```latex
+\flashback[two-methods]{history}{\textbf{From Section 1.4:} the heuristic can miss solutions that need several changes.}
+\flashback[our-student]{user-graduate}{\textbf{Our student:} graduate by 262, at most 18 credits.}
 ```
 
 ### Outcomes: pass, warn, fail

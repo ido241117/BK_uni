@@ -378,9 +378,43 @@
   {\titlefont\Large\bfseries\color{titledarkblue}#2\par}}%
 }
 
+% Small icon card, for more than three items: \smalliconcard[frame label]{name}{Code}{Label}
+% With a frame label, the icon links to that slide.
+\newcommand{\smalliconcard}[4][]{%
+  {\centering
+  \begin{tikzpicture}[baseline=(tile.north)]
+    \node[fill=hcmutblue, text=white, inner sep=0pt, minimum size=1.4cm] (tile)
+      {\fontsize{24}{24}\selectfont
+       \if\relax\detokenize{#1}\relax\faIcon[solid]{#2}\else\hyperlink{#1}{\color{white}\faIcon[solid]{#2}}\fi};
+  \end{tikzpicture}\par
+  \vspace{0.12cm}
+  {\titlefont\small\bfseries\color{hcmutcyan}#3\par}
+  {\titlefont\normalsize\bfseries\color{titledarkblue}#4\par}}%
+}
+
 % -------------------------------------------------------------------------
 % Notes and marks
 % -------------------------------------------------------------------------
+% Link to a slide with the details, usually in the appendix: \detaillink{frame label}{Text}
+\newcommand{\detaillink}[2]{\hyperlink{#1}{\color{hcmutblue}\small\bfseries #2}}
+
+% Flashback: a strip that returns to an earlier slide or to the student we follow. With a frame
+% label, the icon links to that slide: \flashback[frame label]{icon}{Text}
+% Icons: "history" for an earlier slide, "user-graduate" for the student.
+\newcommand{\flashback}[3][]{%
+  \begin{tcolorbox}[
+    enhanced, sharp corners, halign=flush left,
+    colback=rowtint, colframe=hcmutblue!35,
+    boxrule=0.7pt,
+    left=7pt, right=7pt, top=3.3pt, bottom=3.3pt,
+    before skip=4pt, after skip=4pt
+  ]
+    \small
+    \if\relax\detokenize{#1}\relax\icon{#2}\else\hyperlink{#1}{\icon{#2}}\fi\hspace{0.4em}%
+    \begin{minipage}[t]{\dimexpr\linewidth-2.2em\relax}\raggedright #3\end{minipage}
+  \end{tcolorbox}%
+}
+
 % Extra remark, and the source of a number, table or figure
 \newcommand{\slidenote}[1]{{\small\itshape\color{black!60}#1\par}}
 \newcommand{\sourcenote}[1]{{\scriptsize\itshape\color{black!60}Source: #1\par}}
@@ -451,7 +485,7 @@
 }
 
 % Information card: \begin{infocard}[options]{Label} ... \end{infocard}
-% White box, thin frame, small boxed label on the top-left edge.
+% White box, thin even frame, drop shadow, small boxed label on the top-left edge.
 \newtcolorbox{infocard}[2][]{%
   enhanced,
   sharp corners,
@@ -459,7 +493,7 @@
   colback=white,
   colframe=hcmutblue!35,
   boxrule=0.7pt,
-  leftrule=3pt,
+  drop shadow={hcmutblue!25, shadow xshift=2pt, shadow yshift=-2pt},
   colbacktitle=hcmutblue!8,
   coltitle=titledarkblue,
   fonttitle=\titlefont\bfseries\small,
@@ -523,6 +557,9 @@
   \vspace*{0.18cm}%
 }
 
+% "Section 2", or "Appendix" after \appendix
+\newcommand{\sectionlabel}{\ifbeamer@inappendix Appendix\else Section \thesection\fi}
+
 % 4. Footer: Madrid's infolines footline, but the left box shows the current
 %    section number and name (falls back to the short author before the first \section)
 \setbeamertemplate{footline}{%
@@ -530,7 +567,7 @@
   \hbox{%
   \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
     \usebeamerfont{author in head/foot}%
-    \ifnum\value{section}>0 Section \thesection: \insertsectionhead\else\insertshortauthor\fi
+    \ifnum\value{section}>0 \sectionlabel: \insertsectionhead\else\insertshortauthor\fi
   \end{beamercolorbox}%
   \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
     \usebeamerfont{title in head/foot}\insertshorttitle
@@ -546,14 +583,17 @@
   \end{beamercolorbox}}%
   \vskip0pt%
 }
+% Slides after \appendix are counted separately
+\setbeamertemplate{page number in head/foot}[appendixframenumber]
 
 % =========================================================================
 % REUSABLE SECTION DIVIDER SLIDE
 % - Upper edge of the parallelogram matches normal slides' frametitle
 % - Bottom edge extends lower because the label/padding is larger
 % - Section title is left-aligned with a two-tone divider line below
+% - Optional: \makesectionframe[One line that links to the previous section]
 % =========================================================================
-\newcommand{\makesectionframe}{%
+\newcommand{\makesectionframe}[1][]{%
   \begin{frame}
     \begin{tikzpicture}[remember picture, overlay]
       % 1. Upper-left label node: anchored at north west to match normal slide top edge (-0.28cm)
@@ -563,7 +603,7 @@
         inner ysep=0.38cm,
         text=white,
         font=\titlefont\Large\bfseries
-      ] (secnum) at ([xshift=1.4cm, yshift=-0.28cm]current page.north west) {\MakeUppercase{Section \thesection}};
+      ] (secnum) at ([xshift=1.4cm, yshift=-0.28cm]current page.north west) {\MakeUppercase{\sectionlabel}};
 
       \begin{pgfonlayer}{background}
         % Larger dark blue parallelogram stretching from the left edge
@@ -584,11 +624,11 @@
       % 2. Left-aligned section title with a two-tone line below
       \node[
         anchor=west,
-        align=left,
+        align=flush left,
         inner sep=0pt,
         text width=\paperwidth-2.8cm
       ] at ([xshift=1.4cm, yshift=-0.15cm]current page.west) {%
-        {\titlefont\huge\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
+        {\titlefont\huge\bfseries\color{titledarkblue}\linespread{1.15}\selectfont\hyphenpenalty=10000
           \MakeUppercase{\insertsectionhead}\par
         }%
         \vspace{0.25cm}%
@@ -596,6 +636,7 @@
           \fill[hcmutblue] (0,0) rectangle (2.2cm, 2pt);
           \fill[hcmutcyan] (2.25cm,0) rectangle (\linewidth, 1pt);
         \end{tikzpicture}%
+        \if\relax\detokenize{#1}\relax\else\par\vspace{0.35cm}{\large #1\par}\fi
       };
     \end{tikzpicture}
   \end{frame}
@@ -645,6 +686,32 @@
     \centering
     #3\par
     \if\relax\detokenize{#1}\relax\else\vspace{0.15cm}#1\fi
+  \end{frame}
+}
+
+% =========================================================================
+% DIAGRAM SLIDE: one large diagram from images/diagrams, with the eyebrow beside the ribbon to
+% leave the diagram as much height as possible, and an optional caption below. The slide can be
+% linked to by the diagram's name.
+%   \makediagramframe[caption]{Title}{Eyebrow}{diagram name}
+% =========================================================================
+\newcommand{\makediagramframe}[4][]{%
+  \begin{frame}[label=#4]{#2}
+    \begin{tikzpicture}[
+      remember picture, overlay,
+      diagram/.style={fill=white, draw=hcmutblue!35, line width=0.8pt, inner sep=4pt}
+    ]
+      \node[anchor=east, inner sep=0pt, text=hcmutcyan, font=\titlefont\small\bfseries]
+        at ([xshift=-1.4cm, yshift=-0.68cm]current page.north east) {\MakeUppercase{#3}};
+      \if\relax\detokenize{#1}\relax
+        \node[diagram] at ([yshift=-0.35cm]current page.center)
+          {\includegraphics[width=14.4cm, height=6.9cm, keepaspectratio]{\themeroot images/diagrams/#4.pdf}};
+      \else
+        \node[diagram] at (current page.center)
+          {\includegraphics[width=14.4cm, height=6.2cm, keepaspectratio]{\themeroot images/diagrams/#4.pdf}};
+        \node[anchor=base west, inner sep=0pt] at ([xshift=1.4cm, yshift=0.72cm]current page.south west) {#1};
+      \fi
+    \end{tikzpicture}
   \end{frame}
 }
 

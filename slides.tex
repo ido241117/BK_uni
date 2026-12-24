@@ -7,7 +7,7 @@
 \newcommand{\thesistitle}{Explainable Rule-based Course Registration Recommendation System}
 \title[Course Registration Recommendation System]{\thesistitle}
 \author[Specialized Project]{%
-  Le Dang Khanh Quynh, Nguyen Khanh Trinh, Phan Le Thien%
+  Phan Lê Thiên, Nguyễn Khánh Trinh, Lê Đặng Khánh Quỳnh%
 }
 \date{January, 2027}
 
@@ -26,14 +26,14 @@
   \begin{minipage}{0.78\linewidth}
     \small\raggedright
     \textbf{\color{hcmutblue}Course:} Specialized Project\\[4pt]
-    \textbf{\color{hcmutblue}Supervisor:} Vu Ngoc Tu\\[4pt]
+    \textbf{\color{hcmutblue}Supervisor:} Vũ Ngọc Tú\\[4pt]
     \textbf{\color{hcmutblue}Group Members:}\\[2pt]
     \begin{tabular}{@{} l @{\hspace{1.4em}} r @{}}
     
         \arrayrulecolor{hcmutcyan!70}\toprule[0.6pt]
-      Le Dang Khanh Quynh & 2353037 \\
-      Nguyen Khanh Trinh    & 2222222 \\
-      Phan Le Thien        & 2222222 \\
+      Phan Lê Thiên       & 2313221 \\
+      Nguyễn Khánh Trinh  & 2313579 \\
+      Lê Đặng Khánh Quỳnh & 2353037 \\
       \bottomrule[0.6pt]
     \end{tabular}
   \end{minipage}\par
@@ -69,12 +69,13 @@
   % The student's question: the one emphasised element of the slide
   \begin{infocard}[notitle]{}
     {\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
-      “Can I still graduate on time if I change my plan like this, or like that?”\par}
+      “Can I take the courses I want next semester and still graduate on time?
+      If not, what can I change?”\par}
   \end{infocard}
 
   \vspace{0.2cm}
 
-  \warnbadge{Warning}\hspace{0.5em}Some changes may delay graduation!
+  \warnbadge{Warning}\hspace{0.5em}Some choices may delay graduation!
 \end{frame}
 
 % ---------------------------------------------------------
@@ -192,6 +193,22 @@
 \end{frame}
 
 % ---------------------------------------------------------
+% 1.2 Related Work: overview of the three kinds of literature that the next slides review
+% ---------------------------------------------------------
+\begin{frame}{1.2. Related Work: Literature Overview}
+  \begin{datatable}{l|X|X}
+    \headrow \headcell{Literature} & \headcell{Question} & \headcell{What it offers} \\
+             \textbf{Course recommendation}     & Which courses should I consider next?          & Suggestions for the next semester \\
+    \tintrow \textbf{Constraint-based planning} & Which plans reach graduation within the rules? & Full plans that follow the regulations \\
+             \textbf{Explaining conflicts}      & Why is there no plan, and what can change?     & The rules that conflict, or what to give up \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  Here is what we have found so far about \textbf{each kind}.
+\end{frame}
+
+% ---------------------------------------------------------
 % 1.2 Related Work: the six families of course recommendation
 % ---------------------------------------------------------
 \begin{frame}{1.2. Related Work: Course Recommendation}
@@ -208,7 +225,8 @@
 
   \vspace{0.3cm}
 
-  {\normalsize Data-driven approaches dominate, but \textbf{do not know the rules}.\par}
+  {\normalsize Data-driven approaches dominate. They focus on \textbf{interest and success, not rules},
+    so they can suggest a course with unmet prerequisites.\par}
 \end{frame}
 
 % ---------------------------------------------------------
@@ -259,7 +277,7 @@
 % ---------------------------------------------------------
 % 1.2 Related Work (continued): explaining an infeasible request (MUS and MCS)
 % ---------------------------------------------------------
-\begin{frame}{1.2. Related Work: When No Plan Is Possible}
+\begin{frame}[label=mus-mcs]{1.2. Related Work: When No Plan Is Possible}
   \begin{columns}[t, onlytextwidth]
     \begin{column}{0.48\textwidth}
       \begin{casualbox}[equal height group=explain]{“Which rules conflict?”}
@@ -312,7 +330,7 @@
 % ---------------------------------------------------------
 % 1.3 Problem Statement: the student's question and the four challenges in answering it
 % ---------------------------------------------------------
-\begin{frame}{1.3. Problem Statement}
+\begin{frame}[label=question]{1.3. Problem Statement}
   \begin{infocard}{The student's question}
     \textbf{\color{titledarkblue}“Can I take the courses I want next semester and still graduate on time?
       If not, what can I change?”}
@@ -320,7 +338,7 @@
 
   \vspace{0.3cm}
 
-  \eyebrow{Four challenges}
+  \eyebrow{Four challenges behind it}
 
   \begin{enumerate}
     \item \textbf{Rules:} which ones apply to this programme and intake?
@@ -361,9 +379,39 @@
 \end{frame}
 
 % ---------------------------------------------------------
+% 1.4 Proposed Approach (continued): the words "roadmap" and "personal plan"
+% ---------------------------------------------------------
+\begin{frame}[label=roadmap-plan]{1.4. Proposed Approach: Roadmap and Plan}
+  \centering
+  \begin{tikzpicture}[
+    part/.style={text width=3.15cm, minimum height=2.5cm},
+    action/.style={above=2pt, font=\small\bfseries, text=hcmutblue}
+  ]
+    \node[diagram box outline, part] (scenario) at (0,0) {\diagramhead{Scenario}What the student asks for};
+    \node[diagram box, part] (roadmap) at (4.75,0) {\diagramhead{Roadmap}\textbf{Generated} by PODS: courses by semester, up to graduation};
+    \node[diagram box, part, fill=hcmutcyan, draw=hcmutcyan] (plan) at (9.5,0) {\diagramhead{Personal plan}A roadmap the student \textbf{saved}, with its scenario};
+
+    \draw[diagram arrow] (scenario) -- node[action] {solve} (roadmap);
+    \draw[diagram arrow] (roadmap) -- node[action] {save} (plan);
+    \draw[diagram arrow, draw=hcmutcyan] (plan.south) -- ++(0,-0.55)
+      -- node[below=2pt, text=hcmutblue, font=\small\bfseries] {Try another scenario} ([yshift=-0.55cm]scenario.south)
+      -- (scenario.south);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  A new roadmap never changes a \textbf{saved plan}.
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: in the rules and the model, ``plan'' means any schedule of courses up to graduation.}
+\end{frame}
+
+% ---------------------------------------------------------
 % 1.4 Proposed Approach (continued): one problem, two solvers, one independent validator
 % ---------------------------------------------------------
-\begin{frame}{1.4. Proposed Approach: Two Solvers}
+\begin{frame}[label=two-solvers]{1.4. Proposed Approach: Two Solvers}
   \centering
   \begin{tikzpicture}[
     part/.style={text width=3.1cm, minimum height=1.6cm}
@@ -388,7 +436,7 @@
 % ---------------------------------------------------------
 % 1.4 Proposed Approach (continued): two methods for an infeasible request
 % ---------------------------------------------------------
-\begin{frame}{1.4. Proposed Approach: When No Plan Exists}
+\begin{frame}[label=two-methods]{1.4. Proposed Approach: When No Plan Exists}
   \begin{columns}[t, onlytextwidth]
     \begin{column}{0.48\textwidth}
       \begin{casualbox}[equal height group=methods]{Formal method}
@@ -414,7 +462,7 @@
 % ---------------------------------------------------------
 % 1.5 Objectives: the overall objective and the seven goals in three groups
 % ---------------------------------------------------------
-\begin{frame}{1.5. Objectives}
+\begin{frame}[label=objectives]{1.5. Objectives}
   \begingroup\titlefont\Large\bfseries\color{titledarkblue}\linespread{1.15}\selectfont
     Help students build, understand and adjust degree plans.\par
   \endgroup
@@ -449,36 +497,27 @@
 \end{frame}
 
 % ---------------------------------------------------------
-% 1.6 Scope: what this phase covers and what it leaves out
+% 1.6 Scope: what this phase covers and what it leaves out, in the report's groups
 % ---------------------------------------------------------
 \begin{frame}{1.6. Scope}
   \referencetier
-  {\normalsize This phase covers the \textbf{Computer Science curriculum at HCMUT}.\par}
+  {\normalsize This phase focuses on the \textbf{Computer Science curriculum at HCMUT}.\par}
 
-  \vspace{0.3cm}
+  \vspace{0.2cm}
 
-  \begin{columns}[t, onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \begin{casualbox}[equal height group=scope]{In scope}
-        \begin{itemize}
-          \item Web app for students and administrators
-          \item Course plans through to graduation
-          \item Explanations and possible changes
-          \item Tests on synthetic records, and one real student record
-        \end{itemize}
-      \end{casualbox}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \begin{casualbox}[plain, equal height group=scope]{Out of scope}
-        \begin{itemize}
-          \item Official registration and timetables
-          \item Direct connection to myBK
-          \item Formal approval of plans by advisors
-          \item Mobile app
-        \end{itemize}
-      \end{casualbox}
-    \end{column}
-  \end{columns}
+  \begin{datatable}{X|X}
+    \headrow \headcell{In scope} & \headcell{Out of scope} \\
+             \textbf{Users and functions}\newline Guests, students and administrators
+           & \textbf{Other student services}\newline GPA prediction, job matching \\
+    \tintrow \textbf{Academic data}\newline Curricula, course outlines, myBK files
+           & \textbf{Data preparation and integration}\newline Direct integration with myBK \\
+             \textbf{Degree planning}\newline Courses by semester through graduation
+           & \textbf{Registration and scheduling}\newline Official registration, class timetabling \\
+    \tintrow \textbf{Explanations}\newline Conflicts and possible changes
+           & \textbf{Academic administration}\newline Formal approval of plans by advisors \\
+             \textbf{Evaluation}\newline Synthetic and one real student record
+           & \textbf{Platforms and benchmarking}\newline Proprietary advising systems, mobile app \\
+  \end{datatable}
 \end{frame}
 
 % ---------------------------------------------------------
@@ -509,7 +548,7 @@
 % SECTION 2: PROBLEM AND SYSTEM ANALYSIS
 % =========================================================
 \section{Problem and System Analysis}
-\makesectionframe
+\makesectionframe[From the students' problem to what the system must do]
 
 % ---------------------------------------------------------
 % 2.1 Academic Planning Domain: the three inputs of a plan, and what makes it feasible
@@ -534,6 +573,70 @@
 
   \raggedright
   When students compare plans, only the \textbf{scenario} changes.
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.1 Planning Scenarios: the three kinds of input a scenario describes
+% ---------------------------------------------------------
+\begin{frame}{2.1. Planning Scenarios}
+  \eyebrow{What a scenario describes}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[equal height group=scenario]{Fixed request\strut}
+        ``I need to graduate by the end of semester eight.''
+
+        \vspace{0.25cm}
+        A later plan \textbf{fails}.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[equal height group=scenario]{Preference\strut}
+        ``I would like to take about 15 credits next semester.''
+
+        \vspace{0.25cm}
+        16 credits \textbf{may be fine}.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[equal height group=scenario]{Assumption\strut}
+        ``I expect to pass the course I am taking now.''
+
+        \vspace{0.25cm}
+        If not, later courses \textbf{may move}.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+
+  \flashback[our-student]{user-graduate}{\textbf{A real student (Section 6.6):} graduate on time, at most 18 credits, no
+    summer (fixed); seven electives (preference); passes the six current courses (assumption).}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.1 Feasibility and trade-offs: one worked example
+% ---------------------------------------------------------
+\begin{frame}[label=feasibility]{2.1. Feasibility and Trade-offs}
+  A plan is \textbf{feasible} if it meets the academic rules and the student's fixed requests,
+  under the stated assumptions.
+
+  \vspace{0.3cm}
+
+  \eyebrow{Example: 32 credits left, two regular semesters}
+  \begin{datatable}{X|l|l|l}
+    \headrow \headcell{Student's choice} & \headcell{Regular semesters} & \headcell{Summer} & \headcell{Result} \\
+             At most 15 credits, no summer & 15 + 15 = 30 & None      & \failbadge{2 credits short} \\
+    \tintrow Accept 16 credits             & 16 + 16 = 32 & None      & \passbadge{Feasible} \\
+             Take an elective in summer    & 29 in total  & 3 credits & \passbadge{Feasible} \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  A preference can bend. If every limit is \textbf{fixed}, at least one must change.
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: this assumes that the courses fit these semesters, and that the elective runs in summer.}
 \end{frame}
 
 % ---------------------------------------------------------
@@ -575,6 +678,2486 @@
 \end{frame}
 
 % ---------------------------------------------------------
+% 2.2 Functional Requirements: the five groups (each icon links to its table in the appendix)
+% ---------------------------------------------------------
+\begin{frame}{2.2. Functional Requirements}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.19\textwidth}
+      \smalliconcard[fr-1]{user-lock}{FR-1}{Account\\access}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \smalliconcard[fr-2]{tasks}{FR-2}{Student\\progress}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \smalliconcard[fr-3]{book}{FR-3}{Curriculum\\management}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \smalliconcard[fr-4]{route}{FR-4}{Roadmap\\generation}
+    \end{column}
+    \begin{column}{0.19\textwidth}
+      \smalliconcard[fr-5]{calendar-alt}{FR-5}{Personal\\plans}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6cm}
+
+  \centering
+  \textbf{27} requirements: \textbf{16} Must, \textbf{7} Should, \textbf{4} Could
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional Requirements: the seven quality attributes (each icon links to its table)
+% ---------------------------------------------------------
+\begin{frame}{2.2. Non-functional Requirements}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-1]{bullseye}{NFR-1}{Correctness and\\consistency}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-2]{lightbulb}{NFR-2}{Explainability and\\transparency}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-3]{shield-alt}{NFR-3}{Security and\\privacy}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-4]{database}{NFR-4}{Data\\integrity}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.45cm}
+
+  % The empty columns centre the three cards under the four above
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.12\textwidth}\end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-5]{tachometer-alt}{NFR-5}{Performance and\\reliability}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-6]{wrench}{NFR-6}{Maintainability}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard[nfr-7]{hand-pointer}{NFR-7}{Usability}
+    \end{column}
+    \begin{column}{0.12\textwidth}\end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.3 System Analysis: the three activities PODS supports, and what it does not do
+% ---------------------------------------------------------
+\begin{frame}{2.3. System Analysis: Overview}
+  \centering
+  \begin{tikzpicture}[
+    activity/.style={diagram box, text width=3.0cm, minimum height=2.5cm}
+  ]
+    \node[activity] (progress) at (0,0) {\diagramhead{Progress}Check results against the curriculum};
+    \node[activity] (scenario) at (4.75,0) {\diagramhead{Scenario}Set requests, and get a roadmap or an explanation};
+    \node[activity] (plans) at (9.5,0) {\diagramhead{Personal plans}Save roadmaps, and compare workload and graduation};
+
+    \draw[diagram arrow] (progress) -- (scenario);
+    \draw[diagram arrow] (scenario) -- (plans);
+    % Students go back to the scenario to revise a plan
+    \draw[diagram arrow, draw=hcmutcyan] (plans.south) -- ++(0,-0.6)
+      -- node[below=2pt, text=hcmutblue, font=\small\bfseries] {Revise} ([yshift=-0.6cm]scenario.south)
+      -- (scenario.south);
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+
+  \raggedright
+  PODS does \textbf{not} submit registrations or connect directly to myBK.
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.3 System Analysis (continued): the actors, and what each can access
+% ---------------------------------------------------------
+\begin{frame}{2.3. System Analysis: Actors and Roles}
+  \begin{datatable}{l|X|X}
+    \headrow \headcell{Actor} & \headcell{Curricula and courses} & \headcell{Personal records} \\
+             \icon{user} Guest            & View without signing in & None \\
+    \tintrow \icon{user-graduate} Student & View                    & View and update own records only \\
+             \icon{user-cog} Admin        & View and maintain       & None \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  Admins maintain the shared data, but \textbf{cannot see} students' personal records.
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: the Office of Academic Affairs is not an actor. It publishes the source material, but does
+    not interact directly with PODS.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.3 Use cases: one visit from sign-in to sign-out, the order of the diagrams that follow
+% ---------------------------------------------------------
+\begin{frame}{2.3. Use Cases}
+  \eyebrow{From sign-in to sign-out}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    visit/.style={minimum height=1.75cm, inner sep=0.15cm},
+    lane/.style={anchor=west, inner sep=0pt, text=hcmutcyan, font=\titlefont\small\bfseries}
+  ]
+    \node[lane] at (-0.9,1.25) {STUDENT};
+    \node[diagram box outline, visit, text width=1.5cm] (in) at (0,0) {\diagramhead{Sign in}UC01};
+    \node[diagram box, visit, text width=2.15cm] (record) at (2.675,0) {\diagramhead{Record}Profile, results\\UC02--UC06};
+    \node[diagram box, visit, text width=2.15cm] (roadmap) at (5.675,0) {\diagramhead{Roadmap}Solve, explain\\UC07, 09, 13};
+    \node[diagram box, visit, text width=2.15cm] (plans) at (8.675,0) {\diagramhead{Plans}Save, compare\\UC08};
+    \node[diagram box outline, visit, text width=1.5cm] (out) at (11.35,0) {\diagramhead{Sign out}UC01};
+    \draw[diagram arrow] (in) -- (record);
+    \draw[diagram arrow] (record) -- (roadmap);
+    \draw[diagram arrow] (roadmap) -- (plans);
+    \draw[diagram arrow] (plans) -- (out);
+
+    \begin{scope}[shift={(0,-3.1)}]
+      \node[lane] at (-0.9,1.25) {ADMIN};
+      \node[diagram box outline, visit, text width=1.5cm] (adminin) at (0,0) {\diagramhead{Sign in}UC01};
+      \node[diagram box, visit, text width=5.4cm] (data) at (5.675,0) {\diagramhead{Curriculum data}Import curricula, outlines\\UC10--UC12};
+      \node[diagram box outline, visit, text width=1.5cm] (adminout) at (11.35,0) {\diagramhead{Sign out}UC01};
+      \draw[diagram arrow] (adminin) -- (data);
+      \draw[diagram arrow] (data) -- (adminout);
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+
+  \raggedright
+  The diagrams follow this \textbf{order}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.3 Use cases: overview, then one diagram for each part of the visit
+% ---------------------------------------------------------
+\makediagramframe[Use case overview of PODS]{2.3. Use Cases}{Overview (1/2)}{1-uc-overview-part1}
+\makediagramframe[Use case overview of PODS]{2.3. Use Cases}{Overview (2/2)}{1-uc-overview-part2}
+\makediagramframe[Account and access use cases]{2.3. Use Cases}{Account and access}{2-uc-account}
+\makediagramframe[Academic profile and progress use cases]{2.3. Use Cases}{Academic profile}{3-uc-profile}
+\makediagramframe[Academic progress and curriculum browsing use cases]{2.3. Use Cases}{Progress and browsing}{4-uc-progress}
+\makediagramframe[Recommended roadmap use cases]{2.3. Use Cases}{Recommended roadmap}{5-uc-roadmap}
+\makediagramframe[Editing, checking and comparing personal plans in UC08]{2.3. Use Cases}{Personal plans}{6-uc-plans}
+\makediagramframe[Reference data administration use cases]{2.3. Use Cases}{Curriculum data}{7-uc-admin}
+
+% ---------------------------------------------------------
+% 2.3 How a student plans, and how PODS answers a request
+% ---------------------------------------------------------
+\makediagramframe{2.3. Activity Diagrams}{Student planning (1/2)}{1-act-student-part1}
+\makediagramframe{2.3. Activity Diagrams}{Student planning (2/2)}{1-act-student-part2}
+\makediagramframe{2.3. Activity Diagrams}{Importing data (1/2)}{2-act-admin-part1}
+\makediagramframe{2.3. Activity Diagrams}{Importing data (2/2)}{2-act-admin-part2}
+
+% ---------------------------------------------------------
+% 2.3 Sequence diagrams SD01 to SD07, with the outcomes of a request between SD03 and SD04
+% ---------------------------------------------------------
+\makediagramframe{2.3. Sequence Diagrams}{SD01: Import from myBK (1/2)}{2-seq-mybk-part1}
+\makediagramframe{2.3. Sequence Diagrams}{SD01: Import from myBK (2/2)}{2-seq-mybk-part2}
+\makediagramframe{2.3. Sequence Diagrams}{SD02: View progress}{4-seq-progress}
+\makediagramframe{2.3. Sequence Diagrams}{SD03: Generate roadmap (1/2)}{5-seq-roadmap-part1}
+\makediagramframe{2.3. Sequence Diagrams}{SD03: Generate roadmap (2/2)}{5-seq-roadmap-part2}
+
+% ---------------------------------------------------------
+% 2.3 The three outcomes of a request, and what the student can do next
+% ---------------------------------------------------------
+\begin{frame}[label=outcomes]{2.3. Roadmap Outcomes}
+  \eyebrow{What a request can end with}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[pass, equal height group=outcome]{Checked roadmap\strut}
+        Meets every rule and fixed request.
+
+        \vspace{0.25cm}
+        \textbf{Next:} save it, or adjust the preferences.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[fail, equal height group=outcome]{Proven conflict\strut}
+        No roadmap can meet them all.
+
+        \vspace{0.25cm}
+        \textbf{Next:} see what conflicts, and what could change.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[warn, equal height group=outcome]{No conclusion\strut}
+        No roadmap and no proof, for example after a timeout.
+
+        \vspace{0.25cm}
+        \textbf{Next:} retry unchanged.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+
+  A timeout is \textbf{not} proof that no roadmap exists.
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.3 What happens after a proven conflict
+% ---------------------------------------------------------
+\makediagramframe{2.3. Sequence Diagrams}{SD04: Infeasible scenario (1/2)}{5a-seq-conflict-part1}
+\makediagramframe{2.3. Sequence Diagrams}{SD04: Infeasible scenario (2/2)}{5a-seq-conflict-part2}
+
+% ---------------------------------------------------------
+% 2.3 Working with saved plans, then the admin's imports
+% ---------------------------------------------------------
+\makediagramframe{2.3. Sequence Diagrams}{SD05: Revise a plan (1/2)}{6-seq-plans-part1}
+\makediagramframe{2.3. Sequence Diagrams}{SD05: Revise a plan (2/2)}{6-seq-plans-part2}
+\makediagramframe{2.3. Sequence Diagrams}{SD06: Import curriculum (1/2)}{7-seq-import-curriculum-part1}
+\makediagramframe{2.3. Sequence Diagrams}{SD06: Import curriculum (2/2)}{7-seq-import-curriculum-part2}
+\makediagramframe{2.3. Sequence Diagrams}{SD07: Import outlines (1/2)}{9-seq-import-outlines-part1}
+\makediagramframe{2.3. Sequence Diagrams}{SD07: Import outlines (2/2)}{9-seq-import-outlines-part2}
+
+% ---------------------------------------------------------
+% 2.4 Summary and Design Implications: what Section 3 has to deliver
+% ---------------------------------------------------------
+\begin{frame}[label=design-implications]{2.4. Design Implications}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{balance-scale}{Compare}{Each plan keeps\\its own choices}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{flask}{Experiment}{Record and plans\\stay unchanged}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{file-import}{Import}{Preview first,\\then save}
+    \end{column}
+    \begin{column}{0.24\textwidth}
+      \smalliconcard{plug}{Solver down}{Progress and\\plans stay open}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6cm}
+
+  \centering
+  Trying an idea never puts the \textbf{record} or \textbf{plans} at risk.
+\end{frame}
+
+% =========================================================
+% SECTION 3: SYSTEM DESIGN
+% =========================================================
+\section{System Design}
+\makesectionframe[From the requirements to the parts of the system]
+
+% ---------------------------------------------------------
+% 3.1 Choice of architecture: the four options in the report
+% ---------------------------------------------------------
+\begin{frame}{3.1. Choice of Architecture}
+  \centering
+  \begin{tikzpicture}[
+    option/.style={diagram box outline, text width=3.55cm, minimum height=1.5cm},
+    part/.style={diagram box, text width=4.3cm, minimum height=1.7cm}
+  ]
+    \node[option] at (0,0) {\diagramhead{Layered monolith}\failmark{} Solver slows the rest};
+    \node[option] at (4.5,0) {\diagramhead{Event-driven}\failmark{} Too many parts};
+    \node[option] at (9,0) {\diagramhead{Microservices}\failmark{} Splits the database};
+
+    % The chosen option, drawn as its two parts
+    \draw[draw=passgreen, fill=passgreen!7, line width=1pt] (-2.05,-4.75) rectangle (11.05,-1.35);
+    \node[anchor=west, inner sep=0pt, font=\titlefont\normalsize\bfseries, text=titledarkblue] at (-1.75,-1.85)
+      {\passmark{} Modular monolith and Solver service};
+    \node[part] (core) at (0.75,-3.45) {\diagramhead{Backend}One database, one place for access control};
+    \node[part] (solver) at (8.25,-3.45) {\diagramhead{Solver service}Slow work, which can fail on its own};
+    \draw[diagram arrow, <->, >={Latex[length=2.2mm]}] (core) -- (solver);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+
+  \raggedright
+  We separate only what behaves differently: \textbf{solving}. \hfill \detaillink{arch-options}{Full comparison}
+\end{frame}
+
+% ---------------------------------------------------------
+% 3.1 Logical architecture
+% ---------------------------------------------------------
+\makediagramframe{3.1. System Architecture}{Logical architecture}{arch-overview}
+
+% ---------------------------------------------------------
+% 3.2 Database: the main entities and relations, grouped by who changes them
+% ---------------------------------------------------------
+\begin{frame}{3.2. Database Design: Main Entities}
+  \centering
+  \begin{tikzpicture}[
+    entity/.style={diagram box outline, align=flush center, text width=2.6cm, minimum height=0.85cm, font=\small\bfseries},
+    region/.style={text=hcmutcyan, font=\titlefont\small\bfseries},
+    relation/.style={midway, fill=white, inner sep=2pt, text=black, font=\small}
+  ]
+    \node[region] at (0,2.95) {REFERENCE DATA};
+    \node[region] at (4.9,2.95) {ACADEMIC RECORDS};
+    \node[region] at (9.8,2.95) {PLANNING DATA};
+
+    \node[entity] (curriculum) at (0,2.1) {Curriculum};
+    \node[entity] (placement) at (0,0.2) {Curriculum course};
+    \node[entity] (student) at (4.9,2.1) {Student};
+    \node[entity] (result) at (4.9,0.2) {Course result};
+    \node[entity] (scenario) at (9.8,2.1) {Scenario};
+    \node[entity] (plan) at (9.8,0.2) {Plan};
+    \node[diagram box, align=center, text width=12.4cm, minimum height=0.8cm] (course) at (4.9,-1.7)
+      {\diagramhead{Course}};
+
+    \draw[diagram line] (student) -- node[relation] {follows} (curriculum);
+    \draw[diagram line] (student) -- node[relation] {owns} (scenario);
+    \draw[diagram line] (student.south east) -- node[relation] {has} (plan.north west);
+    \draw[diagram line] (curriculum) -- node[relation] {contains} (placement);
+    \draw[diagram line] (student) -- node[relation] {records} (result);
+    \draw[diagram line] (scenario) -- node[relation] {created from} (plan);
+    \draw[diagram line] (placement) -- node[relation] {of} (placement |- course.north);
+    \draw[diagram line] (result) -- node[relation] {for} (result |- course.north);
+    \draw[diagram line] (plan) -- node[relation] {schedules} (plan |- course.north);
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+
+  \raggedright
+  Three kinds of data change separately, and all refer to \textbf{one course catalogue}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 3.2 Database: the main decisions, and why
+% ---------------------------------------------------------
+\begin{frame}{3.2. Database Design: Main Decisions}
+  \centering
+  \begin{tikzpicture}[
+    title/.style={anchor=west, inner sep=0pt, font=\titlefont\normalsize\bfseries, text=titledarkblue},
+    why/.style={anchor=west, inner sep=0pt, font=\small},
+    item/.style={diagram box outline, align=flush center, inner sep=0.12cm, minimum height=0.6cm},
+    main/.style={diagram box, align=flush center, inner sep=0.12cm, minimum height=0.6cm, font=\small\bfseries}
+  ]
+    % One course, many curricula
+    \node[title] at (0,0) {One course, many curricula};
+    \node[main, text width=1.5cm] (c) at (0.9,-1.05) {Course};
+    \node[item, text width=2.8cm] (c1) at (4.4,-0.7) {Curriculum A};
+    \node[item, text width=2.8cm] (c2) at (4.4,-1.4) {Curriculum B};
+    \draw[diagram line] (c.east) -- (c1.west);
+    \draw[diagram line] (c.east) -- (c2.west);
+    \node[why] at (0,-2.1) {Editing one leaves the other unchanged};
+
+    % A saved plan keeps its scenario
+    \begin{scope}[shift={(7,0)}]
+      \node[title] at (0,0) {A saved plan keeps its scenario};
+      \node[main, text width=1.5cm] (p) at (0.9,-0.7) {Plan};
+      \node[item, text width=2.8cm] (p1) at (4.4,-0.7) {Own scenario};
+      \node[item, text width=2.8cm, dashed] at (4.4,-1.4) {Current scenario};
+      \draw[diagram line] (p) -- (p1);
+      \node[why] at (0,-2.1) {Later edits never change a saved plan};
+    \end{scope}
+
+    % Results do not depend on the curriculum
+    \begin{scope}[shift={(0,-3.1)}]
+      \node[title] at (0,0) {Results not tied to a curriculum};
+      \node[main, text width=1.5cm] (r) at (0.9,-1.05) {Result};
+      \node[item, text width=2.8cm] (r1) at (4.4,-0.7) {Student};
+      \node[item, text width=2.8cm] (r2) at (4.4,-1.4) {Course};
+      \draw[diagram line] (r.east) -- (r1.west);
+      \draw[diagram line] (r.east) -- (r2.west);
+      \node[why] at (0,-2.1) {Change curriculum, keep the same record};
+    \end{scope}
+
+    % Blocks count credits, groups offer a choice
+    \begin{scope}[shift={(7,-3.1)}]
+      \node[title] at (0,0) {Blocks and groups kept apart};
+      \node[main, text width=1.5cm] (b) at (0.9,-0.7) {Block};
+      \node[item, text width=2.8cm] (b1) at (4.4,-0.7) {Counts credits};
+      \node[main, text width=1.5cm] (g) at (0.9,-1.4) {Group};
+      \node[item, text width=2.8cm] (g1) at (4.4,-1.4) {Offers a choice};
+      \draw[diagram line] (b) -- (b1);
+      \draw[diagram line] (g) -- (g1);
+      \node[why] at (0,-2.1) {Each answers a different question};
+    \end{scope}
+  \end{tikzpicture}
+
+  \vspace{0.15cm}
+
+  \raggedleft
+  \detaillink{db-decisions}{All decisions}
+\end{frame}
+
+% ---------------------------------------------------------
+% 3.2 to 3.5 Design diagrams
+% ---------------------------------------------------------
+\makediagramframe[Close-ups: \hyperlink{erd-curriculum}{\color{hcmutblue}\textbf{curriculum}}, \hyperlink{erd-course}{\color{hcmutblue}\textbf{course}}, \hyperlink{erd-student}{\color{hcmutblue}\textbf{student}}, \hyperlink{erd-scenario}{\color{hcmutblue}\textbf{scenario and plan}}]{3.2. Database Design}{ERD}{erd}
+\makediagramframe{3.3. Class Diagrams}{Curriculum and catalogue (1/2)}{class-diagram-reference-data-part1}
+\makediagramframe{3.3. Class Diagrams}{Curriculum and catalogue (2/2)}{class-diagram-reference-data-part2}
+\makediagramframe{3.3. Class Diagrams}{Student data (1/2)}{class-diagram-student-data-part1}
+\makediagramframe{3.3. Class Diagrams}{Student data (2/2)}{class-diagram-student-data-part2}
+\makediagramframe{3.4. Backend Design}{Modules}{backend-modules}
+\makediagramframe{3.5. User Interface Design}{Sitemap}{ui-flow}
+\makediagramframe{3.5. User Interface Design}{Student workspace}{student-layout}
+
+% ---------------------------------------------------------
+% 3.5 User interface: the roadmap, its explanation, and the comparison of plans
+% ---------------------------------------------------------
+\begin{frame}{3.5. User Interface Design}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      \framedfigure[trim=360 116 25 435, clip]{0.89\linewidth}{images/ui/roadmap.png}{Roadmap with summary indicators, semester rows and a separate input panel}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \eyebrow{Roadmap}
+      \begin{itemize}
+        \item \textbf{Summary first:} graduation, heaviest semester, summer credits
+        \item Courses in rows, by semester
+        \item Inputs beside the result
+      \end{itemize}
+
+      \slidenote{Note: synthetic student data. Labels are in Vietnamese, as on myBK.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{3.5. User Interface Design}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \framedfigure[trim=0 562 0 100, clip]{0.94\linewidth}{images/ui/details.png}{Result drawer separating the solver outcome from individual checks}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \eyebrow{Result details}
+      \begin{itemize}
+        \item The best roadmap can still \textbf{miss a preference}
+        \item Each preference is checked separately
+        \item Here, two courses are not in the recommended order
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{3.5. User Interface Design}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \framedfigure[trim=840 265 35 410, clip]{\linewidth}{images/ui/compare.png}{Aligned comparison metrics and the coverage note for the faculty reference}
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \eyebrow{Plan comparison}
+      \begin{itemize}
+        \item \textbf{Same measures} for both plans
+        \item Green marks the better value
+        \item Here, a lighter load, but a later graduation
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\makediagramframe{3.5. User Interface Design}{Admin lists}{admin-lists}
+
+% =========================================================
+% SECTION 4: DEGREE PLANNING MODEL AND METHODS
+% =========================================================
+\section{Degree Planning Model and Methods}
+\makesectionframe[Inside the Solver service: how a plan is found]
+
+% ---------------------------------------------------------
+% The four questions of the section. The map comes back before each question:
+%   \questionmap{number of the current question}{sentence that leads to it}
+% ---------------------------------------------------------
+\newcommand{\questionmap}[2]{%
+  \begin{frame}{4. Degree Planning: Four Questions}
+    \centering
+    \begin{tikzpicture}[
+      other/.style={diagram box outline, text width=4.9cm, minimum height=1.5cm},
+      current/.style={diagram box, text width=4.9cm, minimum height=1.5cm},
+      question 1/.style={other}, question 2/.style={other},
+      question 3/.style={other}, question 4/.style={other},
+      question #1/.style={current}
+    ]
+      \node[question 1] (problem) at (0,0) {\diagramhead{What is the problem?}4.1 Inputs, curriculum, rules};
+      \node[question 2] (model) at (7.3,0) {\diagramhead{How do we model it?}4.2 Regulations, 4.3 CSP};
+      \node[question 3] (solve) at (7.3,-2.4) {\diagramhead{How do we solve it?}4.4 clingo and CP-SAT};
+      \node[question 4] (explain) at (0,-2.4) {\diagramhead{What if no plan exists?}4.5 Explanation and repair};
+
+      \draw[diagram arrow] (problem) -- (model);
+      \draw[diagram arrow] (model) -- (solve);
+      \draw[diagram arrow] (solve) -- (explain);
+    \end{tikzpicture}
+
+    \vspace{0.6cm}
+
+    \raggedright
+    #2
+  \end{frame}
+}
+
+\questionmap{1}{We start with what the planner receives, and what it must \textbf{decide}.}
+
+% ---------------------------------------------------------
+% 4.1 Input and output of the planner
+% ---------------------------------------------------------
+\begin{frame}{4.1. The Planning Problem}
+  \eyebrow{Input and output}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    input/.style={diagram box outline, text width=3.9cm, minimum height=1.08cm, inner ysep=0.07cm},
+    output/.style={diagram box outline, text width=3.1cm, minimum height=1.3cm}
+  ]
+    \node[input] (program) at (0,1.83) {\diagramhead{Degree program}Courses and rules};
+    \node[input] (record) at (0,0.63) {\diagramhead{History record}Passed, failed, in progress};
+    \node[input] (requests) at (0,-0.63) {\diagramhead{Requests}Hard: never broken};
+    \node[input] (preferences) at (0,-1.83) {\diagramhead{Preferences}Soft: met if possible};
+    \node[diagram box, align=flush center, text width=1.7cm, minimum height=1.3cm] (planner) at (5.0,0) {\diagramhead{Planner}};
+    \node[output] (plan) at (9.0,1.1) {\diagramhead{Plan}Courses by semester};
+    \node[output] (reason) at (9.0,-1.1) {\diagramhead{Explanation}If no plan exists};
+
+    \foreach \source in {program, record, requests, preferences} {
+      \draw[diagram arrow] (\source.east) -- (planner.west);
+    }
+    \draw[diagram arrow] (planner.east) -- (plan.west);
+    \draw[diagram arrow] (planner.east) -- (reason.west);
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+
+  \raggedright
+  \flashback[our-student]{user-graduate}{\textbf{The student of Section 6.6:} 69 credits and 16 in progress (record); on time, at most 18
+    credits, no summer (hard); seven electives (soft).}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.1 Target curriculum: what a student must complete, drawn to scale
+% ---------------------------------------------------------
+\begin{frame}{4.1. The Planning Problem}
+  \eyebrow{Target curriculum: 128 credits}
+  \vspace{0.3cm}
+  \centering
+  \begin{tikzpicture}[
+    x=0.1cm, y=1cm,
+    inside/.style={text=white, font=\small\bfseries},
+    below label/.style={anchor=north, align=flush center, inner sep=2pt, font=\small}
+  ]
+    \fill[hcmutblue] (0,0) rectangle (99,1.2);
+    \fill[hcmutcyan] (99,0) rectangle (114,1.2);
+    \fill[hcmutcyan!65] (114,0) rectangle (123,1.2);
+    \fill[hcmutcyan!40] (123,0) rectangle (126,1.2);
+    \fill[hcmutcyan!20] (126,0) rectangle (128,1.2);
+    \foreach \x in {99, 114, 123, 126} { \draw[white, line width=0.8pt] (\x,0) -- (\x,1.2); }
+    \node[inside] at (49.5,0.6) {Compulsory courses: 99};
+    \node[inside] at (106.5,0.6) {15};
+    \node[inside] at (118.5,0.6) {9};
+
+    \draw[diagram line] (106.5,0) -- (106.5,-0.35) -- (62,-0.35) -- (62,-0.6);
+    \draw[diagram line] (118.5,0) -- (118.5,-0.55) -- (88,-0.55) -- (88,-0.8);
+    \draw[diagram line] (124.5,0) -- (124.5,-0.9);
+    \draw[diagram line] (127,1.2) -- (127,1.55);
+    \node[below label] at (62,-0.6) {Specialized\\electives};
+    \node[below label] at (88,-0.8) {Free\\electives};
+    \node[below label] at (118,-0.9) {Management: 3};
+    \node[anchor=south east, inner sep=2pt, font=\small] at (128.5,1.55) {Integration and multidisciplinary projects: 1 + 1};
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  The listed electives alone allow up to \textbf{81\,450\,600} selections, so trying every plan is not an option.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.1 Target curriculum: the credits a student needs before some courses, drawn to scale
+% ---------------------------------------------------------
+\begin{frame}{4.1. The Planning Problem}
+  \eyebrow{Target curriculum: credits needed before a course}
+  \vspace{0.2cm}
+  \centering
+  \begin{tikzpicture}[
+    x=0.093cm, y=1cm,
+    gate/.style={align=flush center, inner sep=2pt, font=\small},
+    value/.style={font=\small\bfseries, text=hcmutblue}
+  ]
+    \draw[hcmutcyan, line width=3pt] (0,0) -- (128,0);
+    \foreach \x/\side/\gate in {28/1/Level 2\\courses, 56/-1/Level 3 and\\above, 84/1/Internship, 90/-1/Specialized\\project, 106/1/Capstone\\project, 128/-1/Degree} {
+      \draw[hcmutblue, line width=1.2pt] (\x,0) -- (\x,\side*0.55);
+      \fill[hcmutblue] (\x,0) circle [radius=3pt];
+      \ifnum\side>0
+        \node[gate, anchor=south] at (\x,0.55) {\textcolor{hcmutblue}{\textbf{\x}}\\\gate};
+      \else
+        \node[gate, anchor=north] at (\x,-0.55) {\textcolor{hcmutblue}{\textbf{\x}}\\\gate};
+      \fi
+    }
+    \node[gate, anchor=south] at (0,0.2) {\textcolor{hcmutblue}{\textbf{0}}};
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  At 11 to 25 credits per semester, a plan takes \textbf{6 to 12} regular semesters.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.1 Structural analysis: the course relations, and why they are not enough
+% ---------------------------------------------------------
+\begin{frame}{4.1. The Planning Problem}
+  \eyebrow{Structural analysis: course prerequisite network (CPN)}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    course/.style={draw=hcmutblue, fill=white, text=titledarkblue, line width=0.6pt, font=\footnotesize,
+      minimum width=1.3cm, minimum height=0.46cm, inner sep=0pt},
+    elective/.style={course, fill=hcmutcyan!22},
+    relation/.style={-{Latex[length=1.5mm]}, line width=1pt, hcmutblue},
+    prior/.style={relation, dashed},
+    recommended/.style={relation, line width=0.7pt, black!45},
+    corequisite/.style={line width=2pt, hcmutcyan},
+    key/.style={anchor=west, inner sep=0pt, font=\footnotesize}
+  ]
+    % Legend
+    \draw[relation] (-0.65,0.8) -- (-0.05,0.8);
+    \node[key] at (0.05,0.8) {Prerequisite};
+    \draw[prior] (2.15,0.8) -- (2.75,0.8);
+    \node[key] at (2.85,0.8) {Prior study};
+    \draw[corequisite] (4.75,0.8) -- (5.35,0.8);
+    \node[key] at (5.45,0.8) {Corequisite};
+    \draw[recommended] (7.4,0.8) -- (8,0.8);
+    \node[key] at (8.1,0.8) {Recommended};
+    \node[elective, minimum width=0.5cm, minimum height=0.28cm] at (10.65,0.8) {};
+    \node[key] at (11,0.8) {Specialized};
+
+    % Courses
+    \foreach \code/\x/\y in {CO1007/0/0, CO2011/1.95/0, CO1005/9.75/0, CO2001/11.7/0, CO1027/0/-0.68,
+      CO2003/1.95/-0.68, CO2007/11.7/-0.68, CO2013/5.85/-1.02, CO3001/1.95/-1.36, CO3335/9.75/-1.36,
+      CO4337/11.7/-1.7, CO3005/1.95/-2.04, CO4029/9.75/-2.04, SP1031/0/-2.89, SP1033/1.95/-2.89,
+      SP1035/3.9/-2.89, SP1039/5.85/-2.89, SP1037/7.8/-2.89, CO2017/9.75/-2.89, LA1003/0/-3.64,
+      LA1005/1.95/-3.64, LA1007/3.9/-3.64, LA1009/5.85/-3.64, MT1003/0/-4.39, MT1005/1.95/-4.39,
+      MT1007/4.88/-4.39, MT2013/6.83/-4.39, PE1003/9.75/-4.39, PE1005/11.7/-4.39} {
+      \node[course] (\code) at (\x,\y) {\code};
+    }
+    \foreach \code/\x/\y in {CO3031/3.9/0, CO3021/7.8/0, CO3135/3.9/-0.68, CO3033/7.8/-0.68, CO3015/3.9/-1.36,
+      CO4031/7.8/-1.36, CO3041/3.9/-2.04, CO4035/7.8/-2.04, CO3137/11.7/-2.89, CO3061/9.75/-3.64,
+      CO3133/11.7/-3.64} {
+      \node[elective] (\code) at (\x,\y) {\code};
+    }
+
+    % Relations
+    \foreach \from/\to in {CO1007/CO2003, CO1027/CO2003, CO1005/CO2007, CO1007/CO2011, CO1027/CO3001,
+      CO3001/CO3015, CO2013/CO3021, CO2013/CO3033, CO3061/CO3133, CO2017/CO3137,
+      CO2013/CO4031, CO2013/CO4035, MT1003/MT1005, MT1007/MT2013, SP1031/SP1033,
+      SP1033/SP1035, SP1039/SP1037, SP1035/SP1039} {
+      \draw[recommended] (\from.east) to[out=0, in=180] (\to.west);
+    }
+    \foreach \from/\to in {CO1005/CO2001, CO1027/CO3005, CO3001/CO3041, CO2003/CO3135, CO3335/CO4337,
+      CO4029/CO4337, LA1003/LA1005, LA1005/LA1007, LA1007/LA1009} {
+      \draw[relation] (\from.east) to[out=0, in=180] (\to.west);
+    }
+    \foreach \from/\to in {CO2003/CO3031, PE1003/PE1005} {
+      \draw[prior] (\from.east) to[out=0, in=180] (\to.west);
+    }
+    % These two pass between the rows
+    \foreach \to in {CO3015, CO3135} {
+      \draw[relation] (CO1027.east) to[out=0, in=180] (1.25,-1.02) -- (2.65,-1.02) to[out=0, in=180] (\to.west);
+    }
+    \draw[corequisite] (CO3335) -- (CO4029);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+
+  \raggedright
+  Most courses, \textbf{56 of 96}, have no relation at all. \hfill \detaillink{cpn-isolated}{Which ones}
+\end{frame}
+
+\begin{frame}{4.1. The Planning Problem}
+  \eyebrow{Structural analysis: courses restricted by each rule, of 91}
+  \begin{tikzpicture}
+    \begin{axis}[hcmut bars, height=4.7cm, ymax=78, bar width=34pt, enlarge x limits=0.18,
+      symbolic x coords={Course level, Closed semester, Hard relation, Credit milestone}]
+      \addplot coordinates {(Course level,67) (Closed semester,15) (Hard relation,11) (Credit milestone,3)};
+    \end{axis}
+  \end{tikzpicture}
+
+  Credits restrict more courses than relations do. \hfill \detaillink{why-csp}{Why a CSP}
+
+  \vspace{0.15cm}
+
+  \slidenote{Note: a course can be restricted by several rules.}
+\end{frame}
+
+\questionmap{2}{Credits, choices and relations all matter, so every rule must be written \textbf{precisely}.}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: what changes in the original model
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \eyebrow{What we add to an existing model}
+  \stageflow[2.0cm]{Hahn et al. (2024)}{Every module is taken \textbf{once}, and always \textbf{passed}}{Our extension}{Attempts can be \textbf{failed}, \textbf{pending} or \textbf{retaken}}
+
+  \vspace{0.4cm}
+
+  A student who replans mid-degree has \textbf{failed} or \textbf{unfinished} courses. \hfill \detaillink{model-aspects}{All six changes}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: the basic sets
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Basic sets}
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Set} & \headcell{Meaning} & \headcell{Example} \\
+             $M$
+      & Modules (courses)
+      & CO1005 \\
+    \tintrow $\{1, \dots, n\}$
+      & Semesters of a plan of length $n$
+      & Semester 3 is the first summer \\
+             $X = M \times \mathbb{N}^{+}$
+      & Attempts: $(m,k)$ is attempt $k$ of module $m$
+      & $(m,2)$ is the first retake \\
+    \tintrow $V = V_o \cup V_s$
+      & Grades: ordinary and special marks
+      & $0.00, \dots, 10.00$ and $\bot$ \\
+             $\{\text{pass}, \text{fail}, \text{pending}\}$
+      & Statuses of a grade
+      & $\bot$ (no grade yet) is pending \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  Every other part of the model is built from these sets.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: the definition
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \eyebrow{Formal regulation}
+  \begin{formalbox}{Definition}{Extended study regulation}
+    \[ \mathcal{R} = (\mathcal{M},\ \mathcal{V},\ \mathcal{F},\ R_g,\ R_t) \]
+  \end{formalbox}
+
+  \vspace{0.3cm}
+
+  \begin{datatable}{X|X|X|X|X}
+    \headrow \headcell{$\mathcal{M}$} & \headcell{$\mathcal{V}$} & \headcell{$\mathcal{F}$} & \headcell{$R_g$} & \headcell{$R_t$} \\
+             Modules & Grades & Tuition & Rules for the whole degree & Rules for order and timing \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  Three parts \textbf{describe} the program, and two contain its \textbf{rules}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: module structure, with HCMUT values
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Module structure: what can be studied, and when}
+  \[ \mathcal{M} = (M,\ G,\ c,\ l,\ u,\ \tau,\ \text{Offer}) \]
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Set or function} & \headcell{Meaning} & \headcell{HCMUT example} \\
+             $G$
+      & Groups of modules, $H \subseteq M$
+      & $H_{\text{spec}}$: specialized electives \\
+    \tintrow $c : M \to \mathbb{Q}_{\ge 0}$
+      & Credits of a module
+      & $c(\text{CO1005}) = 3$ \\
+             $l : G \to \mathbb{Q}_{\ge 0}$
+      & Minimum credits from a group
+      & $l(H_{\text{spec}}) = 15$ \\
+    \tintrow $u : G \to \mathbb{Q}_{\ge 0} \cup \{+\infty\}$
+      & Maximum credits counted for a group
+      & $u(H_{\text{spec}}) = +\infty$ \\
+             $\tau : \{1, \dots, n\} \to T$
+      & Type of a semester
+      & $\tau(3) = \text{summer}$ \\
+    \tintrow $\text{Offer}(i, m)$
+      & True if $m$ is offered in semester $i$
+      & $\text{Offer}(12, \text{CO4029})$ is false \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: grading scheme and tuition scheme, with HCMUT values
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Grading and tuition: what a result means, and what a semester costs}
+  \[ \mathcal{V} = (V,\ \le,\ \text{st},\ \text{GP},\ \text{Rd},\ \text{cnt},\ \text{GPA}) \qquad \mathcal{F} = (\text{fee}_1, \dots, \text{fee}_n) \]
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Function} & \headcell{Meaning} & \headcell{HCMUT example} \\
+             $v \le w$
+      & Mark $w$ is at least as good as $v$
+      & $6.0 \le 7.0$ \\
+    \tintrow $\text{st} : V \to \{\text{pass}, \text{fail}, \text{pending}\}$
+      & Status of a grade
+      & $\text{st}(3.99) = \text{fail}$ \\
+             $\text{gp}_j : V_o \to \mathbb{Q}$
+      & Points on scale $j$
+      & $\text{gp}_4(7.0) = 3.0$ \\
+    \tintrow $r_j : D_j \to \mathbb{Q}$
+      & Rounding of an average
+      & Two decimals \\
+             $\text{cnt}(m)$
+      & Attempt that counts
+      & Best passed attempt \\
+    \tintrow $\text{GPA}_j(\pi)$
+      & Average weighted by credits
+      & 4-point scale \\
+             $\text{fee}_i(A_i)$
+      & Tuition of semester $i$
+      & Flat for 13--18 credits \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: a graded plan, with the report's example of a retake
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Graded plan: attempts by semester, with grades}
+  \begin{formalbox}{Definition}{Graded plan}
+    \[ \pi = \bigl((A_1, \dots, A_n),\ g\bigr), \qquad A_i \subseteq X, \qquad g : A_1 \cup \dots \cup A_n \to V \]
+  \end{formalbox}
+
+  \vspace{0.25cm}
+
+  \centering
+  \begin{tikzpicture}[
+    semester/.style={diagram box outline, align=flush center, text width=3.1cm, minimum height=1.35cm}
+  ]
+    \node[semester] (first) at (0,0) {$(m,1) \in A_1$\\$g(m,1) = 3.5$\\\failmark{} Failed};
+    \node[semester] (second) at (4.6,0) {$(m,2) \in A_2$\\$g(m,2) = 7.0$\\\passmark{} Passed};
+    \node[semester, dashed] (third) at (9.2,0) {$(m',1) \in A_3$\\$g(m',1) = \bot$\\\warnmark{} Pending};
+    \draw[diagram arrow] (first) -- (second);
+    \draw[diagram arrow] (second) -- (third);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+
+  \raggedright
+  $S_{<i}$ and $S_{\le i}$: modules \textbf{passed or pending} before semester $i$, and up to its end.
+  Here, $S_{<2} = \emptyset$ and $S_{\le 3} = \{m, m'\}$.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: rules as sets of plans
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Rules as sets of plans}
+  \begin{formalbox}{Definition}{Constraint}
+    A constraint $r$ is a set of graded plans. A plan $\pi$ \textbf{satisfies} $r$ if $\pi \in r$.
+  \end{formalbox}
+
+  \vspace{0.3cm}
+
+  \begin{formalbox}{Definition}{Study plan}
+    A graded plan $\pi$ is a study plan for $\mathcal{R}$ if it satisfies every constraint:
+    \[ \pi \in r \quad \text{for every } r \in R_g \cup R_t \]
+  \end{formalbox}
+
+  \vspace{0.3cm}
+
+  Checking a plan and finding a plan therefore use the \textbf{same} definition of legal.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: example temporal constraints
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Example temporal constraints}
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Rule} & \headcell{Condition, for each attempt $(m,k) \in A_i$} & \headcell{HCMUT example} \\
+             Offering
+      & $\text{Offer}(i, m)$ is true
+      & No project in a summer \\
+    \tintrow Prerequisite
+      & $O \cap S_{<i} \ne \emptyset$ for every $O \in \text{Pre}(m)$
+      & $\text{Pre}(\text{CO3005}) = \{\{\text{CO1027}\}\}$ \\
+             Corequisite
+      & $O \cap S_{\le i} \ne \emptyset$ for every $O \in \text{Co}(m)$
+      & $\text{Co}(\text{CO4029}) = \{\{\text{CO3335}\}\}$ \\
+    \tintrow Course level
+      & $\sum_{m' \in S_{<i}} c(m') \ge q$
+      & Level 2: $q = 28$ \\
+             Milestone
+      & $\sum_{m' \in S_{\le i} \setminus \{m\}} c(m') \ge q$
+      & CO4029: $q = 90$ \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  A clause $O$ is a set of modules, and \textbf{one} of them is enough. \hfill \detaillink{rule-forms}{Other forms}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: example global constraints
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Example global constraints}
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Rule} & \headcell{Condition on the whole plan} & \headcell{HCMUT value} \\
+             Compulsory courses
+      & $C_{\text{comp}} \subseteq S$
+      & 34 courses, 99 credits \\
+    \tintrow Elective credits
+      & $\sum_{m \in C_H} c(m) \ge l(H)$ for each group $H$
+      & $l(H_{\text{spec}}) = 15$ \\
+             Degree credits
+      & $\sum_{m \in C_{\text{comp}} \cap S} c(m) + \sum_{H} \sum_{m \in C_H} c(m) \ge q$
+      & $q = 128$ \\
+    \tintrow Duration
+      & $n \le n_{\max}$
+      & $n_{\max} = 18$, with summers \\
+             Final GPA
+      & $\text{GPA}_4(\pi) \ge q$
+      & $q = 2.50$ \warnmark{} \\
+  \end{datatable}
+
+  \vspace{0.25cm}
+
+  $S$: modules passed or pending. \; $C_H$: modules counted toward group $H$, each toward \textbf{one} group at most.
+
+  \vspace{0.15cm}
+
+  \slidenote{\warnmark{} Not enforced by the planner, because pending grades cannot prove a GPA.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: the four layers, by the source of each rule
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \eyebrow{Planning inputs and strategy}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    layer/.style={diagram box outline, text width=7.4cm, minimum height=1.1cm},
+    role/.style={align=flush left, text width=3.2cm, font=\small\bfseries, text=titledarkblue}
+  ]
+    \node[layer] (reg) at (0,0) {\textbf{Regulation} $R_g, R_t$\\Credit bounds, prerequisites, milestones};
+    \node[layer] (exo) at (0,-1.3) {\textbf{Exogenous input} $\Omega, R_x$\\Offering change, registration cap};
+    \node[layer] (stu) at (0,-2.6) {\textbf{Student constraints} $R_s$\\Pinned courses, skipped semesters, deadline};
+    \node[layer, draw=hcmutblue, fill=hcmutblue, text=white] (strat) at (0,-4.1) {\textbf{Planning strategy} $R_p, \preceq$\\One future attempt per course, early graduation};
+
+    \draw[diagram line, line width=1.6pt] (4.25,0.5) -- (4.5,0.5) -- (4.5,-3.1) -- (4.25,-3.1);
+    \node[role, anchor=west] at (4.75,-1.3) {Decide which plans are legal};
+    \node[role, anchor=west] at (4.75,-4.1) {Decides which plan to propose};
+  \end{tikzpicture}
+
+  \vspace{0.25cm}
+
+  \raggedright
+  A strategy \textbf{never} makes an illegal plan legal.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 Regulations: the report's example for one student
+% ---------------------------------------------------------
+\begin{frame}{4.2. Formulation of Study Regulations}
+  \eyebrow{Example: can a student with 84 credits take CO4029 in semester 10?}
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Rule} & \headcell{Check} & \headcell{Result} \\
+             Offering         & Assumed to be offered this semester            & \passmark{} \\
+    \tintrow Course level     & $84 \ge 56$ credits before this semester       & \passmark{} \\
+             Credit milestone & $84 + 2 + 9 = 95 \ge 90$ with this semester    & \passmark{} \\
+    \tintrow Corequisite      & Internship (CO3335) in the same semester       & \passmark{} \\
+  \end{datatable}
+
+  \vspace{0.4cm}
+
+  \failmark{} Without the internship, the corequisite fails and the plan is \textbf{no longer legal}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.3 CSP: planner architecture (a wide, simplified version of the report's figure)
+% ---------------------------------------------------------
+\begin{frame}{4.3. The Planning Problem as a CSP}
+  \eyebrow{Planner architecture}
+  \vspace{0.1cm}
+  \centering
+  \begin{tikzpicture}[
+    input/.style={diagram box outline, text width=2.2cm, minimum height=0.95cm, inner xsep=0.1cm, inner ysep=0.08cm},
+    part/.style={diagram box, align=flush center, text width=1.75cm, inner xsep=0.12cm},
+    output/.style={input, text width=1.9cm}
+  ]
+    % The planner, encoded once
+    \draw[draw=hcmutblue!35, fill=rowtint, line width=0.8pt] (2.95,-2.95) rectangle (10.45,2.55);
+    \node[anchor=north west, inner sep=0pt, text=hcmutcyan, font=\titlefont\small\bfseries] at (3.2,2.35)
+      {PLANNER, ENCODED ONCE PER PROGRAM};
+    \node[part, minimum height=4.4cm] (interface) at (4.2,-0.5) {\diagramhead{Input interface}Form of the inputs};
+    \node[part, minimum height=2.6cm] (csp) at (6.7,0.4) {\diagramhead{Planning CSP}Constraints and objectives};
+    \node[part, minimum height=2.6cm] (modes) at (9.2,0.4) {\diagramhead{Modes}Generate, check, repair, explain};
+    \node[part, minimum height=1.1cm] (rules) at (6.7,-2.1) {\textbf{Regulation}};
+    \node[part, minimum height=1.1cm] (strategy) at (9.2,-2.1) {\textbf{Strategy}};
+
+    \node[input] (record) at (1.15,1.35) {\textbf{Record}\\Past results};
+    \node[input] (student) at (1.15,0.1) {\textbf{Student}\\Requests, preferences};
+    \node[input] (outside) at (1.15,-1.15) {\textbf{Exogenous}\\Offerings, caps};
+    \node[input, dashed, minimum height=0.7cm] (engineer) at (1.15,-2.5) {\textbf{Rule engineer}};
+
+    \node[output] (plan) at (12.05,2) {\textbf{Plan}};
+    \node[output] (broken) at (12.05,0.8) {\textbf{Violations}\\of a draft};
+    \node[output] (repairs) at (12.05,-0.4) {\textbf{Repairs},\\explanations};
+    \node[output] (warnings) at (12.05,-1.6) {\textbf{Warnings}};
+
+    \foreach \source in {record, student, outside} {
+      \draw[diagram arrow] (\source.east) -- (\source.east -| interface.west);
+    }
+    \draw[diagram arrow, dashed] (engineer.east) -- (2.95,-2.5);
+    \draw[diagram arrow] (interface.east |- csp) -- (csp);
+    \draw[diagram arrow] (csp) -- (modes);
+    \draw[diagram arrow] (rules) -- (csp);
+    \draw[diagram arrow] (strategy) -- (modes);
+    \foreach \result in {plan, broken, repairs, warnings} {
+      \draw[diagram arrow] (modes.east) -- (\result.west);
+    }
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.3 CSP: decision variables, with the plan of the example as a matrix
+% ---------------------------------------------------------
+\begin{frame}{4.3. The Planning Problem as a CSP}
+  \eyebrow{Decision variables, for the same student}
+  \vspace{0.15cm}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \begin{tikzpicture}[
+        cell/.style={draw=hcmutcyan, line width=0.6pt, minimum width=1.1cm, minimum height=0.85cm, inner sep=0pt, font=\small},
+        head/.style={font=\small\bfseries, text=hcmutblue}
+      ]
+        \foreach \semester [count=\i] in {10, 11, 12} { \node[head] at (\i*1.1,0.75) {\semester}; }
+        \foreach \course/\a/\b/\c [count=\j from 0] in {CO3335/1/0/0, CO4029/1/0/0, CO4337/0/1/0} {
+          \node[head, anchor=east] at (0.4,-\j*0.85) {\course};
+          \foreach \value [count=\i] in {\a,\b,\c} {
+            \ifnum\value=1
+              \node[cell, fill=hcmutblue, text=white] at (\i*1.1,-\j*0.85) {\textbf{1}};
+            \else
+              \node[cell, fill=white, text=black!60] at (\i*1.1,-\j*0.85) {0};
+            \fi
+          }
+        }
+        \node[font=\small, text=black!80] at (2.2,1.25) {Semester $i$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \eyebrow{When is a course taken?}
+      $x_{m,i} = 1$ if module $m$ is attempted in semester $i$
+
+      \vspace{0.45cm}
+
+      \eyebrow{What does it count toward?}
+      $y_{m,H} = 1$ if module $m$ counts toward elective group $H$
+    \end{column}
+  \end{columns}
+
+  \vspace{0.5cm}
+
+  For HCMUT, this gives at most $91 \cdot 18$ variables $x$ and 101 variables $y$.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.3 CSP: three rules as linear inequalities
+% ---------------------------------------------------------
+\begin{frame}{4.3. The Planning Problem as a CSP}
+  \eyebrow{Every constraint is linear}
+  \begin{datatable}{l|X}
+    \headrow \headcell{Rule} & \headcell{Linear form} \\
+             Prerequisite $O$: passed earlier      & $x_{m,i} \le \sum_{m' \in O} P^{<}_{m',i}$ \\
+    \tintrow Milestone: enough credits             & $\sum_{m' \ne m} c(m')\, K^{\le}_{m',i} \ge q\, x_{m,i}$ \\
+             Load limit: not too many credits      & $L_i \le q$ \\
+  \end{datatable}
+
+  \vspace{0.2cm}
+
+  \slidenote{$P^{<}_{m',i}$: passed or pending before semester $i$. \; $K^{\le}_{m',i}$: passed or pending by semester $i$, and counted. \; $L_i$: load.}
+
+  \vspace{0.25cm}
+
+  The planning problem is a \textbf{0--1 linear problem}, so ILP, CP, SAT and ASP solvers can all handle it.
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.3 CSP: the first objectives in their default order
+% ---------------------------------------------------------
+\begin{frame}{4.3. The Planning Problem as a CSP}
+  \eyebrow{Objectives, in order}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    goal/.style={diagram box, minimum height=0.85cm, inner ysep=0.1cm, anchor=west},
+    rank/.style={font=\titlefont\large\bfseries, text=hcmutcyan}
+  ]
+    \foreach \y/\n/\w/\goal in {0/1/10.6/Stay within the school's credit loads, -1.05/2/9.2/Graduate as early as possible, -2.1/3/7.8/Follow the recommended course orders, -2.95/4/6.4/Include the wanted courses} {
+      \node[rank] at (-0.5,\y) {\n};
+      \node[goal, text width=\w cm] at (0,\y) {\textbf{\goal}};
+    }
+    \node[rank] at (-0.5,-4.1) {5+};
+    \node[anchor=west, font=\small, inner sep=0pt] at (0.1,-4.1) {Summer load, total credits, preferred load of 15 to 18, and others};
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+
+  \raggedright
+  A later objective only breaks \textbf{ties} between plans. \hfill \detaillink{all-objectives}{All objectives}
+\end{frame}
+
+\questionmap{3}{The rules and goals are now fixed. Next, a solver must \textbf{search} for a plan.}
+
+% ---------------------------------------------------------
+% 4.4 Solver encoding: one rule in both solvers, abridged as in the report
+% ---------------------------------------------------------
+\begin{frame}[fragile]{4.4. Solver Encoding}
+  \eyebrow{One rule in two styles: a prerequisite comes first}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+\begin{codebox}{ASP}{ASP planner (clingo)\strut}
+pre_ok(C,K,S) :-
+   pre(C,K,A), by(A,S-1),
+   att(C,S).
+viol(m3,(C,K),S) :-
+   att(C,S), pre(C,K,_),
+   not pre_ok(C,K,S).
+\end{codebox}
+      Names each \textbf{broken} rule
+    \end{column}
+    \begin{column}{0.485\textwidth}
+\begin{codebox}{Python}{CP-SAT model\strut}
+def before(c, i):
+  return sum(x[c,j]
+   for j in sems if j < i)
+for i in sems:
+  model.add(attempt[c,i]
+    <= before(r,i))
+\end{codebox}
+      States what must \textbf{hold}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.35cm}
+
+  Both are meant to describe the \textbf{same legal plans}. \hfill \detaillink{asp-encodings}{Two ASP encodings}
+\end{frame}
+
+\questionmap{4}{A solver may also find that no plan exists. The student then needs to know \textbf{why}.}
+
+% ---------------------------------------------------------
+% 4.5 Explanation and repair: the report's worked example
+% ---------------------------------------------------------
+\begin{frame}{4.5. Rule-Grounded Explanation and Repair}
+  \eyebrow{Example: at most 6 credits per semester}
+  \vspace{0.15cm}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{tikzpicture}[
+        course/.style={diagram box, align=flush center, text width=0.9cm, minimum height=0.8cm, font=\small\bfseries},
+        ghost/.style={course, draw=failred, fill=white, text=failred, dashed}
+      ]
+        \draw[draw=black!40, dashed, line width=0.8pt] (-1.4,-2.6) rectangle (1.4,1.5);
+        \draw[draw=hcmutcyan, line width=0.8pt] (2.6,-2.6) rectangle (5.2,1.5);
+        \node[font=\small\bfseries, text=failred] at (0,1.1) {Summer: closed};
+        \node[font=\small\bfseries, text=hcmutblue] at (3.9,1.1) {Next semester};
+        \node[ghost] (a) at (0,0.1) {A};
+        \node[ghost] (c) at (0,-1.5) {C};
+        \node[course] (b) at (3.9,0.1) {B};
+        \node[course] (d) at (3.9,-1.5) {D};
+        \node[font=\small, inner sep=0pt] at (3.9,-0.55) {pinned};
+        \node[font=\small, inner sep=0pt] at (3.9,-2.15) {pinned};
+        \draw[diagram arrow] (a) -- (b);
+        \draw[diagram arrow] (c) -- (d);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \eyebrow{Explanations: why?}
+      \begin{itemize}
+        \item Closed summer, B pinned, A before B
+        \item Closed summer, D pinned, C before D
+      \end{itemize}
+
+      \vspace{0.3cm}
+
+      \eyebrow{Repairs: what can change?}
+      \begin{itemize}
+        \item \textbf{Open} the summer
+        \item \textbf{Unpin} both B and D
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.35cm}
+
+  \flashback[mus-mcs]{history}{\textbf{From Section 1.2:} an explanation is a minimal unsatisfiable subset (MUS), and a repair is a
+    minimal correction set (MCS).}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.5 Explanation and repair: the two methods
+% ---------------------------------------------------------
+\begin{frame}{4.5. Rule-Grounded Explanation and Repair}
+  \eyebrow{Two methods, compared}
+  \begin{datatable}{X|l|l}
+    \headrow \headcell{} & \headcell{Formal method} & \headcell{Heuristic method} \\
+             How it works                    & Finds minimal sets          & Tests one change at a time \\
+    \tintrow Names the exact rules           & \passmark{} Yes             & \failmark{} No \\
+             Finds repairs of several changes & \passmark{} Yes            & \failmark{} No \\
+    \tintrow Works with any solver           & \failmark{} Needs named rules & \passmark{} Yes \\
+             Used in the web application     & \warnmark{} Not yet         & \passmark{} Yes \\
+  \end{datatable}
+
+  \vspace{0.4cm}
+
+  In the example, the heuristic finds only one repair: \textbf{open the summer}.
+\end{frame}
+
+% =========================================================
+% SECTION 5: IMPLEMENTATION
+% =========================================================
+\section{Implementation}
+\makesectionframe[From the design and the model to a running system]
+
+% ---------------------------------------------------------
+% 5.1 Technology choices, on the parts of the architecture (full table in the appendix)
+% ---------------------------------------------------------
+\begin{frame}{5.1. Technology Choices}
+  \eyebrow{Main technologies}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    tech/.style={diagram box, text width=3.2cm, minimum height=1.9cm},
+    store/.style={diagram box outline, text width=3.2cm, minimum height=1.5cm}
+  ]
+    \node[tech] (front) at (0,0) {\diagramhead{Frontend}\textbf{React, TypeScript}\\Updates while editing};
+    \node[tech] (back) at (4.7,0) {\diagramhead{Backend}\textbf{NestJS, TypeORM}\\Shares access checks};
+    \node[tech] (solver) at (9.4,0) {\diagramhead{Solver service}\textbf{Python, FastAPI}\\Calls both solvers};
+    \node[store] (db) at (4.7,-2.6) {\diagramhead{Database}\textbf{PostgreSQL}\\Strict transactions};
+    \node[store] (solvers) at (9.4,-2.6) {\diagramhead{Two solvers}\textbf{CP-SAT, clingo}\\Same input for both};
+
+    \draw[diagram arrow] (front) -- (back);
+    \draw[diagram arrow] (back) -- (solver);
+    \draw[diagram line] (back) -- (db);
+    \draw[diagram line] (solver) -- (solvers);
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+
+  \raggedleft
+  \detaillink{tech-choices}{All technologies}
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.2 One roadmap request through the components (folder trees are in the appendix)
+% ---------------------------------------------------------
+\begin{frame}{5.2. Structure of the Components}
+  \eyebrow{How the components work together}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    hop/.style={diagram box outline, text width=3.2cm, minimum height=1.7cm}
+  ]
+    \node[hop] (send) at (0,0) {\diagramhead{1. Frontend}Sends the scenario};
+    \node[hop] (prepare) at (4.7,0) {\diagramhead{2. Backend}Adds rules and results, removes identity};
+    \node[diagram box, text width=3.2cm, minimum height=4.1cm] (solve) at (9.4,-1.2)
+      {\diagramhead{3. Solver service}Solves in a separate process, then validates};
+    \node[hop] (sort) at (4.7,-2.4) {\diagramhead{4. Backend}Sorts the outcome};
+    \node[hop] (show) at (0,-2.4) {\diagramhead{5. Frontend}Shows a roadmap or a message};
+
+    \draw[diagram arrow] (send) -- (prepare);
+    \draw[diagram arrow] (prepare) -- (prepare -| solve.west);
+    \draw[diagram arrow] (sort -| solve.west) -- (sort);
+    \draw[diagram arrow] (sort) -- (show);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  Saving the roadmap as a plan is a \textbf{separate} request.
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.3 Key points: what can change before a student confirms
+% ---------------------------------------------------------
+\begin{frame}{5.3. Key Implementation Points}
+  \eyebrow{What can change after a page is opened}
+  \vspace{0.3cm}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \smalliconcard{sign-out-alt}{Signed out}{Old session\\is refused}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \smalliconcard{sync-alt}{Curriculum changed}{Import must be\\reviewed again}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \smalliconcard{window-restore}{Plan saved elsewhere}{Older version\\cannot replace it}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6cm}
+
+  \centering
+  The Backend checks \textbf{again} before accepting a change.
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.3 Key points: an answer from the solver, or a failure of the service
+% ---------------------------------------------------------
+\begin{frame}{5.3. Key Implementation Points}
+  \eyebrow{Solver requests: answer or failure?}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=reply]{The solver answered\strut}
+        \passmark{} Valid roadmap: \textbf{show it}
+
+        \vspace{0.2cm}
+        \failmark{} Proven conflict: \textbf{review it}
+
+        \vspace{0.2cm}
+        \warnmark{} No conclusion: \textbf{say so}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=reply]{The service failed\strut}
+        Busy or unreachable: \textbf{retry}
+
+        \vspace{0.2cm}
+        Unreadable reply: \textbf{report an error}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.5cm}
+
+  \flashback[outcomes]{history}{\textbf{From Section 2.3:} the three outcomes. A failed service is not one of them: it says
+    nothing about whether a roadmap exists.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.3 Key points: the time limits, drawn to scale (0.15 cm for each second)
+% ---------------------------------------------------------
+\begin{frame}{5.3. Key Implementation Points}
+  \eyebrow{Solver requests: every run has a time limit}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    x=0.15cm, y=1cm,
+    name/.style={anchor=east, inner sep=0pt, font=\small\bfseries, text=titledarkblue},
+    time/.style={anchor=west, inner sep=0pt, font=\small}
+  ]
+    \foreach \y/\solver/\limit in {0/Greedy/5, -0.85/clingo/30, -1.7/CP-SAT/40} {
+      \node[name] at (-1.5,\y) {\solver};
+      \fill[hcmutblue] (0,\y-0.25) rectangle (\limit,\y+0.25);
+      \fill[hcmutcyan] (\limit,\y-0.25) rectangle (\limit+5,\y+0.25);
+      \node[time] at (\limit+6.5,\y) {\limit{} + 5 s};
+    }
+    \node[name] at (-1.5,-2.85) {Backend waits};
+    \draw[hcmutblue, line width=1pt] (0,-3.1) rectangle (65,-2.6);
+    \node[time] at (66.5,-2.85) {65 s};
+
+    % Legend
+    \fill[hcmutblue] (0,0.75) rectangle (2,1.05);
+    \node[time] at (3,0.9) {Solving};
+    \fill[hcmutcyan] (14,0.75) rectangle (16,1.05);
+    \node[time] at (17,0.9) {Checking and explaining};
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+
+  \raggedright
+  The Backend waits longer, so the service has time to \textbf{report a timeout}.
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.3 Key points: two windows save the same plan
+% ---------------------------------------------------------
+\begin{frame}{5.3. Key Implementation Points}
+  \eyebrow{Saving a plan from two windows}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    action/.style={diagram box outline, align=flush center, text width=2.5cm, minimum height=0.9cm},
+    stored/.style={diagram box, align=flush center, text width=2.5cm, minimum height=0.9cm},
+    lane/.style={anchor=west, inner sep=0pt, text=hcmutcyan, font=\titlefont\small\bfseries}
+  ]
+    \node[lane] at (-1.6,1.9) {WINDOW A};
+    \node[lane] at (-1.6,0) {STORED PLAN};
+    \node[lane] at (-1.6,-1.9) {WINDOW B};
+
+    \node[stored] (v1) at (2.7,0) {Version 1};
+    \node[stored] (v2) at (6.6,0) {Version 2};
+    \node[action] (openA) at (2.7,1.9) {Opens version 1};
+    \node[action] (saveA) at (6.6,1.9) {Saves first};
+    \node[action] (openB) at (2.7,-1.9) {Opens version 1};
+    \node[action] (saveB) at (6.6,-1.9) {Saves second};
+    \node (okA) at (9.9,1.9) {\passbadge{Saved}};
+    \node (noB) at (9.9,-1.9) {\failbadge{Rejected}};
+
+    \draw[diagram arrow] (v1) -- (openA);
+    \draw[diagram arrow] (v1) -- (openB);
+    \draw[diagram arrow] (openA) -- (saveA);
+    \draw[diagram arrow] (openB) -- (saveB);
+    \draw[diagram arrow] (saveA) -- (v2);
+    \draw[diagram line] (v1) -- (v2);
+    \draw[diagram arrow] (saveA) -- (okA);
+    \draw[diagram arrow] (saveB) -- (noB);
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+
+  \raggedright
+  \flashback[design-implications]{history}{\textbf{From Section 2.4:} plans are never at risk. Window B still has version 1, so it
+    cannot silently replace version 2.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.4 Testing: the question each level answers, and the result so far
+% ---------------------------------------------------------
+\begin{frame}[label=testing]{5.4. Testing}
+  \eyebrow{The question each test level answers}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[equal height group=tests]{Backend\strut}
+        Does PODS \textbf{read} the solver's reply correctly?
+
+        \vspace{0.3cm}
+        \passbadge{107 passed} \warnbadge{10 skipped}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[equal height group=tests]{Frontend\strut}
+        Does the student \textbf{see} the right message?
+
+        \vspace{0.3cm}
+        \passbadge{16 passed}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[equal height group=tests]{End to end\strut}
+        Can the student still \textbf{reach} earlier plans?
+
+        \vspace{0.3cm}
+        \warnbadge{7 written, no full run}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+
+  These tests use \textbf{prepared solver replies}, so they do not measure roadmap quality.
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: the skipped tests need a real PostgreSQL test database.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.5 Deployment on Google Cloud
+% ---------------------------------------------------------
+\begin{frame}{5.5. Configuration and Deployment}
+  \eyebrow{One public address}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}[
+    service/.style={diagram box, align=flush center, text width=2.5cm, minimum height=1cm}
+  ]
+    \draw[draw=hcmutblue!35, fill=rowtint, line width=0.8pt] (2.35,-2.55) rectangle (11.9,2.45);
+    \node[anchor=north west, inner sep=0pt, text=hcmutcyan, font=\titlefont\small\bfseries] at (2.65,2.2)
+      {GOOGLE CLOUD, SINGAPORE};
+    \draw[draw=hcmutcyan, fill=white, line width=0.8pt] (2.75,-2.25) rectangle (6.35,1.65);
+    \node[font=\small\bfseries, text=titledarkblue] at (4.55,1.3) {pods.io.vn};
+
+    \node[diagram box outline, align=flush center, text width=1.8cm, minimum height=1cm] (browser) at (0,0.3) {\textbf{Browser}};
+    \node[service] (front) at (4.55,0.3) {\textbf{Frontend}};
+    \node[service] (back) at (4.55,-1.4) {\textbf{Backend}};
+    \node[service] (solver) at (10.2,0.3) {\textbf{Solver service}};
+    \node[service] (db) at (10.2,-1.4) {\textbf{PostgreSQL}};
+
+    \draw[diagram arrow] (browser) -- (2.75,0.3);
+    \node[font=\small, inner sep=0pt] at (1.74,0.55) {HTTPS};
+    \draw[diagram arrow] (back.east) -- (solver.west);
+    \draw[diagram arrow] (back) -- (db);
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  Only the \textbf{Backend} calls the solver and uses the database.
+\end{frame}
+
+% =========================================================
+% SECTION 6: EVALUATION AND RESULTS
+% The charts are redrawn in the style of the deck. Values: the report's tables and figures; see charts/extract_charts.py
+% =========================================================
+\section{Evaluation and Results}
+\makesectionframe[Before students rely on a roadmap: is it right, and does it help?]
+
+% ---------------------------------------------------------
+% 6 The three questions, their data, and the judge
+% ---------------------------------------------------------
+\begin{frame}{6. Evaluation and Results: Three Questions}
+  \centering
+  \begin{tikzpicture}[
+    ask/.style={diagram box, text width=3.2cm, minimum height=1.9cm},
+    data/.style={diagram box outline, text width=3.2cm, minimum height=1.1cm}
+  ]
+    \node[ask] (q1) at (0,0) {\diagramhead{Q1 Correctness}Is the answer right?};
+    \node[ask] (q2) at (4.72,0) {\diagramhead{Q2 Solvers}How do they perform at full size?};
+    \node[ask] (q3) at (9.44,0) {\diagramhead{Q3 Cohort}What would the plans mean for students?};
+    \node[data] (d1) at (0,-2) {Small cases with known answers};
+    \node[data] (d2) at (4.72,-2) {127 synthetic inputs};
+    \node[data] (d3) at (9.44,-2) {200 synthetic students};
+    \draw[diagram arrow] (q1) -- (q2);
+    \draw[diagram arrow] (q2) -- (q3);
+    \foreach \n in {1,2,3} { \draw[diagram line] (q\n) -- (d\n); }
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  A fast solver is of no use if it \textbf{breaks a rule}, so correctness comes first.
+
+  \vspace{0.2cm}
+
+  \flashback[two-solvers]{history}{\textbf{From Section 1.4:} the independent validator checks every plan here, and it shares no
+    encoding with the solvers.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.1 Metrics: the two that are easily misread
+% ---------------------------------------------------------
+\begin{frame}[label=misread]{6.1. Metrics}
+  \eyebrow{Two results that are easily misread}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=misread]{Valid is not the same as good\strut}
+        A valid plan breaks no rule or request.
+
+        \vspace{0.25cm}
+        Only the \textbf{objective values} say how good it is.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=misread]{Unproven is not the same as bad\strut}
+        The solver may have the best plan, but no proof.
+
+        \vspace{0.25cm}
+        We compare it with the \textbf{best known} values.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.5cm}
+
+  \raggedleft
+  \detaillink{metrics}{All metrics}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.2.1 Constraints: how a case works
+% ---------------------------------------------------------
+\begin{frame}{6.2. Correctness}
+  \eyebrow{Constraints: how a case works}
+  B needs A, and A runs only in the \textbf{second semester} of each year, such as 262 (2026--2027).
+
+  \vspace{0.25cm}
+
+  \centering
+  \begin{tikzpicture}[
+    course/.style={diagram box, align=flush center, text width=0.8cm, minimum height=0.65cm, inner sep=0.1cm, font=\small\bfseries},
+    row/.style={anchor=west, inner sep=0pt, font=\small},
+    head/.style={font=\small\bfseries, text=hcmutblue}
+  ]
+    \foreach \x/\s in {5.6/261, 7.6/262, 9.6/271} { \node[head] at (\x,0.75) {\s}; }
+    \node[head] at (12,0.75) {Graduation};
+    \foreach \y in {0,-1,-2} { \draw[black!15] (0,\y-0.5) -- (13,\y-0.5); }
+    \node[row] at (0,0) {\textbf{Both rules}};
+    \node[row] at (0,-1) {Without the prerequisite};
+    \node[row] at (0,-2) {Without the offering rule};
+    \node[course] (a) at (7.6,0) {A};
+    \node[course] (b) at (9.6,0) {B};
+    \draw[diagram arrow] (a) -- (b);
+    \node[course, fill=hcmutcyan, draw=hcmutcyan] at (5.6,-1) {B};
+    \node[course, fill=hcmutcyan, draw=hcmutcyan] at (7.6,-1) {A};
+    \node[course, fill=hcmutcyan, draw=hcmutcyan] (a3) at (5.6,-2) {A};
+    \node[course, fill=hcmutcyan, draw=hcmutcyan] (b3) at (7.6,-2) {B};
+    \draw[diagram arrow] (a3) -- (b3);
+    \node at (12,0) {\passbadge{271}};
+    \node at (12,-1) {\failbadge{262}};
+    \node at (12,-2) {\failbadge{262}};
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+
+  \raggedright
+  A solver that forgets either rule answers \textbf{262}, and fails the case.
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.2.1 Constraints: results
+% ---------------------------------------------------------
+\begin{frame}{6.2. Correctness}
+  \eyebrow{Constraints: 136 small cases, 191 test rows}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.31\textwidth}
+      \numbercard{191 / 191}{ASP planner}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \numbercard{191 / 191}{Set-based ASP}
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \numbercard{184 / 191}{CP-SAT}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.45cm}
+
+  \begin{itemize}
+    \item \textbf{Brute force} confirms the answer of each of the 123 solved rows
+    \item CP-SAT's seven misses are \textbf{known gaps} in the free-elective and surplus rules
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.2.1 Constraints: mutation check (Figure 32)
+% ---------------------------------------------------------
+\begin{frame}{6.2. Correctness}
+  \eyebrow{Would the tests notice a mistake?}
+  We broke the encoding in \textbf{23 ways}, one at a time. Each one fails at least one row.
+
+  \vspace{0.1cm}
+
+  \begin{tikzpicture}
+    \begin{axis}[hcmut bars, width=13.5cm, height=4.9cm, bar width=8.5pt, clip=false,
+      ymax=22, ytick={0,5,...,20}, xtick=\empty, xmin=0.2, xmax=26.8, enlarge x limits=false,
+      ylabel={Rows failed, of 191}]
+      \addplot coordinates {(1,16) (2,20) (3.7,3) (4.7,1) (6.4,1) (7.4,11) (8.4,14) (9.4,3)
+        (11.1,4) (12.1,2) (13.1,1) (14.1,1) (15.8,1) (16.8,3) (17.8,3) (18.8,1) (19.8,1)
+        (21.5,7) (22.5,2) (23.5,1) (24.5,5) (25.5,3) (26.5,4)};
+      \foreach \from/\to/\kind in {0.6/2.4/Core, 3.3/5.1/Bound O6, 6/9.8/Retake, 10.7/14.5/Elective class,
+          15.4/20.2/Surplus, 21.1/26.9/Request} {
+        \edef\bracket{\noexpand\draw[hcmutcyan, line width=1.2pt] (axis cs:\from,-0.7) -- (axis cs:\to,-0.7)
+          node[midway, below=2pt, align=center, font=\noexpand\small, text=black!80] {\kind};}
+        \bracket
+      }
+    \end{axis}
+  \end{tikzpicture}
+
+  \vspace{0.1cm}
+
+  \raggedleft
+  \detaillink{mutations}{All 23 broken encodings}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.2.2 Goals (Table 52)
+% ---------------------------------------------------------
+\begin{frame}{6.2. Correctness}
+  \eyebrow{Goals: do both solvers mean the same?}
+  \vspace{0.1cm}
+  \textbf{118 runs}, at most 10 seconds each
+
+  \vspace{0.25cm}
+
+  \begin{tikzpicture}[
+    x=0.1118cm,
+    count/.style={font=\titlefont\large\bfseries, inner sep=0pt},
+    note/.style={font=\small, inner sep=0pt, anchor=north west, align=flush left, text=black!85}
+  ]
+    \fill[hcmutblue] (0,0) rectangle (47.6,1.1);
+    \fill[hcmutcyan] (48,0) rectangle (67.6,1.1);
+    \fill[black!45] (68,0) rectangle (82.6,1.1);
+    \fill[black!15] (83,0) rectangle (118,1.1);
+    \node[count, text=white] at (24,0.55) {48};
+    \node[count, text=white] at (58,0.55) {20};
+    \node[count, text=white] at (75.5,0.55) {15};
+    \node[count, text=titledarkblue] at (100.5,0.55) {35};
+    \node[note, text width=4.8cm] at (0,-0.2) {Equal values};
+    \node[note, text width=2.1cm] at (48,-0.2) {ASP planner better};
+    \node[note, text width=1.55cm] at (68,-0.2) {CP-SAT rejected};
+    \node[note, text width=3.7cm] at (83,-0.2) {No plan from CP-SAT\\in time};
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \begin{itemize}
+    \item When both solvers \textbf{prove} an optimum (23 runs), all values are equal
+    \item CP-SAT is \textbf{never} better, so no objective seems to be defined differently
+    \item The 15 rejected plans come from two rules that CP-SAT treats differently
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.2.3 Check, repair, and explain (Table 53)
+% ---------------------------------------------------------
+\begin{frame}{6.2. Correctness}
+  \eyebrow{Check, repair, and explain}
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Method} & \headcell{Answer} & \headcell{Equal to brute force} \\
+             Check mode (ASP) & Violated rules & \passmark{} 4 of 4 \\
+    \tintrow Formal method & Repairs & \passmark{} 15 of 15 \\
+             Formal method & Explanations & \passmark{} 15 of 15 \\
+    \tintrow Heuristic method & Single changes & \passmark{} 15 of 15 \\
+             Heuristic method & Groups of school rules & \passmark{} 15 of 15 \\
+  \end{datatable}
+
+  \vspace{0.4cm}
+
+  \flashback[two-methods]{history}{\textbf{From Section 1.4:} the heuristic can miss solutions that need several changes. Here, it
+    finds 11 of the 13 minimal repairs.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3 Solver comparison: the benchmark inputs (Table 55)
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{127 synthetic inputs in five families}
+  \vspace{0.2cm}
+  \centering
+  \begin{tikzpicture}[
+    family/.style={anchor=north west, text width=1.85cm, minimum height=2.6cm},
+    task/.style={below=3pt, text=hcmutblue, font=\small\bfseries}
+  ]
+    \node[diagram box, family] (a) at (0,0) {\diagramhead{A: 47}Records as they are};
+    \node[diagram box, family] (b) at (2.55,0) {\diagramhead{B: 30}Records with requests};
+    \node[diagram box, family] (d) at (5.1,0) {\diagramhead{D: 20}Changed settings};
+    \node[diagram box outline, family] (c) at (7.95,0) {\diagramhead{C: 20}Requests without a plan};
+    \node[diagram box outline, family] (f) at (10.75,0) {\diagramhead{F: 10}Drafts with violations};
+    \foreach \from/\to/\what in {a/d/Plan generation, c/c/Diagnosis, f/f/Checking} {
+      \draw[hcmutcyan, line width=1.2pt] ([yshift=-0.15cm]\from.south west) -- ([yshift=-0.3cm]\from.south west)
+        -- node[task] {\what} ([yshift=-0.3cm]\to.south east) -- ([yshift=-0.15cm]\to.south east);
+    }
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+
+  \raggedright
+  Access to real records was restricted, so we \textbf{simulated} students. The records test the solvers, and
+  do not describe the real student population.
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.2 Plan generation: proven runs (Table 56)
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{Plan generation: runs proven optimal in 60 seconds}
+  \begin{tikzpicture}
+    \begin{axis}[hcmut bars, name=core, width=6.95cm, height=4.7cm, ymax=112, ytick={0,25,50,75,100},
+      ylabel={Runs proven (\%)}, symbolic x coords={A,B,D}, xlabel={Core objectives},
+      bar width=17pt]
+      \addplot coordinates {(A,70) (B,80) (D,50)};
+      \addplot coordinates {(A,96) (B,93) (D,95)};
+      \legend{ASP planner, CP-SAT}
+    \end{axis}
+    \begin{axis}[hcmut bars, at={(core.south east)}, anchor=south west, xshift=0.9cm, width=6.95cm, height=4.7cm,
+      ymax=112, ytick={0,25,50,75,100}, yticklabels={}, symbolic x coords={A,B,D}, xlabel={All shared objectives},
+      bar width=17pt]
+      \addplot coordinates {(A,53) (B,70) (D,25)};
+      \addplot coordinates {(A,82) (B,83) (D,65)};
+    \end{axis}
+  \end{tikzpicture}
+
+  \vspace{0.1cm}
+
+  Both solvers return a \textbf{valid plan in every run}. \hfill \detaillink{proven-runs}{All runs and times}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.2 Plan generation: ASP finds, CP-SAT proves (Figure 33, panel A core)
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{ASP finds, CP-SAT proves}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      \begin{tikzpicture}
+        \begin{axis}[hcmut lines, const plot, no marks, xmode=log, width=0.97\linewidth, height=5.6cm, xmin=0.1, xmax=61, ymax=150,
+          xtick={0.1,1,10,60}, xticklabels={0.1,1,10,60}, minor x tick num=0, ytick={0,50,100},
+          xlabel={Seconds}, ylabel={Runs proven (family A, core)}, legend style={/pgfplots/legend image post style={xscale=0.6}}]
+          \addplot table {charts/proven-A-core-asp.dat};
+          \addplot table {charts/proven-A-core-cpsat.dat};
+          \draw[black!50, densely dotted, line width=0.8pt] (axis cs:0.1,141) -- (axis cs:61,141);
+          \node[anchor=south west, font=\small, text=black!80, inner sep=1pt] at (axis cs:0.11,120) {All 141 runs};
+          \legend{ASP planner, CP-SAT}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \begin{itemize}
+        \item \textbf{ASP planner:} median 0.34~s, but no proof after 8.2~s
+        \item \textbf{CP-SAT:} median 4.19~s, but 135 of 141 runs proven
+      \end{itemize}
+
+      \vspace{0.3cm}
+
+      \detaillink{proven-curves}{All six charts}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.2 Plan generation: what a missing proof means
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{What if the proof is missing?}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=proof]{ASP planner\strut}
+        Reaches the best known values in all but \textbf{2 of 194} pairs.
+
+        \vspace{0.25cm}
+        Usually the \textbf{best plan}, without a proof.
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=proof]{CP-SAT\strut}
+        Misses the best known values in \textbf{60 of its 76} unproven runs.
+
+        \vspace{0.25cm}
+        Usually \textbf{not} the best plan.
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.35cm}
+
+  \flashback[misread]{history}{\textbf{From Section 6.1:} unproven is not the same as bad. It depends on the solver.}
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: a pair is one input with one order of objectives. Both solvers prove an optimum for 118 pairs,
+    always with equal values.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.3 Infeasible inputs: causes named (Table 57)
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{No plan exists: is the real cause named?}
+  \begin{tikzpicture}
+    \begin{axis}[hcmut bars, width=13.6cm, height=5cm, ymax=9.2, ytick={0,2,4,6,8}, ylabel={Causes named},
+      symbolic x coords={deadline,load,offer,pin}, enlarge x limits=0.16, bar width=20pt,
+      xticklabels={Deadline too early (4), Load limit too low (4), Course not offered (8), Pin before prerequisite (8)},
+      x tick label style={font=\small, text width=3cm, align=center}]
+      \addplot coordinates {(deadline,0) (load,1) (offer,8) (pin,8)};
+      \addplot coordinates {(deadline,4) (load,4) (offer,4) (pin,4)};
+      \legend{Formal method, Heuristic method}
+    \end{axis}
+  \end{tikzpicture}
+
+  \vspace{0.1cm}
+
+  \slidenote{Note: in brackets, the causes built into the 20 requests. The formal method cannot name a deadline.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.3 Infeasible inputs: the two methods complement each other
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{No plan exists: which method, and when?}
+  \begin{datatable}{X|l|l}
+    \headrow \headcell{20 requests without a plan} & \headcell{Formal method} & \headcell{Heuristic method} \\
+             Two causes at once          & \passmark{} Separates them & \failmark{} Names none \\
+    \tintrow Load limit too low          & \warnmark{} 1 of 4         & \passmark{} 4 of 4 \\
+             Finds a change that works   & \warnmark{} 1 of 20        & \passmark{} 16 of 20 \\
+    \tintrow Median time                 & 61.4 s                     & 9.5 s \\
+  \end{datatable}
+
+  \vspace{0.4cm}
+
+  \textbf{Heuristic first.} If no single change helps, the formal method should take over.
+
+  \vspace{0.25cm}
+
+  \flashback[two-methods]{history}{\textbf{From Section 1.4:} two methods, because neither one wins everywhere.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.4 Comparison with an LLM (Table 58)
+% ---------------------------------------------------------
+\begin{frame}{6.3. Solver Comparison}
+  \eyebrow{Could a language model replace the solver?}
+  \vspace{0.1cm}
+  \textbf{29 answers} of Qwen3-8B, one square each
+
+  \vspace{0.3cm}
+
+  \begin{tikzpicture}[
+    x=0.41cm, y=0.75cm,
+    what/.style={anchor=west, inner sep=0pt, font=\small},
+    count/.style={anchor=east, inner sep=0pt, font=\titlefont\large\bfseries, text=titledarkblue}
+  ]
+    \foreach \y/\n/\colour/\what in {0/15/failred/Claim that no plan exists: always false, -1/12/hcmutblue/Plan rejected by the validator,
+        -2/2/black!40/Cannot be read} {
+      \node[count] at (-0.4,\y) {\n};
+      \foreach \k in {1,...,\n} { \fill[\colour] (\k-1,\y-0.22) rectangle ++(0.82,0.44); }
+      \node[what] at (15.6,\y) {\what};
+    }
+    \node[count, text=failred] at (-0.4,-3) {0};
+    \node[what] at (0,-3) {\textbf{Valid plans}};
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+
+  An exact solver can \textbf{prove} its answer. An answer of an LLM always needs an independent check.
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: one small model, a partly ambiguous prompt, and 29 of 60 cases. A larger model may do better.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.4 Cohort evaluation: three conditions (Table 59)
+% ---------------------------------------------------------
+\begin{frame}{6.4. Cohort Evaluation}
+  \eyebrow{Regular semesters to graduation}
+  \vspace{0.1cm}
+  \begin{tikzpicture}[
+    x=0.95cm,
+    name/.style={anchor=west, inner sep=0pt, font=\small, align=flush left},
+    value/.style={anchor=west, inner sep=3pt, font=\titlefont\large\bfseries, text=titledarkblue}
+  ]
+    \foreach \y/\semesters/\colour/\label in {0/5.01/hcmutblue/{\textbf{A:} no load limit},
+        -0.95/7.22/hcmutblue/{\textbf{B:} the student's load limit},
+        -1.9/7.53/hcmutblue/{\textbf{C:} load limit, no summers},
+        -2.85/8.00/hcmutcyan/{\textbf{Official} faculty plan}} {
+      \node[name] at (0,\y) {\label};
+      \fill[\colour] (4.7,\y-0.27) rectangle ++(\semesters,0.54);
+      \node[value] at (4.7+\semesters,\y) {\semesters};
+    }
+  \end{tikzpicture}
+
+  \vspace{0.45cm}
+
+  \begin{itemize}
+    \item A looks impressive, but its median semester holds \textbf{24 credits}
+    \item With the student's own limit, \textbf{most of the gain disappears}
+  \end{itemize}
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: mean of 200 synthetic students. C is the fairest comparison, because the official plan uses no summers.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.4 Cohort evaluation: paired differences (Figure 34)
+% ---------------------------------------------------------
+\pgfplotsset{
+  paired/.style={
+    hcmut chart, width=4.75cm, height=4.4cm, ymin=0.4, ymax=3.6, ytick={1,2,3}, yticklabels={},
+    ymajorgrids=false, xmajorgrids, clip=false, title style={font=\small\bfseries, text=titledarkblue, yshift=-3pt},
+    x tick label style={font=\small, /pgf/number format/fixed}
+  },
+  paired points/.style={
+    only marks, hcmutblue, mark=*, mark size=2.6pt,
+    error bars/x dir=both, error bars/x explicit, error bars/error bar style={line width=1.4pt},
+    error bars/error mark options={rotate=90, mark size=3pt, line width=1.4pt}
+  }
+}
+\begin{frame}{6.4. Cohort Evaluation}
+  \eyebrow{Our plan minus the official plan}
+  \vspace{0.1cm}
+  \begin{tikzpicture}
+    \begin{axis}[paired, name=semesters, title={Semesters}, xmin=-3.4, xmax=0.4, xtick={-3,-2,-1,0}, xticklabels={−3,−2,−1,0},
+      yticklabels={C, B, A}, y tick label style={font=\normalsize\bfseries, text=titledarkblue}]
+      \draw[black!50, line width=0.8pt] (axis cs:0,0.4) -- (axis cs:0,3.6);
+      \addplot[paired points] table[x=x, y=y, x error minus=lo, x error plus=hi, row sep=\\] {
+        x y lo hi \\
+        -2.985 3 0.100 0.095 \\
+        -0.780 2 0.090 0.085 \\
+        -0.475 1 0.080 0.080 \\
+      };
+    \end{axis}
+    \begin{axis}[paired, name=tuition, at={(semesters.south east)}, anchor=south west, xshift=0.95cm,
+      title={Tuition (million VND)}, xmin=-10.5, xmax=1.2, xtick={-10,-5,0}, xticklabels={−10,−5,0}]
+      \draw[black!50, line width=0.8pt] (axis cs:0,0.4) -- (axis cs:0,3.6);
+      \addplot[paired points] table[x=x, y=y, x error minus=lo, x error plus=hi, row sep=\\] {
+        x y lo hi \\
+        -8.685 3 0.790 0.796 \\
+        -4.470 2 0.828 0.943 \\
+        -6.134 1 0.835 0.857 \\
+      };
+    \end{axis}
+    \begin{axis}[paired, at={(tuition.south east)}, anchor=south west, xshift=0.95cm,
+      title={Expected failed credits}, xmin=-0.45, xmax=0.05, xtick={-0.4,-0.2,0}, xticklabels={−0.4,−0.2,0}]
+      \draw[black!50, line width=0.8pt] (axis cs:0,0.4) -- (axis cs:0,3.6);
+      \addplot[paired points] table[x=x, y=y, x error minus=lo, x error plus=hi, row sep=\\] {
+        x y lo hi \\
+        -0.181 3 0.106 0.103 \\
+        -0.297 2 0.102 0.098 \\
+        -0.242 1 0.092 0.094 \\
+      };
+    \end{axis}
+  \end{tikzpicture}
+
+  \vspace{0.15cm}
+
+  \begin{itemize}
+    \item \textbf{Fairest case (C):} half a semester earlier, and 6 million VND less
+    \item \textbf{Fragile:} fewer failed credits, if a heavy load does not lower grades
+  \end{itemize}
+
+  \vspace{0.1cm}
+
+  {\small\itshape\color{black!60}Note: mean and 95\% interval.} \hfill \detaillink{cohort}{All values}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.5 Software system: what is checked, and what is not
+% ---------------------------------------------------------
+\begin{frame}{6.5. Software System Evaluation}
+  \eyebrow{How far the requirements are checked}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[pass, equal height group=software, fontupper=\small]{Tests pass\strut}
+        \begin{itemize}
+          \item Access control
+          \item Invalid data
+          \item myBK import
+          \item Solving outcomes
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[warn, equal height group=software, fontupper=\small]{Tests written\strut}
+        \begin{itemize}
+          \item Whole tasks in a browser
+          \item Saved plans stay unchanged
+          \item Solver down, plans still open
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{casualbox}[plain, equal height group=software, fontupper=\small]{Not measured\strut}
+        \begin{itemize}
+          \item Response times
+          \item Solver time limit and capacity
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2cm}
+
+  \flashback[testing]{history}{\textbf{From Section 5.4:} 107 Backend and 16 Frontend tests pass. The seven browser
+    tests have no recorded full run yet. \hfill \detaillink{system-evaluation}{All objectives}}
+
+  
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.6 A real student case. Tiles for courses in semesters.
+%   \creditbar: the student's 128 credits
+% ---------------------------------------------------------
+\newcommand{\creditbar}{%
+  \begin{tikzpicture}[
+    x=0.1027cm,
+    part/.style={font=\small\bfseries, inner sep=0pt},
+    note/.style={font=\small, inner sep=0pt, anchor=north west, text=black!85}
+  ]
+    \fill[hcmutblue] (0,0) rectangle (69,0.7);
+    \fill[hcmutcyan] (69,0) rectangle (85,0.7);
+    \draw[hcmutblue, line width=0.8pt, dashed] (85,0) rectangle (128,0.7);
+    \node[part, text=white] at (34.5,0.35) {69};
+    \node[part, text=white] at (77,0.35) {16};
+    \node[part, text=hcmutblue] at (106.5,0.35) {43};
+    \node[note] at (0,-0.15) {Earned};
+    \node[note] at (69,-0.15) {In progress};
+    \node[note] at (87.5,-0.15) {Still to plan, of 128 credits};
+  \end{tikzpicture}%
+}
+\tikzset{
+  semester head/.style={font=\titlefont\normalsize\bfseries, text=hcmutblue},
+  tile/.style={diagram box outline, align=flush center, text width=1.55cm, minimum height=0.62cm, inner sep=0.08cm},
+  key tile/.style={diagram box, align=flush center, minimum height=1cm, text width=2.1cm, inner sep=0.1cm},
+  failed tile/.style={key tile, draw=failred, fill=white, text=failred, dashed}
+}
+\begin{frame}[label=our-student]{6.6. A Real Student Case}
+  \eyebrow{One real student}
+  \begin{infocard}{The student's question}
+    \textbf{\color{titledarkblue}“Can I take the courses I want next semester and still graduate on time?
+      If not, what can I change?”}
+  \end{infocard}
+
+  \vspace{0.25cm}
+
+  \creditbar
+
+  \vspace{0.4cm}
+
+  \begin{itemize}
+    \item \textbf{Student:} Computer Science, 2023 cohort, now in semester 251
+    \item \textbf{Request:} graduate by 262 (second semester of 2026--2027), at most 18 credits, no summer, seven wanted electives
+    \item Semesters to plan: \textbf{252, 261 and 262}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{First test: the student's own path}
+  \vspace{0.15cm}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\s in {4.7/252, 7.9/261, 11.1/262} { \node[semester head] at (\x,1) {\s}; }
+    \node[anchor=west, inner sep=0pt, align=flush left] at (0,0) {\textbf{As the student}\\\textbf{planned}};
+    \node[key tile] (p1) at (7.9,0) {Project\\CO4029};
+    \node[key tile] (t1) at (11.1,0) {Thesis\\CO4337};
+    \draw[diagram arrow] (p1) -- (t1);
+    \draw[black!15] (0,-0.85) -- (12.3,-0.85);
+    \node[anchor=west, inner sep=0pt, align=flush left] at (0,-2.25) {\textbf{Project moved}\\\textbf{to 262}};
+    \node[failed tile, solid] at (11.1,-1.65) {Project\\CO4029};
+    \node[key tile] at (11.1,-2.85) {Thesis\\CO4337};
+    \node at (4.7,0) {\passbadge{No violation}};
+    \node at (4.7,-2.25) {\failbadge{1 broken rule}};
+    \node[font=\small, align=flush center, text width=2.6cm] at (7.9,-2.25) {The thesis needs the project in an \textbf{earlier} semester};
+  \end{tikzpicture}
+
+  \vspace{0.4cm}
+
+  \raggedright
+  The planner's check mode names \textbf{exactly} the rule that is broken.
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{The roadmap (ASP planner)}
+  \vspace{0.1cm}
+  \centering
+  \begin{tikzpicture}[key/.style={tile, draw=hcmutblue, fill=hcmutblue, text=white, font=\small\bfseries}]
+    \foreach \y/\s/\n in {0/252/17, -1.65/261/18, -3.3/262/8} {
+      \node[semester head, anchor=west, inner sep=0pt] at (-2.75,\y+0.18) {\s};
+      \node[anchor=west, inner sep=0pt, font=\small] at (-2.75,\y-0.25) {\n\ credits};
+    }
+    \draw[black!15] (-2.75,-0.825) -- (10.3,-0.825) (-2.75,-2.475) -- (10.3,-2.475);
+    \foreach \x/\y/\kind/\course in {0/0.36/tile/CO2001, 1.95/0.36/tile/CO3005, 3.9/0.36/tile/CO3049, 5.85/0.36/tile/CO3137,
+        0/-0.36/tile/SP1007, 1.95/-0.36/tile/SP1039,
+        0/-1.29/key/CO3335, 1.95/-1.29/key/CO4029, 3.9/-1.29/tile/CO3057, 5.85/-1.29/tile/CO3139,
+        0/-2.01/tile/CO4031, 1.95/-2.01/tile/CO4033, 3.9/-2.01/tile/SP1037,
+        0/-3.3/key/CO4337, 1.95/-3.3/tile/CO3021, 3.9/-3.3/tile/CO3107} {
+      \node[\kind] at (\x,\y) {\course};
+    }
+    \node[font=\small, align=flush left, anchor=west, text width=3.05cm, inner sep=0pt] at (7.15,-1.65) {\textbf{Internship} CO3335\\\textbf{Project} CO4029};
+    \node[font=\small, anchor=west, inner sep=0pt] at (7.15,-3.3) {\textbf{Thesis} CO4337};
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+
+  \raggedright
+  \passmark{} \textbf{262} with all \textbf{seven} wanted electives, \textbf{proven} optimal.
+  \hfill \detaillink{case-plans}{All three paths}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{Same student, without a deadline or a limit}
+  \vspace{0.1cm}
+  \centering
+  \begin{tikzpicture}[x=0.6cm, y=0.075cm]
+    \foreach \shift/\name/\a/\b/\c/\grad/\out in {0/Default/24/19/0/261/7, 5.6/Comfort first/18/16/9/262/0,
+        11.2/Balanced/22/21/0/261/7, 16.8/Graduation only/23/20/0/261/7} {
+      \begin{scope}[shift={(\shift,0)}]
+        \fill[hcmutcyan!18] (-0.2,15) rectangle (4,18);
+        \draw[black!30] (-0.2,0) -- (4,0);
+        \foreach \x/\credits/\s in {0/\a/252, 1.35/\b/261, 2.7/\c/262} {
+          \node[font=\small, below, text=black!80, inner sep=3pt] at (\x+0.5,0) {\s};
+          \ifnum\credits>0
+            \fill[hcmutblue] (\x,0) rectangle ++(1,\credits);
+            \node[font=\small, above, inner sep=2pt] at (\x+0.5,\credits) {\credits};
+          \fi
+        }
+        \node[font=\titlefont\normalsize\bfseries, text=titledarkblue] at (1.9,34) {\name};
+        \node[font=\small, align=flush center] at (1.9,-13) {Graduates \textbf{\grad}\\\out\ credits outside};
+      \end{scope}
+    }
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+
+  \raggedright
+  \begin{itemize}
+    \item Graduate earlier, or study at ease: the \textbf{student} sets the order
+    \item Without the wishes, the roadmap drops \textbf{five of the seven} wanted electives
+  \end{itemize}
+
+  \vspace{0.1cm}
+
+  \slidenote{Note: the band is the preferred 15 to 18 credits. A light last semester does not count.}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{What if the specialized project is failed in 261?}
+  \vspace{0.1cm}
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\s in {0/261, 4/262, 9/271} { \node[semester head] at (\x,0.85) {\s}; }
+    \node[failed tile] (p) at (0,0) {Project\\failed};
+    \node[key tile] (r) at (4,0) {Project\\retaken};
+    \node[key tile, fill=hcmutcyan, draw=hcmutcyan] (t) at (9,0) {Thesis\\};
+    \draw[diagram arrow] (p) -- (r);
+    \draw[diagram arrow] (r) -- (t);
+    \draw[failred, dashed, line width=1.2pt] (6.5,-0.65) -- (6.5,1.05) node[above, font=\small\bfseries, text=failred, inner sep=2pt] {Deadline};
+  \end{tikzpicture}
+
+  \vspace{0.2cm}
+
+  \raggedright
+  \failmark{} \textbf{Proven in half a second:} no plan graduates by 262. The conflict:
+
+  \vspace{0.15cm}
+
+  \begin{enumerate}
+    \item The project is \textbf{retaken} after the failure
+    \item The thesis needs the project in an \textbf{earlier} semester
+    \item The thesis is \textbf{compulsory}
+  \end{enumerate}
+
+  \vspace{0.1cm}
+
+  \flashback[mus-mcs]{history}{\textbf{From Section 1.2:} a minimal conflict (MUS). Drop any one, and a plan exists.}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{What can the student change?}
+  \vspace{0.1cm}
+  \textbf{After the failure:} only the deadline. The student graduates in 271.
+
+  \vspace{0.2cm}
+
+  \textbf{Before it:} take the project one semester earlier, together with the internship.
+
+  \vspace{0.3cm}
+
+  \centering
+  \begin{tikzpicture}
+    \foreach \x/\s in {0/252, 4/261, 8/262} { \node[semester head] at (\x,1.05) {\s}; }
+    \node[failed tile] (p) at (0,0) {Project\\failed};
+    \node[key tile] (r) at (4,0) {Project\\retaken};
+    \node[key tile] (t) at (8,0) {Thesis\\};
+    \draw[diagram arrow] (p) -- (r);
+    \draw[diagram arrow] (r) -- (t);
+    \draw[failred, dashed, line width=1.2pt] (10,-0.8) -- (10,1.3) node[above, font=\small\bfseries, text=failred, inner sep=2pt] {Deadline};
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+
+  \raggedright
+  \passmark{} Even if the project is failed once, graduation stays in \textbf{262}.
+
+  \vspace{0.2cm}
+
+  \passmark{} If it is passed, the roadmap is \textbf{as good as before} on all six goals.
+
+  \vspace{0.2cm}
+
+  \raggedleft
+  \detaillink{case-resolved}{Both resolved plans}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{What if the student skips semester 261?}
+  \vspace{0.05cm}
+  \begin{tikzpicture}[x=0.17cm, part/.style={font=\small\bfseries, text=white}]
+    \fill[hcmutblue] (0,0) rectangle (43,0.55);
+    \node[part] at (21.5,0.275) {43 credits needed};
+    \fill[hcmutcyan] (0,-0.75) rectangle (17.9,-0.2) (18.1,-0.75) rectangle (36,-0.2);
+    \node[part] at (9,-0.475) {252: 18};
+    \node[part] at (27,-0.475) {262: 18};
+    \draw[failred, dashed, line width=0.9pt] (36.1,-0.75) rectangle (43,-0.2);
+    \node[anchor=west, font=\small\bfseries, text=failred] at (43.5,-0.475) {7 short: no plan};
+  \end{tikzpicture}
+
+  \vspace{0.25cm}
+
+  \begin{datatable}{X|l|l}
+    \headrow \headcell{Single change} & \headcell{Graduation} & \headcell{Price} \\
+             \textbf{Open summer 253} & \passmark{} 262 & 7 credits in the summer \\
+    \tintrow Drop the limit of 18 credits & \passmark{} 262 & 25 credits in 252 \\
+             Drop the deadline & \warnmark{} 271 & One semester later \\
+    \tintrow Do not skip 261 & \passmark{} 262 & No free semester \\
+  \end{datatable}
+
+  \vspace{0.25cm}
+
+  \flashback[feasibility]{history}{\textbf{From Section 2.1:} the same kind of sum as 15 + 15 = 30 of 32 credits. If every limit is
+    fixed, at least one must change.}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \eyebrow{Is an exact solver needed? A greedy planner as the baseline}
+  \begin{datatable}{X|l|l}
+    \headrow \headcell{Question} & \headcell{Exact solvers} & \headcell{Greedy planner} \\
+             Original request & \passmark{} 262, all 7 wanted & \warnmark{} 262, 6 of 7 wanted \\
+    \tintrow Project failed in 261 & \passmark{} Proven: no plan & \failmark{} 271, no proof \\
+             Project early, in 252 & \passmark{} 262 & \failmark{} Breaks a corequisite \\
+    \tintrow 261 skipped, summer opened & \passmark{} 262 & \failmark{} 271, plan not found \\
+             Time for the original request & 0.5 to 1.5 s & A few milliseconds \\
+  \end{datatable}
+
+  \vspace{0.35cm}
+
+  Greedy gives a good \textbf{first draft} at once. “Is it still possible, and if not, why?” needs an
+  \textbf{exact solver}.
+
+  \vspace{0.2cm}
+
+  \raggedleft
+  \detaillink{case-times}{All questions and times}
+\end{frame}
+
+\begin{frame}[label=answer]{6.6. A Real Student Case}
+  \eyebrow{The answer to our student}
+  \begin{casualbox}[pass]{“Can I take the courses I want next semester and still graduate on time?”\strut}
+    \textbf{Yes:} graduate in 262, with all seven wanted electives.
+  \end{casualbox}
+
+  \vspace{0.15cm}
+
+  \begin{casualbox}{“If not, what can I change?”\strut}
+    \begin{itemize}
+      \item Afraid of failing the project? Take it \textbf{one semester earlier}.
+      \item Want semester 261 free? \textbf{Open the summer} before it.
+    \end{itemize}
+  \end{casualbox}
+
+  \vspace{0.3cm}
+
+  \flashback[question]{history}{\textbf{The question from Section 1.3.} “No plan” became a choice between concrete changes, each
+    with a visible price.}
+\end{frame}
+
+% =========================================================
+% SECTION 7: DISCUSSION
+% =========================================================
+\section{Discussion}
+\makesectionframe[What the results say about our goals, and what they cannot say]
+
+% ---------------------------------------------------------
+% 7 The seven goals of Section 1.5, in the same layout, with the result
+% ---------------------------------------------------------
+\begin{frame}{7. Discussion: Goals}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=results, fontupper=\small]{Common goals}
+        \textbf{\color{hcmutblue}CG1}\hspace{0.4em}Compliant plans
+        \par\vspace{2pt}
+        \passbadge{Met for encoded rules}
+        \par\vspace{4pt}
+        \textbf{\color{hcmutblue}CG2}\hspace{0.4em}Explanations
+        \par\vspace{2pt}
+        \warnbadge{Partly met}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=results, fontupper=\small]{Research goals}
+        \textbf{\color{hcmutblue}RG1}\hspace{0.4em}Many curricula
+        \par\vspace{2pt}
+        \warnbadge{Only one tested}
+        \par\vspace{4pt}
+        \textbf{\color{hcmutblue}RG2}\hspace{0.4em}One formulation
+        \par\vspace{2pt}
+        \passbadge{Met for our curriculum}
+        \par\vspace{4pt}
+        \textbf{\color{hcmutblue}RG3}\hspace{0.4em}Two solvers
+        \par\vspace{2pt}
+        \warnbadge{Gaps in CP-SAT}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{casualbox}[equal height group=results, fontupper=\small]{System goals}
+        \textbf{\color{hcmutblue}SG1}\hspace{0.4em}Curriculum data
+        \par\vspace{4pt}
+        \textbf{\color{hcmutblue}SG2}\hspace{0.4em}Student progress
+        \par\vspace{4pt}
+        \passbadge{Imports tested}
+        \par\vspace{2pt}
+        \warnbadge{Load not measured}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.15cm}
+
+  \flashback[objectives]{history}{\textbf{From Section 1.5:} the same seven goals. At full size, neither explanation method is enough alone.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 7 Limitations of the model and of the evidence
+% ---------------------------------------------------------
+\begin{frame}{7. Discussion: Limitations}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=limits]{The model\strut}
+        \begin{itemize}
+          \item \textbf{Assumed future:} every planned course is passed
+          \item \textbf{Scope:} no seat limits or timetables
+          \item \textbf{Explanations:} the list may be incomplete
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=limits]{The evidence\strut}
+        \begin{itemize}
+          \item \textbf{Validation:} everything shares \textbf{our reading} of the rules
+          \item \textbf{Data:} synthetic students, one real case, no feedback from students yet
+          \item \textbf{LLM:} one small model, 29 of 60 cases
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.45cm}
+
+  A feasible plan does \textbf{not} guarantee graduation.
+\end{frame}
+
+% =========================================================
+% SECTION 8: CONCLUSION AND NEXT PHASE
+% =========================================================
+\section{Conclusion and Next Phase}
+\makesectionframe[What this phase achieved, and where the project goes next]
+
+% ---------------------------------------------------------
+% 8.1 Conclusion: the two sides of the project
+% ---------------------------------------------------------
+\begin{frame}{8.1. Conclusion}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[equal height group=sides]{Research side\strut}
+        \begin{itemize}
+          \item Regulations in a \textbf{precise form}
+          \item One linear 0--1 model, \textbf{two solvers}
+          \item Two methods that \textbf{explain} why no plan exists
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{casualbox}[second, equal height group=sides]{Software side\strut}
+        \begin{itemize}
+          \item PODS is \textbf{online} at pods.io.vn
+          \item Import results, follow progress
+          \item Generate roadmaps, save and compare plans
+        \end{itemize}
+      \end{casualbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4cm}
+
+  Compliant and explainable degree planning is \textbf{feasible} for one real curriculum.
+
+  \vspace{0.2cm}
+
+  \flashback[our-student]{user-graduate}{\textbf{Our student} got an answer, and concrete changes to choose from. Whether this holds
+    for other curricula and other students is the next question.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 8.2 Next-phase plan
+% ---------------------------------------------------------
+\begin{frame}{8.2. Next-Phase Plan}
+  \centering
+  \begin{tikzpicture}[
+    side/.style={text width=5.6cm, minimum height=2.7cm, anchor=north west}
+  ]
+    \node[diagram box outline, side] (research) at (0,0) {\diagramhead{Research side}%
+      A second program, a second university\par\vspace{4pt}
+      Prediction to choose among electives\par\vspace{4pt}
+      More planners, real student records};
+    \node[diagram box outline, side] (software) at (6.95,0) {\diagramhead{Software side}%
+      Complete PODS, measure speed\par\vspace{4pt}
+      AI agent for plain-language questions\par\vspace{4pt}
+      Pilot study with HCMUT students};
+    \node[diagram box, text width=10cm, minimum height=1.35cm, anchor=north] (both) at (6.53,-3.6)
+      {\diagramhead{Integration}User study: do the explanations help students decide?};
+    \draw[diagram arrow] (research.south) -- (research.south |- both.north);
+    \draw[diagram arrow] (software.south) -- (software.south |- both.north);
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------
 % Last Slide: Ending Slide (Reusing Title Slide Format)
 % ---------------------------------------------------------
 \makecoverframe{%
@@ -592,5 +3175,852 @@
 
   {\scriptsize\itshape\color{black!75}\insertdate\par}
 }
+
+% =========================================================
+% APPENDIX: numbered separately, not in the table of contents
+% =========================================================
+\appendix
+\section{Requirement Tables}
+\makesectionframe
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Accounts and Access: FR-1.1 to FR-1.2
+% ---------------------------------------------------------
+\begin{frame}[label=fr-1]{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-1: Accounts and Access}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-1.1 & Guest
+      & Create a student account with an email address and a password.
+      & \textbf{Must} \\
+    \tintrow FR-1.2 & Guest, Student, Admin
+      & Guests can sign in. Students and administrators can sign out.
+      & \textbf{Must} \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  \slidenote{Actor: Admin is the data administrator, Guest is a user who has yet to sign in.}
+  \vspace{3pt}
+  \slidenote{Priority: Must is essential to the project objectives, Should is an important addition,
+    Could is an optional feature.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Student Profiles and Academic Progress: FR-2.1 to FR-2.4
+% ---------------------------------------------------------
+\begin{frame}[label=fr-2]{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-2: Student Profiles and Academic Progress}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-2.1 & Student
+      & Select or update their curriculum, specialisation and current semester.
+      & \textbf{Must} \\
+    \tintrow FR-2.2 & Student
+      & Record or correct course results and identify courses still in progress.
+      & \textbf{Must} \\
+             FR-2.3 & Student
+      & Import results from a myBK Excel file and review changes before saving.
+      & \textbf{Must} \\
+    \tintrow FR-2.4 & Student
+      & Check course status, eligibility and unmet graduation requirements. PODS counts credits by knowledge block and elective group according to the student's curriculum and specialisation.
+      & \textbf{Must} \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Student Profiles and Academic Progress: FR-2.5 to FR-2.7
+% ---------------------------------------------------------
+\begin{frame}{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-2: Student Profiles and Academic Progress}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-2.5 & Guest, Student, Admin
+      & Browse teaching plans, specialisations and graduation requirements, and consult course outlines, offering history and course relations without signing in.
+      & Should \\
+    \tintrow FR-2.6 & Student
+      & Review their GPA and identify courses that need attention.
+      & Could \\
+             FR-2.7 & Student
+      & Explore a graph of course relations showing which courses they have passed, which they can take and what prevents them from taking the others.
+      & Should \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Curriculum and Course Data Management: FR-3.1 to FR-3.4
+% ---------------------------------------------------------
+\begin{frame}[label=fr-3]{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-3: Curriculum and Course Data Management}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-3.1 & Admin
+      & Maintain curricula, semester credit limits and graduation conditions.
+      & \textbf{Must} \\
+    \tintrow FR-3.2 & Admin
+      & Search and edit the course catalogue, assign courses to knowledge blocks and record recommended semesters.
+      & \textbf{Must} \\
+             FR-3.3 & Admin
+      & Define elective groups, their member courses and their completion requirements.
+      & \textbf{Must} \\
+    \tintrow FR-3.4 & Admin
+      & Edit prerequisite, prior, corequisite and recommended relations. PODS rejects changes that create cycles in mandatory relations.
+      & \textbf{Must} \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Curriculum and Course Data Management: FR-3.5 to FR-3.7
+% ---------------------------------------------------------
+\begin{frame}{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-3: Curriculum and Course Data Management}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-3.5 & Admin
+      & Update course offering history.
+      & Should \\
+    \tintrow FR-3.6 & Admin
+      & Preview and import a complete curriculum in the prescribed file format. PODS rejects the entire file if any entry is invalid.
+      & \textbf{Must} \\
+             FR-3.7 & Admin
+      & Import course outlines in the prescribed file format, review why PODS skipped invalid outlines and identify conflicts with curriculum rules.
+      & Should \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Roadmap Recommendation: FR-4.1 to FR-4.3
+% ---------------------------------------------------------
+\begin{frame}[label=fr-4]{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-4: Roadmap Recommendation}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-4.1 & Student
+      & Request a roadmap from the next semester to graduation that satisfies academic rules and fixed requests. PODS seeks to meet their preferences and explains each course placement.
+      & \textbf{Must} \\
+    \tintrow FR-4.2 & Student
+      & Review courses and credits by semester, expected graduation, assumptions and warnings. PODS marks each preference as met, partly met or unmet.
+      & \textbf{Must} \\
+             FR-4.3 & Student
+      & If no roadmap is found, PODS tells students whether infeasibility was proven or solving was inconclusive. For proven conflicts, students can review the rules and requests involved and possible adjustments.
+      & \textbf{Must} \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Roadmap Recommendation: FR-4.4 to FR-4.6
+% ---------------------------------------------------------
+\begin{frame}{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-4: Roadmap Recommendation}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-4.4 & Student
+      & Set a graduation deadline and a maximum credit load per semester, allow or exclude summer study, skip semesters and pin courses to semesters. They can also specify preferred courses and credit loads.
+      & \textbf{Must} \\
+    \tintrow FR-4.5 & Student
+      & Test assumptions about course results or future offerings without changing their academic records.
+      & Could \\
+             FR-4.6 & Student
+      & Resume planning when they sign in again. PODS saves and restores their scenario settings automatically.
+      & Should \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Student Personal Plans: FR-5.1 to FR-5.3
+% ---------------------------------------------------------
+\begin{frame}[label=fr-5]{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-5: Student Personal Plans}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-5.1 & Student
+      & Save, reopen and delete named plans and compare the semester workloads and expected graduation dates of two plans.
+      & \textbf{Must} \\
+    \tintrow FR-5.2 & Student
+      & Move, pin or replace courses and adjust semester settings. PODS identifies valid destination semesters and explains why other moves are blocked.
+      & Should \\
+             FR-5.3 & Student
+      & Choose a baseline plan and review changes from it. PODS favours later roadmaps that preserve the baseline where feasible.
+      & Could \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Functional requirements, Student Personal Plans: FR-5.4 to FR-5.5
+% ---------------------------------------------------------
+\begin{frame}{2.2. Functional Requirements}
+  \referencetier
+  \eyebrow{FR-5: Student Personal Plans}
+  \begin{datatable}{l|p{1.35cm}|X|l}
+    \headrow \headcell{ID} & \headcell{Actor} & \headcell{Requirement} & \headcell{Priority} \\
+             FR-5.4 & Student
+      & Compare two plans by summer credits, warnings and courses taken later than recommended. They can also compare a personal plan with the curriculum's teaching plan.
+      & Could \\
+    \tintrow FR-5.5 & Student
+      & Check each semester for rule violations, such as excess credits, and risks, such as a course rarely offered that semester.
+      & Should \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Correctness and Consistency: NFR-1.1 to NFR-1.2
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-1]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-1: Correctness and Consistency}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-1.1
+      & Each academic rule used in planning must be traceable to its source. If a course outline conflicts with the curriculum, PODS must flag the discrepancy and identify which rule it applies.
+      & \raggedright\arraybackslash Compare conflicting sources with the rule applied \\
+    \tintrow NFR-1.2
+      & Progress checks and roadmap generation must count credits under the same curriculum and specialisation. A course may count towards only one elective group at a time.
+      & \raggedright\arraybackslash Check a course eligible for two groups \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Correctness and Consistency: NFR-1.3 to NFR-1.4
+% ---------------------------------------------------------
+\begin{frame}{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-1: Correctness and Consistency}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-1.3
+      & PODS must reject invalid academic data. Changes specific to one curriculum must leave other curricula unchanged.
+      & \raggedright\arraybackslash Test invalid entries and shared courses across intakes \\
+    \tintrow NFR-1.4
+      & Every recommended roadmap must satisfy the applicable academic rules and fixed requests under the stated assumptions. An unmet preference alone must never invalidate a plan.
+      & \raggedright\arraybackslash Independently validate plans against their inputs \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Explainability and Transparency: NFR-2.1 to NFR-2.3
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-2]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-2: Explainability and Transparency}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-2.1
+      & Explanations of eligibility, course placement and conflicts must cite the relevant rules, requests or preferences. PODS must flag any reason it cannot trace to a source.
+      & \raggedright\arraybackslash Trace sample explanations to their inputs \\
+    \tintrow NFR-2.2
+      & Students must be able to identify which curriculum, course results and assumptions about future results or offerings underlie a recommendation.
+      & \raggedright\arraybackslash Compare the stated inputs with the scenario \\
+             NFR-2.3
+      & A claim of infeasibility must rest on a conclusive result. PODS must recommend a change only after verifying that it restores feasibility.
+      & \raggedright\arraybackslash Compare a timeout, a proven conflict and the result of testing a change \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Security and Privacy: NFR-3.1 to NFR-3.3
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-3]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-3: Security and Privacy}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-3.1
+      & Only the authenticated owner may access a student's records, scenarios and plans. Only administrators may change shared curriculum data.
+      & \raggedright\arraybackslash Test access across accounts and roles \\
+    \tintrow NFR-3.2
+      & PODS must protect stored passwords and active sessions, reject forged updates and limit repeated sign-in attempts and excessive planning requests.
+      & \raggedright\arraybackslash Review credential protection and test request limits and forged updates \\
+             NFR-3.3
+      & PODS must collect only personal data needed for the requested task and discard uploaded myBK files after processing, including failed imports.
+      & \raggedright\arraybackslash Inspect retained data after valid and invalid imports \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Security and Privacy: NFR-3.4 to NFR-3.5
+% ---------------------------------------------------------
+\begin{frame}{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-3: Security and Privacy}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-3.4
+      & Planning data transmitted between services must be encrypted. Only authenticated requests may initiate a computation.
+      & \raggedright\arraybackslash Check transport protection and rejection of invalid credentials \\
+    \tintrow NFR-3.5
+      & The data supplied for roadmap computation must exclude student identifiers, account details and session credentials.
+      & \raggedright\arraybackslash Inspect planning inputs for personal identifiers and credentials \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Data Integrity: NFR-4.1 to NFR-4.2
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-4]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-4: Data Integrity}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-4.1
+      & Once validation determines which records to accept, PODS must save all accepted changes together. A write failure must leave the previous data intact.
+      & \raggedright\arraybackslash Simulate write failures after full and partial acceptance \\
+    \tintrow NFR-4.2
+      & Exploring a scenario must leave academic records, curriculum data and saved plans unchanged, even when PODS saves the scenario settings.
+      & \raggedright\arraybackslash Compare records before and after a scenario change \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Performance and Reliability: NFR-5.1 to NFR-5.4
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-5]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-5: Performance and Reliability}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-5.1
+      & The 95th percentile of API latency must be at most two seconds each for progress retrieval, course search and progress updates.
+      & \raggedright\arraybackslash Benchmark each operation on the HCMUT dataset \\
+    \tintrow NFR-5.2
+      & PODS must stop solving at its time limit (60 seconds by default) and report a timeout.
+      & \raggedright\arraybackslash Check termination and timeout status \\
+             NFR-5.3
+      & PODS must limit concurrent solver runs. At capacity, it must report that it is busy without waiting for another run to finish.
+      & \raggedright\arraybackslash Submit an extra request at capacity \\
+    \tintrow NFR-5.4
+      & If roadmap generation is unavailable, students must retain their scenario and still be able to view progress, browse courses and reopen saved plans.
+      & \raggedright\arraybackslash Test these tasks during a planning outage \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Maintainability: NFR-6.1 to NFR-6.3
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-6]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-6: Maintainability}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-6.1
+      & Replacing a solver must preserve academic data, the student interface and the meaning of inputs and results.
+      & \raggedright\arraybackslash Compare two solvers on the same inputs \\
+    \tintrow NFR-6.2
+      & Automated tests must cover access control, myBK import, planning input preparation and interpretation of solver results.
+      & \raggedright\arraybackslash Check test coverage of valid and invalid cases \\
+             NFR-6.3
+      & Administrators must be able to update curricula, knowledge blocks and graduation conditions within the supported rule types without code changes.
+      & \raggedright\arraybackslash Configure a new intake and check its requirements \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 2.2 Non-functional requirements, Usability: NFR-7.1 to NFR-7.3
+% ---------------------------------------------------------
+\begin{frame}[label=nfr-7]{2.2. Non-functional Requirements}
+  \referencetier
+  \eyebrow{NFR-7: Usability}
+  \begin{datatable}{l|X|p{3.6cm}}
+    \headrow \headcell{ID} & \headcell{Requirement} & \headcell{Verification method} \\
+             NFR-7.1
+      & The interface must use Vietnamese and follow myBK terminology for academic information.
+      & \raggedright\arraybackslash Compare labels with myBK \\
+    \tintrow NFR-7.2
+      & PODS must distinguish pending requests, empty results and errors.
+      & \raggedright\arraybackslash Test all three states \\
+             NFR-7.3
+      & Students must be able to distinguish official requirements from planning advice, recorded results from assumptions, and rule violations from risk warnings.
+      & \raggedright\arraybackslash Check all three distinctions in sample plans \\
+  \end{datatable}
+\end{frame}
+
+\section{Additional Details}
+\makesectionframe
+
+% ---------------------------------------------------------
+% Full tables behind slides 3.1 and 3.2 of the main talk
+% ---------------------------------------------------------
+\begin{frame}[label=arch-options]{3.1. Choice of Architecture}
+  \referencetier
+  Solving can take much longer than checking progress, so it must run separately.
+
+  \vspace{0.25cm}
+
+  \begin{datatable}{>{\raggedright\arraybackslash}p{4.1cm}|X|X}
+    \headrow \headcell{Option} & \headcell{Strength} & \headcell{Drawback for PODS} \\
+             Layered monolith, with the solver inside
+      & \raggedright\arraybackslash Simplest to build and deploy
+      & \raggedright\arraybackslash Solver runs compete with routine requests \\
+    \tintrow Event-driven, with a message broker
+      & \raggedright\arraybackslash Suits long jobs under heavy load
+      & \raggedright\arraybackslash Not needed: each run already has a time limit \\
+             Microservices, one database each
+      & \raggedright\arraybackslash Areas scale separately
+      & \raggedright\arraybackslash Splits the transaction that imports results \\
+    \tintrow \textbf{Modular monolith and Solver service} \passbadge{Chosen}
+      & \raggedright\arraybackslash One database, one place for access control
+      & \raggedright\arraybackslash Solving can be unavailable, but progress and saved plans still work \\
+  \end{datatable}
+
+  \vspace{0.25cm}
+
+  We separate only the part that behaves differently: \textbf{solving}.
+\end{frame}
+
+\begin{frame}[label=db-decisions]{3.2. Database Design: Main Decisions}
+  \referencetier
+  \begin{datatable}{X|X}
+    \headrow \headcell{Decision} & \headcell{Why} \\
+             A course exists once, and each curriculum has its own \textbf{curriculum courses}
+      & Each curriculum sets its own rules, so editing one leaves the others unchanged \\
+    \tintrow \textbf{Knowledge blocks} classify courses, and \textbf{elective groups} offer a choice
+      & A block decides how credits count, and a group how many courses or credits to choose \\
+             A \textbf{course result} belongs to a student and a course, not to a curriculum
+      & After a change of curriculum, the same record is reused, not copied \\
+    \tintrow Each \textbf{saved plan} keeps its own \textbf{scenario}
+      & Later edits to the current scenario never change a saved plan \\
+             \textbf{Course outlines} are stored in versions, apart from the curriculum rules
+      & Differences can be found without changing the rules used for planning \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 4.2 to 4.4 Tables and code behind Section 4
+% ---------------------------------------------------------
+\begin{frame}[label=model-aspects]{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Six changes to the model of Hahn et al.}
+  \begin{datatable}{p{3.1cm}|p{3.6cm}|X}
+    \headrow \headcell{Aspect} & \headcell{Original model} & \headcell{Extended model} \\
+             Attempts, retakes
+      & \raggedright\arraybackslash A module is taken once
+      & \raggedright\arraybackslash Numbered attempts $(m,k)$, and $k>1$ is a retake \\
+    \tintrow Grades, status
+      & \raggedright\arraybackslash Every module is passed
+      & \raggedright\arraybackslash Passing, failing or pending \\
+             Counted attempt
+      & \raggedright\arraybackslash Not needed
+      & \raggedright\arraybackslash States which attempt counts toward credits and GPA \\
+    \tintrow Semesters
+      & \raggedright\arraybackslash Winter or summer only
+      & \raggedright\arraybackslash Any semester type, and offerings for each semester \\
+             Tuition, inputs
+      & \raggedright\arraybackslash Not modeled
+      & \raggedright\arraybackslash A fee per semester, and inputs separate from the rules \\
+    \tintrow Strategy
+      & \raggedright\arraybackslash Not distinguished
+      & \raggedright\arraybackslash A separate layer that never defines legal plans \\
+  \end{datatable}
+\end{frame}
+
+\begin{frame}[label=rule-forms]{4.2. Formulation of Study Regulations}
+  \referencetier
+  \eyebrow{Other forms of a rule}
+  \begin{datatable}{l|X|l}
+    \headrow \headcell{Form} & \headcell{In words} & \headcell{Condition} \\
+             (M5) Prior module
+      & Tried, with any grade
+      & $O \cap \{m' \mid (m',k') \in A_{<i}\} \ne \emptyset$ \\
+    \tintrow (G2) Single counting
+      & Counted once
+      & $\eta : S \to G \cup \{\text{none}\}$ \\
+             (A1) Unique attempts
+      & No duplicates
+      & $A_i \cap A_j = \emptyset$ for $i < j$ \\
+    \tintrow (A2) Sequential attempts
+      & In order
+      & $(m,k{+}1) \in A_j \Rightarrow (m,k) \in A_{<j}$ \\
+             Attempt limit
+      & At most $q$ attempts
+      & $|A(m)| \le q$ \\
+    \tintrow Retake after failure
+      & Only after a fail
+      & $(m,k{+}1) \in A \Rightarrow \text{st}(g(m,k)) = \text{fail}$ \\
+             Deadline
+      & Done by semester $j$
+      & $H \subseteq S_{\le j}$ \\
+    \tintrow Workload
+      & Two credit limits
+      & $L_{\tau(i)} \le \sum_{(m,k) \in A_i} c(m) \le U_{\tau(i)}$ \\
+  \end{datatable}
+
+  \vspace{0.15cm}
+
+  \slidenote{A form becomes a rule only if the institution's documents impose it.}
+\end{frame}
+
+\begin{frame}[label=why-csp]{4.3. The Planning Problem as a CSP}
+  \referencetier
+  \eyebrow{Why a CSP: four modeling paradigms}
+  \begin{datatable}{p{3.6cm}|p{1.9cm}|X}
+    \headrow \headcell{Paradigm} & \headcell{Fit} & \headcell{Reason} \\
+             Prerequisite graph
+      & \raggedright\arraybackslash Poor
+      & \raggedright\arraybackslash 56 isolated courses leave most decisions unconstrained \\
+    \tintrow Sub-requirement model
+      & \raggedright\arraybackslash Costly
+      & \raggedright\arraybackslash Each program needs an expert-built decomposition \\
+             Requirement tree
+      & \raggedright\arraybackslash Weak
+      & \raggedright\arraybackslash Misses levels, milestones, workload, tuition and GPA \\
+    \tintrow \textbf{0--1 CSP}
+      & \raggedright\arraybackslash \passbadge{Suitable}
+      & \raggedright\arraybackslash Encodes credit thresholds and logical rules directly \\
+  \end{datatable}
+\end{frame}
+
+\begin{frame}[label=all-objectives]{4.3. The Planning Problem as a CSP}
+  \referencetier
+  \eyebrow{Objectives in their default order, each to be minimized}
+  \begin{datatable}{c|X|l}
+    \headrow \headcell{Rank} & \headcell{Objective} & \headcell{Applies} \\
+             1
+      & \raggedright\arraybackslash Deviation from the school loads
+      & \raggedright\arraybackslash Always \\
+    \tintrow 2
+      & \raggedright\arraybackslash Last semester used
+      & \raggedright\arraybackslash Always \\
+             3
+      & \raggedright\arraybackslash Recommended orders not followed
+      & \raggedright\arraybackslash Always \\
+    \tintrow 4
+      & \raggedright\arraybackslash Wanted courses left out
+      & \raggedright\arraybackslash If the student names any \\
+             5
+      & \raggedright\arraybackslash Summer credits outside the preferred 6--9
+      & \raggedright\arraybackslash If a summer is open \\
+    \tintrow 6
+      & \raggedright\arraybackslash Total planned credits
+      & \raggedright\arraybackslash Unless disabled \\
+             7
+      & \raggedright\arraybackslash Regular credits outside the preferred 15--18
+      & \raggedright\arraybackslash Unless disabled \\
+    \tintrow 8
+      & \raggedright\arraybackslash Load of the heaviest semester
+      & \raggedright\arraybackslash On request \\
+  \end{datatable}
+
+  \vspace{0.1cm}
+
+  \slidenote{Rank 9: summer credits, if a summer is open. Ranks 10--12, in ASP only: late retakes, tuition, and late level-1 and level-2 courses.}
+\end{frame}
+
+\begin{frame}[fragile, label=asp-encodings]{4.4. Solver Encoding}
+  \referencetier
+  \eyebrow{Two ASP encodings of the prerequisite rule}
+  \begin{columns}[t, onlytextwidth]
+    \begin{column}{0.485\textwidth}
+\begin{codebox}{ASP}{Set-based ASP\strut}
+in(E,ok_before(J)) :-
+   in(E,ok(I)), I < J,
+   J = 1..horizon.
+pre_ok(C,G,J) :-
+   pre(C,G,A),
+   in(A,ok_before(J)).
+:- pre(C,G,_),
+   in(C,attempted(J)),
+   not pre_ok(C,G,J).
+\end{codebox}
+      Close to the maths: the reference
+    \end{column}
+    \begin{column}{0.485\textwidth}
+\begin{codebox}{ASP}{ASP planner\strut}
+by(C,S) :- take(C,S),
+   open_c(C).
+by(C,S) :- by(C,S-1),
+   plan(S).
+pre_ok(C,K,S) :-
+   pre(C,K,A), by(A,S-1),
+   att(C,S).
+viol(m3,(C,K),S) :-
+   att(C,S), pre(C,K,_),
+   not pre_ok(C,K,S).
+\end{codebox}
+      Names each violation: used by PODS
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[label=cpn-isolated]{4.1. The Planning Problem}
+  \referencetier
+  \eyebrow{Structural analysis: 56 courses without a relation}
+  \begin{datatable}{p{2.6cm}|c|X}
+    \headrow \headcell{Group} & \headcell{Count} & \headcell{Courses} \\
+             Compulsory & 8
+      & \raggedright\arraybackslash CH1003, CO1023, CO2039, CO3093, MI1003, PH1003, PH1007, SP1007 \\
+    \tintrow \raggedright Specialized electives & 33
+      & \raggedright\arraybackslash CO3011, CO3013, CO3017, CO3023, CO3027, CO3029, CO3035, CO3037, CO3043, CO3045, CO3047, CO3049, CO3051, CO3057, CO3059, CO3065, CO3067, CO3069, CO3071, CO3083, CO3085, CO3089, CO3115, CO3117, CO3129, CO3131, CO3139, CO3151, CO3153, CO4025, CO4033, CO4037, CO4039 \\
+             \raggedright Other electives and requirements & 15
+      & \raggedright\arraybackslash CO3101, CO3103, CO3105, CO3107, CO3109, CO3111, CO3119, CO3127, ENG\_GC, IM1013, IM1023, IM1025, IM1027, IM3001, SA4001 \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 5.1 and 5.2 Full technology table and source folders
+% ---------------------------------------------------------
+\begin{frame}[label=tech-choices]{5.1. Technology Choices}
+  \referencetier
+  \begin{datatable}{l|>{\raggedright\arraybackslash}p{4.9cm}|X}
+    \headrow \headcell{Area} & \headcell{Technologies} & \headcell{Why} \\
+             Frontend & React, TypeScript, Vite & Updates while editing \\
+    \tintrow Interface & Ant Design, Tailwind CSS, React Query, Zustand & Ready-made forms, cached data \\
+             Backend & NestJS, TypeORM & Modules, and grouped writes \\
+    \tintrow Database & PostgreSQL & Strict transactions \\
+             Solver service & Python, FastAPI & Can call both solvers directly \\
+    \tintrow Planning & OR-Tools CP-SAT, clingo & Compared on the same scenarios \\
+             Testing & Jest, Vitest, React Testing Library, Playwright & Backend, pages, whole tasks \\
+    \tintrow Deployment & Docker, Google Cloud Platform & One container image per service \\
+  \end{datatable}
+\end{frame}
+
+\makediagramframe[Frontend source folders grouped by responsibility]{5.2. Structure of the Components}{Frontend}{frontend}
+\makediagramframe[Backend source folders grouped by the six modules of the design]{5.2. Structure of the Components}{Backend}{backend}
+\makediagramframe[Solver service source grouped by responsibility]{5.2. Structure of the Components}{Solver service}{solver}
+
+% ---------------------------------------------------------
+% Close-ups of the ERD
+% ---------------------------------------------------------
+\makediagramframe{3.2. Database Design}{ERD: Curriculum}{erd-curriculum}
+\makediagramframe{3.2. Database Design}{ERD: Course}{erd-course}
+\makediagramframe{3.2. Database Design}{ERD: Student}{erd-student}
+\makediagramframe{3.2. Database Design}{ERD: Scenario and plan}{erd-scenario}
+
+% =========================================================
+% Appendix: details of Section 6
+% =========================================================
+\section{Evaluation Details}
+\makesectionframe
+
+\begin{frame}[label=metrics]{6.1. Metrics}
+  \referencetier
+  \eyebrow{Correctness and solver comparison}
+  \begin{datatable}{l|X}
+    \headrow \headcell{Metric} & \headcell{Definition} \\
+             Valid plan & The independent validator finds no broken rule or request \\
+    \tintrow Objective values & Recomputed from the plan. The first difference in priority order decides \\
+             Rows passed & Test rows where the answer equals the expected one \\
+    \tintrow Agreement & Runs in which two solvers have equal values in all objectives \\
+             Proven runs & The solver proves, within the time limit, an optimum or that no plan exists \\
+    \tintrow Best known value & The best objective values that any solver found for an input \\
+             Causes named & Built-in causes of an infeasible input that appear in the answer \\
+  \end{datatable}
+\end{frame}
+
+\begin{frame}{6.1. Metrics}
+  \referencetier
+  \eyebrow{Cohort evaluation}
+  \begin{datatable}{l|X}
+    \headrow \headcell{Metric} & \headcell{Definition} \\
+             Semesters to graduation & Regular semesters from enrolment to the last one with a course \\
+    \tintrow Tuition & Fees of all semesters under the tuition policy \\
+             Load deviation & Mean distance between a semester's credits and the middle of the preferred range \\
+    \tintrow Expected failed credits & Credits times the probability of failing the first attempt, summed over all courses \\
+             Paired difference & Planner minus official plan, for the same student \\
+    \tintrow Reversing workload effect & Loss in score per credit above 18 at which the result on failed credits turns around \\
+  \end{datatable}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.2.1 Mutation check: every broken encoding by name (Figure 32)
+% ---------------------------------------------------------
+\begin{frame}[label=mutations]{6.2. Correctness}
+  \eyebrow{Rows failed by each of the 23 broken encodings, of 191}
+  \begin{tikzpicture}
+    \pgfplotsset{named rows/.style={
+      hcmut chart, xbar, width=5.3cm, height=6.6cm, xmin=0, xmax=22.5, xtick={0,10,20}, ymin=0.3, ymax=12.7,
+      ymajorgrids=false, xmajorgrids, y dir=reverse, ytick=data, bar width=6.5pt,
+      y tick label style={font=\scriptsize}, nodes near coords,
+      every node near coord/.append style={font=\scriptsize, text=black!80}}}
+    \begin{axis}[named rows, name=left,
+      yticklabels={no-prerequisite, no-offering, capbound-le, capbound-before, retake-credited, retake-not-forced,
+        attempt-from-0, lb-too-high, sym-credits, sym-terms, sym-lock, sym-prerequisite}]
+      \addplot[fill=hcmutblue, draw=none] coordinates {(16,1) (20,2) (3,3) (1,4) (1,5) (11,6) (14,7) (3,8) (4,9) (2,10) (1,11) (1,12)};
+    \end{axis}
+    \begin{axis}[named rows, at={(left.south east)}, anchor=south west, xshift=3.2cm,
+      yticklabels={surplus-accumulated, surplus-unrequested, redundant-counted, slot-overshoots, new-before-requested,
+        closed-summer-open, frozen-ignored, frozen-drops-locks, failure-without-load, retake-in-failed-term,
+        failure-not-an-attempt}]
+      \addplot[fill=hcmutblue, draw=none] coordinates {(1,1) (3,2) (3,3) (1,4) (1,5) (7,6) (2,7) (1,8) (5,9) (3,10) (4,11)};
+    \end{axis}
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.3.2 Plan generation: Table 56 and Figure 33
+% ---------------------------------------------------------
+\begin{frame}[label=proven-runs]{6.3. Solver Comparison}
+  \referencetier
+  \eyebrow{Plan generation: three seeds, 60 seconds per run}
+  \begin{datatable}{l|X|l|l|l|l}
+    \headrow \headcell{} & \headcell{} & \headcell{ASP planner} & \headcell{} & \headcell{CP-SAT} & \headcell{} \\
+    \headrow \headcell{Family} & \headcell{Objectives} & \headcell{Proven} & \headcell{Median (s)} & \headcell{Proven} & \headcell{Median (s)} \\
+             A (47) & Core & 99/141 & 0.34 & 135/141 & 4.19 \\
+    \tintrow        & Full & 75/141 & 2.96 & 116/141 & 8.84 \\
+             B (30) & Core & 72/90 & 0.21 & 84/90 & 1.05 \\
+    \tintrow        & Full & 63/90 & 0.31 & 75/90 & 2.16 \\
+             D (20) & Core & 30/60 & 30.28 & 57/60 & 2.32 \\
+    \tintrow        & Full & 15/60 & 60.05 & 39/60 & 8.88 \\
+             \textbf{All (97)} & Core & \textbf{201/291} & & \textbf{276/291} & \\
+    \tintrow        & Full & \textbf{153/291} & & \textbf{230/291} & \\
+  \end{datatable}
+
+  \vspace{0.2cm}
+
+  \slidenote{Note: the median is the time over all runs, including those stopped at the limit.}
+\end{frame}
+
+\begin{frame}[label=proven-curves]{6.3. Solver Comparison}
+  \referencetier
+  \eyebrow{Runs proven optimal within a given time}
+  \begin{tikzpicture}
+    \pgfplotsset{small curves/.style={
+      hcmut lines, const plot, no marks, width=4.85cm, height=3.6cm, xmin=0.1, xmax=62,
+      xtick={0.1,1,10,60}, xticklabels={0.1,1,10,60}, minor x tick num=0, tick label style={font=\scriptsize, text=black!80},
+      title style={font=\small\bfseries, text=titledarkblue, yshift=-4pt},
+      every axis plot/.append style={line width=1.2pt}}}
+    \foreach \name/\title/\x/\y/\total/\top/\step in {A-core/{A, core}/0/0/141/150/50, B-core/{B, core}/4.5/0/90/96/20,
+        D-core/{D, core}/9.0/0/60/64/20, A-full/{A, full}/0/-2.95/141/150/50, B-full/{B, full}/4.5/-2.95/90/96/20,
+        D-full/{D, full}/9.0/-2.95/60/64/20} {
+      \edef\panel{\noexpand\begin{axis}[small curves, xmode=log, at={(\x cm,\y cm)}, title={\title}, ymax=\top, ytick distance=\step]
+        \noexpand\addplot table {charts/proven-\name-asp.dat};
+        \noexpand\addplot table {charts/proven-\name-cpsat.dat};
+        \noexpand\draw[black!50, densely dotted, line width=0.8pt] (axis cs:0.1,\total) -- (axis cs:62,\total);
+      \noexpand\end{axis}}
+      \panel
+    }
+  \end{tikzpicture}
+
+  {\color{hcmutblue}\rule[0.4ex]{0.5cm}{1.5pt}} ASP planner \hspace{0.8em}
+  {\color{hcmutcyan}\rule[0.4ex]{0.5cm}{1.5pt}} CP-SAT \hspace{0.8em} Dotted line: all runs. Time in seconds.
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.4 Cohort evaluation: Table 59
+% ---------------------------------------------------------
+\begin{frame}[label=cohort]{6.4. Cohort Evaluation}
+  \referencetier
+  \eyebrow{Mean of 200 synthetic students. In brackets: planner minus official plan}
+  \begin{datatable}{X|l|l|l|l}
+    \headrow \headcell{Mean per student} & \headcell{A} & \headcell{B} & \headcell{C} & \headcell{Official} \\
+             Regular semesters & 5.01 (−2.98) & 7.22 (−0.78) & 7.53 (−0.47) & 8.00 \\
+    \tintrow Tuition (million VND) & 101.3 (−8.68) & 105.5 (−4.47) & 103.9 (−6.13) & 110.0 \\
+             Summers used & 0.88 & 1.23 & 0 & 0 \\
+    \tintrow Load deviation (credits) & 6.97 & 1.60 & 1.61 & 1.60 \\
+             Expected failed credits & 12.9 (−0.18) & 12.8 (−0.30) & 12.8 (−0.24) & 13.1 \\
+    \tintrow Reversing workload effect & 0.003 & 0.068 & 0.053 & \\
+  \end{datatable}
+
+  \vspace{0.25cm}
+
+  \slidenote{Note: a small reversing effect means a fragile result. In condition A, losing 0.003 points per credit above 18 is
+    enough to reverse the result on failed credits.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.5 Software system: Table 60
+% ---------------------------------------------------------
+\begin{frame}[label=system-evaluation]{6.5. Software System Evaluation}
+  \referencetier
+  \eyebrow{Evaluation objectives (1/2)}
+  \begin{datatable}{l|X|>{\raggedright\arraybackslash}p{2.9cm}}
+    \headrow \headcell{What} & \headcell{How} & \headcell{Requirement} \\
+             Valid roadmaps & The validator checks every plan of Q1 and Q2 & NFR-1.4, 6.1 \\
+    \tintrow Access control & Backend tests, end-to-end test of signing out & FR-1.2, NFR-3.1, 3.2 \\
+             Invalid data & One invalid entry rejects the whole curriculum & FR-3.6, NFR-1.3 \\
+    \tintrow myBK import & A preview saves nothing, courses in progress are kept & FR-2.3, NFR-4.1 \\
+             Saved plans & A saved plan keeps its schedule and inputs & FR-5.1, NFR-4.2 \\
+  \end{datatable}
+\end{frame}
+
+\begin{frame}{6.5. Software System Evaluation}
+  \referencetier
+  \eyebrow{Evaluation objectives (2/2)}
+  \begin{datatable}{l|X|>{\raggedright\arraybackslash}p{2.9cm}}
+    \headrow \headcell{What} & \headcell{How} & \headcell{Requirement} \\
+             Solving outcomes & Roadmap, conflict, time limit and failure are reported differently & FR-4.3, NFR-2.3 \\
+    \tintrow Planning outage & Progress and saved plans stay available & NFR-5.4 \\
+             Request states & Pending, empty and failed requests are distinguished & NFR-7.2 \\
+    \tintrow Response times & 100 requests per operation, 95th percentile at most 2 seconds & NFR-5.1 \\
+             Solver capacity & Forced timeout, and a busy reply when capacity is exhausted & NFR-5.2, 5.3 \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: the last two rows need separate experiments, which have not been carried out in this phase.}
+\end{frame}
+
+% ---------------------------------------------------------
+% 6.6 The real case: Tables 61, 63 and 64
+% ---------------------------------------------------------
+\begin{frame}[label=case-plans]{6.6. A Real Student Case}
+  \referencetier
+  \eyebrow{Three ways through the last three semesters}
+  \begin{datatable}{l|X|X|X}
+    \headrow \headcell{} & \headcell{Student's own path} & \headcell{ASP planner} & \headcell{CP-SAT} \\
+             \textbf{252} & CO2001, CO3005, CO3049, CO3107, CO3335, SP1039 (15 credits)
+      & CO2001, CO3005, CO3049, CO3137, SP1007, SP1039 (17 credits)
+      & CO2001, CO3021, CO3107, CO3137, CO3139, SP1039 (15 credits) \\
+    \tintrow \textbf{261} & CO2003 (retake), CO3057, CO4029, IM1019, SP1007, SP1037 (16 credits)
+      & CO3057, CO3139, CO3335, CO4029, CO4031, CO4033, SP1037 (18 credits)
+      & CO3005, CO3049, CO3335, CO4029, CO4031, SP1007, SP1037 (18 credits) \\
+             \textbf{262} & CO3021, CO3137, CO3139, CO4031, CO4337 (16 credits)
+      & CO3021, CO3107, CO4337 (8 credits)
+      & CO3057, CO4337, one free elective (10 credits) \\
+  \end{datatable}
+\end{frame}
+
+\begin{frame}[label=case-resolved]{6.6. A Real Student Case}
+  \referencetier
+  \eyebrow{Two resolved what-if questions (ASP planner, both proven optimal)}
+  \begin{datatable}{l|X|X}
+    \headrow \headcell{} & \headcell{Project early, and failed once} & \headcell{261 skipped, summer opened} \\
+             \textbf{252} & CO2001, CO3107, CO3139, CO3335, CO4029 (failed), CO4031, SP1007, SP1039 (18 credits, 16 earned)
+      & CO2001, CO3021, CO3061, CO3335, CO4029, CO4031, SP1039 (18 credits) \\
+    \tintrow \textbf{253} & None & CO3137, SP1007, SP1037 (7 credits) \\
+             \textbf{261} & CO3005, CO3021, CO3049, CO3057, CO4029 (retake), CO4037 (18 credits) & None \\
+    \tintrow \textbf{262} & CO3137, CO4337, SP1037 (9 credits) & CO3005, CO3049, CO3057, CO3107, CO3139, CO4337 (18 credits) \\
+  \end{datatable}
+\end{frame}
+
+\begin{frame}[label=case-times]{6.6. A Real Student Case}
+  \referencetier
+  \eyebrow{Best graduation and time in seconds (1/2)}
+  \begin{datatable}{X|l|l|l|l}
+    \headrow \headcell{Question} & \headcell{Exact} & \headcell{ASP} & \headcell{CP-SAT} & \headcell{Greedy planner} \\
+             Original request & 262 & 1.51 & 0.51 & 262, 6 of 7 wanted \\
+    \tintrow No deadline, no limit & 261 & 2.26 & 0.54 & 262 \\
+             Project failed in 261 & No plan & 0.21 & 0.40 & 271, too late \\
+    \tintrow Deadline also dropped & 271 & 60, not proven & 1.10 & 271 \\
+             Project early, in 252 & 262 & 1.17 & 0.75 & 262, not valid \\
+    \tintrow Early, and failed in 252 & 262 & 0.34 & 0.51 & 262, not valid \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: the greedy planner needs 3 to 12 ms for every question. Not valid: it breaks a corequisite.}
+\end{frame}
+
+\begin{frame}{6.6. A Real Student Case}
+  \referencetier
+  \eyebrow{Best graduation and time in seconds (2/2)}
+  \begin{datatable}{X|l|l|l|l}
+    \headrow \headcell{Question} & \headcell{Exact} & \headcell{ASP} & \headcell{CP-SAT} & \headcell{Greedy planner} \\
+             Semester 261 skipped & No plan & No answer in 60 & 0.60 & 271, too late \\
+    \tintrow Summer 253 also opened & 262 & 0.61 & 0.50 & 271, too late \\
+             Load limit also dropped & 262 & 1.29 & 0.54 & 271, too late \\
+    \tintrow Deadline also dropped & 271 & 1.81 & 0.58 & 271 \\
+  \end{datatable}
+
+  \vspace{0.3cm}
+
+  \slidenote{Note: 60 seconds at most, and one thread per solver. Each change is made on its own.}
+\end{frame}
 
 \end{document}

@@ -68,6 +68,9 @@ Open `slides.pdf` in any PDF reader and switch to full screen.
 | `docs/slide-template.md` | How to write a slide with the theme |
 | `docs/elements.tex` | Example of every element |
 | `images/` | Backgrounds and logos |
+| `charts/` | Values of the evaluation curves, and `extract_charts.py` to read them again from the report's figures (needs Python, PyMuPDF and the report's repository) |
+| `images/ui/` | Screenshots of PODS, copied from the report |
+| `images/diagrams/` | Diagrams from the report, and `update_diagrams.py` to refresh them (needs Python, PyMuPDF and the report's repository) |
 | `reports/project-report.pdf` | Main project report |
 | `reports/research-report.pdf` | Report on the research direction |
 
